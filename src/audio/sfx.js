@@ -12,14 +12,14 @@ const META = { ...UI_META, ...FOLEY_META };
 const CALM = { 'alert.critical': 'alert.minor', 'alert.major': 'alert.minor', pheic: 'decision.open', braam: 'sub.drop', impact: 'arrive', riser: null, variant: 'alert.minor', heartbeat: null, geiger: null, 'notify.swarm': 'notify', 'monitor.flat': null, thunder: null, 'siren.distant': null };
 export const SFX_NAMES = Object.keys(RECIPES);
 
-export function createSfx(ctx, mixer, pool, noise, rnd, { bank, harmony } = {}) {
+export function createSfx(ctx, mixer, pool, noise, rnd, { bank, harmony, light = false } = {}) {
   const last = new Map();
   const tools = { bank, harmony };
   let calm = false;
   let line = null; // the open channel's background noise
 
   return {
-    trigger(name, { pan = 0, gain = 1, pitch = 1, raw = false } = {}) {
+    trigger(name, { pan = 0, gain = 1, pitch = 1, raw = false, phones, straggler, vibrateOnly } = {}) {
       if (!Object.hasOwn(RECIPES, name)) return false;
       if (calm && Object.hasOwn(CALM, name)) { name = CALM[name]; if (!name) return false; }
       const m = META[name];
@@ -39,7 +39,7 @@ export function createSfx(ctx, mixer, pool, noise, rnd, { bank, harmony } = {}) 
         p.connect(s);
         s.connect(mixer.inputs[send]);
       }
-      RECIPES[name](createKit(v, noise, rnd, now + 0.005, g, tune, tools));
+      RECIPES[name](createKit(v, noise, rnd, now + 0.005, g, tune, tools), { phones, straggler: !!straggler, calm: calm || !!vibrateOnly, limit: light ? 8 : 24 });
       if (!v.pending) v.free(); // its samples had not arrived yet
       if (m.duck && gain > 0.3) mixer.duckForHit(...m.duck);
       return true;

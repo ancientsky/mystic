@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as sim from '../../src/sim/index.js';
 import { TW_LIGHT_EVENTS, LIGHT_TICKS, TW_MEME_EVENTS, TW_MEME_MUTATOR, TW_EASTER_EGGS, LIGHT_BY_THEME, REST, twMemePack, withTaiwanMemeMode } from '../../src/data/taiwan/events-light/index.js';
-import { ALL_TAIWAN_EVENTS } from '../../src/data/taiwan/events-all.js';
+import { ALL_TAIWAN_EVENTS, ALERT_CORE } from '../../src/data/taiwan/events-all.js';
 import { toEventDefs } from '../../src/data/taiwan/adapter.js';
 import { checkText } from '../../src/data/history/validate.js';
 import { taiwanWorld, taiwanConfig, playNational } from '../sim/natbot.mjs';
 
-const ALL = [...TW_LIGHT_EVENTS, ...LIGHT_TICKS, ...TW_MEME_EVENTS];
+const ALL = [...TW_LIGHT_EVENTS, ...LIGHT_TICKS, ...TW_MEME_EVENTS];   // the alert scenes and memes are in here too
 const MEMES = TW_MEME_EVENTS.filter((e) => e.choices.length);
 const HAUNTED = ALL.filter((e) => e.tags.includes('haunted'));
 const HAUNTED_EGGS = ['call_light', 'orange_cat', 'room_four_key', 'robot_badge', 'knock_three', 'noodle_smell', 'motion_light'];
@@ -16,7 +16,7 @@ const memeIds = new Set(TW_MEME_EVENTS.map((e) => e.id)), lightIds = new Set(TW_
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const has = (ev, probe) => ev.trigger.conditions.some((c) => same(c, probe));
 const triples = [
-  ...ALL.flatMap((e) => [e.title, e.body, ...e.choices.flatMap((c) => [c.label, c.hint])].map((t) => [e.id, t])),
+  ...[...ALL, ...ALERT_CORE].flatMap((e) => [e.title, e.body, ...e.choices.flatMap((c) => [c.label, c.hint])].map((t) => [e.id, t])),
   ...TW_EASTER_EGGS.flatMap((g) => Object.values(g.text).map((t) => [g.id, t])),
   ['mutator', TW_MEME_MUTATOR.name], ['mutator', TW_MEME_MUTATOR.desc],
 ];

@@ -1,5 +1,7 @@
 // Public audio facade. Contract: docs/DESIGN.md §5.4 · reference: docs/AUDIO_API.md
 
+import { createCbsGuard } from './cbs.js';
+import { MELODIES } from './melodies.js';
 import { createSampleBank } from './samples.js';
 import { createEngine } from './engine.js';
 import { AMBIENCES } from './ambience.js';
@@ -35,6 +37,7 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
   let manual = false;                    // suspend() called by the owner
   let hidden = !!doc?.hidden;            // tab not visible
   let disposed = false;
+  const cbs = createCbsGuard(() => performance.now() / 1000);
   const vols = { ...DEFAULT_VOLUMES };
   let musicState = null;                 // remembered so calls made before unlock() take effect
   let ambienceState = null;
@@ -170,10 +173,29 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
       return true;
     },
 
+    /**
+     * One theme in one form from its first bar, replacing whatever plays: { theme, form, drive, key, bpm, intensity, once }.
+     * Returns its length in seconds (0 = not started). Then silence, until the next setMusicState with a mood.
+     */
+    playCue(cue = {}) {
+      if (!running()) return 0;
+      return engine.music.playCue({ ...cue, intensity: unit(cue.intensity, 0.7), key: Number.isFinite(cue.key) ? cue.key : 0, bpm: Number.isFinite(cue.bpm) && cue.bpm > 0 ? Math.min(200, Math.max(30, cue.bpm)) : undefined });
+    },
+
+    /** A tune on one small voice, far away by default. notes = [[midi|null, beats], …] or a MELODIES name. Returns seconds, 0 = not started. */
+    playMelody: (notes, opts) => (running() ? engine.melody.play(notes, opts ?? {}) : 0),
+    stopMelody() { engine?.melody.stop(); },
+
     /** Let the score hold its breath (true) and go on (false). decision.open / decision.choose do this too. */
     holdMusic(on) { if (engine) engine.music.hold(!!on); },
 
     sfx(name, opts) {
+      if (name === 'alert.cbs') { // a joke only works once, and never as a greeting
+        if (!running() || !cbs.ready()) return false;
+        const played = engine.sfx.trigger(name, opts ?? {});
+        if (played) cbs.mark();
+        return played;
+      }
       if (running()) {
         if (name === 'decision.open') engine.music.hold(true);
         else if (name === 'decision.choose') engine.music.hold(false);
@@ -237,7 +259,7 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
       ctx = engine = null;
     },
 
-    SFX_NAMES, AMBIENCES, MOOD_NAMES, THEME_NAMES, STINGERS, OUTPUT_MODES,
+    MELODIES, SFX_NAMES, AMBIENCES, MOOD_NAMES, THEME_NAMES, STINGERS, OUTPUT_MODES,
 
     _debug: {
       get context() { return ctx; },

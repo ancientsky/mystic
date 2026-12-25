@@ -27,6 +27,8 @@ Nothing throws. Volumes, music state and ambience set before `unlock()` take eff
 | `setMusicState({ mood, intensity, theme, era })` | Any subset. `mood: 'none'` fades to silence. `theme` leads with one theme (`null` = free choice). `era` is a year or a palette name. |
 | `stinger(kind) → boolean` | One scored event in the current key, on the next beat: `badnews` `loss` `discovery` `reveal` `question` `resolve`. |
 | `holdMusic(bool)` | The score rests on one held chord until released (24 s at most). `sfx('decision.open')` and `sfx('decision.choose')` do this for you. |
+| `playCue({ theme, form, drive, key, bpm, intensity, once })` | One theme in one form from its first bar, now, replacing what plays. Returns seconds, 0 = not started. Silence follows until `setMusicState` names a mood. Use this instead of reaching through `_debug`. |
+| `playMelody(notes, { voice, tempo, gain, distance })` | One quiet line on a small voice that drifts past. See Far-off tunes. Returns seconds, 0 = not started. `stopMelody()` fades it. |
 | `sfx(name, { pan, gain, pitch }) → boolean` | `pan` -1..1, `gain` 0..2 (default 1), `pitch` as a frequency ratio. `false` = unknown name, rate-limited or not running. |
 | `setAmbience({ kind, level })` | See Places. Default level 0.6; 0.4–0.7 sits well under the score. |
 | `setOutputMode(mode)` | `cinema` full range (default), `headphones` adds crossfeed, `night` is quieter with narrow dynamics and less bass, `small` for phone and laptop speakers. |
@@ -111,6 +113,7 @@ Voices in these places are murmur only: no words in any language.
 | Group | Names |
 |---|---|
 | Interface | `ui.hover` `ui.click` `ui.open` `ui.close` `ui.error` `typewriter` `tick` `save` |
+| Everyone's phone | `alert.cbs` (see below) |
 | Alerts | `alert.minor` `alert.major` `alert.critical` `notify` `notify.swarm` `phone.buzz` |
 | Decisions | `decision.open` `decision.choose` |
 | Checkpoints | `checkpoint.decisive` `checkpoint.helped` `checkpoint.theatre` `checkpoint.backfired` |
@@ -129,6 +132,34 @@ Voices in these places are murmur only: no words in any language.
 - For map events, pass `pan` from the screen position: `(x / width) * 2 - 1`, scaled by about 0.7.
 - `phone.buzz` and `siren.distant` are invented. No real emergency-alert tone or ambulance signal is reproduced, and
   none should be added: in many countries broadcasting them is an offence.
+
+### `alert.cbs`: every phone in the room
+
+`sfx('alert.cbs', { phones, straggler, vibrateOnly })`: 1 to 24 handsets (default 14; 8 at most on low quality) go off within
+120 ms of each other, slightly out of tune, rattling on desks. `straggler: true` adds one late phone after everybody else
+has finished. At most 2.5 s. Peak about -14 dBFS, 10 dB below the loudest moments of the score; every sound fades in over 35 ms
+and the sum passes through its own limiter. With calm audio on, or `vibrateOnly: true`, only the vibration is heard.
+
+It returns `false` and stays silent in the first 60 s after the audio is created and for 90 s after the last time. Show
+the visual joke anyway: never depend on the sound.
+
+**It is deliberately not the real tone, and must stay that way.** Public-warning signals (Taiwan's PWS, the US 853 + 960 Hz
+pair, Japan's earthquake chime, Korea's, the UK's) work because people have only ever heard them in danger. Playing one in
+a game wears that reflex out, can frighten people nearby, and broadcasting one without cause is an offence in some
+countries. Ours is original: single notes that fall a tritone (554 to 392 Hz) in a short-short-long rhythm. A test keeps
+its notes and main overtones away from 853 and 960 Hz.
+
+### Far-off tunes
+
+`playMelody(notes, { voice, tempo, gain, distance })`
+
+- `notes`: a name from `MELODIES`, or `[[midi | null, beats], …]` with `null` for a rest. Cut at 64 notes or 30 s.
+- `voice`: `'musicbox'` (default) or `'chime'`, an electronic truck chime. `tempo` in beats per minute.
+- `distance`: 0 in the room to 1 streets away (default 0.7): quieter, duller, more echo. `gain` 0..1.
+- One tune at a time; a second call returns 0. It plays on the ambience bus, so it follows the effects volume.
+
+Shipped: `furElise`, the first eight bars of Beethoven's WoO 59, public domain, checked against the CC0 Mutopia edition.
+*A Maiden's Prayer* is **not** shipped: no score could be reached to check the notes against.
 
 ## Speech
 

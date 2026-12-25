@@ -331,11 +331,11 @@ the investigator needs. A doctor's drug choice is mentioned only at the level fo
 
 | Layer | Export | Count | Switch |
 |---|---|---|---|
-| Real and funny | `TW_LIGHT_EVENTS`: office 16, food 16, seasons 15, neighbourhood 23, duty 18, town 25, calendar 12, haunted 16 (`LIGHT_BY_THEME`) | 141 | always on |
-| Rumours, answered kindly (tag `rumour`) | part of the 141 | 9 | always on |
+| Real and funny | `TW_LIGHT_EVENTS`: office 16, food 16, seasons 15, neighbourhood 23, duty 18, town 25, calendar 12, haunted 16, alert 13 (`LIGHT_BY_THEME`) | 154 | always on |
+| Rumours, answered kindly (tag `rumour`) | part of the 154 | 9 | always on |
 | Ticker lines that end a rest period | `LIGHT_TICKS` | 8 | always on |
-| Openly absurd, real effects | `TW_MEME_EVENTS` | 50 decisions, 19 ticker lines | opt-in, locked twice |
-| Easter eggs | `TW_EASTER_EGGS` | 58 | data for the HUD and meta layers |
+| Openly absurd, real effects | `TW_MEME_EVENTS` | 57 decisions, 20 ticker lines | opt-in, locked twice |
+| Easter eggs | `TW_EASTER_EGGS` | 64 | data for the HUD and meta layers |
 
 **Tone.** The joke is on paperwork, meetings, systems, weather and lunch. Growers, vendors, aunties, temple volunteers, wardens
 and clerks are the clever ones. The temple volunteer declines to divine a statistic; the Tao colleague and the Amis elder set
@@ -344,7 +344,7 @@ Taichung gunfire joke (it mocks a place), quotations from real people, brands. T
 
 **Spacing.** A light scene needs the home system not overloaded, a phase other than the peak, falling or low deaths, and about a
 week since the last death milestone (home 1, 10, 100, 1,000, 10,000; and the first death anywhere). Firing raises `tw.lt.rest`; a
-ticker line lowers it 24 days later (`REST`). Measured over the 8 scenarios with 2 seeds each: 3.8 a run for the `mitigate` bot, 4.1 for `eliminate`, 2.6 for `open`, at most 10 (365 days); about every second run meets a haunted scene. A run that collapses stays serious, and `white_coat` (120 days in a hospital)
+ticker line lowers it 24 days later (`REST`). Measured over the 8 scenarios with 2 seeds each: about 3.8 a run for the `mitigate` bot, 4.6 for `eliminate`, 2.4 for `open`, at most 13 (365 days); about every second run meets a haunted scene. A run that collapses stays serious, and `white_coat` (120 days in a hospital)
 shows none or one. Later pages of a story (`part()` in `dsl.js`) come 5–10 days after a choice, inside the same rest period, and are dropped if the days turn grim.
 
 **The mango thread.** Mango is 忙果, "busy fruit": `mango_shift` → `mango_study` (season is the confounder) →
@@ -369,6 +369,22 @@ Player text is never voiced. Melodies (Beethoven; Bądarzewska) are in the publi
 use recordings. The shop door chime is original and must not resemble a real one.
 The kind `night` (`call_light`) needs one more rule in the runner: local hour equals `hour`, and today's local date falls inside one of `ranges`
 (the seventh lunar month, 2026–2030). Haunted eggs have no sound and at most one slow change of light; under reduced motion only the text shows.
+
+### 5.8 The cell broadcast
+
+`tw.act.cell_broadcast` (or the scene `tw.cb_proposal`) opens two pages a day apart: `cb_draft`, one message in three drafts (precise but
+too long, short but vague, an instruction without a reason), and `cb_send` (now, at seven after a second reading, jointly with the county, or
+nationwide). Then the phones ring. Broadcasts spend patience, kept in `tw.cbs.recent`: the first is heard (`cb_fresh`), the second half
+heard (`cb_tired`), from the third on people switch notices off (`cb_ignored`, counted in `tw.cbs.off`). A nationwide send counts
+twice. Each unit fades after 21 days (`cb_fade`). A hurried send may carry a wrong date (`cb_typo`), and correcting it costs another ring.
+Around it: `cb_footprint` (a broadcast reaches who is there now, not who was there before; naming the market hurts it),
+`cb_county_words`, `cb_languages` and `cb_night_well` (ten past two in the morning, unsafe water).
+
+**Sound.** `ALERT_CUES` maps an event id to `{ sfx: 'alert.cbs', opts: { phones, straggler } }`; play it as the card opens or the ticker line
+arrives. The sound is original, never the real tone. `lt_cb_family_room` has no cue on purpose. Eggs carry `payload.sfxOpts`.
+
+**Facts.** NCDR and NCC pages could not be opened. The length limit, the spill over county lines, the languages on screen and which classes can be
+switched off are marked unverified in `factcheck.js`, and the text gives no figures for them. All mishaps are fictional.
 
 ## 6. National variables and endings
 
@@ -432,7 +448,7 @@ This is a simulation data set, **not a citable source**. Baseline: end of 2023, 
 
 ### Fact check (2026-12-25)
 
-The full table, with a source for each claim, is `src/data/taiwan/factcheck.js`: 91 claims: 65 verified-original, 13 verified-extract, 7 secondary, 6 unverified.
+The full table, with a source for each claim, is `src/data/taiwan/factcheck.js`: 100 claims: 65 verified-original, 16 verified-extract, 9 secondary, 10 unverified.
 Before the original pages could be opened it was 84 claims: 52 verified (all by extract), 21 secondary, 11 unverified.
 
 **How it was read.** "Verified-original" means the page was opened and the passage read, on cdc.gov.tw, law.moj.gov.tw, who.int, ecdc.europa.eu or
@@ -493,7 +509,7 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
   `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
 - A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
   `tw.fest.*` each day.
-- Pace: 641 events (1.5 MB of definitions, half of it the spacing conditions of the light scenes; 1.9 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- Pace: 666 events (1.5 MB of definitions, half of it the spacing conditions of the light scenes; 1.9 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
 - Scenarios map to sim profiles through `simScenario`; `summer_classroom` uses `ev71`. Durations, goals and Case File offers: "Scenario rules" above.
@@ -525,10 +541,11 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
 | `events-field/*.js` | 62 field-craft events by kind of investigation, `FIELD_BY_TYPE` |
 | `events-ecommerce/*.js` | 30 events in three chains, `ECOMMERCE_BY_FAMILY` |
 | `events-field2/*.js` | 108 field events in ten themes, `FIELD2_BY_THEME` |
-| `events-light/*.js` | 141 light scenes, 8 ticker lines, the opt-in meme pack, 58 easter eggs (§5.7) |
-| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 641 (never the memes) |
+| `events-light/*.js` | 154 light scenes, 8 ticker lines, the opt-in meme pack, 64 easter eggs (§5.7) |
+| `events-alert/*.js` | The cell broadcast: 12 events of the mechanic, 13 light scenes, 7 memes, 6 eggs, `ALERT_CUES` (§5.8) |
+| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 666 (never the memes) |
 | `endings-draft.js` | 11 endings |
-| `actions-draft.js`, `actions/*.js` | 64 actions |
+| `actions-draft.js`, `actions/*.js` | 65 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |
 | `scenarios-ecommerce.js` | 3 goods-of-unknown-origin scenario drafts (`ECOMMERCE_SCENARIOS`) |
 | `scenario-rules.js` | End day, engine objectives and Case File offers for all 11 scenarios |

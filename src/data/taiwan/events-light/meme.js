@@ -4,6 +4,7 @@
 // Ticker lines (no choices) carry the delayed half of an effect: a system coming back, a roll being announced.
 import { meme, tick, roll, C, MEME_FLAG } from './dsl.js';
 import { TW_MEME_MORE } from './meme2.js';
+import { ALERT_MEMES } from '../events-alert/memes.js';
 
 export const TW_MEME_EVENTS = [
   meme('three_yes', { speaker: 'comms' },
@@ -149,7 +150,7 @@ export const TW_MEME_EVENTS = [
     ['你說：「相關措施研議中。」手語老師比了很久。底下的聽障朋友笑成一團，字幕組趕緊翻譯回來：「他也還不知道，但是他昨天沒睡，想到了會跟你們說。」', '"Measures are under study," you say. The interpreter signs for quite a while. The deaf viewers are roaring with laughter. The subtitlers hurriedly translate it back. "We don\'t know yet either. Nobody slept last night. You\'ll be the first to hear."', '「対策は検討中です」と言うと、手話通訳の方は長く手を動かしました。ろう者の視聴者は大笑いです。字幕班が慌てて訳し戻しました。「まだ分かっていません。でも昨夜は寝ていません。思いついたらお伝えします」。'],
     [C('swap', ['從今天起，照手語老師的版本講', 'From today, say it the interpreter\'s way', '今日から、通訳の方の言い方で話す'], ['記者會剩十一分鐘，信任度創新高', 'Briefings now last eleven minutes. Trust reaches a record', '会見は十一分に。信頼は過去最高です'], 'cred+.07 trust+.04'),
       C('nod', ['點頭：「老師說得對。」', 'Nod. "What they said."', 'うなずく。「おっしゃるとおりです」'], ['那個手勢，隔天全國都會比了', 'By next day the whole country can make that sign', '翌日には、国中がその手の形を覚えました'], 'trust+.03 conf+.03')]),
-  ...TW_MEME_MORE,
+  ...TW_MEME_MORE, ...ALERT_MEMES,
 ];
 
 /**

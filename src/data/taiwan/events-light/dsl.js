@@ -36,7 +36,7 @@ let n = 0;
 /** A light scene. `o` as in E(), plus p (phases) and q (pathogens). */
 export function light(id, o, title, body, choices) {
   const { p = '0-7', q = 'any', w = 1, tags = '', ...rest } = o;
-  const ev = E(`lt_${id}`, p, q, { pick: 'random', ...rest, w: w * 1.7, tags: `light ${tags}`.trim() }, title, body, choices);
+  const ev = E(`lt_${id}`, p, q, { pick: 'random', ...rest, w: w * 1.45, tags: `light ${tags}`.trim() }, title, body, choices);
   ev.trigger.conditions.push(...plain(CALM));
   ev.effects = [{ op: 'flag', name: 'tw.lt.rest', x: 1 }, queue(TICK_IDS[n++ % TICK_IDS.length], REST), { op: 'flag', name: 'tw.lt.seen', x: 1, add: true }];
   return ev;

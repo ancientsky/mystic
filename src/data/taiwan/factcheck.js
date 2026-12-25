@@ -143,6 +143,17 @@ export const FACTCHECK = [
   o('tw.act.level3', 'Level 3 alert nationwide from 2021-05-19', NEWS('abDtRS-xzztQeAchjX9fqw'), 'CDC press release, 2021-05-19', 'The whole country goes to level 3 at once, until 28 May.'),
   s('tw.act.kuanglie_wide', 'About 5,000 people were isolated in the hospital cluster of early 2021', 'https://news.pts.org.tw/article/510286', 'Public Television Service, January 2021', 'Around 5,000 people linked to the hospital were told to isolate.', 'The CDC release on the order describes who was covered, not how many.'),
   x('tw.act.reopen', 'Arrivals moved to "0+7" on 2022-10-13', MOHW(71696), 'Ministry press release', 'No quarantine and seven days of self-initiated prevention from 13 October 2022.', 'A CDC release read in full confirms the date and the self-initiated prevention.'),
+
+  // Cell broadcast (災防告警細胞廣播). NCDR and NCC pages were not reachable; what follows was read as search extracts only.
+  x('tw.lt_cb_engineer tw.cb_proposal tw.act.cell_broadcast', 'A cell broadcast reaches phones in range of chosen base stations within seconds, over a channel of its own', 'https://ncdr.nat.gov.tw/presentation2023/pdf/area2/2/03資訊組-落實服務類-5G NSA架構之細胞廣播傳輸時間.pdf', 'NCDR poster on 5G delivery times', 'An average of 2.39 seconds from the sending system to the phone.', 'Measured on a test channel; the game says "within seconds".'),
+  x('tw.act.cell_broadcast tw.cb_proposal', 'The epidemic command centre has used the disaster cell broadcast for infectious disease warnings', 'https://www.mohw.gov.tw/cp-16-52586-1.html', 'Ministry press release on the Qingming holiday, 2020', 'Two messages were sent to holiday crowds, with separate wording for Kenting.'),
+  s('tw.act.cell_broadcast tw.cb_county_words', 'Several ministries and the local governments may send; messages fall into four classes, one of them a monthly test', 'https://www.ithome.com.tw/news/138885', 'iThome on the four classes of cell broadcast', 'National alert, emergency alert, warning notice and monthly test; ministries and local governments hold sending rights.', 'Current rules on who may send which class: ask NCDR.'),
+  s('tw.lt_cb_left_out', 'A phone may miss a broadcast in flight mode, during a call, without a SIM or without signal', 'https://www.ncdr.nat.gov.tw/UploadFile/Newsletter/3200807bc95e46da9678b1f3df3bcbee.pdf', 'NCDR newsletter on cell broadcast', 'Flight mode, calls in progress, no SIM card and no coverage are listed as reasons.', 'Seen as a combined search extract, so the exact page is not certain; behaviour also depends on the phone.'),
+  x('tw.cb_footprint', 'Reaching people who had been somewhere earlier was done with targeted text messages from base-station records, not with a broadcast', 'https://mohw.gov.tw/cp-16-78925-1.html', 'Ministry statement on text messages in the Wanhua outbreak', 'Base-station signals, not GPS; lists kept for at most 28 days and then destroyed.', 'The game only says that a broadcast cannot know who was there before.'),
+  u('tw.cb_draft', 'The present limit on message length', 'NCDR reports that the limit was raised in 2021; the figure was not found. The game says only that there is a limit.'),
+  u('tw.cb_send tw.lt_cb_next_county', 'How far a broadcast spills over a county line', 'Follows from targeting by base station; no official figure found. The game gives none.'),
+  u('tw.cb_languages', 'The language of the text on the screen', 'Chinese with a line of English is assumed; other languages by other channels is the game\'s own proposal.'),
+  u('tw.cb_ignored', 'Which classes of alert a user can switch off', 'Differs by class and phone. The game says only that people search for how to do it.'),
 ];
 
 // What the published pages leave to judgement or practice. Someone who does this work should read the scenes named here.
@@ -155,6 +166,7 @@ export const PRACTITIONER_REVIEW = [
   { topic: 'A migrant worker who disputes an early end of contract at the airport', where: ['tw.f2_pe_repatriate'] },
   { topic: 'Hospital deposits for people without papers', where: ['cf.the-seventh-day-without-a-name'] },
   { topic: 'Island air transfer in detail, and malaria drug stock on the islands', where: ['tw.island_medevac', 'tw.f2_tv_malaria_smear'] },
+  { topic: 'Cell broadcast: length limit, who approves a disease alert at night, and which classes can be switched off', where: ['tw.cb_draft', 'tw.cb_send', 'tw.cb_ignored'] },
   { topic: 'Counts of isolation hospitals and negative-pressure beds by county', where: ['data.counties'] },
 ];
 

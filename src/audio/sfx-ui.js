@@ -1,6 +1,7 @@
 // Interface and event cues. Tuned elements take their notes from the chord the
 // score is playing, so a notification is never out of key.
 
+import { playCbs } from './cbs.js';
 import { crushCurve, mtof, tanhCurve } from './util.js';
 
 export const CRUSH = crushCurve(9);
@@ -83,6 +84,8 @@ export const UI = {
       k.noise({ at, f: 640, q: 2, d: 0.016, g: 0.3, a: 0.001 });
     }
   },
+
+  'alert.cbs'(k, opts) { playCbs(k, opts); },
 
   // Alerts and decisions
   'alert.minor'(k) {
@@ -240,6 +243,7 @@ export const UI_META = {
   'ui.error': { peak: -17, min: 0.15, room: 0.2 }, save: { peak: -20, min: 0.3, room: 0.1, plate: 0.2 },
   tick: { peak: -27, min: 0.05, room: 0.15 }, typewriter: { peak: -26, min: 0.028, room: 0.25 },
   notify: { peak: -18, min: 0.1, room: 0.3 }, 'notify.swarm': { peak: -11, min: 5, room: 0.3, plate: 0.15, duck: [4, 5] },
+  'alert.cbs': { peak: -16.5, min: 90, room: 0.12, duck: [3, 1.6] },
   'phone.buzz': { peak: -16, min: 1.5, room: 0.3 },
   'alert.minor': { peak: -16, min: 0.25, plate: 0.3 }, 'alert.major': { peak: -10, min: 0.5, plate: 0.35, duck: [3, 0.9] },
   'alert.critical': { peak: -7, min: 1.2, plate: 0.35, duck: [6, 2] },

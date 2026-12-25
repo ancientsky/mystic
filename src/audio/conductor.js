@@ -2,7 +2,7 @@
 // and performs it with rubato on the audio clock. Mood changes land on a bar,
 // decisions make the music hold its breath, and silence is part of the score.
 
-import { arrange } from './arrange.js';
+import { DRIVES, FORMS, arrange } from './arrange.js';
 import { KEYS, MOODS, chooseCue, eraFor } from './cues.js';
 import { THEMES } from './themes.js';
 import { clamp, db, lerp } from './util.js';
@@ -257,7 +257,7 @@ export function createConductor(ctx, orch, mixer, rnd) {
     },
     /** Audition or cutscene use: one theme in one form, from the top. */
     playCue({ theme: id, form: f = 'chamber', drive = 'none', key = 0, bpm, intensity = 0.7, once: single = true }) {
-      if (!Object.hasOwn(THEMES, id)) return 0;
+      if (!Object.hasOwn(THEMES, id) || !FORMS.includes(f) || !DRIVES.includes(drive)) return 0;
       const t = Math.max(ctx.currentTime + 0.08, 0);
       releaseAll(t, 0.4);
       mood = drive === 'none' ? 'hope' : drive === 'siege' ? 'crisis' : 'tension';

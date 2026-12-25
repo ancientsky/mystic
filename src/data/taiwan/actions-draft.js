@@ -30,7 +30,7 @@ const build = ([id, category, scope, phases, [ntd, pc, staff], name, desc, note,
     cost: { ntdM: ntd, funds: Math.round((ntd / 32) * 10) / 10, pc, staff },       // funds: sim units (US$ M)
     cooldown: o.cooldown ?? 30, duration: o.days ?? 30, pathogens: (o.for || 'any').split(' '),
     requires: (o.req || '').split(' ').filter(Boolean).map((r) => `tw.act.${r}`), excludes: (o.not || '').split(' ').filter(Boolean).map((r) => `tw.act.${r}`),
-    sets: `act_${id}`, effects: fx(effects), model,
+    sets: `act_${id}`, effects: [...fx(effects), ...(o.queue ? [{ op: 'trigger', id: o.queue, delay: 1 }] : [])], model,
   };
 };
 export const TAIWAN_ACTIONS = [...BORDER_ACTIONS, ...RESPONSE_ACTIONS, ...SUPPORT_ACTIONS].map(build);

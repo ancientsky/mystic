@@ -1,5 +1,6 @@
 // Measured raw peak of each effect recipe in dBFS (see docs/AUDIO_API.md, Testing).
 export const RAW = {
+  'alert.cbs': -6.8,
   'ui.hover': -12.9,
   'ui.click': -8.5,
   'ui.open': -15.7,

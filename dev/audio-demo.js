@@ -55,7 +55,7 @@ for (const id of Object.keys(THEMES)) {
       press($('themes'), b);
       press($('moods'), null);
       lastCue = { theme: id, form, drive: $('drive').value, key: Number($('key').value) || 0, intensity: Number($('intensity').value) };
-      audio._debug.engine?.music.playCue(lastCue);
+      audio.playCue(lastCue);
       meter?.reset();
     }, row.insertCell()).dataset.cue = `${id}/${form}`;
   }
@@ -124,6 +124,12 @@ for (const [title, names] of Object.entries(groups)) {
   $('sfx').append(h, box);
   for (const name of names) button(name, () => live.sfx(name, { pan: Number($('pan').value) }), box).dataset.sfx = name;
 }
+
+// --- Phone alert and far-off tunes ---
+const said = (ok) => { $('extra-out').textContent = ok ? '' : 'Not started. The alert waits 60 s after loading and 90 s between plays; a tune waits for the last one to end.'; };
+for (const [label, o] of [['1 phone', { phones: 1 }], ['14 phones', {}], ['24 phones and one late', { phones: 24, straggler: true }], ['vibration only', { vibrateOnly: true }]]) button(`alert.cbs · ${label}`, () => said(audio.sfx('alert.cbs', o)), $('extra'));
+for (const name of Object.keys(audio.MELODIES)) for (const voice of ['musicbox', 'chime']) for (const distance of [0, 0.8]) button(`${name} · ${voice} · ${distance ? 'far' : 'near'}`, () => said(audio.playMelody(name, { voice, distance })), $('extra')).dataset.melody = voice;
+button('Stop tune', () => audio.stopMelody(), $('extra'));
 
 // --- Speech ---
 const LINES = {

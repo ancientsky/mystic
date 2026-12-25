@@ -3,6 +3,7 @@
 
 import { createAmbience } from './ambience.js';
 import { createConductor } from './conductor.js';
+import { createMelodyPlayer } from './melodies.js';
 import { createMixer } from './mixer.js';
 import { createOrchestra } from './orchestra.js';
 import { createSfx } from './sfx.js';
@@ -23,15 +24,16 @@ export function createEngine(ctx, { seed = 1, bank, light = false } = {}) {
   const ambPool = new VoicePool(ctx, light ? 10 : 24);
   const orch = createOrchestra(ctx, mixer, musicPool, bank, noise, makeRng(seed + 1));
   const music = createConductor(ctx, orch, mixer, makeRng(seed + 2));
-  const tools = { bank, harmony: music.harmony };
+  const tools = { bank, harmony: music.harmony, light };
   const sfx = createSfx(ctx, mixer, sfxPool, noise, makeRng(seed + 3), tools);
+  const melody = createMelodyPlayer(ctx, mixer, ambPool);
   const ambience = createAmbience(ctx, mixer, ambPool, noise, makeRng(seed + 4), tools);
   const pools = [musicPool, sfxPool, ambPool];
   orch.setLow(light);
   let swept = 0;
 
   return {
-    ctx, mixer, music, sfx, ambience, orch, bank,
+    ctx, mixer, music, sfx, ambience, melody, orch, bank,
     tick(horizon) {
       const now = ctx.currentTime;
       music.tick(now, horizon);
