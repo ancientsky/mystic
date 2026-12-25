@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { HISTORY_CAMPAIGNS as CAMPS, HISTORY_CASEFILES as CASES, FACTCHECK } from '../../src/data/history/index.js';
+import { HISTORY_CAMPAIGNS as CAMPS, HISTORY_CASEFILES as CASES, FACTCHECK, factcheckSummary } from '../../src/data/history/index.js';
 import * as sim from '../../src/sim/index.js';
 import { bestWorld } from '../sim/fixture.mjs';
 import { taiwanWorld } from '../sim/natbot.mjs';
@@ -83,5 +83,31 @@ test('targetBand brackets the published range and says what it counts', () => {
     if (n.deaths === null) { assert.equal(B.deaths, null); assert.ok(B.days.low < n.days && n.days < B.days.high); }
     else { assert.ok(B.deaths.low <= n.low && B.deaths.high >= n.high, c.id); assert.ok(['actual', 'reported'].includes(B.deaths.count)); }
     if (B.cases) { assert.ok(B.cases.low <= n.cases && n.cases <= B.cases.high, c.id); assert.ok(['infections', 'reported'].includes(B.cases.count)); }
+  }
+});
+
+test('grade refines confidence, and originals are only claimed for hosts that were opened', () => {
+  const opened = /^https:\/\/(www\.cdc\.gov\.tw|www\.who\.int|www\.ecdc\.europa\.eu|pmc\.ncbi\.nlm\.nih\.gov)\//;
+  for (const f of FACTCHECK) {
+    const at = `${f.caseId}: ${f.claim.slice(0, 50)}`;
+    assert.ok(['verified-original', 'verified-extract', 'secondary', 'memory'].includes(f.grade), at);
+    assert.equal(f.grade.split('-')[0], f.confidence, at);
+    if (f.grade === 'verified-original') {
+      assert.match(f.urls[0], opened, at);
+      assert.doesNotMatch(f.urls[0], /\.pdf$/, `${at}: Taiwan CDC PDFs were not opened`);
+    }
+  }
+  const s = factcheckSummary();
+  assert.equal(s.verifiedOriginal + s.verifiedExtract, s.verified);
+  assert.equal(s.verified + s.secondary + s.memory, s.total);
+});
+
+test('every playable campaign has all the debrief needs', () => {
+  for (const id of ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021']) {
+    const c = CAMPS.find((x) => x.id === id), fc = FACTCHECK.filter((f) => f.caseId === id);
+    tri(c.historicalOutcome.numeric.basisText, id);
+    assert.ok(['actual', 'reported'].includes(c.targetBand.deaths.count), id);
+    assert.ok(fc.length >= 1, id);
+    for (const f of fc) { tri(f.claimText, id); assert.ok(f.urls.length, `${id}: ${f.field} has no page`); }
   }
 });

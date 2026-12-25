@@ -109,12 +109,12 @@ export const BASIS = {
       '検査で確定した患者の死亡数で、差は集計期間によります。2009〜10年シーズン内で44例、2010年8月31日までの累計で50例です。検査を受けなかった死亡は含みません。'),
   },
   'camp.tw.dengue.2015': {
-    record: { deaths: 218, low: 204, high: 218, cases: 43784, days: 225 },
+    record: { deaths: 228, low: 209, high: 228, cases: 43784, days: 225 },
     band: { widen: 1.5, untilDay: 225, cases: 'reported' },
     basis: T(
-      '2015 年通報並確認的登革熱病例。死亡 204 例為截至 12 月中旬審查確認者，當時尚有個案待審；218 例為後續研究採用的數字。無症狀感染者不在其中。',
-      'Dengue cases reported and confirmed in 2015. The 204 deaths had been confirmed by review up to mid-December, with others still pending; 218 is the figure used in a later study. Infections without symptoms are not included.',
-      '2015年に報告・確定したデング熱患者です。死亡204例は12月中旬までに審査で確認された数で、審査中の例が残っていました。218例は後の研究が用いた数です。無症状の感染は含みません。'),
+      '2015 年通報並確認的登革熱病例。死亡 228 例為疾病管制署的全年數字；209 例為 12 月 22 日已審查確認者，當時尚有 20 例待審。無症狀感染者不在其中。',
+      'Dengue cases reported and confirmed in 2015. Taiwan CDC gives 228 deaths for the year; 209 had been confirmed by review on 22 December, with 20 more still pending. Infections without symptoms are not included.',
+      '2015年に報告・確定したデング熱患者です。死亡228例は台湾CDCによる年間の数です。209例は12月22日までに審査で確認された数で、当時は20例が審査中でした。無症状の感染は含みません。'),
   },
   'camp.tw.covid.2021': {
     record: { deaths: 820, low: 820, high: 820, cases: 13795, days: 78 },

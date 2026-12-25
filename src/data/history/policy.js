@@ -65,7 +65,7 @@ export const HISTORICAL_POLICY = {
       apx(130, 'team.deploy', { team: 2, country: 'CHN', task: 'investigate' }, 'WHO team in China from late March; access to Guangdong came in early April.'),
       doc(137, 'travel.advisory', { level: 2 }, 'Recommendation against non-essential travel to Hong Kong and Guangdong, 2 April 2003.'),
       apx(145, 'npi.recommend', { scope: C('CHN'), npi: 'gatherings', level: 2 }, 'From mid-April China cancelled gatherings and closed venues in affected cities.'),
-      apx(158, 'npi.recommend', { scope: C('CHN'), npi: 'schools', level: 3 }, 'Beijing closed its schools in late April.'),
+      doc(158, 'npi.recommend', { scope: C('CHN'), npi: 'schools', level: 3 }, 'Beijing suspended its primary and secondary schools on 23 April 2003. The order covers the whole country, which overstates it.'),
       doc(188, 'travel.advisory', { level: 1 }, 'The recommendation for Hong Kong and Guangdong was lifted on 23 May 2003.'),
       doc(231, 'travel.advisory', { level: 0 }, 'All chains declared broken on 5 July 2003.'),
     ],
@@ -108,7 +108,7 @@ export const HISTORICAL_POLICY = {
   'camp.merskorea2015': {
     steps: [
       apx(9, 'nat.trace.hire', {}, 'First case confirmed on 20 May 2015; contact tracing begins, at first with a definition that was too narrow.'),
-      doc(27, 'nat.brief', { stance: 'candid' }, 'The names of 24 hospitals are published on 7 June 2015.'),
+      doc(27, 'nat.brief', { stance: 'candid' }, 'The names of 24 hospitals are published on 7 June 2015; one later study dates the disclosure to 5 June.'),
       apx(27, 'nat.trace.mobilise', {}, 'Tracing and quarantine expand sharply; about 16,700 people are quarantined in all.'),
       apx(28, 'npi.recommend', { scope: HOME, npi: 'schools', level: 1 }, 'Several hundred to a few thousand schools closed for some days in June, by local decision.'),
       apx(30, 'hs.ppe', { country: 'KOR' }, 'Infection control reinforced around the joint mission of June 2015.'),
@@ -167,7 +167,7 @@ export const HISTORICAL_POLICY = {
       apx(60, 'nat.supply.antivirals', {}, 'Antiviral stockpile released to clinics over the summer.'),
       apx(90, 'nat.vax.domestic', {}, 'A domestic vaccine was on order alongside imports.'),
       apx(104, 'npi.recommend', { scope: HOME, npi: 'schools', level: 1 }, 'National standard for suspending single classes, approved in August.'),
-      apx(160, 'nat.vax.priority', { priority: 'risk' }, 'Health workers and typhoon evacuees first, then schoolchildren.'),
+      apx(160, 'nat.vax.priority', { priority: 'risk' }, 'Typhoon evacuees first, on 1 November, then health workers, infants and schoolchildren.'),
       doc(165, 'vax.campaign', { country: 'TW-TPE' }, 'Vaccination begins nationwide on 1 November 2009.'),
     ],
     choices: { 'b.school': 'rule' },

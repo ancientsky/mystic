@@ -215,7 +215,7 @@ export const TW_DENGUE_2015 = {
       T('高齡病例的就醫延遲中位數縮短。', 'The median delay to care among elderly cases is shortened.', '高齢患者の受診までの遅れの中央値を短縮すること。')],
     fail: T('疫情跨越兩個以上直轄市且延續至次年。', 'The epidemic spreads across two or more municipalities and continues into the next year.', '流行が二つ以上の直轄市にまたがり、翌年まで続くこと。') },
   historicalOutcome: { cases: T('全年本土病例逾 43,000 例（台南約 22,000、高雄約 20,000）', 'More than 43,000 locally acquired cases for the year, about 22,000 in Tainan and about 20,000 in Kaohsiung', '年間の国内感染例は43,000を超え、台南が約22,000、高雄が約20,000'),
-    deaths: T('12 月中旬前審查確認 204 例死亡；後續研究為 218 例', '204 deaths confirmed by mid-December; 218 in a later study', '12月中旬までに死亡204例を確認、後の研究では218例'),
+    deaths: T('全年 228 例死亡；12 月 22 日時已審查確認 209 例', '228 deaths for the year; 209 had been confirmed by 22 December', '年間の死亡228例。12月22日の時点では209例を確認'),
     duration: T('2015 年 5 月至 12 月；前一年高雄已有逾 15,000 例', 'May to December 2015; Kaohsiung had already seen over 15,000 cases the previous year', '2015年5月〜12月。前年に高雄で15,000例超'),
     uncertainty: T('死亡統計口徑不一（直接死亡與相關死亡）；輕症與無症狀感染遠多於通報數。', 'Death counts differ by definition between direct and associated deaths, and mild or asymptomatic infections far exceed notifications.', '死亡の集計は定義（直接死亡と関連死）により異なり、軽症・無症状の感染は届出をはるかに上回ります。'),
     sources: ['衛生福利部疾病管制署：2015 年登革熱疫情統計', 'Wang SF et al. Emerg Microbes Infect 2016'] },

@@ -132,7 +132,7 @@ being recalibrated at the time, so treat this as a snapshot):
 | `camp.tw.sars2003` | 25–272 → 1, 154, 10 | 231–1,002 → 1, 643, 64 | chance decides; one in band |
 | `camp.tw.ev71.1998` | 39–156 → 66, 79, 75 | no figure | in band |
 | `camp.tw.h1n1.2009` | 22–100 → 2,372, 1,809, 1,649 | no figure | far too severe |
-| `camp.tw.dengue.2015` | 136–327 → 251, 234, 225 | 29,189–65,676 → 30,631, 30,291, 30,428 | in band on both |
+| `camp.tw.dengue.2015` | 139–342 → 253, 229, 255 (rerun in round 4) | 29,189–65,676 → 29,918, 30,423, 30,389 | in band on both |
 | `camp.tw.covid.2021` | 547–1,230 → 386, 676, 460 | 9,197–20,693 → 8,194, 15,586, 9,735 | close, slightly low |
 
 In national mode read the totals from `summarize().national` (home only); `summarize().infections` is worldwide.
@@ -202,19 +202,54 @@ Three seeds are too few to accept or reject a calibration; use at least twenty a
 ## 6. Facts for expert review
 
 The machine-readable list is `src/data/history/factcheck.js` (`FACTCHECK`:
-`{ caseId, field, claim, claimText: {zh,en,ja}, confidence, note, urls }`). Players should be shown `claimText`; `note` is
+`{ caseId, field, claim, claimText: {zh,en,ja}, confidence, grade, note, urls }`). Players should be shown `claimText`; `note` is
 for reviewers and stays in English. `factcheckSummary()` counts the entries.
 
-| Confidence | Meaning | Before round 3 | Now |
-|---|---|---|---|
-| `verified` | Confirmed against the text of an authoritative page as returned by web search; page recorded in `urls` | 15 | 80 |
-| `secondary` | News, encyclopaedia or retrospective, or an authoritative page covering part of the claim | 68 | 26 |
-| `memory` | From recollection, not confirmed | 11 | 4 |
-| Total | | 94 | 110 |
+`confidence` has three values, for existing consumers. `grade` (round 4) splits `verified` in two.
 
-**Limits of "verified".** The pages were read through a search tool, not opened in full: the sites of US CDC, Taiwan CDC
-and PubMed Central were unreachable from the authoring environment. A reviewer should open each link before anything is
-quoted in print. The 15 entries called verified before round 3 had no page recorded; some of them have been graded down.
+| `grade` | `confidence` | Meaning | Round 3 | Now |
+|---|---|---|---|---|
+| `verified-original` | `verified` | The whole claim was read on the authority's page, in the paper, or in its official abstract | 0 | 63 |
+| `verified-extract` | `verified` | Matches the authority's page only as quoted by a web search; the page could not be opened | 80 | 27 |
+| `secondary` | `secondary` | News, encyclopaedia or retrospective, or a page covering part of the claim | 26 | 24 |
+| `memory` | `memory` | Not confirmed | 4 | 1 |
+| Total | | | 110 | 115 |
+
+A claim with several parts takes the grade of its weakest part, and `note` says which part was read. Five mixed claims
+were split in two, which is why the total grew.
+
+**How the originals were opened.** WHO, ECDC and Taiwan CDC pages directly. PubMed Central shows automated readers a
+captcha, which was left alone; its papers were read through NCBI's own machine interface (OAI-PMH, on the same host), in
+full where the licence allows it and otherwise as the official abstract. An abstract counts as an original only when the
+claim is in it.
+
+**What could not be opened**, and so stays at `verified-extract`: US CDC (it refuses automated readers) including
+Emerging Infectious Diseases and MMWR where PMC has no copy; Taiwan CDC PDFs, whose downloads come from another host
+(`sacdctwnprddata01.blob.core.windows.net`); the Ministry of Health and Welfare, the Executive Yuan and WHO IRIS.
+A reviewer should open those links before a figure is quoted in print.
+
+### Corrected in round 4
+
+In the game text (all three languages):
+
+* Dengue 2015: 228 deaths for the year (Taiwan CDC). The 204 and 209 used before were running totals of December with
+  reviews pending; 218 comes from a later study. Changed in `basis.js`, the campaign outcome and the Tainan debrief.
+* H7N9: the debrief now says that Taiwan CDC's release calls the positive specimen sputum, not an endotracheal aspirate.
+
+In the replay scripts (`policy.js`): the Beijing school suspension is documented (23 April 2003); typhoon evacuees, not
+health workers, were first in line for the H1N1 vaccine; the MERS hospital list has a competing date, 5 June.
+
+In the fact-check list only:
+
+* Two pages did not support their claims and were replaced: the measles case page (a different patient) and the Ebola
+  trial page (no starting date). The WHO page of 5 July 2003 does not contain the totals 8,439 and 812.
+* Quarantine in 2003: the later paper counts 151,270 people, not 151,460.
+* Hoping Hospital: 116 cases and 10 deaths describe the chain of transmission it set off, not the hospital alone.
+* Four Corners: the Navajo people objected to the first name, not only elders.
+* 1962: the claim is narrowed to Japan's import ban; no source was found for travel restrictions.
+
+Confirmed on Taiwan CDC releases: the live-poultry slaughter ban from 17 May 2013 (release of 14 May 2013) and the
+nationwide level three from 19 May 2021 (release of 19 May 2021).
 
 ### Corrected in round 3
 
@@ -234,8 +269,8 @@ Where sources disagree the text gives a range and names the counting basis, in t
 
 ### Still from memory
 
-The population of Taiwan in 1962; import and travel restrictions during the 1962 cholera epidemic; the shape of the weekly
-curve for Kaohsiung 2014 (illustrative); early Philadelphia counts before the parade.
+One entry: the shape of the weekly curve for Kaohsiung 2014. It is an illustration by design and labelled as one in the
+game, so there is nothing to verify.
 
 ### Citations
 
