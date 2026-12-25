@@ -1,17 +1,27 @@
 // Public audio facade. Contract: docs/DESIGN.md §5.4 · reference: docs/AUDIO_API.md
 
-import { createBank } from './bank.js';
+import { createSampleBank } from './samples.js';
 import { createEngine } from './engine.js';
-import { DEFAULT_VOLUMES, taper } from './mixer.js';
+import { AMBIENCES } from './ambience.js';
+import { MOOD_NAMES } from './cues.js';
+import { DEFAULT_VOLUMES, OUTPUT_MODES, taper } from './mixer.js';
 import { SFX_NAMES } from './sfx.js';
+import { THEME_NAMES } from './themes.js';
 import { createSpeech, estimateSeconds, normLang } from './speech.js';
 import { unit } from './util.js';
 
 const TICK_MS = 25;
-const HORIZON = 0.12;      // look-ahead in seconds …
+const HORIZON = 0.24;      // look-ahead in seconds …
+const STINGERS = ['badnews', 'loss', 'discovery', 'reveal', 'question', 'resolve'];
 const MAX_HORIZON = 0.6;   // … stretched automatically when the main thread is janky
 
-export function createAudio({ seed } = {}) {
+/** Phones and small machines get the light orchestra unless told otherwise. */
+function guessQuality() {
+  const n = globalThis.navigator;
+  return (n?.hardwareConcurrency ?? 8) <= 4 || (n?.deviceMemory ?? 8) <= 3 ? 'low' : 'high';
+}
+
+export function createAudio({ seed, quality = 'auto' } = {}) {
   const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   const doc = globalThis.document;
   let ctx = null;
@@ -29,12 +39,15 @@ export function createAudio({ seed } = {}) {
   let musicState = null;                 // remembered so calls made before unlock() take effect
   let ambienceState = null;
   let unlocking = false;
+  let mode = 'cinema';
+  let calm = false;
+  let light = (quality === 'auto' ? guessQuality() : quality) === 'low';
   let firstSfx = null;                   // effect requested while unlock() is still resuming
 
   const speech = createSpeech({
     volume: () => (muted ? 0 : taper(vols.master) * taper(vols.voice)),
     onActive: (on) => engine?.mixer.duckForSpeech(on),
-    onSquelch: (open) => { if (running()) engine.sfx.squelch(open); },
+    onChannel: (kind, open) => { if (running()) engine.sfx.channel(kind, open); },
   });
 
   const wanted = () => !manual && !hidden && !disposed;
@@ -74,15 +87,25 @@ export function createAudio({ seed } = {}) {
     return Promise.resolve();
   }
 
+  function build() {
+    engine = createEngine(ctx, { seed: seed ?? (Date.now() >>> 0), bank, light });
+    engine.mixer.setVolumes(vols);
+    engine.mixer.setMode(mode);
+    engine.setCalm(calm);
+    if (musicState) engine.music.setState(musicState);
+    if (ambienceState) engine.ambience.set(ambienceState.kind, ambienceState.level);
+  }
+
   const onVisibility = () => { hidden = !!doc.hidden; sync(); };
   // iOS interrupts contexts (calls, Siri); browsers may also refuse the first resume.
   const onGesture = () => { if (ctx && wanted() && ctx.state !== 'running') ctx.resume().catch(() => {}); };
 
   const audio = {
-    /** Render instruments ahead of time. Optional; needs no user gesture. */
+    /** Fetch and decode the core orchestra ahead of time. Optional; needs no user gesture. */
     prepare() {
-      bank ??= createBank({ sampleRate: 44100 });
-      return bank.ready.then(() => undefined);
+      bank ??= createSampleBank();
+      bank.setLight(light);
+      return bank.load();
     },
 
     async unlock() {
@@ -92,16 +115,13 @@ export function createAudio({ seed } = {}) {
         try {
           audio.prepare();
           ctx = new Ctx({ latencyHint: 'interactive' });
-          engine = createEngine(ctx, { seed: seed ?? (Date.now() >>> 0), bank });
+          build();
         } catch (err) {
           console.warn('[audio] Web Audio unavailable', err);
           ctx?.close?.().catch(() => {});
           ctx = engine = null;
           return false;
         }
-        engine.mixer.setVolumes(vols);
-        if (musicState) engine.music.setState(musicState);
-        if (ambienceState) engine.ambience.set(ambienceState.kind, ambienceState.level);
         speech.prime();
         doc?.addEventListener('visibilitychange', onVisibility);
         doc?.addEventListener('pointerdown', onGesture, { passive: true, capture: true });
@@ -129,24 +149,67 @@ export function createAudio({ seed } = {}) {
       if (wanted()) engine?.mixer.setMuted(muted);
     },
 
-    setMusicState({ mood, intensity } = {}) {
+    /**
+     * mood, intensity: as before. theme: lead with this theme (null = free choice).
+     * era: a year or 'now' | 'parlour' | 'gramophone' | 'radio' | 'digital'.
+     */
+    setMusicState({ mood, intensity, theme, era } = {}) {
       const next = { ...musicState };
       if (mood !== undefined) next.mood = mood;
       if (intensity !== undefined) next.intensity = unit(intensity, next.intensity);
+      if (theme !== undefined) next.theme = theme;
+      if (era !== undefined) next.era = era;
       musicState = next;
       engine?.music.setState(next);
     },
 
+    /** One scored event, in key and on the next beat: see STINGERS. */
+    stinger(kind) {
+      if (!running() || !STINGERS.includes(kind)) return false;
+      engine.music.stinger(kind);
+      return true;
+    },
+
+    /** Let the score hold its breath (true) and go on (false). decision.open / decision.choose do this too. */
+    holdMusic(on) { if (engine) engine.music.hold(!!on); },
+
     sfx(name, opts) {
-      if (running()) return engine.sfx.trigger(name, opts ?? {});
+      if (running()) {
+        if (name === 'decision.open') engine.music.hold(true);
+        else if (name === 'decision.choose') engine.music.hold(false);
+        return engine.sfx.trigger(name, opts ?? {});
+      }
       if (unlocking) firstSfx = [name, opts ?? {}];
       return false;
     },
 
     setAmbience({ kind, level } = {}) {
       const k = kind ?? ambienceState?.kind ?? 'none';
-      ambienceState = { kind: k === 'ops-room' || k === 'space' ? k : 'none', level: unit(level, ambienceState?.level ?? 0.6) };
+      ambienceState = { kind: AMBIENCES.includes(k) ? k : 'none', level: unit(level, ambienceState?.level ?? 0.6) };
       engine?.ambience.set(ambienceState.kind, ambienceState.level);
+    },
+
+    /** 'cinema' full range · 'headphones' crossfeed · 'night' quiet, narrow dynamics · 'small' phone or laptop speakers */
+    setOutputMode(m) {
+      if (!OUTPUT_MODES.includes(m)) return false;
+      mode = m;
+      engine?.mixer.setMode(m);
+      return true;
+    },
+    /** Fewer shocks: no hits, sirens, heartbeats or risers; gentler score. */
+    setCalm(on) { calm = !!on; engine?.setCalm(calm); },
+    /** 'high' | 'low' | 'auto'. Rebuilds the graph with a short gap in the sound if it changes. */
+    setQuality(q) {
+      const next = (q === 'auto' ? guessQuality() : q) === 'low';
+      if (next === light) return;
+      light = next;
+      if (bank) { bank.setLight(light); bank.load(); }
+      if (!engine) return;
+      const old = engine;
+      old.mixer.setMuted(true);
+      setTimeout(() => { old.dispose(); old.mixer.disconnect(); }, 200);
+      build();
+      engine.mixer.setMuted(muted || !wanted());
     },
 
     speak: (text, opts) => speech.speak(text, opts),
@@ -174,13 +237,13 @@ export function createAudio({ seed } = {}) {
       ctx = engine = null;
     },
 
-    SFX_NAMES,
+    SFX_NAMES, AMBIENCES, MOOD_NAMES, THEME_NAMES, STINGERS, OUTPUT_MODES,
 
     _debug: {
       get context() { return ctx; },
       get analyser() { return engine?.mixer.analyser ?? null; },
       get engine() { return engine; },
-      stats: () => ({ state: ctx?.state ?? 'locked', horizon, ...engine?.stats(), speech: speech.info(), volumes: { ...vols } }),
+      stats: () => ({ state: ctx?.state ?? 'locked', horizon, quality: light ? 'low' : 'high', mode, calm, samples: bank?.info(), ...engine?.stats(), speech: speech.info(), volumes: { ...vols } }),
     },
   };
   return audio;

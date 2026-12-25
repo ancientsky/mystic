@@ -3,7 +3,7 @@
 
 import { clamp, perc } from './util.js';
 
-export function createKit(v, noise, rnd, t0, dest, pitch = 1) {
+export function createKit(v, noise, rnd, t0, dest, pitch = 1, { bank, harmony } = {}) {
   const chain = (from, stages) => {
     let n = from;
     for (const s of stages) { if (s) { n.connect(s); n = s; } }
@@ -102,6 +102,87 @@ export function createKit(v, noise, rnd, t0, dest, pitch = 1) {
         }
       }
       kit.noise({ at: at + d + 0.02, f: 2000, q: 1.8, a: 0.001, d: 0.07, g: g * 0.9, curve: crush });
+    },
+    /** A recorded note or hit. `key` selects a percussion sample. Silent until its file has loaded. */
+    smp(name, m, { at = 0, d = 2, g = 0.5, a = 0.002, r = 0.3, lp, pan, key, rate = 1, from = 0, cresc, out }) {
+      const inst = bank?.get(name);
+      if (!inst) { bank?.want(name, true); return; }
+      let zone = key ? inst.zones[inst.keys.indexOf(key)] : inst.zones[0];
+      if (!key) for (const z of inst.zones) if (Math.abs(z.m - m) < Math.abs(zone.m - m)) zone = z;
+      const speed = (key ? rate : 2 ** ((m - zone.m) / 12)) * (key ? pitch : 1);
+      const src = v.buffer(inst.buffer, { rate: speed });
+      const t = t0 + at;
+      let end = t + d + r;
+      if (zone.loop) { src.loop = true; src.loopStart = zone.ls; src.loopEnd = zone.le; }
+      else end = Math.min(end, t + (zone.len - from - 0.02) / speed);
+      const env = v.gain(0);
+      env.gain.setValueAtTime(0, t);
+      if (cresc) {
+        env.gain.linearRampToValueAtTime(g * 0.05, t + 0.05);
+        env.gain.exponentialRampToValueAtTime(g, t + d);
+      } else env.gain.linearRampToValueAtTime(g, t + a);
+      env.gain.setTargetAtTime(0, Math.max(t + a, Math.min(t + d, end - 0.06)), Math.min(r, 0.2 + r * 0.2) / 3);
+      chain(src, [lp && v.filter('lowpass', lp), env]).connect(placed({ at, d, a, pan, out }));
+      v.play(src, t, end, zone.start + from);
+    },
+    hit: (key, o) => kit.smp('perc', 0, { ...o, key }),
+    /** Notes of the chord the score is playing now (D minor if silent), upwards from `base`. */
+    chord(base, count) {
+      const pcs = harmony?.()?.pcs ?? [2, 9, 5];
+      const out = [];
+      for (let m = base; out.length < count && m < base + 60; m++) if (pcs.includes(((m % 12) + 12) % 12)) out.push(m);
+      return out;
+    },
+    /** Someone talking in the next room: pitch, rhythm and vowels of speech, but no words. */
+    murmur({ at = 0, d = 4, g = 0.2, f = 130, lp = 900, pan, out }) {
+      const t = t0 + at;
+      const src = v.osc('sawtooth', f);
+      const f1 = v.filter('bandpass', 500, 4);
+      const f2 = v.filter('bandpass', 1400, 6);
+      const mix = v.gain(0);
+      const far = v.filter('lowpass', lp);
+      src.connect(f1); src.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(far);
+      far.connect(placed({ at, d, pan, out }));
+      let x = t;
+      mix.gain.setValueAtTime(0, t);
+      while (x < t + d - 0.3) {
+        const phrase = Math.min(t + d - 0.3, x + rnd.range(0.7, 2.2));
+        const top = f * rnd.range(1.05, 1.3);
+        for (const start = x; x < phrase;) {
+          const len = rnd.range(0.11, 0.24);
+          src.frequency.setTargetAtTime(top - (top - f * 0.86) * ((x - start) / (phrase - start)) + rnd.range(-6, 6), x, 0.04);
+          f1.frequency.setTargetAtTime(rnd.range(300, 780), x, 0.03);
+          f2.frequency.setTargetAtTime(rnd.range(900, 2200), x, 0.03);
+          mix.gain.setTargetAtTime(g * rnd.range(0.5, 1), x, 0.02);
+          mix.gain.setTargetAtTime(g * 0.08, x + len * 0.65, 0.025);
+          x += len;
+        }
+        mix.gain.setTargetAtTime(0, x, 0.05);
+        x += rnd.range(0.3, 1.1);
+      }
+      mix.gain.setTargetAtTime(0, t + d - 0.25, 0.04);
+      v.play(src, t, t + d + 0.05);
+    },
+    /** Electromechanical telephone bell: a clapper between two brass gongs. */
+    ring({ at = 0, d = 1.8, g = 0.3, rate = 21 }) {
+      const n = Math.floor(d * rate);
+      const env = v.gain(0);
+      const out = placed({ at, d });
+      env.connect(out);
+      const t = t0 + at;
+      env.gain.setValueAtTime(0, t);
+      for (let i = 0; i < n; i++) {
+        env.gain.setTargetAtTime(g * (i % 2 ? 0.85 : 1), t + i / rate, 0.0015);
+        env.gain.setTargetAtTime(g * 0.5, t + (i + 0.3) / rate, 0.012);
+      }
+      env.gain.setTargetAtTime(0, t + n / rate, 0.18);
+      [[1180, 0.5], [1412, 0.45], [2960, 0.22], [3610, 0.18], [5230, 0.08], [6340, 0.05]].forEach(([f, a]) => {
+        const o = v.osc('sine', f * pitch);
+        const m = v.gain(a);
+        o.connect(m); m.connect(env);
+        v.play(o, t, t + d + 1.2);
+      });
+      kit.noise({ at, ft: 'highpass', f: 5000, a: 0.01, hold: d - 0.05, d: 0.05, g: g * 0.05 });
     },
   };
   return kit;

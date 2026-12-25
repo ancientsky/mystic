@@ -1,11 +1,13 @@
 # Audio API
 
-`src/audio/index.js` implements DESIGN.md §5.4. All sound is synthesised in the browser: no audio files, libraries or
-network requests. Try everything in `dev/audio-demo.html` (`npm run serve`, then open `/dev/audio-demo.html`).
+`src/audio/index.js` implements DESIGN.md §5.4. The score is composed as notes and performed live by the browser on
+recorded orchestral instruments; effects and places are synthesised, some with recorded layers. Nothing is fetched except
+the instrument files in `assets/audio/` (about 7 MB, same origin). Hear everything in the audition room:
+`node scripts/serve.mjs 8104`, then open `/dev/audio-demo.html`.
 
 ```js
 import { createAudio } from './audio/index.js';
-const audio = createAudio();
+const audio = createAudio();           // { quality: 'auto' | 'high' | 'low' } optional
 audio.prepare();                       // optional, during the loading screen
 button.onclick = () => audio.unlock(); // required once, inside a user gesture
 ```
@@ -18,70 +20,130 @@ Nothing throws. Volumes, music state and ambience set before `unlock()` take eff
 
 | Method | Notes |
 |---|---|
-| `prepare() → Promise` | Renders sampled instruments (piano, strings, drums, braam) off the main thread. `unlock()` starts it if you do not. Until it finishes (about 5 s on a slow machine) the score plays with synth layers only. |
+| `prepare() → Promise` | Fetches and decodes the core orchestra. `unlock()` starts it if you do not. Until an instrument arrives, or if it fails, a plain synthesised one stands in. |
 | `unlock() → Promise<boolean>` | Creates and resumes the context. `false` means blocked or unsupported; call it again from the next gesture. |
 | `setVolumes({ master, music, sfx, voice, ambience })` | 0..1, any subset. Defaults `0.8, 0.6, 0.8, 1, 1`. Ambience follows `sfx`, scaled by the optional `ambience`. Setting `voice` or `master` to 0 stops speech. |
 | `setMuted(bool)` | Short fade. Muting also stops speech. |
-| `setMusicState({ mood, intensity })` | Either field may be omitted. `mood: 'none'` fades the score out. |
+| `setMusicState({ mood, intensity, theme, era })` | Any subset. `mood: 'none'` fades to silence. `theme` leads with one theme (`null` = free choice). `era` is a year or a palette name. |
+| `stinger(kind) → boolean` | One scored event in the current key, on the next beat: `badnews` `loss` `discovery` `reveal` `question` `resolve`. |
+| `holdMusic(bool)` | The score rests on one held chord until released (24 s at most). `sfx('decision.open')` and `sfx('decision.choose')` do this for you. |
 | `sfx(name, { pan, gain, pitch }) → boolean` | `pan` -1..1, `gain` 0..2 (default 1), `pitch` as a frequency ratio. `false` = unknown name, rate-limited or not running. |
-| `setAmbience({ kind, level })` | `'ops-room'`, `'space'`, `'none'`. Default level 0.6; 0.4–0.7 sits well under the score. |
+| `setAmbience({ kind, level })` | See Places. Default level 0.6; 0.4–0.7 sits well under the score. |
+| `setOutputMode(mode)` | `cinema` full range (default), `headphones` adds crossfeed, `night` is quieter with narrow dynamics and less bass, `small` for phone and laptop speakers. |
+| `setCalm(bool)` | Calm audio: no booms, sirens, heartbeats, risers or swarms, and a gentler score. Offer it in settings. |
+| `setQuality('auto' \| 'high' \| 'low')` | `auto` picks `low` on machines with 4 cores or fewer. `low` uses fewer instruments, voices and reverbs. Changing it restarts the current cue. |
 | `speak(text, opts) → Promise<{ status }>` | See Speech. Never rejects. |
 | `stopSpeech()` | Stops the current line and clears the queue. |
 | `getVoices(lang)` | Best first: `[{ voiceURI, name, lang, local, selected }]`. Browsers load voices late, so read it when the settings panel opens. |
 | `setVoice(lang, voiceURI \| null)` | Overrides casting for all roles in that language. `null` = automatic. Persisting it is the caller's job. |
 | `estimateSpeech(text, lang) → seconds` | Reading time, for pacing subtitles when speech is unavailable. |
 | `on(type, fn) → off` | `speechstart`, `speechchunk`, `speechend`. |
-| `suspend()` / `resume()` | Hidden tabs are handled automatically. Use these for other reasons, such as a full freeze. Do not call `suspend()` for the pause button: music should continue while the player thinks. |
+| `suspend()` / `resume()` | Hidden tabs are handled automatically. Do not call `suspend()` for the pause button: music should continue while the player thinks. |
 | `dispose()` | Releases everything; the instance is dead afterwards. |
-| `SFX_NAMES` | Array of all effect names. |
+| `SFX_NAMES` `AMBIENCES` `MOOD_NAMES` `THEME_NAMES` `STINGERS` `OUTPUT_MODES` | Arrays of valid names. |
 
-## Music: choosing mood and intensity
+## The score
+
+| Theme | Belongs to | Key, metre, tempo |
+|---|---|---|
+| `main` | MYSTIC, the commander | D minor (D major in triumph), 4/4, 66, 16 bars |
+| `responders` | Clinicians, tracers, laboratories | B♭ major, 4/4, 74, 8 bars |
+| `outbreak` | The pathogen | C minor / octatonic, 5/4, 92, 8 bars, in canon |
+| `loss` | The dead and the bereaved | B minor over a lament bass, 4/4, 50, 8 bars |
+| `investigator` | Case files | E dorian, 3/4, 88, 16 bars |
+| `taiwan` | Taiwan Command | G major, 4/4, 60, 16 bars, led by recorder and plucked strings |
+| `unknown` | The UNKNOWN mystery | Hexatonic E / C / A♭ minor, 4/4, 56, 8 bars, never cadences |
+| `phantom` | Phantom Outbreak | F♯ minor, 4/4, 96, 8 bars, left open |
+
+Each can be played as `solo`, `chamber`, `full`, `broken`, `triumphant`, `elegiac` or `air` (accompaniment without the
+tune), with or without a rhythmic drive. The conductor chooses a cue for the mood, avoids recent ones, visits related
+keys, broadens at endings and leaves silences between cues.
 
 Call `setMusicState` as often as you like (daily is fine): repeats are free and intensity is smoothed over about a bar.
-A mood change waits for the next bar; `crisis`, `victory` and `defeat` cut in on the next beat.
-Avoid flapping between moods. Add hysteresis, e.g. enter `crisis` above 0.7 and leave it below 0.55.
+A mood change waits for the next bar line; `crisis`, `victory` and `defeat` come in within a beat or two. Rising danger is
+announced by a roll and cymbal; leaving it earns a held note and a breath. Avoid flapping between moods: enter `crisis`
+above 0.7 and leave it below 0.55.
 
 | Mood | Character | Use for |
 |---|---|---|
-| `menu` | Slow D minor; the MYSTIC theme on piano, choir and horns | Title, credits (0.4–0.7) |
-| `briefing` | Pulse, clock ticks, restrained sequence | Scenario setup, briefings, reports (0.3–0.5) |
-| `calm` | Sparse pads and felt piano | Early days, controlled outbreak (0–0.5) |
-| `tension` | Pulse, string ostinato, risers | Growth, new clusters, pending decisions (0.3–0.8) |
-| `crisis` | Full percussion, dissonant clusters, braams | Exponential spread, hospitals overwhelmed (0.4–1) |
-| `hope` | D major, piano and strings | Vaccine approval, R below 1, falling curve (0.3–0.7) |
-| `victory` / `defeat` | Stinger, then a sustained bed | Endings and the after-action review |
+| `menu` | Overture: main theme, solo then full | Title, credits (0.4–0.7) |
+| `briefing` | Quiet pulse under a theme | Scenario setup, reports (0.3–0.5) |
+| `calm` | Solo and chamber cues with silences | Early days, controlled outbreak (0–0.5) |
+| `tension` | Running strings, fragments | Growth, new clusters (0.3–0.8) |
+| `crisis` | Full percussion and low brass | Exponential spread, hospitals overwhelmed (0.4–1) |
+| `hope` | Responders theme, full orchestra | Vaccine approval, R below 1 (0.3–0.7) |
+| `victory` / `defeat` | Stinger, then a sequence of cues | Endings and the after-action review |
+| `elegy` | Loss theme, sparse | Death reports, memorials (0–0.3). Use instead of `calm` at 0.12 |
+| `mystery` | UNKNOWN theme, long silences | UNKNOWN scenario (0.1–0.5) |
+| `investigation` | Investigator theme | Case files (0.2–0.6) |
+| `phantom` | Phantom theme over a pulse | Phantom Outbreak (0.2–0.6) |
+| `taiwan` | Taiwan theme | Taiwan Command (0.2–0.6) |
 
-Intensity adds layers, raises rhythmic density, opens filters and nudges tempo within the mood. A useful mapping is a
-blend of growth rate, hospital load and lost confidence. Small steps are audible, so there is no need to use extremes.
-Each eight-bar section picks its own progression, key, patterns and orchestration, and the theme returns every few
-sections, so the score does not loop.
+`era` re-orchestrates everything and plays it through a period medium: `parlour` (before 1900: upright piano, reed organ),
+`gramophone` (to 1934: muted brass, field drum, surface noise), `radio` (to 1974), `digital` (to 2007), `now`. Pass the
+case file's year and reset with `era: 'now'` on leaving. `theme` also persists until set to `null`.
+
+**Silence.** For "On Foot", cyber chapter 3 and day 56 use `mood: 'none'` with a place: `street`, `server-room`,
+`empty-room`. For a death report use `none` or `elegy`, no effects, and room tone.
+
+## Places
+
+| Kind | What is there |
+|---|---|
+| `ops-room` | Ventilation, typing, low voices, a distant telephone, radio |
+| `space` | Low beating tones, bowed glass and metal |
+| `hospital-night` | Two monitors out of step, one ventilator, footsteps, a trolley |
+| `field-rain` | Rain on canvas and tin, far thunder |
+| `harbour` | Water, rope, gulls, a buoy, a ship's horn |
+| `night-market` | Crowd, wok, cups and scooters from two streets away |
+| `server-room` | Fans, disks, relays |
+| `press-room` | Murmur, shutters, paper, chairs |
+| `street` | Wind, a scooter, a doorbell, a dog, birds |
+| `wind-coast` | Gusts and surf |
+| `archive` | A clock, paper, a door |
+| `empty-room` | Room tone and one telephone that nobody answers |
+| `none` | Silence |
+
+Voices in these places are murmur only: no words in any language.
 
 ## Effects
 
 | Group | Names |
 |---|---|
 | Interface | `ui.hover` `ui.click` `ui.open` `ui.close` `ui.error` `typewriter` `tick` `save` |
-| Alerts | `alert.minor` `alert.major` `alert.critical` |
+| Alerts | `alert.minor` `alert.major` `alert.critical` `notify` `notify.swarm` `phone.buzz` |
 | Decisions | `decision.open` `decision.choose` |
-| Operations | `deploy` `arrive` `research.done` `radio` |
-| Drama | `variant` `pheic` `milestone` `whoosh` `impact` `heartbeat` `geiger` |
+| Checkpoints | `checkpoint.decisive` `checkpoint.helped` `checkpoint.theatre` `checkpoint.backfired` |
+| Operations | `deploy` `arrive` `research.done` `radio` `static` `centrifuge` |
+| Drama | `variant` `pheic` `milestone` `whoosh` `impact` `heartbeat` `geiger` `braam` `sub.drop` `riser` |
+| Office | `paper` `stamp` `fax` `teleprinter` `keyboard` `camera` `projector` `glass` |
+| Telephone | `phone.ring` `phone.dial` `phone.answered` (one ring, then someone) `phone.unanswered` (rings out, 13 s) |
+| Hospital | `monitor` `monitor.flat` `ventilator` |
+| Outside | `siren.distant` `scooter` `gust` `thunder` `bell` `footsteps` `door` `doorbell` `knock` |
 
 - Each name is rate-limited, so `typewriter` may be called per character and `ui.hover` per element.
+- Tuned effects take their notes from the chord the score is playing.
 - Large effects briefly dip the score by themselves. Play one large effect per moment: `pheic` already contains an impact.
-- `decision.open` has a 0.45 s rise before its hit; start the panel animation together with the call.
+- `decision.open` has a 0.45 s rise before its hit; start the panel animation together with the call. `riser` peaks at
+  2.85 s, and `notify.swarm` lasts 6.5 s.
 - For map events, pass `pan` from the screen position: `(x / width) * 2 - 1`, scaled by about 0.7.
+- `phone.buzz` and `siren.distant` are invented. No real emergency-alert tone or ambulance signal is reproduced, and
+  none should be added: in many countries broadcasting them is an offence.
 
 ## Speech
 
 `speak(text, { lang, role, priority, interrupt })` uses the browser's own voices.
 
 - `lang`: `'zh-TW'`, `'en'`, `'ja'`. For zh-TW a Taiwanese voice is preferred, then Mandarin (zh-CN), then Cantonese (zh-HK).
-- `role`: `narrator` (slow, low), `advisor` (neutral), `ops` (clipped, with radio clicks), `news` (brisk). Roles get
-  different voices when the system has several good ones.
-- `priority`: higher speaks first. Defaults: narrator 3, advisor 2, ops 1, news 0. The queue holds eight lines; the
+- `role`: `narrator` (slow, low), `advisor` (neutral), `ops` (clipped, over the radio), `news` (brisk), `caller` (on the
+  telephone), `announcer` (public address, after a three-note chime), `elder` (slow, low). Roles get different voices when
+  the system has several good ones.
+- `channel`: `'radio'`, `'phone'`, `'pa'` or `null` overrides the role's channel.
+- `priority`: higher speaks first. Defaults: narrator 3; advisor, caller, elder 2; ops, announcer 1; news 0. The queue holds eight lines; the
   least important is dropped when it overflows.
 - `interrupt: true` replaces the current line and drops queued lines of equal or lower priority.
-- Long text is split at sentence ends, because Chrome cuts utterances off after about 15 s.
+- Every sentence is its own utterance, with a pause that depends on the role and the punctuation (a question hangs
+  longer, an ellipsis longer still) and a small change of speed and pitch, so lines do not sound read from a list.
 - Music and ambience duck by 8–9 dB while a line plays.
 
 The promise resolves with a `status`: `done`, `interrupted`, `stopped`, `dropped`, `muted`, `unavailable`, `locked`
@@ -94,19 +156,48 @@ const { status } = await audio.speak(line, { lang, role: 'narrator' });
 if (status === 'muted' || status === 'unavailable') await wait(audio.estimateSpeech(line, lang));
 ```
 
-Events: `speechstart { id, text, lang, role, seconds }`, `speechchunk { id, text, index, total, seconds }` (one or two
-sentences: the right size for a subtitle), `speechend { id, text, lang, role, completed }`. They fire only for lines that
+Events: `speechstart { id, text, lang, role, seconds }`, `speechchunk { id, text, index, total, seconds }` (one
+sentence: the right size for a subtitle), `speechend { id, text, lang, role, completed }`. They fire only for lines that
 are really spoken, so show subtitles from your own text when the status is `muted` or `unavailable`.
 
 **Privacy:** voices with `local: false` (Google and Microsoft "Online") are the most natural, and the browser sends the
 spoken text to its vendor to render them. The game makes no request itself, but do not pass private or player-typed text to
 `speak()`. Offer the local voices in settings.
 
+### What browser speech cannot do
+
+- The voices are the ones installed on the player's device or offered by the browser. They are synthetic, not actors, and
+  they differ between machines. Edge and Safari are usually the most natural; Linux often has none or a robotic one.
+- The browser does not let a page process this speech. The `radio`, `phone` and `pa` channels put clicks, line noise and
+  chimes **around** the voice. The voice itself is not filtered, panned or given reverb, and does not reach the meters.
+- There is no control over emotion or emphasis beyond speed, pitch, volume and pauses.
+- Human performances need recorded lines. They would slot in here as files played on the `voice` bus, where filtering,
+  room sound and ducking would then work fully.
+
+## Levels
+
+Music is balanced to about -16 LUFS integrated for full cues with every slider up; intimate cues sit 3 to 8 LU lower on
+purpose. Defaults are about 5 dB below that. The output ceiling is -1.2 dBFS (samples).
+
 ## Testing and internals
 
-- `audio._debug.analyser` taps the final output; `audio._debug.stats()` reports mood, tempo, live voices and nodes.
-- `createEngine(ctx, { seed, bank })` in `src/audio/engine.js` also runs in an `OfflineAudioContext`; call
-  `engine.tick(0.12)` from `ctx.suspend(t)` callbacks.
-- Files: `mixer` (buses, reverbs, delay, limiter), `theory` (harmony, theme, rhythm and mood data), `music` (sequencer),
-  `instruments` and `bank` (orchestra), `sfx`, `ambience`, `synth` (effect primitives), `voice` (node lifetime), `speech`.
-- The output stage is a limiter followed by a soft ceiling at -0.26 dBFS, so the mix cannot clip.
+- `audio._debug.analyser` taps the final output; `audio._debug.stats()` reports mood, theme, form, bar, live voices and nodes.
+- `createEngine(ctx, { seed, bank, light })` in `src/audio/engine.js` also runs in an `OfflineAudioContext`: call
+  `engine.tick(0.3)` from `ctx.suspend(t)` callbacks every 0.1 s. `dev/audio-lab.js` has a renderer and loudness analysis.
+- `themes` (melodies, harmony) → `harmony` (voice leading, counterpoint) → `arrange` (orchestration) → `conductor`
+  (performance, using `cues` for spotting) → `orchestra` (players, seats) → `samples`. Then `mixer`, `sfx*`, `synth`,
+  `ambience`, `speech`, `voice` (node lifetime).
+- After changing an effect recipe, measure its raw peak (`trigger(name, { raw: true })`) and update `sfx-levels.js`.
+- `dev/audio-r1/` is the round-1 engine, kept only for the A/B switch in the audition room. The game does not load it.
+
+## Recordings and licences
+
+The instrument files are edited from two libraries, both released under **CC0 1.0** (public domain dedication), so no
+attribution is required. We give it anyway:
+
+- **VSCO 2: Community Edition**, Versilian Studios. Recorded by Sam Gossner and Simon Dalzell, sample cutting by Elan
+  Hickler / Soundemote. <https://github.com/sgossner/VSCO-2-CE>
+- **Versilian Community Sample Library (VCSL)**, Versilian Studios LLC. <https://github.com/sgossner/VCSL>
+
+`dev/audio-build/build-samples.py` rebuilds `assets/audio/*.mp3` and `src/audio/manifest.js` from clones of both.
+All melodies, harmony, arrangements and effects were written for this project.

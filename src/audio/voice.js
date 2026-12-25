@@ -24,14 +24,8 @@ export class Voice {
     return g;
   }
 
-  /** `slow` filters update coefficients per block: far cheaper, inaudible for LFO-rate moves. */
-  filter(type, f, q = 0.7, slow = false) {
+  filter(type, f, q = 0.7) {
     const n = this.add(this.ctx.createBiquadFilter());
-    if (slow) {
-      for (const p of [n.frequency, n.detune, n.Q, n.gain]) {
-        try { p.automationRate = 'k-rate'; } catch { /* keep the default */ }
-      }
-    }
     n.type = type;
     n.frequency.value = Math.min(f, this.ctx.sampleRate * 0.45);
     n.Q.value = q;
@@ -113,12 +107,13 @@ export class VoicePool {
     this.stolen = 0;
   }
 
-  /** New voice routed to the given destinations. Steals the oldest when full. */
+  /** New voice routed to the given destinations. Steals the one about to finish when full. */
   voice(...dests) {
     if (this.live.size >= this.max) {
-      const oldest = this.live.values().next().value;
-      this.live.delete(oldest); // stops counting now; its nodes go when its sources end
-      oldest.release(this.ctx.currentTime, 0.02);
+      let victim = null; // the one nearest its natural end is missed least
+      for (const v of this.live) if (!victim || v.end < victim.end) victim = v;
+      this.live.delete(victim); // stops counting now; its nodes go when its sources end
+      victim.release(this.ctx.currentTime, 0.02);
       this.stolen++;
     }
     const v = new Voice(this);

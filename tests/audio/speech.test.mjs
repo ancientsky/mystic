@@ -35,7 +35,7 @@ function rig(mode, voices, opts) {
   const synth = fakeSynth(mode, voices);
   const calls = [];
   const sp = createSpeech(
-    { volume: () => 0.8, onActive: (a) => calls.push(a), onSquelch: (o) => calls.push(o ? 'open' : 'close') },
+    { volume: () => 0.8, onActive: (a) => calls.push(a), onChannel: (kind, o) => calls.push(o ? 'open' : 'close') },
     { synth, Utterance: Utt, voiceWaitMs: 20, startWaitMs: 400, ...opts },
   );
   const events = [];

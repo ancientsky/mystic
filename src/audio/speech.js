@@ -4,12 +4,18 @@
 
 import { emitter } from './util.js';
 
+// gap: silence after a sentence in seconds · channel: what the voice arrives through
 export const ROLES = {
-  narrator: { rate: 0.92, pitch: 0.86, priority: 3 },
-  advisor: { rate: 1.0, pitch: 1.04, priority: 2 },
-  ops: { rate: 1.14, pitch: 0.94, priority: 1 },
-  news: { rate: 1.1, pitch: 1.06, priority: 0 },
+  narrator: { rate: 0.92, pitch: 0.88, priority: 3, gap: 0.42 },
+  advisor: { rate: 0.98, pitch: 1.03, priority: 2, gap: 0.24 },
+  ops: { rate: 1.1, pitch: 0.95, priority: 1, gap: 0.12, channel: 'radio' },
+  news: { rate: 1.08, pitch: 1.04, priority: 0, gap: 0.14 },
+  caller: { rate: 0.96, pitch: 1.0, priority: 2, gap: 0.34, channel: 'phone' },
+  announcer: { rate: 0.94, pitch: 1.0, priority: 1, gap: 0.5, channel: 'pa' },
+  elder: { rate: 0.82, pitch: 0.82, priority: 2, gap: 0.5 },
 };
+/** Time for the channel to open before the voice starts, ms. */
+const LEAD = { radio: 240, phone: 220, pa: 1250 };
 const LANG_TAG = { 'zh-TW': 'zh-TW', en: 'en-US', ja: 'ja-JP' };
 const MAX_QUEUE = 8;
 
@@ -30,6 +36,9 @@ const CAST = {
   advisor: /ava|emma|jenny|aria|samantha|hsiaochen|nanami|kyoko|mei-?jia|美佳/i,
   ops: /ryan|eric|roger|steffan|tom|aaron|yunjhe|daichi|hattori/i,
   news: /michelle|sonia|allison|libby|zoe|hsiaoyu|aoi|mayu|o-ren/i,
+  caller: /emma|nancy|sara|karen|hsiaoyu|shiori|sayaka/i,
+  announcer: /aria|jenny|samantha|hsiaochen|nanami/i,
+  elder: /davis|roger|daniel|yunjhe|naoki|otoya/i,
 };
 
 const normTag = (s) => String(s ?? '').replace(/_/g, '-').toLowerCase();
@@ -115,10 +124,22 @@ export function chunkText(text, lang, maxSeconds = 11) {
   return split(clean, 0).map((s) => s.trim()).filter(Boolean);
 }
 
+/**
+ * One utterance per sentence, so that we decide how long the silences are.
+ * Returns [{ text, gap }]: a question hangs in the air, an ellipsis longer still.
+ */
+export function phrase(text, lang, gap = 0.25) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  const sentences = clean.split(/(?<=[。！？…][」』）”]?)(?![」』）”。！？…])|(?<=[.!?…]["')”’]?)\s+(?=[^a-z])/u).filter((s) => s && s.trim());
+  return sentences.flatMap((s) => chunkText(s, lang)).map((s) => ({
+    text: s, gap: gap * (/(…|\.\.\.|——|—)["')”」』]?$/u.test(s) ? 2.2 : /[?？]["')”」』]?$/u.test(s) ? 1.5 : /[.!。！]["')”」』]?$/u.test(s) ? 1 : 0.3),
+  }));
+}
+
 // --- Queue -----------------------------------------------------------------
 
 /**
- * hooks: { onActive(bool) ducking, onSquelch(open) radio clicks, volume() → 0..1 }
+ * hooks: { onActive(bool) ducking, onChannel(kind, open) radio, phone or PA colour, volume() → 0..1 }
  * synth / Utterance are injectable for tests.
  */
 export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Utterance = globalThis.SpeechSynthesisUtterance, voiceWaitMs = 1500, startWaitMs = 5000 } = {}) {
@@ -162,7 +183,7 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
     clearTimeout(job.watch);
     clearTimeout(job.kick);
     if (job.started) {
-      if (job.role === 'ops') hooks.onSquelch(false);
+      if (job.channel) hooks.onChannel(job.channel, false);
       bus.emit('speechend', { id: job.id, text: job.text, lang: job.lang, role: job.role, completed: status === 'done' });
     }
     job.resolve({ status });
@@ -200,7 +221,7 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
     const voice = cast(job.lang, job.role);
     if (volume <= 0) return finish(job, 'muted');
     if (!voice) return finish(job, 'unavailable');
-    const text = job.chunks[job.index];
+    const text = job.chunks[job.index].text;
     const preset = ROLES[job.role];
     const token = (job.token = {}); // callbacks from a cancelled attempt are ignored
     const alive = () => current === job && job.token === token && !paused;
@@ -208,8 +229,11 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
     job.utterance = u; // Chrome drops events if the utterance is garbage-collected
     u.voice = voice;
     u.lang = voice.lang?.replace('_', '-') || LANG_TAG[job.lang];
-    u.rate = preset.rate;
-    u.pitch = preset.pitch;
+    // No two sentences at the same speed and height; the last one settles.
+    const last = job.index === job.chunks.length - 1 && job.index > 0;
+    const vary = (n) => 1 + (((job.id * 7 + job.index * 13) % 11) / 10 - 0.5) * n;
+    u.rate = preset.rate * vary(0.05) * (last ? 0.97 : 1);
+    u.pitch = preset.pitch * vary(0.05) * (/[?？]/.test(text.slice(-2)) ? 1.03 : last ? 0.98 : 1);
     u.volume = volume;
 
     const seconds = estimateSeconds(text, job.lang) / preset.rate;
@@ -253,7 +277,7 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
       hush();
       silentStarts++;
       finish(job, 'unavailable');
-    }, startWaitMs);
+    }, startWaitMs + (job.index ? 0 : LEAD[job.channel] ?? 0));
     // Chrome loses an utterance queued in the same task as cancel().
     job.kick = setTimeout(() => {
       if (!alive()) return;
@@ -261,8 +285,8 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
         if (synth.paused) synth.resume();
         synth.speak(u);
       } catch { finish(job, 'error'); }
-    }, job.index ? 0 : job.role === 'ops' ? 240 : 40);
-    if (job.role === 'ops' && !job.keyed) { job.keyed = true; hooks.onSquelch(true); }
+    }, job.index ? job.chunks[job.index - 1].gap * 1000 : LEAD[job.channel] ?? 40);
+    if (job.channel && !job.keyed) { job.keyed = true; hooks.onChannel(job.channel, true); }
   }
 
   /** Empty the queue and silence the current line. */
@@ -278,7 +302,7 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
   return {
     available,
     on: bus.on,
-    async speak(text, { lang = 'zh-TW', role = 'narrator', priority, interrupt = false } = {}) {
+    async speak(text, { lang = 'zh-TW', role = 'narrator', priority, interrupt = false, channel } = {}) {
       const line = String(text ?? '').trim();
       const l = normLang(lang);
       const r = Object.hasOwn(ROLES, role) ? role : 'narrator';
@@ -287,10 +311,11 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
       if (hooks.volume() <= 0) return { status: 'muted' };
       const p = Number.isFinite(priority) ? priority : ROLES[r].priority;
       return new Promise((resolve) => {
-        const chunks = chunkText(line, l);
+        const chunks = phrase(line, l, ROLES[r].gap);
+        const via = channel === undefined ? ROLES[r].channel : Object.hasOwn(LEAD, channel ?? '') ? channel : undefined;
         const job = {
-          id: nextId++, text: line, lang: l, role: r, priority: p, chunks, index: 0, retries: 0, resolve,
-          seconds: estimateSeconds(line, l) / ROLES[r].rate,
+          id: nextId++, text: line, lang: l, role: r, channel: via, priority: p, chunks, index: 0, retries: 0, resolve,
+          seconds: estimateSeconds(line, l) / ROLES[r].rate + chunks.reduce((n, c) => n + c.gap, 0),
         };
         // An interrupting line replaces what is playing; more important queued lines survive.
         if (interrupt) stop('interrupted', (j) => j.priority > p);
