@@ -47,6 +47,7 @@ export function toEventDefs(events, { homeScope = 'all', posting = null } = {}) 
       weight: ev.weight * postingWeight(ev, posting), once: ev.once,
       when: { all: when },
       target: { kind: 'country', where: { all: where }, pick: t.pick, ...(t.pick === 'random' ? {} : { by: t.by }) },
+      ...(ev.effects?.length ? { effects: mapEffects(ev.effects, homeScope) } : {}), ...(ev.sev ? { sev: ev.sev } : {}),
       choices: ev.choices.map((c) => ({
         id: c.id, labelKey: put(`${base}.${c.id}.label`, c.label), hintKey: put(`${base}.${c.id}.hint`, c.hint),
         ...(c.cost.funds || c.cost.pc ? { cost: { ...c.cost } } : {}),

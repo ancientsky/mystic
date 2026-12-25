@@ -325,6 +325,40 @@ the investigator needs. A doctor's drug choice is mentioned only at the level fo
 | `cf.the-seventh-day-without-a-name` | nonlinear | neonatal tetanus and an undocumented mother |
 | `cf.three-counties-one-mist` | retrospective | legionellosis, re-opened for an appeal |
 
+### 5.7 Light scenes, memes and easter eggs
+
+`events-light/` follows the three layers of the world packs (`src/data/events/light.js`, `fruit.js`, `meme.js`).
+
+| Layer | Export | Count | Switch |
+|---|---|---|---|
+| Real and funny | `TW_LIGHT_EVENTS`: office 16, food 16, seasons 15, neighbourhood 23 | 70 | always on |
+| Rumours, answered kindly (tag `rumour`) | part of the 70 | 5 | always on |
+| Ticker lines that end a rest period | `LIGHT_TICKS` | 8 | always on |
+| Openly absurd, real effects | `TW_MEME_EVENTS` | 26 decisions, 12 ticker lines | opt-in, locked twice |
+| Easter eggs | `TW_EASTER_EGGS` | 28 | data for the HUD and meta layers |
+
+**Tone.** The joke is on paperwork, meetings, systems, weather and lunch. Growers, vendors, aunties, temple volunteers, wardens
+and clerks are the clever ones. The temple volunteer declines to divine a statistic; the Tao colleague and the Amis elder set
+the terms; the workers' dormitory hosts the meal. North and south are both right about dumplings. Left out on purpose: the
+Taichung gunfire joke (it mocks a place), quotations from real people, brands. The snack in the server room is only "green".
+
+**Spacing.** A light scene needs the home system not overloaded, a phase other than the peak, falling or low deaths, and about a
+week since the last death milestone (home 1, 10, 100, 1,000, 10,000; and the first death anywhere). Firing raises `tw.lt.rest`; a
+ticker line lowers it 24 days later (`REST`). Measured over the 8 scenarios with 2 seeds each: 4.0 scenes a run for the
+`mitigate` bot, 4.4 for `eliminate`, 2.3 for `open`. A run that collapses stays serious, and `white_coat` (120 days in a hospital)
+shows none or one.
+
+**Meme mode.** `withTaiwanMemeMode(config, pack)` returns a new config with `start.flags.meme = 1` and the events appended.
+`twMemePack()` gives `{ defs, locales }`: load the locales before the game starts, and append the same `defs` to the
+`content.extraEvents` given to `deserialize`. Label the run with `TW_MEME_MUTATOR.name` and `.desc`, keep it out of rankings, and
+ask the player first. The global switch (`src/meta/meme.js`) skips campaign configs, so the Taiwan campaign needs its own.
+
+**Easter eggs.** The contract is at the top of `eggs.js`. `trigger` holds one of `festival`, `monthDay`, `hour`/`minute`,
+`typed`, `taps`, `clicks`, `nameIs`, `idleSeconds` or `when` (an engine condition); `payload` names a toast, ticker line, sound cue, melody,
+visual, cursor or prop. Only eggs on the `game` clock may carry `effects`; apply those through the engine so that replays hold.
+Player text is never voiced. Melodies (Beethoven; Bądarzewska) are in the public domain: synthesise them, do not
+use recordings. The shop door chime is original and must not resemble a real one.
+
 ## 6. National variables and endings
 
 Endings are in `TAIWAN_ENDINGS`; conditions are ANDed; the first true one in descending `priority` wins; `immediate` ones are
@@ -448,7 +482,7 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
   `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
 - A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
   `tw.fest.*` each day.
-- Pace: 492 events (672 KB of definitions, 1.5 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- Pace: 570 events (1.1 MB of definitions, a third of it the spacing conditions of the light scenes; 1.8 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
 - Scenarios map to sim profiles through `simScenario`; `summer_classroom` uses `ev71`. Durations, goals and Case File offers: "Scenario rules" above.
@@ -480,7 +514,8 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
 | `events-field/*.js` | 62 field-craft events by kind of investigation, `FIELD_BY_TYPE` |
 | `events-ecommerce/*.js` | 30 events in three chains, `ECOMMERCE_BY_FAMILY` |
 | `events-field2/*.js` | 108 field events in ten themes, `FIELD2_BY_THEME` |
-| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 492 |
+| `events-light/*.js` | 70 light scenes, 8 ticker lines, the opt-in meme pack, 28 easter eggs (§5.7) |
+| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 570 (never the memes) |
 | `endings-draft.js` | 11 endings |
 | `actions-draft.js`, `actions/*.js` | 64 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |
