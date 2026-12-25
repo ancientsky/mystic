@@ -15,6 +15,7 @@ export default {
   vars: { trust: 50, priv: 0, clue: 0 },
   start: 'n.first',
   nodes: {
+    'e.timeout': ending('e.timeout', 'catastrophic', T('又一個星期二', 'Another Tuesday', 'また火曜日'), T('我們把時間花在猜測上，而不是花在問法上。於是星期二又到了，下午一點到四點，那段空白照常發生。\n\n兩週後，那個地方的第二起群聚被另一個縣市通報出來，名單上有十九個人，其中四位是陪病家屬。他後來什麼都說了，對著另一位同仁，在另一個房間裡。他說：「你們第一次問的時候，我以為一講就完了。」', 'We spent the time guessing instead of finding a way to ask. So Tuesday came round again, and between one and four in the afternoon the blank happened as usual.\n\nA fortnight later a second cluster from that place was notified by another county, with nineteen names on it, four of them family carers. He told the whole story in the end, to a different colleague, in a different room. "The first time you asked," he said, "I thought that saying it would be the end of me."', '時間は、問い方を考えることではなく、推測に使われました。そして火曜日がまた来て、午後一時から四時まで、あの空白はいつものように起きました。\n\n二週間後、その場所に関する二つ目の集団発生が、別の県市から届け出られました。名簿には十九人、うち四人は付き添いの家族です。彼は結局すべて話しました。別の同僚に、別の部屋で。「最初に聞かれたとき、話したら終わりだと思ったんです」。'), [fx('trust', -9), fx('contactsMissed', 14), fx('clusterDetectionDays', 8), fx('privacyBacklash', 5)]),
     'n.first': scene(T('星期日晚上七點，第一通電話。五十四歲，公司「業務主管」，新型呼吸道病毒陽性。他說話清楚，每天幾點出門、搭哪班車都記得。\n\n你在表格上一格一格往下填，填到星期二。他停了一下：「那天……我在公司。」\n\n背景裡有女人的聲音問要不要添飯。',
       'Seven on Sunday evening, the first call. Fifty-four, a "sales manager," positive for the novel respiratory virus. He is clear and remembers when he left home each day and which train he took.\n\nYou work down the form, box by box, until you reach Tuesday. He pauses. "That day... I was at the office."\n\nIn the background a woman asks whether he wants more rice.',
       '日曜の夜七時、一度目の電話です。五十四歳、会社の「営業管理職」、新型呼吸器ウイルス陽性。話は明瞭で、毎日の外出時刻も乗った電車も覚えています。\n\n用紙の欄を一つずつ埋め、火曜日まで来ました。彼は少し黙ります。「あの日は……会社にいました」。\n\n後ろで、おかわりは、と尋ねる女性の声がしました。'), [
@@ -37,12 +38,12 @@ export default {
       '二度目の電話、午後九時四十分。声をひそめ、ベランダにでもいるようです。あなたは退職のことを知っています。彼は、知られていることを知りません。'), [
       pick('safe', 'n.card', T('「你說的事只用在找接觸者。我不會告訴你的家人，也不需要知道原因。」', '"What you say is used only to find contacts. I will not tell your family, and I do not need to know why."', '「伺ったことは接触者を探すためだけに使います。ご家族には話しません。理由も要りません」'), { add: { trust: 20 }, cost: { time: 1 }, points: 5 }),
       pick('know', 'n.card', T('「我們知道你七個月前就離職了。」', '"We know you left your job seven months ago."', '「七か月前に退職されたことは、把握しています」'), { add: { trust: -20, clue: 1 } }),
-      pick('phone', 'n.data', T('不打草驚蛇，直接申請手機定位', 'Say nothing and apply for his phone location', '何も告げず、携帯の位置情報を申請する'), { add: { priv: 2 }, cost: { time: 6 } }),
+      pick('phone', 'n.data', T('不打草驚蛇，直接申請手機定位', 'Say nothing and apply for his phone location', '何も告げず、携帯の位置情報を申請する'), { add: { priv: 2 }, cost: { time: 17 } }),
     ], { mood: 'tension' }),
     'n.data': scene(T('定位資料在清晨到達：板橋，一個半徑三百公尺的圓。圓裡有兩家小吃店附設的卡拉 OK、一間廟、一所國小、一家長者日間照顧中心、四百多戶住家。\n\n長官看了一眼：「卡拉 OK。去查。」',
       'The location data arrives at dawn: Banqiao, a circle three hundred metres in radius. Inside it are two snack bars with karaoke, a temple, a primary school, a day-care centre for the elderly and more than four hundred homes.\n\nYour superior glances at it. "Karaoke. Go and check."',
       '位置情報は明け方に届きました。板橋、半径三百メートルの円。中にはカラオケのある小さな飲食店が二軒、廟、小学校、高齢者のデイケアセンター、そして四百戸余りの住宅があります。\n\n上司は一目見て言いました。「カラオケだな。調べてこい」。'), [
-      pick('bar', 'n.bar', T('去查那兩家卡拉 OK', 'Check the two karaoke bars', '二軒のカラオケ店を調べる'), { cost: { time: 6 } }),
+      pick('bar', 'n.bar', T('去查那兩家卡拉 OK', 'Check the two karaoke bars', '二軒のカラオケ店を調べる'), { cost: { time: 17 } }),
       pick('call', 'n.card', T('把圓圈放下，再打一次電話給他', 'Put the circle aside and call him again', '円はいったん置き、もう一度本人に電話する'), { add: { clue: 1 }, cost: { time: 1 }, points: 5 }),
     ], { mood: 'tension', show: ['x.circle'] }),
     'n.bar': scene(T('老闆娘把帳本拍在桌上。沒有他。隔壁桌的客人已經拿起手機在拍你的背心。\n\n傍晚，新聞標題寫著：「確診男隱匿足跡，疫調鎖定卡拉 OK。」那兩家店當晚都沒有開門。他太太看到了新聞。',

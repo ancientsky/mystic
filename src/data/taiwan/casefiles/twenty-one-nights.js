@@ -11,10 +11,11 @@ export default {
     '入国時に発熱した旅客が一人。申告書には日本とあります。四十分後、あなたは彼が二十一日の間に四つの国、二つの作業員小屋、そして夜行バスで眠ったことを知ります。同じ一時間のうちに、命を奪うありふれた病と、そこにないかもしれない稀な病の両方を扱わなければなりません。'),
   pov: T('機場檢疫官', 'Quarantine officer, airport', '空港の検疫官'),
   difficulty: 4, minutes: 14, tags: ['field-craft', 'border', 'imported-fever', 'malaria', 'high-consequence'],
-  clock: { unit: 'hour', budget: 10, label: T('距離這架班機的旅客全數離開', 'Hours until this flight\'s passengers are all gone', 'この便の旅客が全員去るまで') },
+  clock: { unit: 'hour', budget: 13, label: T('距離這架班機的旅客全數離開', 'Hours until this flight\'s passengers are all gone', 'この便の旅客が全員去るまで') },
   vars: { trust: 30, proof: 0 },
   start: 'n.gate',
   nodes: {
+    'e.timeout': ending('e.timeout', 'grim', T('旅客都走了', 'The passengers had gone', '乗客は去った'), T('班機的旅客在我們問完第二頁之前就領完行李了。二十一個晚上、四個國家、兩間工寮、一班夜車，最後只剩下一張寫到一半的紙。\n\n十天後，北部與南部各出現一個群聚，基因序列相同。回頭看那張紙，第三欄空白；空白的那一格，本來應該寫著他在哪裡過夜。', 'The passengers had collected their baggage before we got to the second page. Twenty-one nights, four countries, two site huts and one overnight coach, and all that was left was a form filled in halfway.\n\nTen days later a cluster appeared in the north and another in the south, with identical sequences. Looking back at that form, the third column is blank. What should have been in it was where he slept.', '二ページ目に入る前に、乗客は荷物を受け取り終えていました。二十一の夜、四つの国、二つの飯場、一本の夜行バス。残ったのは、途中まで書かれた一枚の紙だけです。\n\n十日後、北部と南部でそれぞれ集団発生が起き、遺伝子配列は同一でした。あの紙を見返すと、三列目は空欄です。そこに書かれるはずだったのは、彼がどこで夜を過ごしたか、でした。'), [fx('trust', -7), fx('contactsMissed', 14), fx('clusterDetectionDays', 8)]),
     'n.gate': scene(T('紅外線測到三十八點七度。男性，四十六歲，工程人員，臉色暗沉，手扶著櫃台。\n\n申報單上的國家欄：日本。再問一次轉機，他說還有杜拜。班機還有二十分鐘就要清艙，三百一十九位旅客正在往行李轉盤移動。',
       'The thermal camera reads 38.7. Male, forty-six, an engineer, grey in the face, holding on to the counter.\n\nThe countries box on his declaration says Japan. Asked about connections, he adds Dubai. The aircraft will be cleared in twenty minutes and three hundred and nineteen passengers are moving towards the baggage hall.',
       'サーモグラフィーが三十八・七度を示しました。男性、四十六歳、技術者。顔色が悪く、カウンターに手をついています。\n\n申告書の国名欄は日本。乗り継ぎを聞くと、ドバイも、と答えます。機内の清掃まであと二十分、三百十九人の旅客が手荷物受取所へ向かっています。'), [

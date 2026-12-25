@@ -15,6 +15,7 @@ export default {
   vars: { trust: 50, serum: 0, ready: 0 },
   start: 'n.pier',
   nodes: {
+    'e.timeout': ending('e.timeout', 'catastrophic', T('封島', 'The island closes', '島が閉じる'), T('直升機在風來之前飛走了，載走的是我們來得及決定的那一部分。\n\n第二位病人在當晚需要插管，島上唯一的呼吸器已經用在第一位身上。三天後風停，船能靠岸的時候，衛生所的護理師在交接本上寫了一行字：第二位病患於二十二時四十分死亡，死因為呼吸衰竭。她沒有寫其他的。', 'The helicopter left ahead of the wind, carrying the part of the decision we had managed to make.\n\nThe second patient needed intubation that night, and the island\'s only ventilator was already on the first. Three days later, when the wind dropped and a boat could come in, the nurse at the health station wrote one line in the handover book: second patient died at 22:40, respiratory failure. She wrote nothing else.', 'ヘリコプターは風の前に飛び立ちました。載せていけたのは、こちらが決められた分だけです。\n\n二人目はその夜に挿管が必要になり、島に一台しかない人工呼吸器は、すでに一人目に使われていました。三日後、風がやんで船が着けるようになったとき、保健所の看護師は申し送りの帳面に一行だけ書きました。二人目の患者、二十二時四十分死亡、呼吸不全。それ以外は、書きませんでした。'), [fx('trust', -8), fx('contactsMissed', 9), fx('clusterDetectionDays', 5), fx('burnout', 8)]),
     'n.pier': scene(T('清晨六點，碼頭的漁船三條、三條綁在一起。海是平的，平得讓人不安。衛生所醫師在電話裡說得很慢：「三個人，看東西兩個影子，吞不下口水。沒有發燒。最重的那位阿伯，呼吸開始變淺了。」\n\n「中風不會一次三個，」他說。',
       'Six in the morning. On the quay the fishing boats are lashed together in threes. The sea is flat, uncomfortably flat. The island doctor speaks slowly on the phone: "Three people. Seeing double, unable to swallow. No fever. The worst, an old fisherman, is starting to breathe shallow."\n\n"Strokes don\'t come in threes," the doctor says.',
       '午前六時。岸壁では漁船が三隻ずつ縛り合わされています。海は平らで、不安になるほど平らです。島の医師が電話でゆっくり話しました。「三人です。物が二重に見え、唾が飲み込めない。熱はなし。いちばん重いおじさんは、呼吸が浅くなってきました」。\n\n「脳卒中は、一度に三人には来ませんよ」。'), go('n.bedside'), { mood: 'tension', show: ['x.time'] }),
@@ -31,7 +32,7 @@ export default {
       'Antitoxin is kept in the central stockpile on Taiwan proper. It cannot wake a muscle already paralysed; it can only stop what has not yet happened. Every hour, a little more is past stopping.\n\nThe tests have to be done in Taiwan, and take days. The duty officer on the phone asks: "Do you have a laboratory result?"',
       '抗毒素は中央が一括して備蓄し、台湾本島にあります。すでに麻痺した筋肉を目覚めさせることはできず、まだ起きていない麻痺を食い止めるだけです。一時間ごとに、間に合わないものが少しずつ増えていきます。\n\n検査は本島でしかできず、何日もかかります。電話の当直が尋ねました。「検査結果はありますか」。'), [
       pick('now', 'n.sample', T('「沒有。這是臨床診斷，請現在就把抗毒素送上直升機。」', '"No. This is a clinical diagnosis. Put the antitoxin on the helicopter now."', '「ありません。臨床診断です。今すぐ抗毒素をヘリに載せてください」'), { add: { serum: 1 }, cost: { time: 1 }, points: 10 }),
-      pick('wait', 'n.sample', T('「檢體先送過去，等初步結果再申請。」', '"I will send specimens first and apply once there is a preliminary result."', '「まず検体を送り、一次結果を見て申請します」'), { cost: { time: 2 } }),
+      pick('wait', 'n.sample', T('「檢體先送過去，等初步結果再申請。」', '"I will send specimens first and apply once there is a preliminary result."', '「まず検体を送り、一次結果を見て申請します」'), { cost: { time: 7 } }),
     ], { mood: 'crisis' }),
     'n.sample': deduce('multi', T('抗毒素施打前，應優先留取哪些檢體？（可複選）', 'Which specimens should be collected before antitoxin is given? (Choose all that apply)', '抗毒素の投与前に、優先して採るべき検体はどれですか。（複数選択）'), [
       ['serum', '血清', 'Serum', '血清'], ['stool', '糞便', 'Stool', '便'], ['food', '剩餘的可疑食品與容器', 'Leftover suspect food and its container', '残った疑わしい食品と容器'], ['hair', '頭髮', 'Hair', '毛髪'],
@@ -42,7 +43,7 @@ export default {
       'The three patients have different surnames and different homes. You go into the old man\'s kitchen, where the windows are already taped against the storm. On the counter are three empty bowls, a pot of congee, and a vacuum pack without a label, only marker pen: "Home-made, for congee."\n\nThe neighbour\'s eyes are red. "I gave it to them. I gave away five packs."',
       '三人は姓も家も別々です。おじさんの家の台所に入ると、窓にはもう養生テープが貼られていました。流し台には空の碗が三つ、おかゆの鍋、そして表示のない真空パックが一つ。マーカーで「自家製、おかゆのお供」と書いてあります。\n\n隣のおばさんは目を赤くしていました。「私があげたんです。全部で五袋、配りました」。'), [
       pick('five', 'n.where', T('握住她的手：「另外四包，妳給了誰？」', 'Take her hand: "The other four. Who has them?"', '手を握って尋ねる。「あとの四袋は、どなたに？」'), { add: { trust: 15, ready: 1 }, cost: { time: 1 }, points: 5 }),
-      pick('seal', 'n.where', T('封存食品，請警員向她製作筆錄', 'Seal the food and have an officer take her statement', '食品を封印し、警察官に事情を聞いてもらう'), { add: { trust: -15 }, cost: { time: 2 } }),
+      pick('seal', 'n.where', T('封存食品，請警員向她製作筆錄', 'Seal the food and have an officer take her statement', '食品を封印し、警察官に事情を聞いてもらう'), { add: { trust: -15 }, cost: { time: 7 } }),
       pick('radio', 'n.where', T('請全島廣播：不要食用無標示的真空包，先冷藏保留', 'Broadcast to the whole island: do not eat unlabelled vacuum packs; keep them refrigerated', '全島放送を流す。表示のない真空パックは食べず、冷蔵して残しておくように'), { add: { ready: 1 }, cost: { time: 1 }, points: 5 }),
     ], { mood: 'tension' }),
     'n.where': scene(T('風開始有聲音了。五包裡吃掉兩包，找回兩包，還有一包搭昨天下午的船，去了台灣，在一個要回學校的大學生的背包裡。\n\n直升機的機長來電：「我只能飛一趟。側風再大就下不來。一個病人，或是兩個能坐著的。」',

@@ -15,6 +15,7 @@ export default {
   vars: { trust: 25, proof: 0 },
   start: 'n.room',
   nodes: {
+    'e.timeout': ending('e.timeout', 'grim', T('報告送出去了', 'The report went in', '報告は提出された'), T('報告在期限前送出去了，兩個機關各自附上自己的紀錄，結論是「流程均依規定辦理」。\n\n三個月後，同樣的情況再發生一次，這次在另外兩個縣市之間。許先生的太太在第二次事件的新聞下面留了一則留言，只有一句：「所以還是沒有人打電話。」', 'The report went in before the deadline, each agency attaching its own records, the conclusion being that procedures had been followed throughout.\n\nThree months later the same thing happened again, this time between two other counties. Mr Hsu\'s wife left one comment under the news of the second case: so still nobody telephoned.', '報告は期限内に提出されました。二つの機関がそれぞれの記録を添え、結論は「いずれも規程どおりに処理」でした。\n\n三か月後、同じことがまた起きました。今度は別の二つの県市のあいだで。許さんの妻は、二度目の報道の下に、一文だけ書き込みました。「結局、誰も電話しなかったんですね」。'), [fx('trust', -9), fx('contactsMissed', 10), fx('localCoop', -7), fx('clusterDetectionDays', 4)]),
     'n.room': scene(T('桌子兩邊各坐一個人。新北的宜蓁，二十六歲，那天晚上交接了六十二個名字。基隆的阿坤，五十一歲，那天晚上接了六十一個。\n\n兩個人都帶了厚厚的資料夾，抱在胸前。阿坤的主管坐在他旁邊，還有一位律師。',
       'One person sits on each side of the table. Yi-Chen of New Taipei, twenty-six, handed over sixty-two names that night. A-Kun of Keelung, fifty-one, received sixty-one.\n\nBoth have brought thick folders and hold them against their chests. Beside A-Kun sit his superior and a lawyer.',
       '机の両側に一人ずつ。新北の宜蓁さん、二十六歳。あの夜、六十二人の名前を引き継ぎました。基隆の阿坤さん、五十一歳。あの夜、六十一人を受け取りました。\n\n二人とも厚い書類を胸に抱えています。阿坤さんの隣には上司と、弁護士がいました。'), [

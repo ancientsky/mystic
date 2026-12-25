@@ -15,6 +15,7 @@ export default {
   vars: { trust: 30, proof: 0 },
   start: 'n.sheet',
   nodes: {
+    'e.timeout': ending('e.timeout', 'grim', T('下一批', 'The next consignment', '次の出荷'), T('四張表沒有在同一張桌子上出現。下一批貨照常出。\n\n六週後，病例分布在九個縣市，共六十八例，其中三位孕婦、一位需要肝臟移植評估。回溯的時候，那四個小數字還在原來的位置上，每一個單看都「與往年相當」。', 'The four tables never did end up on one desk. The next consignment went out as usual.\n\nSix weeks later there were sixty-eight cases across nine counties, among them three pregnant women and one patient assessed for a liver transplant. In the look-back, the four small numbers were still sitting where they had always been, each one, on its own, no different from last year.', '四枚の表は、結局ひとつの机の上に並びませんでした。次の便はいつも通り出荷されました。\n\n六週間後、患者は九つの県市に広がり、計六十八例。うち三人は妊婦、一人は肝移植の検討が必要になりました。振り返れば、あの四つの小さな数字は元の場所にそのまま載っていました。どれも単独で見れば「例年並み」でした。'), [fx('trust', -7), fx('contactsMissed', 12), fx('clusterDetectionDays', 12), fx('dataQuality', -6)]),
     'n.sheet': scene(T('你在茶水間遇見侯局長。他隨口說：「我們縣這個月有兩個 A 肝，奇怪，兩個都沒出國。」你想起上午才看過彰化的週報，三例，也沒有出國。\n\n沒有任何系統亮燈。警示的門檻是以縣市計算的，每一個縣市都差一點點。',
       'You run into Director Hou by the water dispenser. "We\'ve had two hepatitis A in our county this month," Hou remarks. "Odd. Neither had been abroad." You remember Changhua\'s weekly report from this morning. Three, and none of them had been abroad.\n\nNo system has raised an alarm. The threshold is set county by county, and every county is just below it.',
       '給湯室で侯局長に会いました。何気なく言います。「うちの県、今月A型肝炎が二人。変だね、二人とも海外に出ていない」。あなたは、午前中に見た彰化の週報を思い出します。三人、やはり渡航歴なし。\n\nどのシステムも警告を出していません。警報の基準は県ごとで、どの県もわずかに届かないのです。'), [

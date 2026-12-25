@@ -11,10 +11,11 @@ export default {
     '届出には「集団感染の疑い」とあります。古い集合住宅で、六人が同時に頭痛、吐き気、嘔吐、うち一人は失神。検体採取の箱を持って出ます。向かう車の中で、先に問う価値のある三つの質問があります。それを問えば、今日、誰も死にません。'),
   pov: T('衛生局疫調人員', 'Health bureau investigator', '衛生局の疫学調査員'),
   difficulty: 2, minutes: 12, tags: ['field-craft', 'not-infectious', 'carbon-monoxide', 'environmental', 'differential'],
-  clock: { unit: 'hour', budget: 8, label: T('入夜前', 'Hours until dark', '日が暮れるまで') },
+  clock: { unit: 'hour', budget: 7, label: T('入夜前', 'Hours until dark', '日が暮れるまで') },
   vars: { trust: 30, proof: 0 },
   start: 'n.call',
   nodes: {
+    'e.timeout': ending('e.timeout', 'grim', T('入夜', 'After dark', '日が暮れて'), T('天黑了，我們還在等採檢結果。那棟公寓的人回到各自的樓層，窗戶關上，熱水器照常運轉。\n\n晚上十一點四十分，三樓的一對夫妻失去意識，送醫後一人死亡。隔天早上，消防隊在天井量到的數值，比白天高了四倍。那不是群聚感染。從來都不是。', 'It got dark while we were still waiting for the laboratory. The people in that block went back to their own floors, the windows were shut, and the water heater ran as it always did.\n\nAt eleven forty at night a couple on the third floor lost consciousness; one of them died in hospital. The next morning the fire service measured a level in the light well four times what it had been in the afternoon. It was not an outbreak. It never had been.', '日が暮れても、検査の結果を待っていました。あの集合住宅の人たちはそれぞれの階に戻り、窓は閉められ、給湯器はいつも通り動いていました。\n\n夜十一時四十分、三階の夫婦が意識を失い、搬送先で一人が亡くなりました。翌朝、消防が吹き抜けで測った値は、昼間の四倍でした。集団感染ではありませんでした。はじめから、違ったのです。'), [fx('trust', -9), fx('contactsMissed', 7), fx('clusterDetectionDays', 5), fx('flag.missed_mimic', 1)]),
     'n.call': scene(T('下午三點二十分，電話來了。五樓公寓，六個人同時不舒服，一一九已經載走兩位。報案的是鄰居，她說：「是不是那個新的病毒？」\n\n車程十八分鐘。這十八分鐘可以用來準備採檢，也可以用來打三通電話。',
       'Twenty past three. A fifth-floor flat; six people unwell at once; the ambulance has taken two. The neighbour who called asks: "Is it that new virus?"\n\nEighteen minutes to get there. They can be spent preparing swabs, or making three phone calls.',
       '午後三時二十分、電話が入りました。五階の住戸で六人が同時に体調を崩し、救急車が二人を搬送済み。通報した隣人が聞きます。「あの新しいウイルスですか」。\n\n現場まで十八分。この十八分は、検体の準備に使うことも、三本の電話に使うこともできます。'), [

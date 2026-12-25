@@ -16,17 +16,18 @@ export default {
   vars: { trust: 50, warned: 0, proof: 0 },
   start: 'n.er',
   nodes: {
+    'e.timeout': ending('e.timeout', 'grim', T('第二頓', 'The second meal', '二度目の食事'), T('我們還在比對問卷的時候，第二批病人來了。不是同一桌的人——是把菜尾帶回家、隔天中午又熱了一次的那些家庭。\n\n最後通報一百三十七人，其中三位是七十歲以上的長輩，一位住進加護病房。檢驗結果兩天後才出來，那張紙上的菌名，我們在第一個早上其實就想到了。只是沒有人在那個早上，打電話給那三百多個提袋。', 'While we were still comparing questionnaires, the second wave arrived — not the people at the same tables, but the households who took the leftovers home and reheated them at noon the next day.\n\nA hundred and thirty-seven cases in the end, three of them over seventy, one in intensive care. The laboratory result came two days later; the organism on that sheet was one we had thought of on the first morning. Nobody rang the three hundred gift bags on that first morning.', '問診票を突き合わせている間に、二波目が来ました。同じ卓の人たちではありません。持ち帰った残りを翌日の昼に温め直した家庭です。\n\n最終的に百三十七人、うち三人は七十歳以上、一人は集中治療室に入りました。検査結果は二日後。その紙に載っていた菌名は、最初の朝にこちらも思い浮かべていたものでした。ただ、その朝、三百あまりの手提げ袋に電話をかけた人は、いませんでした。'), [fx('trust', -8), fx('contactsMissed', 12), fx('clusterDetectionDays', 6)]),
     'n.er': scene(T('凌晨五點四十分，急診的塑膠椅坐滿了人。紅色提袋上印著燙金的囍字，袋口露出喜餅的角。新娘的妝還沒卸乾淨，抱著臉盆，對每一個走過的人說對不起。\n\n檢傷護理師遞給你一張便條：「水瀉、腹部絞痛、嘔吐，少數有燒。全部吃過昨天中午同一場辦桌。」',
       'At 5:40 in the morning every plastic chair in the emergency room is taken. The red bags bear the double-happiness character in gold, and the corners of cake boxes show at the top. The bride has not finished taking off her make-up. She holds a basin and apologises to everyone who passes.\n\nThe triage nurse hands you a note: "Watery diarrhoea, cramps, vomiting, fever in a few. All ate at the same roadside banquet at noon yesterday."',
       '午前五時四十分、救急の椅子はすべて埋まっていました。赤い袋には金色の「囍」の字が入り、口から菓子箱の角がのぞいています。花嫁は化粧も落としきれないまま洗面器を抱え、通る人すべてに謝っています。\n\nトリアージの看護師がメモを渡してくれました。「水様性の下痢、腹部のけいれん、嘔吐、一部に発熱。全員、昨日の昼に同じ宴席で食事」。'), [
-      pick('ask', 'n.menu', T('先坐在新娘旁邊，請她回想菜單', 'Sit beside the bride and ask her to recall the menu', '花嫁の隣に座り、献立を思い出してもらう'), { add: { trust: 10 }, cost: { time: 1 } }),
-      pick('kitchen', 'n.menu', T('立刻打給衛生局，封存廚房', 'Phone the health bureau to seal the kitchen', 'すぐ衛生局に電話し、調理場を封鎖する'), { add: { proof: 1 }, cost: { time: 1 } }),
+      pick('ask', 'n.menu', T('先坐在新娘旁邊，請她回想菜單', 'Sit beside the bride and ask her to recall the menu', '花嫁の隣に座り、献立を思い出してもらう'), { add: { trust: 10 }, cost: { time: 3 } }),
+      pick('kitchen', 'n.menu', T('立刻打給衛生局，封存廚房', 'Phone the health bureau to seal the kitchen', 'すぐ衛生局に電話し、調理場を封鎖する'), { add: { proof: 1 }, cost: { time: 3 } }),
     ], { mood: 'tension' }),
     'n.menu': scene(T('十二道菜：冷盤龍蝦沙拉、佛跳牆、紅蟳米糕、清蒸石斑、鹹湯圓……她記得很清楚，因為是和母親一起挑的。總鋪師在路邊搭棚，兩個大灶、一張砧板檯、一台冷藏車。\n\n新娘的母親低聲補了一句：「剩下的有分給大家帶回去。菜尾，每桌都有打包。」',
       'Twelve courses: a cold platter of lobster salad, Buddha-jumps-over-the-wall, sticky rice with crab, steamed grouper, savoury rice balls. She remembers precisely, having chosen them with her mother. The banquet chef had put up a tent by the road with two big stoves, one chopping table and one refrigerated van.\n\nThe mother adds quietly: "We shared out what was left. Every table took some home."',
       '料理は十二品。冷菜のロブスターサラダ、佛跳牆、蟹のおこわ、ハタの蒸し物、塩味の団子。母と一緒に選んだので、はっきり覚えています。料理人は道端にテントを張り、大きなかまど二つ、まな板台一つ、冷蔵車一台で調理しました。\n\n母親が小声で付け加えます。「残った分は、皆さんに持って帰ってもらいました。どの卓でも包んでいたんです」。'), [
-      pick('warn', 'n.define', T('先請村里廣播：菜尾不要吃，也先不要丟', 'Have the village loudspeakers say: do not eat the leftovers, and do not throw them away yet', '里の放送で「持ち帰った料理は食べず、まだ捨てないで」と呼びかける'), { hint: T('還沒有證據，但有理由', 'No proof yet, but good reason', '証拠はまだでも、理由はあります'), set: { warned: 1 }, cost: { time: 1 }, points: 5 }),
-      pick('later', 'n.define', T('先把問卷做完，免得冤枉人', 'Finish the questionnaires first, to be fair to everyone', '誰かを誤って責めないよう、先に質問票を終える'), { cost: { time: 1 } }),
+      pick('warn', 'n.define', T('先請村里廣播：菜尾不要吃，也先不要丟', 'Have the village loudspeakers say: do not eat the leftovers, and do not throw them away yet', '里の放送で「持ち帰った料理は食べず、まだ捨てないで」と呼びかける'), { hint: T('還沒有證據，但有理由', 'No proof yet, but good reason', '証拠はまだでも、理由はあります'), set: { warned: 1 }, cost: { time: 2 }, points: 5 }),
+      pick('later', 'n.define', T('先把問卷做完，免得冤枉人', 'Finish the questionnaires first, to be fair to everyone', '誰かを誤って責めないよう、先に質問票を終える'), { cost: { time: 6 } }),
     ], { mood: 'calm' }),
     'n.define': deduce('single', T('要開始數病人了。哪一個病例定義最適合這次調查？', 'Time to start counting. Which case definition suits this investigation best?', '患者を数え始めます。この調査に最も適した症例定義はどれですか。'), [
       ['a', '所有昨天身體不舒服的民眾', 'Anyone who felt unwell yesterday', '昨日体調が悪かったすべての人'],
@@ -39,12 +40,12 @@ export default {
     'n.phones': scene(T('賓客名單是一本收禮簿：姓名、金額，沒有電話。伴郎開了群組，一個拉一個。到中午，你們訪問到一百八十六人，其中七十二人符合定義。\n\n有人在電話裡問：「這樣說出來，總鋪師會不會被抓去關？他也是我阿伯。」',
       'The guest list is a gift ledger: names and sums, no telephone numbers. The best man opens a chat group and people pull one another in. By noon you have interviewed 186 guests, 72 of whom meet the definition.\n\nSomeone asks over the phone: "If I tell you, will the chef go to jail? He\'s my uncle too."',
       '客の名簿は祝儀帳でした。名前と金額だけで、電話番号はありません。新郎の友人がグループチャットを作り、互いに誘い合ってくれました。昼までに百八十六人に聞き取り、七十二人が定義に合いました。\n\n電話の向こうで尋ねる人がいます。「話したら、料理人は捕まるんですか。私の伯父でもあるんです」。'), [
-      pick('honest', 'n.hours', T('「我在找的是原因，不是犯人。罰不罰，不是我能承諾的。」', '"I am looking for a cause, not a culprit. I cannot promise you about penalties."', '「探しているのは原因で、犯人ではありません。処分については、お約束できません」'), { add: { trust: 15 }, points: 5 }),
-      pick('promise', 'n.hours', T('「放心，他不會有事。」', '"Don\'t worry, nothing will happen to him."', '「安心してください。何も起きませんよ」'), { hint: T('他會記得你說過這句話', 'They will remember that you said it', 'その言葉は、覚えられています'), add: { trust: -15 } }),
+      pick('honest', 'n.hours', T('「我在找的是原因，不是犯人。罰不罰，不是我能承諾的。」', '"I am looking for a cause, not a culprit. I cannot promise you about penalties."', '「探しているのは原因で、犯人ではありません。処分については、お約束できません」'), { add: { trust: 15 }, cost: { time: 2 }, points: 5 }),
+      pick('promise', 'n.hours', T('「放心，他不會有事。」', '"Don\'t worry, nothing will happen to him."', '「安心してください。何も起きませんよ」'), { hint: T('他會記得你說過這句話', 'They will remember that you said it', 'その言葉は、覚えられています'), add: { trust: -15 }, cost: { time: 2 } }),
     ], { show: ['x.links'] }),
     'n.hours': scene(T('你把七十二個發病時間排成一欄。用餐是中午十二點半；第一個人在下午六點半抱住肚子，最多人在凌晨零點到三點之間醒來。\n\n辦公室的電風扇把紙吹得翻動，你用總鋪師的名片壓住它。',
       'You line up seventy-two onset times in a column. The meal was at half past twelve. The first person doubled over at half past six in the evening, and most woke between midnight and three.\n\nThe office fan lifts the paper, and you weigh it down with the chef\'s business card.',
-      '七十二人の発症時刻を一列に並べました。食事は午後零時半。最初の人がお腹を押さえたのは午後六時半で、最も多くの人が午前零時から三時の間に目を覚ましています。\n\n事務所の扇風機で紙がめくれるので、料理人の名刺を重しにしました。'), go('n.agent'), { show: ['x.hours'] }),
+      '七十二人の発症時刻を一列に並べました。食事は午後零時半。最初の人がお腹を押さえたのは午後六時半で、最も多くの人が午前零時から三時の間に目を覚ましています。\n\n事務所の扇風機で紙がめくれるので、料理人の名刺を重しにしました。'), go('n.agent', undefined, { cost: { time: 2 } }), { show: ['x.hours'] }),
     'n.agent': deduce('single', T('潛伏期中位數約十二小時，以腹瀉與絞痛為主，菜單有生冷海鮮。最可能是哪一種？', 'Median incubation is about twelve hours, mainly diarrhoea and cramps, with cold seafood on the menu. Which agent is most likely?', '潜伏期の中央値は約十二時間、下痢とけいれん性の腹痛が主で、献立には冷たい海鮮があります。最も可能性が高いのはどれですか。'), [
       ['staph', '金黃色葡萄球菌腸毒素', 'Staphylococcal enterotoxin', '黄色ブドウ球菌エンテロトキシン'],
       ['vibrio', '腸炎弧菌', 'Vibrio parahaemolyticus', '腸炎ビブリオ'],
@@ -64,19 +65,19 @@ export default {
     'n.six': scene(T('只剩下一個刺眼的格子：六個人沒有吃龍蝦沙拉，卻病了。局長在電話裡說：「六個而已，誤差啦。」\n\n你把六張問卷抽出來並排。素食的姑婆、兩個只吃水果的小孩、一位新郎的同事……他們都吃了最後那盤西瓜。',
       'One cell still nags. Six people did not touch the lobster salad and fell ill anyway. "Only six," says the bureau chief on the phone. "Margin of error."\n\nYou pull out the six questionnaires and lay them side by side: a vegetarian great-aunt, two children who ate only fruit, a colleague of the groom. All of them had the watermelon at the end.',
       '一つだけ気になる欄が残りました。ロブスターサラダを食べていないのに発病した六人です。局長は電話で言います。「たった六人、誤差ですよ」。\n\n六枚の質問票を抜き出して並べました。菜食の大叔母、果物だけ食べた子ども二人、新郎の同僚。全員が、最後のスイカを食べていました。'), [
-      pick('board', 'n.board', T('去看那張砧板檯', 'Go and look at the chopping table', 'まな板台を見に行く'), { cost: { time: 2 }, add: { proof: 1 }, points: 5 }),
-      pick('drop', 'n.report', T('接受誤差，先寫報告', 'Accept the margin and write the report', '誤差と認め、報告書を書く'), { cost: { time: 1 } }),
+      pick('board', 'n.board', T('去看那張砧板檯', 'Go and look at the chopping table', 'まな板台を見に行く'), { cost: { time: 3 }, add: { proof: 1 }, points: 5 }),
+      pick('drop', 'n.report', T('接受誤差，先寫報告', 'Accept the margin and write the report', '誤差と認め、報告書を書く'), { cost: { time: 3 } }),
     ], { mood: 'tension' }),
     'n.board': scene(T('棚子還沒拆。總鋪師五十八歲，手上有燙疤，一個人坐在倒扣的水桶上。他沒有辯解，只是指給你看：早上六點半，冷藏車的壓縮機壞了；龍蝦片好，擺了四個小時；中午人手不夠，同一把刀切了西瓜。\n\n「我做三十五年了。昨天是我姪女結婚。」',
       'The tent is still up. The chef, fifty-eight, with burn scars on his hands, sits alone on an upturned bucket. He makes no excuses. He only shows you: at half past six the compressor on the refrigerated van failed; the lobster was sliced and stood for four hours; at noon they were short of hands, and the same knife cut the watermelon.\n\n"Thirty-five years I\'ve done this. Yesterday was my niece\'s wedding."',
       'テントはまだ片づいていません。料理人は五十八歳、手にやけどの跡があり、伏せたバケツに一人で座っています。言い訳はせず、ただ指し示しました。朝六時半に冷蔵車の圧縮機が壊れたこと。切ったロブスターを四時間置いたこと。昼に人手が足りず、同じ包丁でスイカを切ったこと。\n\n「三十五年やってきました。昨日は、姪の結婚式だったんです」。'), [
-      pick('sample', 'n.report', T('採集砧板、刀具與剩餘檢體，並讓他把話說完', 'Swab the board and knife, take leftovers, and let him finish speaking', 'まな板と包丁を拭き取り、残品を採取し、最後まで話を聞く'), { add: { proof: 1, trust: 10 }, cost: { time: 1 }, points: 5 }),
-      pick('scold', 'n.report', T('當場告訴他，這樣做有多危險', 'Tell him on the spot how dangerous that was', 'その場で、どれほど危険なことかを告げる'), { add: { trust: -10, proof: 1 }, cost: { time: 1 } }),
+      pick('sample', 'n.report', T('採集砧板、刀具與剩餘檢體，並讓他把話說完', 'Swab the board and knife, take leftovers, and let him finish speaking', 'まな板と包丁を拭き取り、残品を採取し、最後まで話を聞く'), { add: { proof: 1, trust: 10 }, cost: { time: 3 }, points: 5 }),
+      pick('scold', 'n.report', T('當場告訴他，這樣做有多危險', 'Tell him on the spot how dangerous that was', 'その場で、どれほど危険なことかを告げる'), { add: { trust: -10, proof: 1 }, cost: { time: 5 } }),
     ], { mood: 'elegy' }),
     'n.report': scene(T('傍晚。結論可以寫了：龍蝦沙拉，RR 約為六，疑似腸炎弧菌，等待培養。這時手機響起，是鹿港的診所：三個病人，沒有一個去過喜宴。他們昨晚吃了鄰居分送的一包「好料」。',
       'Evening. You can write it up: lobster salad, relative risk about six, Vibrio parahaemolyticus suspected, culture pending. Then the phone rings. It is a clinic in Lukang with three patients, none of whom was at the wedding. Last night they ate a bag of "something good" that a neighbour had passed on.',
       '夕方です。結論が書けます。ロブスターサラダ、相対危険度は約六、腸炎ビブリオの疑い、培養待ち。そのとき携帯が鳴りました。鹿港の診療所です。患者は三人、誰も婚礼に行っていません。昨夜、隣人からもらった「ごちそう」の包みを食べたといいます。'), [
-      pick('found', 'n.second', T('打開第二張流行曲線', 'Open the second epidemic curve', '二つ目の流行曲線を開く')),
+      pick('found', 'n.second', T('打開第二張流行曲線', 'Open the second epidemic curve', '二つ目の流行曲線を開く'), { cost: { time: 2 } }),
     ], { mood: 'tension', show: ['x.curve', 'x.memo'] }),
     'n.second': deduce('multi', T('要阻止第二波，哪些措施是現在就該做的？（可複選）', 'To stop a second wave, which measures should be taken now? (Choose all that apply)', '第二波を止めるため、今すぐ行うべきことはどれですか。（複数選択）'), [
       ['recall', '循禮簿逐戶通知，回收或丟棄菜尾', 'Contact every household in the gift ledger and recover or discard leftovers', '祝儀帳をたどって全世帯に連絡し、持ち帰り品を回収・廃棄する'],

@@ -20,6 +20,7 @@ export default {
   vars: { trust: 50, leads: 0, blamed: 0 },
   start: 'n.lift',
   nodes: {
+    'e.timeout': ending('e.timeout', 'catastrophic', T('第三次輪替', 'The third rotation', '三度目の交代'), T('兩個班次過去了，我們還在爭論是不是十二床。那段時間裡，推車照樣從七樓走到八樓，點滴架照樣跨區借用。\n\n第九天，八樓也開始發燒；第十二天，院內通報四十一例，其中十一位是醫護。十二床的那位先生在他過世之後，仍然在院內被說成是「帶進來的人」——而定序結果顯示，他的病毒和其他人的不是同一株。', 'Two shifts passed while we were still arguing about bed twelve. In that time the trolley went on travelling from the seventh floor to the eighth, and drip stands went on being borrowed across wards.\n\nOn day nine the eighth floor began to run fevers; by day twelve the hospital had forty-one cases, eleven of them staff. The man in bed twelve was still being spoken of as the one who brought it in, after he had died — and the sequencing showed that his virus was not the same strain as anybody else\'s.', '二交代が過ぎても、こちらはまだ十二番ベッドかどうかを議論していました。その間も台車は七階から八階へ行き来し、点滴台は病棟をまたいで貸し借りされていました。\n\n九日目、八階でも熱が出始め、十二日目には院内で四十一例、うち十一人が医療者でした。十二番の男性は、亡くなったあとも院内で「持ち込んだ人」と言われ続けました。そして解析の結果、彼のウイルスは、ほかの誰のものとも同じ株ではありませんでした。'), [fx('trust', -10), fx('contactsMissed', 16), fx('clusterDetectionDays', 9), fx('flag.scapegoat', 1)]),
     'n.lift': scene(T('電梯停在七樓，門開了一半又關上，像是也在猶豫。護理站的電話沒有人接。三天內六個人發燒，多半在七 A 病房，檢體都呈現新型呼吸道病毒陽性。\n\n副院長在走廊等你，已經準備好答案：「十二床，三月十二日從國外回來，十四日住院。很清楚了，就是他帶進來的。」',
       'The lift stops at the seventh floor; the doors half open and close again, as if they too were hesitating. No one answers the phone at the nurses\' station. Six people in three days have had a fever, most of them on Ward 7A, and all are positive for the novel respiratory virus.\n\nThe vice-superintendent is waiting in the corridor with an answer prepared: "Bed 12. Back from abroad on 12 March, admitted on the 14th. It is quite clear. He brought it in."',
       'エレベーターは七階で止まり、扉は半分開いてまた閉まりました。まるで迷っているようです。ナースステーションの電話には誰も出ません。三日間で六人が発熱し、全員が新型呼吸器ウイルス陽性でした。多くは7A病棟の関係者です。\n\n廊下で待っていた副院長は、もう答えを用意していました。「12床です。三月十二日に帰国、十四日に入院。はっきりしています。彼が持ち込んだんです」。'), [
@@ -55,14 +56,14 @@ export default {
     'n.basement': scene(T('院方給的員工名冊有一千一百人，沒有一個叫「傳送」。你問警衛，警衛指著往下的樓梯。\n\n地下二樓，鍋爐旁邊，有一間沒有窗戶的休息室。六張摺疊椅、一台共用的飲水機。門上貼著另一家公司的名字：外包人力，不在醫院名冊裡。',
       'The hospital\'s staff roster has eleven hundred names and not one of them is a porter. You ask the security guard, who points down the stairs.\n\nOn the second basement level beside the boilers is a windowless rest room: six folding chairs and one shared water dispenser. On the door is another company\'s name. Contract labour, not on the hospital\'s roster.',
       '病院から渡された職員名簿には千百人の名前がありますが、搬送担当は一人もいません。警備員に尋ねると、下り階段を指さしました。\n\n地下二階、ボイラーの隣に、窓のない休憩室がありました。折り畳み椅子が六脚と、共用の給水機が一台。扉には別の会社の名前があります。外部委託で、病院の名簿には載っていないのです。'), [
-      pick('log', 'n.log', T('請領班借看傳送紀錄本', 'Ask the supervisor for the transport log', '班長に搬送記録を見せてもらう'), { add: { leads: 1 }, cost: { time: 2 }, points: 5 }),
-      pick('sit', 'n.log', T('先坐下來，跟大家一起喝杯水', 'Sit down first and drink a cup of water with them', 'まず腰を下ろし、皆と水を一杯飲む'), { hint: T('不趕時間的樣子，需要練習', 'Looking unhurried takes practice', '急いでいないように見せるには、練習が要ります'), add: { trust: 15, leads: 1 }, cost: { time: 3 } }),
-      pick('memo', 'n.press', T('發函請院方提供外包人員資料', 'Write to the hospital requesting contractor records', '病院に公文書で委託職員の資料を求める'), { hint: T('三個工作天', 'Three working days', '三営業日かかります'), cost: { time: 24 } }),
+      pick('log', 'n.log', T('請領班借看傳送紀錄本', 'Ask the supervisor for the transport log', '班長に搬送記録を見せてもらう'), { add: { leads: 1 }, cost: { time: 14 }, points: 5 }),
+      pick('sit', 'n.log', T('先坐下來，跟大家一起喝杯水', 'Sit down first and drink a cup of water with them', 'まず腰を下ろし、皆と水を一杯飲む'), { hint: T('不趕時間的樣子，需要練習', 'Looking unhurried takes practice', '急いでいないように見せるには、練習が要ります'), add: { trust: 15, leads: 1 }, cost: { time: 15 } }),
+      pick('memo', 'n.press', T('發函請院方提供外包人員資料', 'Write to the hospital requesting contractor records', '病院に公文書で委託職員の資料を求める'), { hint: T('三個工作天', 'Three working days', '三営業日かかります'), cost: { time: 36 } }),
     ], { mood: 'calm' }),
     'n.press': scene(T('公文還在路上，新聞先到了。有人把十二床的公司名稱貼上網路。副院長傳來一份擬好的新聞稿：「本院群聚係由一名境外返國病患引起。」他只等你一句話。',
       'Your letter is still in the post when the news arrives. Someone has put the name of bed 12\'s company online. The vice-superintendent sends a draft statement: "The cluster in our hospital was caused by a patient returning from abroad." He is waiting only for a word from you.',
       '公文書が届くより先に、ニュースが広まりました。誰かが12床の会社名をネットに書いたのです。副院長から声明案が届きます。「当院のクラスターは、海外から帰国した一人の患者が原因です」。あとは、あなたの一言を待つだけです。'), [
-      pick('no', 'n.log', T('請他刪掉那一句，自己走一趟地下二樓', 'Ask him to delete that line, and go down to the basement yourself', 'その一文を消すよう求め、自分で地下二階へ行く'), { add: { leads: 1, trust: 5 }, cost: { time: 2 }, points: 5 }),
+      pick('no', 'n.log', T('請他刪掉那一句，自己走一趟地下二樓', 'Ask him to delete that line, and go down to the basement yourself', 'その一文を消すよう求め、自分で地下二階へ行く'), { add: { leads: 1, trust: 5 }, cost: { time: 14 }, points: 5 }),
       pick('yes', 'n.close', T('回覆「無意見」', 'Reply "No comment"', '「意見なし」と返信する'), { set: { blamed: 1 }, add: { trust: -20 } }),
     ], { mood: 'crisis' }),
     'n.log': scene(T('紀錄本是一本學生作業簿，藍色原子筆，每一趟都有時間、起點、終點和一個姓。你看著同一個姓在三天之內，把所有的點連了起來。\n\n「阿德喔，」領班說，「他咳很久了。可是他請一天假就扣兩天，你叫他怎麼請？」',

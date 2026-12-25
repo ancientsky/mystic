@@ -15,6 +15,7 @@ export default {
   vars: { trust: 30, proof: 0 },
   start: 'n.calls',
   nodes: {
+    'e.timeout': ending('e.timeout', 'grim', T('明天的四千三百個', 'Tomorrow\'s four thousand three hundred', '明日の四千三百個'), T('兩個時鐘，我們一個也沒有停下來。隔天早上，同一條生產線又出了四千三百個便當。\n\n最後通報兩百九十一例，分布在十一所學校與六個工地，其中九位住院。檢驗後來證實是兩種不同的病原，就像那兩群人發病的時間所顯示的一樣——那是第一天下午就擺在我們面前的事。', 'Two clocks, and we stopped neither. The next morning the same line turned out another four thousand three hundred lunchboxes.\n\nTwo hundred and ninety-one cases in the end, across eleven schools and six building sites, nine of them admitted. The laboratory later confirmed two different organisms, exactly as the two onset times had said — which was in front of us on the first afternoon.', '二つの時計を、どちらも止められませんでした。翌朝、同じラインからまた四千三百個の弁当が出ました。\n\n最終的に二百九十一例、十一の学校と六つの工事現場に広がり、九人が入院しました。検査はのちに二種類の病原体を確認しました。発症時刻の二つの山が示していたとおりです。それは初日の午後、すでに目の前にありました。'), [fx('trust', -8), fx('contactsMissed', 13), fx('clusterDetectionDays', 6), fx('dataQuality', -4)]),
     'n.calls': scene(T('下午兩點，通報電話一通接一通。三家公司、同一家團膳。症狀聽起來很亂：有人只吐，有人只拉，有人兩樣都有。\n\n科長說：「先去工廠。」學姐說：「先打二十通電話。」兩個人都對，但是只有一個人可以先做。',
       'Two in the afternoon, and the calls keep coming. Three companies, one caterer. The symptoms sound like a mess: some only vomiting, some only diarrhoea, some both.\n\n"Go to the factory," says the section chief. "Make twenty phone calls first," says my senior. They are both right, and only one can go first.',
       '午後二時、通報の電話が続きます。三つの会社、同じ給食業者。症状はばらばらです。嘔吐だけの人、下痢だけの人、両方の人。\n\n課長は「まず工場へ」。先輩は「まず二十本電話を」。どちらも正しく、先にできるのは一方だけです。'), [

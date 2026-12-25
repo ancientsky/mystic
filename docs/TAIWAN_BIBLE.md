@@ -152,9 +152,9 @@ letterbox closes in, the HUD disappears, there is one voice and room tone.
 
 **Two sizes**
 
-1. **Vignettes**: `FRONTLINE_EVENTS` (31) and the regional pack (92, see 5.1). The coordination pack (4.3) uses the same first-person format. One screen, first person, 2–4 choices. `pov` is one of `POV_ROLES` and `region`
+1. **Vignettes**: `FRONTLINE_EVENTS` (31), the regional pack (92, see 5.1), the field-craft pack (62, see 5.3) and the cross-border commerce chains (30, see 5.4). The coordination pack (4.3) uses the same first-person format. One screen, first person, 2–4 choices. `pov` is one of `POV_ROLES` and `region`
    picks the camera target. They run through the normal event queue.
-2. **Case Files**: `TAIWAN_CASEFILES` (17). 10–20 minutes, with exhibits and deductions. Offered, never forced: a card on the desk
+2. **Case Files**: `TAIWAN_CASEFILES` (26). 10–20 minutes, with exhibits and deductions. Offered, never forced: a card on the desk
    (「區管中心來電，要接嗎？」). Declining gives the median outcome with no reward. They are also playable from the library.
 
 **Frequency**: one vignette for every 3 command events; at least 20 days between them; never two from the same region in a
@@ -214,6 +214,60 @@ At campaign start, after the scenario and before difficulty, the camera passes o
 - **Suggested, not implemented**: a small bonus (home region's `trust` starts 0.03 higher) and a matching cost (when the home region is in
   crisis, `burn` rises one extra point a week, because these are your own people). Show both on the card.
 - Store the chosen id in the save's metadata. Saves do not contain event definitions, so the same posting must be passed when loading.
+
+### 5.3 The field-craft pack
+
+`events-field/` holds 62 one-screen vignettes written around the craft of an investigation rather than around a disease,
+grouped by what kind of investigation it is (`FIELD_BY_TYPE`):
+
+| Key | Investigations |
+|---|---|
+| `closed-setting` | wards, homes, dormitories, barracks, retreats, fishing boats |
+| `food-and-water` | banquets, canteens, group buys, water systems, swimming pools |
+| `vector-and-vpd` | dengue and the vaccine-preventable diseases, school absenteeism |
+| `stigma-and-zoonoses` | sexual health, tuberculosis, rabies-risk animals, funerals |
+| `healthcare-and-border` | healthcare-associated infection, imported fever, unexplained death |
+| `mobile-settings` | drivers, riders, night-shift shops, cruise and ferry passengers |
+
+Each carries a `pov` and no `region`, so the adapter treats them as `POSTING.none`: they can run wherever the camera is.
+The writing rule for the pack is that the mistakes in it are competent ones — a reasonable call, made with what was on the
+desk at the time, that costs something — and that the cost is always shown.
+
+### 5.4 Goods of unknown origin (cross-border commerce)
+
+Three chains of ten events each (`events-ecommerce/`), each with a scenario draft in `scenarios-ecommerce.js` and one Case File:
+
+| Family | Chain head | Scenario | Case File | Sim profile |
+|---|---|---|---|---|
+| `pets` | `ec_pet_video` | `tw.sc.parcel_of_fur` 一箱毛 | `cf.parcel-of-fur` | `mpox` |
+| `injectables` | `ec_inj_arm` | `tw.sc.blank_in_the_arm` 手臂上的空白 | `cf.blank-in-the-arm` | `measles` |
+| `meat` | `ec_meat_group` | `tw.sc.unknown_origin_meat` 來路不明的那一批 | `cf.the-sausage-round` | `fluh5` |
+
+Rules for this family, enforced by `tests/taiwan/ecommerce.test.mjs`:
+
+- **The platform is generic and unnamed.** Game text says 境外電商平台／跨境代購／社群團購. Real-world context belongs in the
+  neutral `history` note (the 2003 US mpox outbreak traced to imported rodents; meat intercepted in parcels; WHO's estimate
+  that about one in ten medical products in low- and middle-income countries is substandard or falsified). The dilemma is
+  regulatory reach, demand and logistics — not a villain.
+- **Everything is response-side.** No sourcing, no customs evasion, nothing that reads as instructions for obtaining such goods.
+- **The animal emergency is never a human one.** African swine fever does not infect people; it runs as a parallel agricultural
+  crisis (廚餘, 場區, 撲殺) and the press-conference scene is built around keeping the two apart.
+- **False protection is its own hazard.** The injectables chain separates the infection from the people who believe they are
+  vaccinated and are not, and from the loss of trust in the genuine programme that follows the story breaking.
+
+The scenarios are written for national mode; each carries a `spillover` line describing what a global-mode continuation
+would look like once the goods have crossed more borders. `simNeeds` for all three: nothing new in the engine beyond what
+section 8 already lists — they use existing sim profiles, meters, surveillance ids and grants.
+
+### 5.5 Clocks and the timeout ending
+
+Every Case File has `clock: { unit, budget, label }`, and two properties are now tested (`tests/taiwan/clocks.test.mjs`):
+
+1. **The budget can run out.** The slowest routes must exceed it; the best route must still fit (spending exactly the budget
+   is allowed). Tune this with the cost of the dawdling choices, not by shortening the case.
+2. **Running out is authored.** The engine rule is that exceeding the budget jumps to a node named `timeout`, `n.timeout` or
+   `e.timeout`, and otherwise to the grimmest reachable ending. Every Case File therefore carries an `e.timeout` ending,
+   written for that case, with a grim or catastrophic tone and its own effects. New Case Files must do the same.
 
 ## 6. National variables and endings
 
@@ -293,7 +347,7 @@ the island transfer procedure. The scenes simplify all of these. In the Case Fil
   `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
 - A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
   `tw.fest.*` each day.
-- Pace: 292 events (422 KB of definitions, 629 KB of text in three languages) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- Pace: 384 events (422 KB of definitions, 629 KB of text in three languages) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
 - Scenarios map to existing sim ids through `simScenario`. **Enterovirus has no sim profile**: `cholera` is only a stand-in for
@@ -324,12 +378,15 @@ the island transfer procedure. The scenes simplify all of these. In the Case Fil
 | `events-frontline.js` | 31 field vignettes, `POV_ROLES` |
 | `events-regional/*.js` | 92 regional events, `REGION_CAST`, `castEpilogues`, `REGION_PROFILES`, `POSTING` |
 | `events-coordination/*.js` | 53 centre–bureau events, `COUNTERPART_CAST`, `RELATION_TIERS`, `counterpartEpilogues` |
-| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 292 |
+| `events-field/*.js` | 62 field-craft events by kind of investigation, `FIELD_BY_TYPE` |
+| `events-ecommerce/*.js` | 30 events in three chains, `ECOMMERCE_BY_FAMILY` |
+| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 384 |
 | `endings-draft.js` | 11 endings |
 | `actions-draft.js`, `actions/*.js` | 64 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |
+| `scenarios-ecommerce.js` | 3 goods-of-unknown-origin scenario drafts (`ECOMMERCE_SCENARIOS`) |
 | `institutions.js` | 29 codex entries |
-| `casefiles/*.js` | 17 playable field investigations |
+| `casefiles/*.js` | 26 playable field investigations |
 | `dsl.js`, `adapter.js`, `field.js` | Notation, conversion to engine events, Case File outcome mapping |
 
 Tests: `node --test "tests/taiwan/*.test.mjs"`.

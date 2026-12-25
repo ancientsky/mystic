@@ -11,10 +11,11 @@ export default {
     '透析室の定期検査で、これまで陰性だった三人がC型肝炎陽性になりました。回路は使い捨て、機械には記録があり、手指衛生の遵守率は九十一％。大きな誤りを犯した人は一人もいません。ただ一つ、誰も二時間立って見たことのない小さなことがありました。'),
   pov: T('區管制中心防疫醫師', 'Medical officer, regional centre', '区管制センターの防疫医師'),
   difficulty: 4, minutes: 15, tags: ['field-craft', 'healthcare-associated', 'hepatitis-c', 'observation', 'sequencing'],
-  clock: { unit: 'day', budget: 14, label: T('距離下一次例行篩檢', 'Days to the next routine screen', '次の定期検査まで') },
+  clock: { unit: 'day', budget: 12, label: T('距離下一次例行篩檢', 'Days to the next routine screen', '次の定期検査まで') },
   vars: { trust: 30, proof: 0 },
   start: 'n.three',
   nodes: {
+    'e.timeout': ending('e.timeout', 'grim', T('下一次例行篩檢', 'The next routine screen', '次の定期検査'), T('三個月後的例行篩檢，又有兩位病人轉為陽性。那時候推車還在，照樣從第一排推到第四排。\n\n院方的檢討會開了三次，結論一次比一次更強調洗手。病人沒有換，位置沒有換，推車上的那個托盤，也沒有換。', 'At the routine screen three months later, two more patients had turned positive. The trolley was still there, still going from the first row to the fourth.\n\nThe hospital held three review meetings, each one placing more emphasis on hand hygiene than the last. The patients did not change, the seating did not change, and the tray on that trolley did not change either.', '三か月後の定期検査で、さらに二人が陽性に変わりました。台車はまだそこにあり、いつも通り一列目から四列目へ回っていました。\n\n病院の検討会は三回開かれ、結論は回を追うごとに手指衛生を強調しました。患者も、席順も変わりませんでした。あの台車の上のトレイも、変わりませんでした。'), [fx('trust', -8), fx('contactsMissed', 9), fx('clusterDetectionDays', 10), fx('dataQuality', -4)]),
     'n.three': scene(T('三位病人：七十一歲、六十四歲、五十八歲，都在週二、週四、週六的下午班，床位是第七、第八、第十。他們三年來的肝功能都正常，這一季同時異常。\n\n院方的感染管制師先開口：「我們的拋棄式耗材都有紀錄，機器也沒有共用。會不會是他們在外面有其他醫療行為？」',
       'Three patients: seventy-one, sixty-four, fifty-eight, all in the Tuesday–Thursday–Saturday afternoon session, in chairs seven, eight and ten. Three years of normal liver tests, and now all three abnormal in the same quarter.\n\nThe infection control nurse speaks first. "All our disposables are logged and no machine is shared. Could they have had procedures elsewhere?"',
       '患者は三人。七十一歳、六十四歳、五十八歳。いずれも火・木・土の午後の回で、ベッドは七番、八番、十番。三年間正常だった肝機能が、同じ四半期にそろって異常になりました。\n\n感染管理の看護師が先に言います。「使い捨ての資材はすべて記録があり、機械も共用していません。外で何か処置を受けたのでは」。'), [

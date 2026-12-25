@@ -16,10 +16,23 @@ import valley from './cut-off-valley.js';
 import fourNumbers from './four-small-numbers.js';
 import noCall from './the-call-no-one-made.js';
 import cough from './quietest-cough.js';
+import twoClocks from './two-clocks.js';
+import perfectLog from './perfect-log.js';
+import trolley from './the-trolley.js';
+import noFever from './no-fever.js';
+import nights from './twenty-one-nights.js';
+import crate from './the-crate.js';
+import fur from './parcel-of-fur.js';
+import blank from './blank-in-the-arm.js';
+import sausage from './the-sausage-round.js';
 
 /** In suggested play order (difficulty rises, then eases into the reflective ones). */
 export const TAIWAN_CASEFILES = [banquet, breathe, ward, dragonBoat, measles, tuesdays, dormitory, island,
   // one per regional centre (tag `region-<id>`)
   greenJuice, valley, airShower, pass, waterMeter, seventhDay,
   // joint investigations across counties (tag `joint-investigation`)
-  fourNumbers, cough, noCall];
+  fourNumbers, cough, noCall,
+  // field craft, by kind of investigation (tag `field-craft`)
+  twoClocks, perfectLog, trolley, noFever, nights, crate,
+  // goods of unknown origin bought across borders (tag `ecommerce`)
+  fur, blank, sausage];
