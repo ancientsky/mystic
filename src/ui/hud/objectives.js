@@ -1,6 +1,6 @@
 // Objectives tracker: the sim's rolling objectives with time bars and rewards; when there are none, a standing
 // "what now?" hint so there is always a visible next step.
-import { h, T, t, icon, txt, cls, fmtNum, fmtPct, funds, sig, clamp01 } from './util.js';
+import { h, T, t, icon, txt, cls, fmtNum, fmtPct, funds, sig, clamp01, setKids, addKids } from './util.js';
 import { uiSound } from '../kit/sound.js';
 import { nextStep } from '../../game/pacing.js';
 
@@ -35,9 +35,9 @@ export function Objectives(ctx) {
     });
     if (!items.length) {
       const n = nextStep(view);
-      list.replaceChildren(h('article', { class: 'obj is-lead obj-next' }, h('header', null, icon('arrowRight'), h('h3', null, T('hud.next.title'))), h('p', { class: 'obj-desc is-open' }, T(n.key, n.params)),
+      setKids(list, h('article', { class: 'obj is-lead obj-next' }, h('header', null, icon('arrowRight'), h('h3', null, T('hud.next.title'))), h('p', { class: 'obj-desc is-open' }, T(n.key, n.params)),
         h('footer', null, h('button', { type: 'button', class: 'link-btn', on: { click: () => { uiSound('ui.click'); game.hud.openPanel(n.panel); } } }, icon('arrowRight'), T('hud.next.go')))));
-    } else list.replaceChildren(...items.map((x) => x.el));
+    } else setKids(list, ...items.map((x) => x.el));
   }
 
   function update(view) {

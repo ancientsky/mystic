@@ -138,4 +138,6 @@
 @media (max-width: 1100px) { .tech { grid-template-columns: 1fr; } .intel-grid, .aar-cols, .sr-cols { grid-template-columns: 1fr; } .teams-row { grid-template-columns: 1fr 1fr; } .teams-head { display: none; } .aar-figs, .sr-tiles { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { .modal-backdrop.backdrop-decision { place-items: center; padding: 12vh 1rem; } }
 html[data-motion='reduced'] .modal-hud * { animation: none !important; transition: none !important; }
-.modal-sitrep .mrow { grid-template-columns: minmax(6.6rem, max-content) 1fr 2.9rem; grid-template-columns: 9.4rem 1fr 2.9rem; }
+.modal-hud .mrow { grid-template-columns: 9.6rem 1fr 2.9rem; }
+.tech-supply .kv b { white-space: nowrap; } .tech-supply .kv-k { white-space: normal; }
+@media (max-width: 1340px) { .tech-supply .kvs-2 { grid-template-columns: 1fr; } }

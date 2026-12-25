@@ -18,8 +18,11 @@ html.hud-quiet [data-hud='coach'], html.hud-cine [data-hud='coach'] { opacity: 0
 .hud-left, .hud-right, .hud-saved, .hud-advisor, .hud-top, .hud-bottom { transition: opacity 500ms var(--ease), transform 500ms var(--ease); }
 .hud.is-targeting .hud-left, .hud.is-targeting .hud-right { opacity: .28; pointer-events: none; }
 html.in-game:not([data-cine]) .subtitle-root { bottom: 7.6rem; }
+/* While an advisor card is up, the bottom-centre slot is taken: subtitles rise above it, receipts and hints move to the top. */
+html.in-game.hud-adv:not([data-cine]) .subtitle-root { bottom: 13.4rem; }
+html.hud-adv .hud .hud-receipt, html.hud-adv .hud .hud-coach { bottom: auto; top: calc(var(--top-h) + 6.2rem); }
 html.in-game .toast-root { top: 7.4rem; right: 24.2rem; width: min(21rem, 40vw); }
-html.in-game.has-modal .toast-root { right: var(--s-5); top: 4.2rem; }
+html.in-game.has-modal .toast-root { right: var(--s-5); top: auto; bottom: 1.2rem; }
 
 /* ------------------------------------------------------------------ top bar */
 .hud-top { position: absolute; top: 0; left: 0; right: 0; height: var(--top-h); display: flex; align-items: stretch; gap: .2rem; padding: 0 .6rem;
@@ -42,6 +45,8 @@ html.in-game.has-modal .toast-root { right: var(--s-5); top: 4.2rem; }
 .spd:focus-visible, .dock-btn:focus-visible, .dock-util:focus-visible, .cl-row:focus-visible, .mini-tab:focus-visible, .act-opt:focus-visible, .dec-choice:focus-visible, .tech-node:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
 .top-res, .top-meters { display: flex; align-items: stretch; }
+/* Last resort on narrow or verbose layouts: the meters give way, the menu and threat badge never leave the screen. */
+.top-res { flex: none; } .top-meters { flex: 0 1 auto; min-width: 0; overflow: hidden; } .top-threat, .top-menu { flex: none; }
 .top-res { padding: 0 .2rem; border-right: 1px solid var(--line); }
 .res, .meter { position: relative; display: flex; align-items: center; gap: .5rem; padding: 0 .65rem; cursor: default; outline: none; }
 .res:hover, .meter:hover, .res:focus-visible, .meter:focus-visible { background: var(--glass-hover); }
@@ -332,8 +337,9 @@ html.in-game.has-modal .toast-root { right: var(--s-5); top: 4.2rem; }
 
 /* ------------------------------------------------------------------ narrow / short viewports */
 @media (max-height: 780px) { .hud { --bottom-h: 6rem; } .sit-plot { height: 7rem; } .hud-saved { padding-top: .15rem; } .saved-value { font-size: 1.75rem; } .hud-obj { max-height: 34%; } }
-@media (max-width: 1500px) { .hud { --left-w: 20.5rem; --right-w: 21.5rem; } .dock-btn { min-width: 5rem; padding-inline: .35rem; } .legend-scale { display: none; } .res { padding: 0 .5rem; } .meter { padding: 0 .5rem; } .top-brand { min-width: 0; } }
-@media (max-width: 1340px) { .dock-util-label { display: none; } .dock-util { min-width: 2.4rem; padding: .55rem .4rem; } .res-label, .meter-label { display: none; } .res-value, .meter-value { font-size: 1.06rem; } .top-threat { min-width: 0; padding: 0 .6rem; } .dock-btn { min-width: 4.5rem; } .dock-label { font-size: .78rem; } }
+@media (max-width: 1500px) { .hud { --left-w: 20.5rem; --right-w: 21.5rem; } .dock-btn { min-width: 5rem; padding-inline: .35rem; } .legend-scale { display: none; } .res, .meter { padding: 0 .4rem; gap: .38rem; } .top-brand { min-width: 0; padding-right: .5rem; } .top-meters .meter > .icon { display: none; }
+  .res-label, .meter-label, .threat-label { letter-spacing: .02em; font-size: .68rem; } .top-date-sub { max-width: 10.5rem; overflow: hidden; text-overflow: ellipsis; } .top-speed { padding: 0 .4rem; } .top-threat { padding: 0 .6rem; min-width: 0; } }
+@media (max-width: 1340px) { .dock-util-label { display: none; } .dock-util { min-width: 2.4rem; padding: .55rem .4rem; } .res-label, .meter-label { display: none; } .top-meters .meter > .icon { display: block; width: 1.15rem; height: 1.15rem; } .res-value, .meter-value { font-size: 1.06rem; } .top-threat { min-width: 0; padding: 0 .6rem; } .dock-btn { min-width: 4.5rem; } .dock-label { font-size: .78rem; } }
 @media (max-width: 1100px) { .hud { --left-w: 17.5rem; --right-w: 18.5rem; } .top-meters .meter > .icon, .res-sub { display: none; } .dock-btn { min-width: 3.4rem; } .dock-btn .dock-label { display: none; } .dock-legend .legend-text { display: none; } }
 @media (max-width: 900px) { .hud-left { display: none; } .hud-sheet, .hud-advisor { left: var(--pad); } .hud-right { width: min(var(--right-w), 46vw); } .top-meters { display: none; } }
 html[data-motion='reduced'] .hud * { animation: none !important; transition: none !important; }

@@ -1,5 +1,5 @@
 // Modal panels: operations log / inbox, intelligence overlay (the fog of war explained), situation report.
-import { h, T, t, icon, fmtNum, fmtPct, fmtCompact, big, signed, SEV_ICON, SEV_TONE, Pips, Bar, countryName, countryNameCi, dateOf, clamp01 } from './util.js';
+import { h, T, t, icon, fmtNum, fmtPct, fmtCompact, big, signed, SEV_ICON, SEV_TONE, Pips, Bar, countryName, countryNameCi, dateOf, clamp01, setKids, addKids } from './util.js';
 import { ActionList } from './actions.js';
 import { insignia } from './insignia.js';
 import { Modal } from '../kit/overlay.js';
@@ -14,7 +14,7 @@ export function LogPanel(ctx) {
   const list = h('ol', { class: 'log-list' });
   function draw() {
     const items = game.log.list(filter, 180);
-    list.replaceChildren(...(items.length ? items.map((e) => h('li', { class: 'log-item', dataset: { tone: SEV_TONE[e.s] || 'mute', kind: e.c } },
+    setKids(list, ...(items.length ? items.map((e) => h('li', { class: 'log-item', dataset: { tone: SEV_TONE[e.s] || 'mute', kind: e.c } },
       h('span', { class: 'log-day num' }, game.dateOf(e.d)),
       e.t === 'advisor' ? insignia(e.w || 'epi') : icon(SEV_ICON[e.s] || 'info', { class: 'log-icon' }),
       h('p', { class: 'log-text' }, e.t === 'advisor' ? h('b', null, T(`sim.advisor.${e.w || 'epi'}`), ' · ') : e.tk ? h('b', null, T(e.tk, e.tp), ' › ') : null, T(e.k, e.p)),
@@ -40,16 +40,16 @@ export function IntelPanel(ctx) {
     const know = p.knowledge || { r0: 0, incubation: 0, cfr: 0, routes: 0 };
     const item = (k, level, value) => { const bar = Bar({ label: T(`hud.intel.k.${k}`), tone: level > 0.66 ? 'green' : level > 0.3 ? 'cyan' : 'amber' }); bar.set(level); return h('div', { class: 'know-item' }, h('div', { class: 'know-head' }, h('span', null, T(`hud.intel.k.${k}`)), h('b', { class: 'num' }, value)), bar, h('span', { class: 'know-note' }, T(`hud.intel.conf.${level > 0.66 ? 2 : level > 0.3 ? 1 : 0}`))); };
     const routes = p.routes ? Object.keys(p.routes).map((r) => (p.routes[r] == null ? t(`sim.route.${r}`) : `${t(`sim.route.${r}`)} ${fmtPct(p.routes[r], 0)}`)).join(t('ui.listSep')) : t('hud.intel.unknown');
-    known.replaceChildren(
+    setKids(known, 
       h('div', { class: 'intel-agent' }, icon(p.identified ? 'virus' : 'help'), h('div', null, h('b', null, v.global.detected ? T(p.nameKey || 'sim.pathogen.unknown') : T('hud.intel.nothing')), h('span', null, v.global.detected ? T(p.identified ? (p.sequenced ? 'hud.intel.sequenced' : 'hud.intel.identified') : 'hud.intel.unidentified') : T('hud.intel.nothingSub')))),
       item('r0', know.r0, est(p.r0, (x) => fmtNum(x, 1))), item('incubation', know.incubation, p.incubation ? t('hud.sit.days', { n: est(p.incubation, (x) => fmtNum(x, 1)) }) : t('hud.intel.unknown')),
       item('cfr', know.cfr, est(p.ifr, (x) => fmtPct(x, x < 0.01 ? 2 : 1))), item('routes', know.routes, routes));
-    net.replaceChildren(...Object.keys(v.surveillance).map((id) => {
+    setKids(net, ...Object.keys(v.surveillance).map((id) => {
       const s = v.surveillance[id]; const pips = Pips(3); pips.set(s.level);
       return h('div', { class: 'net-row' }, h('span', null, T(id === 'rumor' ? 'sim.action.comms.rumor.name' : `sim.surv.${id}.name`)), pips, h('span', { class: 'net-eta num' }, s.building != null ? t('hud.intel.building', { n: Math.max(0, s.building - v.day) }) : ''));
     }));
     const open = v.signals.filter((s) => s.status === 'new' || s.status === 'verifying').sort((a, b) => b.strength - a.strength);
-    sigs.replaceChildren(...(open.length ? open.slice(0, 8).map((s) => h('div', { class: 'sig-row', dataset: { status: s.status } }, icon('radar'),
+    setKids(sigs, ...(open.length ? open.slice(0, 8).map((s) => h('div', { class: 'sig-row', dataset: { status: s.status } }, icon('radar'),
       h('div', null, h('b', null, T(s.key, { country: world.countries[s.ci].name })), h('span', null, s.status === 'verifying' ? t('hud.intel.verifying', { n: Math.max(0, (s.eta ?? v.day) - v.day) }) : t('hud.intel.expires', { n: Math.max(0, s.expires - v.day) }))),
       h('span', { class: 'sig-str', title: t('hud.intel.strength') }, h('i', { style: { transform: `scaleX(${clamp01(s.strength)})` } })),
       s.status === 'new' ? h('button', { type: 'button', class: 'btn btn-sm btn-secondary', on: { click: async () => { uiSound('ui.click'); await game.perform({ type: 'intel.verify', signal: s.id }, { id: 'intel.verify', nameKey: 'sim.action.intel.verify.name', cat: 'surveillance' }); draw(); } } }, h('span', { class: 'btn-label' }, T('hud.intel.verify'))) : null,
@@ -58,7 +58,7 @@ export function IntelPanel(ctx) {
     const counts = [0, 0, 0, 0]; const blind = [];
     for (const c of v.countries) { counts[c.intel]++; if ((c.repCases > 0 || c.status === 'rumour') && c.intel <= 1) blind.push(c); }
     const n = v.countries.length;
-    cover.replaceChildren(h('div', { class: 'cover-bars' }, counts.map((k, i) => h('div', { class: 'cover-bar', dataset: { level: String(i) } }, h('span', { class: 'cover-fill', style: { transform: `scaleY(${Math.max(0.02, k / n)})` } }), h('b', { class: 'num' }, fmtNum(k)), h('span', null, T(`sim.intel.${i}`))))),
+    setKids(cover, h('div', { class: 'cover-bars' }, counts.map((k, i) => h('div', { class: 'cover-bar', dataset: { level: String(i) } }, h('span', { class: 'cover-fill', style: { transform: `scaleY(${Math.max(0.02, k / n)})` } }), h('b', { class: 'num' }, fmtNum(k)), h('span', null, T(`sim.intel.${i}`))))),
       h('div', { class: 'cover-blind' }, h('h4', null, T('hud.intel.blind')), blind.length ? h('div', { class: 'ctx-chips' }, blind.sort((a, b) => b.newCases7 - a.newCases7).slice(0, 10).map((c) => h('button', { type: 'button', class: 'chip chip-btn', on: { click: () => { modal.close(); game.select(c.id, { fly: true }); } } }, countryNameCi(world, c.ci)))) : h('p', { class: 'hud-empty' }, T('hud.intel.noBlind'))));
     actions.update();
     game.highlight(blind.map((c) => c.id));

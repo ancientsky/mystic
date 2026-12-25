@@ -1,6 +1,6 @@
 // Right column context panel: what is known about the selected country (through the fog), or the region / global
 // picture when nothing is selected, with the actions available at that scope.
-import { h, T, t, tl, icon, txt, cls, data, fmtNum, fmtPct, fmtCompact, funds, big, clamp01, Pips, Bar, countryName, regionName, sig, getLang, dateOf } from './util.js';
+import { h, T, t, tl, icon, txt, cls, data, fmtNum, fmtPct, fmtCompact, funds, big, clamp01, Pips, Bar, countryName, regionName, sig, getLang, dateOf, setKids, addKids } from './util.js';
 import { Spark } from './charts.js';
 import { ActionList } from './actions.js';
 import { createScope } from '../kit/dom.js';
@@ -34,7 +34,7 @@ export function Context(ctx) {
   function drawCrumbs(sc) {
     const c = sc.kind === 'country' ? world.countries[world.byId[sc.id]] : null; const region = sc.kind === 'region' ? sc.id : c?.region;
     const link = (label, on, cur) => h('button', { type: 'button', class: ['crumb', cur && 'is-current'], 'aria-current': cur ? 'true' : undefined, on: { click: () => { uiSound('ui.click'); on(); } } }, label);
-    crumbs.replaceChildren(link(T('hud.scope.global'), () => game.setScope({ kind: 'global' }), sc.kind === 'global'),
+    setKids(crumbs, link(T('hud.scope.global'), () => game.setScope({ kind: 'global' }), sc.kind === 'global'),
       ...(region && world.regions?.[region] ? [icon('chevronRight'), link(T(() => regionName(world, region)), () => game.setScope({ kind: 'region', id: region }), sc.kind === 'region')] : []),
       ...(c ? [icon('chevronRight'), link(T(() => tl(c.name)), () => {}, true)] : []));
   }
@@ -79,7 +79,7 @@ export function Context(ctx) {
           row('hud.ctx.ghs', h('b', { class: 'num' }, T(() => fmtNum(c.ghs ?? 0)))), row('hud.ctx.gov', h('b', { class: 'num' }, T(() => fmtPct(c.gov ?? 0, 0)))),
           row('hud.ctx.transp', h('b', { class: 'num' }, T(() => fmtPct(c.transp ?? 0, 0)))), row('hud.ctx.medAge', h('b', { class: 'num' }, T(() => fmtNum(c.medAge ?? 0))))));
     } else panes.actions = h('div', { class: 'ctx-pane ctx-pane-actions' }, actions);
-    body.replaceChildren(head, intel, tabBar(), panes[tab]);
+    setKids(body, head, intel, tabBar(), panes[tab]);
     return p;
   }
 
@@ -111,8 +111,8 @@ export function Context(ctx) {
       const s = sig(gr.map((g) => `${g.kind}${g.until - v.day}`).join(), tm.map((x) => `${x.id}${x.status}${x.task}${x.eta}`).join());
       if (s !== p.__sup) {
         p.__sup = s;
-        p.grants.replaceChildren(...(gr.length ? gr.map((g) => h('span', { class: 'chip chip-grant' }, t(`hud.grant.${g.kind}`), h('i', { class: 'num' }, t('hud.daysShort', { n: Math.max(0, g.until - v.day) })))) : [h('span', { class: 'ctx-fog' }, t('hud.ctx.noSupport'))]));
-        p.teams.replaceChildren(...tm.map((x) => h('span', { class: 'chip chip-team' }, icon('users'), t('sim.team.label', { n: x.id }), h('i', null, x.status === 'transit' ? t('hud.teams.eta', { n: Math.max(0, x.eta - v.day) }) : x.task ? t(`sim.task.${x.task}.name`) : ''))));
+        setKids(p.grants, ...(gr.length ? gr.map((g) => h('span', { class: 'chip chip-grant' }, t(`hud.grant.${g.kind}`), h('i', { class: 'num' }, t('hud.daysShort', { n: Math.max(0, g.until - v.day) })))) : [h('span', { class: 'ctx-fog' }, t('hud.ctx.noSupport'))]));
+        setKids(p.teams, ...tm.map((x) => h('span', { class: 'chip chip-team' }, icon('users'), t('sim.team.label', { n: x.id }), h('i', null, x.status === 'transit' ? t('hud.teams.eta', { n: Math.max(0, x.eta - v.day) }) : x.task ? t(`sim.task.${x.task}.name`) : ''))));
       }
     } else actions.update();
   }
@@ -128,7 +128,7 @@ export function Context(ctx) {
       : h('div', { class: 'ctx-pane' }, h('div', { class: 'ctx-stats ctx-stats-2' }, p.week.el, p.aff.el, p.str.el, p.vaxc.el), p.lines,
         h('h3', { class: 'ctx-h' }, T(isRegion ? 'hud.ctx.members' : 'hud.ctx.regions')), p.list);
     const tabs = h('div', { class: 'mini-tabs', role: 'tablist' }, ['overview', 'actions'].map((id) => h('button', { type: 'button', role: 'tab', class: 'mini-tab', 'aria-selected': String((tab === 'actions') === (id === 'actions')), on: { click: () => { uiSound('ui.click'); tab = id; builtFor = ''; update(view); } } }, T(`hud.ctx.tab.${id}`))));
-    body.replaceChildren(head, tabs, pane);
+    setKids(body, head, tabs, pane);
     return p;
   }
 
@@ -145,7 +145,7 @@ export function Context(ctx) {
     if (lineSig !== p.__lines && !isRegion) {
       p.__lines = lineSig;
       const kv = (k, val, tone) => h('div', { class: 'kv' }, h('span', { class: 'kv-k' }, t(k)), h('b', { class: tone ? `is-${tone}` : '' }, val));
-      p.lines.replaceChildren(
+      setKids(p.lines, 
         kv('hud.ctx.pheic', g.pheic.active ? t('hud.ctx.pheicOn', { date: dateOf(v, g.pheic.declaredDay) }) : g.pheic.endedDay >= 0 ? t('hud.ctx.pheicEnded') : g.pheic.committeeDay >= 0 ? t('hud.ctx.pheicCommittee') : t('hud.ctx.pheicOff'), g.pheic.active ? 'red' : ''),
         kv('hud.ctx.advisory', t(`sim.advisory.${g.travelAdvisory || 0}`)),
         kv('hud.ctx.vaccine', g.vaccine.ready ? t('hud.ctx.vaccineOn', { ve: fmtPct(g.vaccine.efficacy, 0), rate: fmtCompact(g.vaccine.dosesPerDay, 1) }) : t('hud.ctx.vaccineOff'), g.vaccine.ready ? 'green' : ''),
@@ -159,7 +159,7 @@ export function Context(ctx) {
     const ls = sig(rowsData.map((r) => `${r.key}:${r.val}`).join());
     if (ls !== p.__list) {
       p.__list = ls; const max = Math.max(1, rowsData[0]?.val || 1);
-      p.list.replaceChildren(...(rowsData.length ? rowsData.map((r) => h('button', { type: 'button', class: 'cl-row cl-row-plain', on: { click: () => { uiSound('ui.click'); r.on(); } } }, h('span', { class: 'cl-name' }, r.name), h('span', { class: 'cl-val num' }, big(r.val)), h('span', { class: 'cl-bar', style: { transform: `scaleX(${clamp01(Math.sqrt(r.val / max))})` } })))
+      setKids(p.list, ...(rowsData.length ? rowsData.map((r) => h('button', { type: 'button', class: 'cl-row cl-row-plain', on: { click: () => { uiSound('ui.click'); r.on(); } } }, h('span', { class: 'cl-name' }, r.name), h('span', { class: 'cl-val num' }, big(r.val)), h('span', { class: 'cl-bar', style: { transform: `scaleX(${clamp01(Math.sqrt(r.val / max))})` } })))
         : [h('p', { class: 'hud-empty' }, t('hud.sit.noCountries'))]));
     }
   }

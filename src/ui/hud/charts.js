@@ -2,6 +2,7 @@
 // hover read-out. Colours are read from CSS tokens at draw time so the colour-vision-safe palette applies.
 import { h, text } from '../kit/dom.js';
 import { cssColor } from '../kit/chart.js';
+import { setKids } from './util.js';
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 function withAlpha(c, a) { return /^#[0-9a-f]{6}$/i.test(c) ? c + Math.round(a * 255).toString(16).padStart(2, '0') : c; }
@@ -28,8 +29,15 @@ export function Plot({ label, cls } = {}) {
     return true;
   }
 
+  // Painting is coalesced into the next frame: reading the box size here would force a synchronous layout on every
+  // day tick (measured at ~5 ms), while inside rAF the layout is the one the frame needs anyway.
+  let raf = 0;
   function draw(next) {
     if (next) spec = next;
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); });
+  }
+
+  function paint() {
     if (!spec || !fit()) return;
     const s = spec; const ink3 = cssColor('--ink-3'); const grid = cssColor('--chart-grid');
     const font = `${Math.max(9, Math.round(parseFloat(getComputedStyle(el).fontSize) * 0.72))}px ${getComputedStyle(el).fontFamily}`;
@@ -104,7 +112,7 @@ export function Plot({ label, cls } = {}) {
     }
     if (!rows.length) { tip.hidden = true; return; }
     const [se0, i0] = rows[0];
-    tip.replaceChildren(h('div', { class: 'plot-tip-head' }, spec.fmtX ? spec.fmtX(se0.x[i0]) : String(se0.x[i0])),
+    setKids(tip, h('div', { class: 'plot-tip-head' }, spec.fmtX ? spec.fmtX(se0.x[i0]) : String(se0.x[i0])),
       ...rows.map(([se, i]) => h('div', { class: 'plot-tip-row' }, h('span', null, text(se.name)), h('b', { class: 'num' }, spec.fmtY ? spec.fmtY(se.y[i]) : String(se.y[i])))));
     tip.hidden = false;
     const left = Math.min(Math.max(0, px + 10), Math.max(0, r.width - tip.offsetWidth));
@@ -112,15 +120,19 @@ export function Plot({ label, cls } = {}) {
   }
   const onLeave = () => { tip.hidden = true; };
   canvas.addEventListener('pointermove', onMove); canvas.addEventListener('pointerleave', onLeave);
-  return { el, draw, redraw: () => draw(), destroy() { canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerleave', onLeave); spec = null; } };
+  return { el, draw, redraw: () => draw(), destroy() { if (raf) cancelAnimationFrame(raf); raf = 0; canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerleave', onLeave); spec = null; } };
 }
 
 /** Tiny single-series sparkline. draw(values, color) */
 export function Spark({ label, cls } = {}) {
   const canvas = h('canvas', { class: ['spark', cls], role: 'img', 'aria-label': label });
   let last = null; let lastColor = '--chart-1';
+  let raf = 0;
   function draw(values = last, color = lastColor) {
     last = values; lastColor = color;
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(last, lastColor); });
+  }
+  function paint(values, color) {
     const w = canvas.clientWidth; const hgt = canvas.clientHeight; if (!w || !hgt) return;
     const dpr = Math.min(2.5, globalThis.devicePixelRatio || 1);
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(hgt * dpr); }
@@ -135,7 +147,7 @@ export function Spark({ label, cls } = {}) {
     ctx.lineTo(w - 1, hgt - 1); ctx.lineTo(1, hgt - 1); ctx.closePath();
     const gr = ctx.createLinearGradient(0, 0, 0, hgt); gr.addColorStop(0, withAlpha(col, 0.28)); gr.addColorStop(1, withAlpha(col, 0)); ctx.fillStyle = gr; ctx.fill();
   }
-  return { el: canvas, draw, destroy() { last = null; } };
+  return { el: canvas, draw, destroy() { if (raf) cancelAnimationFrame(raf); raf = 0; last = null; } };
 }
 
 /**

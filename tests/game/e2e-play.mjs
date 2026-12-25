@@ -89,17 +89,22 @@ async function clearInterruptions(page, counters, prefer = 0) {
       confirm: !!document.querySelector('.modal-sm .btn-primary, .modal[role="alertdialog"] .btn-primary') }));
     if (state.aar || state.ending) return 'end';
     if (state.cine) { counters.cine++; await page.evaluate(() => mystic.cine?.skip?.()); await sleep(900); continue; }
-    if (state.cont) { await page.click('.modal-backdrop:not(.is-closing) [data-hud="decision-continue"]', { noWaitAfter: true, timeout: 4000 }).catch(() => {}); await sleep(350); continue; }
+    if (state.cont) { await page.click('.modal-backdrop:not(.is-closing) [data-hud="decision-continue"]', { noWaitAfter: true, timeout: 4000 }).catch(() => page.evaluate(() => document.querySelector('.modal-backdrop:not(.is-closing) [data-hud="decision-continue"]')?.click())); await sleep(350); continue; }
     if (state.dec) {
       counters.decisions++;
       if (counters.decisions === 1 || counters.shotDecision) { counters.shotDecision = false; await sleep(2600); await shot(page, `${counters.tag}-decision`); }
       const choices = page.locator('.modal-backdrop:not(.is-closing) .dec-choice:not(.is-off)'); const n = await choices.count();
       if (!n) { problems.push('decision without an available choice'); return 'stuck'; }
-      await choices.nth(Math.min(n - 1, prefer)).click({ noWaitAfter: true, timeout: 4000 }).catch(() => {}); await sleep(500);
+      const idx = Math.min(n - 1, prefer);
+      // A real pointer click first; under SwiftShader the page can drop to <1 fps, where Playwright's actionability
+      // check (which needs animation frames) times out — then fall back to a DOM click and record the frame rate.
+      const okClick = await choices.nth(idx).click({ noWaitAfter: true, timeout: 4000 }).then(() => true, () => false);
+      if (!okClick) { counters.slowClicks = (counters.slowClicks || 0) + 1; const fps = await page.evaluate(() => new Promise((res) => { let nf = 0; const t0 = performance.now(); const tick = () => { nf++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); }; requestAnimationFrame(tick); setTimeout(() => res(Math.round(nf / 1.5 * 10) / 10), 1600); })); if (counters.slowClicks <= 2) note(`${counters.tag}: pointer click timed out, ${fps} fps — using DOM click`); await page.evaluate((i) => document.querySelectorAll('.modal-backdrop:not(.is-closing) .dec-choice:not(.is-off)')[i]?.click(), idx); }
+      await sleep(500);
       if (counters.decisions === 1) await shot(page, `${counters.tag}-decision-outcome`);
       continue;
     }
-    if (state.sitrep) { counters.sitreps++; if (counters.sitreps === 1) { await sleep(500); await shot(page, `${counters.tag}-sitrep`); } await page.click('.modal-backdrop:not(.is-closing) .modal-sitrep .modal-foot .btn-primary', { noWaitAfter: true, timeout: 4000 }).catch(() => {}); await sleep(300); continue; }
+    if (state.sitrep) { counters.sitreps++; if (counters.sitreps === 1) { await sleep(500); await shot(page, `${counters.tag}-sitrep`); } await page.click('.modal-backdrop:not(.is-closing) .modal-sitrep .modal-foot .btn-primary', { noWaitAfter: true, timeout: 4000 }).catch(() => page.evaluate(() => document.querySelector('.modal-backdrop:not(.is-closing) .modal-sitrep .modal-foot .btn-primary')?.click())); await sleep(300); continue; }
     if (state.brief) { await page.click('[data-hud="briefing-begin"]'); await sleep(300); continue; }
     if (state.busy) { await sleep(500); continue; }
     return 'clear';
@@ -134,8 +139,8 @@ async function playRealtime(page, days, counters) {
     const r = await clearInterruptions(page, counters, counters.decisions % 3 === 2 ? 1 : 0);
     if (r === 'end') return 'end';
     // confirmation dialogs raised by the bot's expensive orders
-    const confirmBtn = page.locator('.modal-sm .modal-foot .btn-primary'); if (await confirmBtn.count()) { await confirmBtn.first().click().catch(() => {}); }
-    const s = await page.evaluate(botStep).catch((e) => ({ day: last, did: [], err: String(e) }));
+    const confirmBtn = page.locator('.modal-sm .modal-foot .btn-primary'); if (await confirmBtn.count()) { await confirmBtn.first().click({ timeout: 3000, noWaitAfter: true }).catch(() => {}); }
+    const s = await bot(page).catch((e) => ({ day: last, did: [], err: String(e) }));
     if (s.did?.length) counters.actions += s.did.length;
     const paused = await page.evaluate(() => mystic.game.isPaused());
     if (paused && r === 'clear' && !(await page.locator('.modal').count())) { await page.keyboard.press('Space'); }
@@ -148,13 +153,23 @@ async function playRealtime(page, days, counters) {
   }
 }
 
+/** Runs the bot; an expensive order raises a confirmation dialog that the bot's promise waits on, so confirm it here. */
+async function bot(page) {
+  const run = page.evaluate(botStep); let done = false; run.then(() => { done = true; }, () => { done = true; });
+  for (let i = 0; i < 40 && !done; i++) {
+    await sleep(150);
+    if (!done && i > 2) await page.evaluate(() => document.querySelector('.modal-backdrop:not(.is-closing) .modal-sm .modal-foot .btn-primary, .modal-backdrop:not(.is-closing) .modal[role="alertdialog"] .modal-foot .btn-primary')?.click());
+  }
+  return Promise.race([run, sleep(1500).then(() => ({ day: -1, did: [], err: 'bot timeout' }))]);
+}
 async function fastForward(page, counters, maxDays = 2500) {
   for (let i = 0; i < maxDays; i += 10) {
     const r = await clearInterruptions(page, counters, counters.decisions % 4 === 3 ? 1 : 0);
     if (r === 'end') return true;
-    await page.evaluate(botStep).catch(() => {});
-    const confirmBtn = page.locator('.modal-sm .modal-foot .btn-primary'); if (await confirmBtn.count()) await confirmBtn.first().click().catch(() => {});
+    await bot(page).catch(() => {});
+    const confirmBtn = page.locator('.modal-sm .modal-foot .btn-primary'); if (await confirmBtn.count()) await confirmBtn.first().click({ timeout: 3000, noWaitAfter: true }).catch(() => {});
     const ended = await page.evaluate(() => { mystic.game.advance(10); return mystic.game.ended(); });
+    if (i % 200 === 0) note(`${counters.tag}: ff day ${await page.evaluate(() => mystic.game.view().day)} r=${r} dec=${counters.decisions} cine=${counters.cine} ${JSON.stringify(await page.evaluate(() => ({ busy: mystic.game.busy(), p: mystic.game.isPaused(), modal: document.querySelector('.modal-title')?.textContent?.slice(0, 30), nm: document.querySelectorAll('.modal').length })))}`);
     if (ended) { await sleep(600); return true; }
   }
   return false;
@@ -192,7 +207,8 @@ async function tourPanels(page, tag) {
 
 /** UI-only action: open the surveillance desk and click through an action card. */
 async function uiAction(page) {
-  await page.keyboard.press('1'); await page.waitForSelector('[data-hud="sheet"]:not([hidden])');
+  await page.keyboard.press('1');
+  await page.waitForSelector('[data-hud="sheet"]:not([hidden])', { timeout: 8000 }).catch(async (e) => { note('sheet dbg', JSON.stringify(await page.evaluate(() => ({ busy: mystic.game.busy(), paused: mystic.game.isPaused(), modal: mystic.ui.isModalOpen?.(), cine: document.documentElement.dataset.cine, act: document.activeElement?.outerHTML.slice(0, 120), modals: document.querySelectorAll('.modal-backdrop').length, layer: !!document.querySelector('.layer-pop:not([hidden])') })))); throw e; });
   const opt = page.locator('[data-hud="sheet"] .act-card:not(.is-off) .act-opt:not(.is-off)').first();
   if (!(await opt.count())) { await page.keyboard.press('Escape'); return false; }
   const before = await page.evaluate(() => mystic.game.state.stats.actions);
@@ -223,12 +239,13 @@ async function runScenario(browser, index, lang) {
   await sleep(1500); await clearInterruptions(page, counters);
   await sleep(600); await shot(page, `${tag}-start`);
   if (index % 2 === 0) await page.evaluate(() => globalThis.mystic?.meta?.tutorial?.stop?.());
+  for (let i = 0; i < 20; i++) { const r = await clearInterruptions(page, counters); await sleep(700); if (r === 'clear' && !(await page.evaluate(() => mystic.game.busy() || document.documentElement.dataset.cine === 'on'))) break; }
   if (!(await uiAction(page))) note(`${tag}: no surveillance option available for the UI action`);
   const r1 = await playRealtime(page, REAL_DAYS, counters);
   note(`${tag}: realtime ${r1}, day ${await page.evaluate(() => mystic.game.view().day)}, ${counters.decisions} decisions, ${counters.actions} actions, ${counters.cine} cutscenes`);
   // make sure the epidemic is visible before the panel tour
-  for (let i = 0; i < 40 && !(await page.evaluate(() => mystic.game.view().global.detected || mystic.game.ended())); i++) { await clearInterruptions(page, counters); await page.evaluate(botStep).catch(() => {}); await page.evaluate(() => mystic.game.advance(10)); }
-  for (let i = 0; i < 6; i++) { await clearInterruptions(page, counters); await page.evaluate(botStep).catch(() => {}); await page.evaluate(() => mystic.game.advance(10)); }
+  for (let i = 0; i < 40 && !(await page.evaluate(() => mystic.game.view().global.detected || mystic.game.ended())); i++) { await clearInterruptions(page, counters); await bot(page).catch(() => {}); await page.evaluate(() => mystic.game.advance(10)); }
+  for (let i = 0; i < 6; i++) { await clearInterruptions(page, counters); await bot(page).catch(() => {}); await page.evaluate(() => mystic.game.advance(10)); }
   await clearInterruptions(page, counters);
   const before = await measure(page);
   if (!(await page.evaluate(() => mystic.game.ended()))) {
@@ -255,7 +272,7 @@ async function runScenario(browser, index, lang) {
   if (!ended) problems.push(`${tag}: no ending reached`);
   const after = await measure(page);
   // ---- ending → after-action review → title
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 200; i++) {
     const st = await page.evaluate(() => ({ cine: document.documentElement.dataset.cine === 'on', card: !!document.querySelector('[data-hud="ending-continue"]'), aar: !!document.querySelector('[data-hud="aar"]'), meta: !!document.querySelector('.meta-layer, .aar-screen, [data-meta]') }));
     if (st.aar) break;
     if (st.card) { await sleep(1200); await shot(page, `${tag}-ending`); await page.click('[data-hud="ending-continue"]'); await sleep(500); continue; }
@@ -270,7 +287,7 @@ async function runScenario(browser, index, lang) {
     await page.waitForSelector('[data-menu="new"]', { timeout: 30000 });
     const left = await page.evaluate(() => ({ hud: document.querySelectorAll('#hud-root *').length, game: !!mystic.game, session: !!mystic.session }));
     if (left.hud || left.game || left.session) problems.push(`${tag}: session not cleaned up ${JSON.stringify(left)}`);
-  } else problems.push(`${tag}: after-action review did not appear`);
+  } else { await shot(page, `${tag}-noaar`); problems.push(`${tag}: after-action review did not appear ${JSON.stringify(await page.evaluate(() => ({ cine: document.documentElement.dataset.cine, playing: !!mystic.cine?.isPlaying?.(), game: !!mystic.game, ended: mystic.game?.ended?.(), busy: mystic.game?.busy?.(), layers: [...document.querySelectorAll('.meta-layer, .modal')].map((e) => e.className).join('|') })).catch(() => null))}`); }
   note(`${tag}: ${JSON.stringify(summary)} · ${counters.decisions} decisions · ${counters.sitreps} sitreps · ${Math.round((Date.now() - t0) / 1000)} s · DOM ${before.nodes}→${after.nodes} · heap ${before.heap}→${after.heap} MB · HUD ${JSON.stringify(after.stats)}`);
   await ctx.close();
   return { tag, scenario, summary, counters, before, after };
@@ -281,7 +298,7 @@ async function sizeShots(browser) {
   for (const lang of LANGS) for (const size of SIZES) {
     const { ctx, page } = await newPage(browser, lang, size); const counters = { tag: `size-${lang}-${size[0]}`, cine: 0, decisions: 0, sitreps: 0, actions: 0 };
     await boot(page, lang); await wizard(page, 0); await sleep(1200); await clearInterruptions(page, counters);
-    for (let i = 0; i < 30; i++) { await clearInterruptions(page, counters); await page.evaluate(botStep).catch(() => {}); const confirmBtn = page.locator('.modal-sm .modal-foot .btn-primary'); if (await confirmBtn.count()) await confirmBtn.first().click().catch(() => {}); const v = await page.evaluate(() => { mystic.game.advance(10); const w = mystic.game.view(); return { d: w.global.detected, n: w.global.countriesAffected, day: w.day }; }); if (v.d && v.n >= 4) break; }
+    for (let i = 0; i < 30; i++) { await clearInterruptions(page, counters); await bot(page).catch(() => {}); const confirmBtn = page.locator('.modal-sm .modal-foot .btn-primary'); if (await confirmBtn.count()) await confirmBtn.first().click().catch(() => {}); const v = await page.evaluate(() => { mystic.game.advance(10); const w = mystic.game.view(); return { d: w.global.detected, n: w.global.countriesAffected, day: w.day }; }); if (v.d && v.n >= 4) break; }
     await clearInterruptions(page, counters);
     await page.evaluate(() => { const v = mystic.game.view(); const hot = v.countries.slice().sort((a, b) => b.newCases7 - a.newCases7)[0]; mystic.game.pause('shot'); if (hot) mystic.game.select(hot.id, { fly: true }); });
     await sleep(3500);

@@ -1,7 +1,7 @@
 // HUD root: builds the in-game interface inside app.ui.hudRoot and keeps it in step with the sim view.
 // Components are plain { el, update(view) } objects; everything is written through cached setters so a day tick
 // touches only what changed.
-import { h, T, t, icon, cls, data, costChips } from './util.js';
+import { h, T, t, icon, cls, data, costChips, setKids, addKids } from './util.js';
 import { TopBar } from './topbar.js';
 import { Situation } from './situation.js';
 import { Context } from './context.js';
@@ -28,7 +28,7 @@ export function createHud(ctx) {
   const hint = h('div', { class: 'hud-coach', hidden: true, role: 'status' });
   const rightCol = h('div', { class: 'hud-right' }, objectives, right);
   const el = h('div', { class: 'hud', dataset: { hud: 'root' } }, top, top.saved, left, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, h('div', { class: 'hud-bottom' }, dock, ticker), hover);
-  root.replaceChildren(el);
+  setKids(root, el);
 
   let view = null; let meta = { threat: 0 }; let modalPanel = null; let modalId = null; let destroyed = false; let unread = 0;
   let hinted = null; let hintTimer = 0;
@@ -75,7 +75,7 @@ export function createHud(ctx) {
     clearHighlight();
     const node = find(selector); if (!node) return () => {};
     hinted = node; node.classList.add('is-hinted');
-    if (label) { hint.replaceChildren(icon('info'), h('span', null, label)); hint.hidden = false; }
+    if (label) { setKids(hint, icon('info'), h('span', null, label)); hint.hidden = false; }
     if (seconds > 0) hintTimer = setTimeout(clearHighlight, seconds * 1000);
     return clearHighlight;
   }
@@ -85,7 +85,7 @@ export function createHud(ctx) {
     top.setClock(snap);
     const reason = snap.paused ? (snap.user ? 'paused' : null) : null;
     stateChip.hidden = !reason;
-    if (reason) stateChip.replaceChildren(icon('pause'), h('span', null, T('hud.state.paused')), h('kbd', { class: 'key hud-key' }, T('ui.key.space')));
+    if (reason) setKids(stateChip, icon('pause'), h('span', null, T('hud.state.paused')), h('kbd', { class: 'key hud-key' }, T('ui.key.space')));
     data(el, 'clock', snap.paused ? 'paused' : 'run');
   }
 
@@ -128,7 +128,7 @@ export function createHud(ctx) {
       if (destroyed) return; destroyed = true;
       clearHighlight(); offLang(); offResize(); closeModalPanel();
       for (const c of [top, left, right, objectives, dock, ticker, advisor, receipt, hover]) c.destroy?.();
-      root.replaceChildren();
+      setKids(root);
     },
   };
 }

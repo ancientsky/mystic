@@ -59,7 +59,7 @@ export async function startGame(app, { config, save } = {}) {
   let destroyed = false; let ended = !!view.ended; let endStarted = false; let failed = false;
   let tension = tensionOf(view); let selected = null; let scope = { kind: 'global' };
   let targeting = null; let flowDepth = 0; let chain = Promise.resolve(); let decisionsQueued = false;
-  let collect = null; let hudErrors = 0; let lastHudMs = 0; let maxHudMs = 0; let hudTicks = 0; let hudMsSum = 0;
+  let collect = null; let hudErrors = 0; let lastHudMs = 0; let maxHudMs = 0; let hudTicks = 0; let hudMsSum = 0; let bindMsSum = 0;
   const offs = [];
 
   let cine = null; let meta = null;
@@ -138,10 +138,11 @@ export async function startGame(app, { config, save } = {}) {
     view = sim.getView(state, world);
     tension = tensionOf(view);
     for (let i = 0; i < events.length; i++) handleEvent(events[i]);
-    const t0 = performance.now();
+    let t0 = performance.now(); const tb = t0;
     try {
       render.syncDay(view, tension, !dayPassed);
       audio.flushDay(); audio.syncDay(view, tension, { ticking: dayPassed && !view.blocked, speed: clock.getSpeed() });
+      t0 = performance.now(); if (dayPassed) bindMsSum += t0 - tb;
       hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) });
       hudErrors = 0;
     } catch (e) { console.error('[game] presentation', e); if (++hudErrors >= 3) simFailure(e); }
@@ -166,7 +167,7 @@ export async function startGame(app, { config, save } = {}) {
     if (entry) hud.feed(entry);
     if (ev.type === 'decision' || ev.type === 'end') return;
     if (ev.type === 'objective' && (ev.status === 'done' || ev.status === 'failed')) {
-      app.ui.toasts.show({ tone: ev.status === 'done' ? 'success' : 'warning', icon: 'target', title: T(ev.status === 'done' ? 'hud.obj.done' : 'hud.obj.failed'), message: T(ev.key, ev.params), timeout: 6000 });
+      app.ui.toasts.show({ tone: ev.status === 'done' ? 'success' : 'warning', icon: 'target', title: T(ev.key, ev.params), timeout: 6000 });
     }
     const cue = safe(() => cine?.cueForEvent?.(ev, view));
     if (cue) { enqueue(() => playCine(cue.id, cue.ctx)); return; }
@@ -424,7 +425,7 @@ export async function startGame(app, { config, save } = {}) {
     /** Fast-forward `n` days synchronously (tests, tutorial). Stops at a decision, an interruption or the end. */
     advance(n = 1) { let k = 0; while (k < n && !flowDepth && !ended && !failed) { let ok; try { ok = sim.step(state, world); } catch (e) { simFailure(e); break; } if (!ok) { afterChange(false); break; } afterChange(true); k++; } return k; },
     busy: () => flowDepth > 0, ended: () => ended, config: () => ({ ...cfg }),
-    stats: () => ({ hudMs: lastHudMs, hudMsMax: maxHudMs, hudMsAvg: hudTicks ? hudMsSum / hudTicks : 0, ticks: hudTicks, playSeconds, logSize: log.size() }),
+    stats: () => ({ hudMs: lastHudMs, hudMsMax: maxHudMs, hudMsAvg: hudTicks ? hudMsSum / hudTicks : 0, bindMsAvg: hudTicks ? bindMsSum / hudTicks : 0, ticks: hudTicks, playSeconds, logSize: log.size() }),
   };
   app.game = api;
 

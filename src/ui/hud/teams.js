@@ -1,6 +1,6 @@
 // Field teams board: roster, assignments, travel ETA, and deploy / retask / recall. Deployment targets are chosen
 // by clicking the globe (target mode), then a task is picked for the destination.
-import { h, T, t, icon, fmtPct, costChips, reasonText, Bar, countryName } from './util.js';
+import { h, T, t, icon, fmtPct, costChips, reasonText, Bar, countryName, setKids, addKids } from './util.js';
 import { Modal } from '../kit/overlay.js';
 import { Button } from '../kit/controls.js';
 import { uiSound } from '../kit/sound.js';
@@ -37,7 +37,7 @@ export function TeamsPanel(ctx) {
   const rows = h('div', { class: 'teams-rows' }); const foot = h('div', { class: 'teams-foot' });
   function draw() {
     const v = game.view();
-    rows.replaceChildren(h('div', { class: 'teams-row teams-head' }, h('span', null, T('hud.teams.col.team')), h('span', null, T('hud.teams.col.status')), h('span', null, T('hud.teams.col.where')), h('span', null, T('hud.teams.col.task')), h('span', null, T('hud.teams.col.effect')), h('span')),
+    setKids(rows, h('div', { class: 'teams-row teams-head' }, h('span', null, T('hud.teams.col.team')), h('span', null, T('hud.teams.col.status')), h('span', null, T('hud.teams.col.where')), h('span', null, T('hud.teams.col.task')), h('span', null, T('hud.teams.col.effect')), h('span')),
       ...v.teams.map((tm) => {
         const busy = tm.status === 'transit' || tm.status === 'returning';
         const eff = Bar({ label: T('hud.teams.col.effect'), tone: 'green' }); eff.set(tm.effectiveness || 0);
@@ -54,7 +54,7 @@ export function TeamsPanel(ctx) {
             tm.status === 'active' || tm.status === 'transit' ? act('hud.teams.recall', 'home', async () => { await game.perform({ type: 'team.recall', team: tm.id }, { id: 'team.recall', nameKey: 'sim.action.team.recall.name', cat: 'field' }); draw(); }, 'ghost', tm.status === 'transit') : null));
       }));
     const hire = sim.listActions(game.state, game.world, { kind: 'global' }).find((d) => d.id === 'team.hire');
-    foot.replaceChildren(h('p', { class: 'teams-note' }, T('hud.teams.note')),
+    setKids(foot, h('p', { class: 'teams-note' }, T('hud.teams.note')),
       hire ? h('div', { class: 'teams-hire' }, costChips(hire.cost), !hire.available && h('span', { class: 'act-why' }, reasonText(hire.reason)),
         Button({ label: T(hire.nameKey), icon: 'plus', size: 'sm', disabled: !hire.available, onClick: async () => { await game.perform({ type: 'team.hire' }, hire); draw(); } })) : null);
   }

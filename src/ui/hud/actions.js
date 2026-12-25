@@ -1,7 +1,7 @@
 // Generic action cards generated from sim.listActions(): nothing about the catalogue is hard-coded here.
 // A card walks the action's parameters in order: enumerable ones become option buttons, a country parameter comes
 // from the current scope or from a click on the globe, and the last step shows cost / availability from previewAction.
-import { h, T, t, icon, costChips, reasonText, Pips, sig, countryName, regionName, fmtNum } from './util.js';
+import { h, T, t, icon, costChips, reasonText, Pips, sig, countryName, regionName, fmtNum, setKids, addKids } from './util.js';
 import { ProgressRing } from '../kit/display.js';
 import { uiSound } from '../kit/sound.js';
 
@@ -50,7 +50,7 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
     if (!force && s === lastSig) return;
     lastSig = s;
     const active = document.activeElement; const focusKey = el.contains(active) ? active.dataset.akey : null;
-    el.replaceChildren(...(list.length ? list.map((d) => card(d, sc)) : [h('p', { class: 'hud-empty' }, empty)]));
+    setKids(el, ...(list.length ? list.map((d) => card(d, sc)) : [h('p', { class: 'hud-empty' }, empty)]));
     if (focusKey) el.querySelector(`[data-akey="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
   }
 
@@ -113,7 +113,7 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
       let opts = step === firstEnum && d.options ? d.options : catalogFor(sim, step.type);
       let hidden = 0;
       if (opts.length > maxOptions) { const on = opts.filter((o) => o.available !== false); const keep = (on.length ? on : opts).slice(0, maxOptions); hidden = opts.length - keep.length; opts = keep; }
-      body.append(h('div', { class: 'act-step' }, T(`hud.act.pick.${step.type}`)),
+      addKids(body, h('div', { class: 'act-step' }, T(`hud.act.pick.${step.type}`)),
         opts.length ? h('div', { class: ['act-opts', (step.type === 'level' || step.type === 'advisory') && 'act-opts-row'] }, opts.map((o) => optionButton(d, sc, step, o, chosen, last)))
           : h('p', { class: 'act-why' }, reasonText(d.reason || 'sim.reason.no_options')),
         hidden > 0 ? h('p', { class: 'act-more' }, T('hud.act.more', { n: hidden })) : '');
@@ -124,7 +124,7 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
         type: 'button', class: ['btn', 'btn-sm', pv.ok ? 'btn-primary' : 'btn-secondary', 'act-go'], 'aria-disabled': pv.ok ? undefined : 'true', dataset: { akey: `${d.id}|go` },
         on: { click: () => { if (!pv.ok) { refuse(d, pv.reason, pv.cooldown ?? d.cooldown); return; } uiSound('ui.click'); if (target) pickCountry(d, sc, chosen, last); else finish(d, sc, chosen); } },
       }, icon(target ? 'target' : 'check'), h('span', { class: 'btn-label' }, T(target ? 'hud.act.chooseTarget' : 'hud.act.execute')));
-      body.append(h('div', { class: 'act-foot' }, h('div', { class: 'act-cost' }, target ? h('span', { class: 'chip chip-free' }, T('hud.act.costByTarget')) : costChips(pv.cost)),
+      addKids(body, h('div', { class: 'act-foot' }, h('div', { class: 'act-cost' }, target ? h('span', { class: 'chip chip-free' }, T('hud.act.costByTarget')) : costChips(pv.cost)),
         !pv.ok && h('span', { class: 'act-why' }, reasonText(pv.reason, pv.cooldown ?? d.cooldown)), btn));
     }
     return h('article', { class: ['act-card', !d.available && 'is-off'], dataset: { action: d.id } }, head, body);

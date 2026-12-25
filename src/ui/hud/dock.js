@@ -1,6 +1,6 @@
 // Bottom console: command dock (categories built from the sim's action categories), the action sheet that opens
 // above it, utility buttons, and the map-layer switcher with its legend.
-import { h, T, t, icon, txt, cls, data, key, sig, regionName, countryName } from './util.js';
+import { h, T, t, icon, txt, cls, data, key, sig, regionName, countryName, setKids, addKids } from './util.js';
 import { ActionList, CAT_ICON, scopeLabel } from './actions.js';
 import { createScope, trapFocus } from '../kit/dom.js';
 import { uiSound } from '../kit/sound.js';
@@ -50,7 +50,7 @@ export function Dock(ctx) {
     txt(legendName, t(`hud.layer.${cur}`)); data(legendBar, 'layer', cur);
     const g = gradient(cur); if (g) legendBar.style.backgroundImage = g;
     if (!layersOpen) return;
-    layerPop.replaceChildren(h('div', { class: 'kicker' }, T('hud.panel.layers')), ...game.layers().map((id, i) => {
+    setKids(layerPop, h('div', { class: 'kicker' }, T('hud.panel.layers')), ...game.layers().map((id, i) => {
       const sw = h('span', { class: 'legend-bar', dataset: { layer: id } }); const gg = gradient(id); if (gg) sw.style.backgroundImage = gg;
       return h('button', { type: 'button', role: 'menuitemradio', class: 'layer-item', 'aria-checked': String(id === cur), dataset: { layer: id }, on: { click: () => { uiSound('ui.click'); game.setLayer(id); } } },
         h('span', { class: 'layer-name' }, T(`hud.layer.${id}`)), h('span', { class: 'layer-desc' }, T(`hud.layer.${id}.desc`)), sw, key(String(i + 1)));
@@ -79,14 +79,14 @@ export function Dock(ctx) {
     const regionSel = h('select', { class: ['scope-select', sc.kind === 'region' && 'is-on'], 'aria-label': T('hud.scope.region'), on: { change: (ev) => { if (ev.target.value) game.setScope({ kind: 'region', id: ev.target.value }); } } },
       h('option', { value: '' }, t('hud.scope.region')), regions.map((r) => h('option', { value: r }, regionName(world, r))));
     regionSel.value = sc.kind === 'region' ? sc.id : '';
-    sheetScope.replaceChildren(h('span', { class: 'sheet-scope-k' }, T('hud.scope.label')), btn(T('hud.scope.global'), { kind: 'global' }, sc.kind === 'global'), regions.length ? regionSel : null,
+    setKids(sheetScope, h('span', { class: 'sheet-scope-k' }, T('hud.scope.label')), btn(T('hud.scope.global'), { kind: 'global' }, sc.kind === 'global'), regions.length ? regionSel : null,
       sel ? btn(T(() => countryName(world, sel)), { kind: 'country', id: sel }, sc.kind === 'country') : h('span', { class: 'scope-hint' }, T('hud.scope.hint')));
   }
   function drawSheet() {
     if (!open) return;
     const desk = DESKS.find((x) => x.id === open);
-    sheetIcon.replaceChildren(icon(CAT_ICON[desk.cats[0]] || 'target')); sheetTitle.replaceChildren(document.createTextNode(t(`hud.dock.${desk.id}`)));
-    sheetExtra.replaceChildren(...(desk.id === 'research' ? [h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); game.hud.openPanel('tech'); } } }, icon('flask'), h('span', null, T('hud.tech.openHint')), key('T'))]
+    setKids(sheetIcon, icon(CAT_ICON[desk.cats[0]] || 'target')); setKids(sheetTitle, document.createTextNode(t(`hud.dock.${desk.id}`)));
+    setKids(sheetExtra, ...(desk.id === 'research' ? [h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); game.hud.openPanel('tech'); } } }, icon('flask'), h('span', null, T('hud.tech.openHint')), key('T'))]
       : desk.id === 'field' ? [h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); game.hud.openPanel('teams'); } } }, icon('users'), h('span', null, T('hud.teams.openHint')), key('F'))] : []));
     drawScope(); list.update();
   }

@@ -69,3 +69,8 @@ export const sig = (...parts) => `${getLang()}|${parts.join('|')}`;
 
 /** Date line for a day index. */
 export const dateOf = (view, day = view.day) => fmtDate(day, view.startISO);
+
+/** Children that are null / undefined / false are skipped (native append would print them as text). */
+const real = (k) => k !== null && k !== undefined && k !== false;
+export function setKids(el, ...kids) { el.replaceChildren(...kids.flat().filter(real)); return el; }
+export function addKids(el, ...kids) { el.append(...kids.flat().filter(real)); return el; }

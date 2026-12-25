@@ -1,6 +1,6 @@
 // R&D screen: the tech tree as branch columns with prerequisite links, project states, staged vaccine trials,
 // and the manufacturing / allocation controls.
-import { h, T, t, icon, fmtNum, fmtPct, fmtCompact, funds, costChips, reasonText, Bar, sig } from './util.js';
+import { h, T, t, icon, fmtNum, fmtPct, fmtCompact, funds, costChips, reasonText, Bar, sig, setKids, addKids } from './util.js';
 import { svg } from '../kit/dom.js';
 import { Modal } from '../kit/overlay.js';
 import { uiSound } from '../kit/sound.js';
@@ -28,7 +28,7 @@ export function TechPanel(ctx) {
     nodes.clear();
     const ids = Object.keys(view.tech);
     const branches = [...new Set([...BRANCH_ORDER, ...ids.map((id) => view.tech[id].branch)])].filter((b) => ids.some((id) => view.tech[id].branch === b));
-    cols.replaceChildren(...branches.map((b) => {
+    setKids(cols, ...branches.map((b) => {
       const list = ids.filter((id) => view.tech[id].branch === b).sort((x, y) => depth(view, x) - depth(view, y));
       return h('section', { class: 'tech-col', dataset: { branch: b } }, h('h3', { class: 'tech-col-title' }, icon(BRANCH_ICON[b] || 'flask'), T(`sim.branch.${b}`)), list.map((id) => {
         const tk = view.tech[id];
@@ -61,7 +61,7 @@ export function TechPanel(ctx) {
         paths.push(svg('path', { d, class: ['tech-wire', done && 'is-done', (selected === id || selected === req) && 'is-hot'] }));
       }
     }
-    wires.replaceChildren(...paths);
+    setKids(wires, ...paths);
   }
 
   function stateText(tk) {
@@ -74,7 +74,7 @@ export function TechPanel(ctx) {
 
   function drawDetail(view, acts) {
     const tk = selected ? view.tech[selected] : null;
-    if (!tk) { detail.replaceChildren(h('div', { class: 'tech-hint' }, icon('flask'), h('p', null, T('hud.tech.pick')))); return; }
+    if (!tk) { setKids(detail, h('div', { class: 'tech-hint' }, icon('flask'), h('p', null, T('hud.tech.pick')))); return; }
     const opt = (id) => acts.find((d) => d.id === id)?.options?.find((o) => o.value === selected);
     const start = opt('rd.start'); const boost = opt('rd.boost'); const cancel = opt('rd.cancel');
     const bar = Bar({ label: T('hud.tech.progress'), tone: tk.status === 'done' ? 'green' : 'cyan' }); bar.set(tk.progress);
@@ -83,7 +83,7 @@ export function TechPanel(ctx) {
         on: { click: async () => { if (!o.available) { uiSound('ui.error'); return; } uiSound('ui.click'); await game.perform({ type, tech: selected }, { id: type, nameKey: `sim.action.${type}.name`, cat: 'research' }); update(true); } } }, icon(ic), h('span', { class: 'btn-label' }, T(labelKey))),
       o.available ? h('span', { class: 'act-cost' }, costChips(o.cost, { showFree: false })) : h('span', { class: 'act-why' }, reasonText(o.reason))) : null);
     const startLabel = tk.status === 'stalled' ? 'hud.tech.resume' : tk.status === 'failed' ? 'hud.tech.retry' : tk.status === 'done' ? 'hud.tech.again' : 'hud.tech.start';
-    detail.replaceChildren(
+    setKids(detail, 
       h('header', { class: 'tech-d-head' }, h('div', { class: 'kicker' }, T(`sim.branch.${tk.branch}`)), h('h3', null, T(tk.nameKey)), h('span', { class: 'tag', dataset: { status: tk.status } }, tk.status === 'available' ? T('hud.tech.ready') : tk.status === 'locked' ? T('hud.tech.locked') : T(`sim.techst.${tk.status}`))),
       h('p', { class: 'tech-desc' }, T(tk.descKey)),
       tk.stages ? h('ol', { class: 'tech-trial' }, tk.stages.map((s, i) => h('li', { dataset: { state: tk.status === 'done' || i < tk.stageIndex ? 'done' : i === tk.stageIndex ? (tk.status === 'failed' ? 'failed' : tk.status === 'active' ? 'run' : tk.status === 'stalled' ? 'stalled' : 'next') : 'next' } }, h('i'), h('span', null, T(`sim.stage.${s}`))))) : null,
@@ -101,7 +101,7 @@ export function TechPanel(ctx) {
     const s = sig(vx.ready, vx.policy, vx.dosesPerDay, vx.stock, Math.round(vx.coverage * 1000), vx.efficacy, vx.coldChain, vx.escape, tx.ready, pol?.options?.map((o) => `${o.available}${o.cooldown || ''}`).join());
     if (s === supply.__s) return; supply.__s = s;
     const cov = Bar({ label: T('hud.ctx.vax'), tone: 'green' }); cov.set(vx.coverage);
-    supply.replaceChildren(h('h3', { class: 'ctx-h' }, T('hud.tech.supply')),
+    setKids(supply, h('h3', { class: 'ctx-h' }, T('hud.tech.supply')),
       h('div', { class: 'kvs kvs-2' },
         h('div', { class: 'kv' }, h('span', { class: 'kv-k' }, T('hud.tech.vaccine')), h('b', { class: vx.ready ? 'is-green' : '' }, vx.ready ? t('hud.tech.vaxReady', { ve: fmtPct(vx.efficacy, 0) }) : t('hud.ctx.vaccineOff'))),
         h('div', { class: 'kv' }, h('span', { class: 'kv-k' }, T('hud.tech.rate')), h('b', { class: 'num' }, fmtCompact(vx.dosesPerDay, 1))),
@@ -133,7 +133,7 @@ export function TechPanel(ctx) {
     }
     const r = view.resources;
     const hs = sig(r.researchActive, r.researchSlots, Math.round(r.funds));
-    if (hs !== head.__s) { head.__s = hs; head.replaceChildren(h('span', { class: 'chip' }, icon('flask'), t('hud.tech.slots', { active: r.researchActive, slots: r.researchSlots })), h('span', { class: 'chip chip-funds' }, icon('coins'), funds(r.funds))); }
+    if (hs !== head.__s) { head.__s = hs; setKids(head, h('span', { class: 'chip' }, icon('flask'), t('hud.tech.slots', { active: r.researchActive, slots: r.researchSlots })), h('span', { class: 'chip chip-funds' }, icon('coins'), funds(r.funds))); }
     const acts = sim.listActions(game.state, game.world, { kind: 'global' });
     const ds = sig(selected, selected ? JSON.stringify(view.tech[selected]) : '', Math.round(r.funds), r.researchActive);
     if (force || ds !== detail.__s) { detail.__s = ds; drawDetail(view, acts); }

@@ -1,6 +1,6 @@
 // Cinematic decision: letterbox, globe turned to the place, speaker and role, typewriter body, choices with their
 // hint and price — then the immediate consequences before time moves again.
-import { h, T, t, icon, costChips, reasonText, SEV_ICON, SEV_TONE, countryNameCi, dateOf, key } from './util.js';
+import { h, T, t, icon, costChips, reasonText, SEV_ICON, SEV_TONE, countryNameCi, dateOf, key, setKids, addKids } from './util.js';
 import { insignia } from './insignia.js';
 import { Modal } from '../kit/overlay.js';
 import { Button } from '../kit/controls.js';
@@ -34,7 +34,7 @@ export function presentDecision(ctx, d, { resolve, index = 1, total = 1 }) {
       tw, choices, error);
 
     function drawChoices() {
-      choices.replaceChildren(...d.choices.map((c, i) => h('button', { type: 'button', class: ['dec-choice', !c.available && 'is-off'], 'aria-disabled': c.available ? undefined : 'true', dataset: { choice: c.id, hud: `choice-${i + 1}` },
+      setKids(choices, ...d.choices.map((c, i) => h('button', { type: 'button', class: ['dec-choice', !c.available && 'is-off'], 'aria-disabled': c.available ? undefined : 'true', dataset: { choice: c.id, hud: `choice-${i + 1}` },
         on: { click: () => pick(c) } },
       h('span', { class: 'dec-n num' }, String(i + 1)),
       h('span', { class: 'dec-c-main' }, h('b', null, T(c.labelKey, params)), c.hintKey ? h('span', { class: 'dec-hint' }, T(c.hintKey, params)) : null),
@@ -48,14 +48,14 @@ export function presentDecision(ctx, d, { resolve, index = 1, total = 1 }) {
       chosen = true; uiSound('decision.choose');
       let res;
       try { res = await resolve(c.id); } catch (e) { res = { ok: false, reason: 'hud.error.generic' }; }
-      if (!res?.ok) { chosen = false; error.hidden = false; error.replaceChildren(document.createTextNode(t(res?.reason || 'hud.reason.unavailable'))); return; }
+      if (!res?.ok) { chosen = false; error.hidden = false; setKids(error, document.createTextNode(t(res?.reason || 'hud.reason.unavailable'))); return; }
       showOutcome(c, res.events || []);
     }
 
     function showOutcome(c, events) {
       const lines = events.filter((e) => e.t !== 'decision' && e.t !== 'decisionResult').slice(0, 5);
       const go = Button({ label: T('hud.dec.continue'), variant: 'primary', icon: 'arrowRight', onClick: () => modal.close(), attrs: { 'data-hud': 'decision-continue' } });
-      choices.replaceChildren(
+      setKids(choices, 
         h('div', { class: 'dec-picked' }, icon('check'), h('div', null, h('span', { class: 'kicker' }, T('hud.dec.youChose')), h('b', null, T(c.labelKey, params))), h('span', { class: 'dec-c-side' }, costChips(c.cost, { showFree: false }))),
         h('div', { class: 'dec-outcome' }, h('span', { class: 'kicker' }, T('hud.dec.outcome')),
           lines.length ? h('ul', null, lines.map((e) => h('li', { dataset: { tone: SEV_TONE[e.s] || 'mute' } }, icon(SEV_ICON[e.s] || 'info'), h('span', null, T(e.k, e.p))))) : h('p', { class: 'dec-quiet' }, T('hud.dec.noNews'))),

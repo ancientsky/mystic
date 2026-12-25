@@ -1,5 +1,5 @@
 // Top bar: date, speed, resources, global meters, threat badge, and the lives-saved plate under it.
-import { h, T, t, icon, txt, cls, data, fmtNum, fmtCompact, fmtPct, funds, big, signed, dateOf, clamp01, key } from './util.js';
+import { h, T, t, icon, txt, cls, data, fmtNum, fmtCompact, fmtPct, funds, big, signed, dateOf, clamp01, key, setKids, addKids } from './util.js';
 import { emblem } from '../kit/icons.js';
 import { tooltip } from '../kit/overlay.js';
 import { AnimatedNumber } from '../kit/display.js';
@@ -34,7 +34,7 @@ export function TopBar(ctx) {
     return { el, value, sub, flash(v, threshold) {
       if (last !== null && Math.abs(v - last) >= threshold && !document.hidden) {
         const d = v - last; const chip = h('span', { class: ['res-delta', d > 0 ? 'is-up' : 'is-down'] }, signed(Math.round(d), fmtNum));
-        fx.replaceChildren(chip);
+        setKids(fx, chip);
         chip.addEventListener('animationend', () => chip.remove(), { once: true });
       }
       last = v;
@@ -115,7 +115,7 @@ export function TopBar(ctx) {
 
   function setClock(snap) {
     const running = !snap.paused;
-    pauseBtn.replaceChildren(icon(running ? 'pause' : 'play'));
+    setKids(pauseBtn, icon(running ? 'pause' : 'play'));
     pauseBtn.setAttribute('aria-pressed', String(!running)); cls(pauseBtn, 'is-paused', !running);
     for (const b of speedBtns) { const on = Number(b.dataset.speed) === snap.speed; b.setAttribute('aria-pressed', String(on)); cls(b, 'is-on', on && running); cls(b, 'is-set', on); }
     data(el, 'clock', running ? 'run' : snap.user ? 'paused' : 'held');

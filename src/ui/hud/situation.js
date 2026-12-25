@@ -1,6 +1,6 @@
 // Left column: the epidemiological picture as surveillance sees it — epi curve with projection fan, key estimates
 // with their intervals, top affected countries, the 7-1-7 tracker and the variant tracker.
-import { h, T, t, icon, txt, cls, data, fmtNum, fmtPct, fmtCompact, big, dateOf, clamp01, countryName, countryNameCi, getLang } from './util.js';
+import { h, T, t, icon, txt, cls, data, fmtNum, fmtPct, fmtCompact, big, dateOf, clamp01, countryName, countryNameCi, getLang, setKids, addKids } from './util.js';
 import { Plot, projection, growthRates } from './charts.js';
 import { Segmented } from '../kit/controls.js';
 import { createScope } from '../kit/dom.js';
@@ -51,7 +51,7 @@ export function Situation(ctx) {
   }
   const tiles = { rt: Tile('rt'), doubling: Tile('doubling'), cfr: Tile('cfr'), cases7: Tile('cases7'), deaths7: Tile('deaths7'), countries: Tile('countries') };
   const rtBand = h('span', { class: 'ci-band' }); const rtMark = h('span', { class: 'ci-mark' });
-  tiles.rt.el.append(h('div', { class: 'ci', 'aria-hidden': 'true' }, h('span', { class: 'ci-one' }), rtBand, rtMark));
+  addKids(tiles.rt.el, h('div', { class: 'ci', 'aria-hidden': 'true' }, h('span', { class: 'ci-one' }), rtBand, rtMark));
   const stats = h('section', { class: 'sit-stats', dataset: { hud: 'estimates' } }, Object.values(tiles).map((x) => x.el));
 
   // ---- tabs
@@ -105,7 +105,7 @@ export function Situation(ctx) {
       const s = `${getLang()}${list.map((x) => `${x.id}${x.transmissibility}${x.immuneEscape}${x.severity}`).join()}${v.surveillance.genomics.level}`;
       if (s === varSig) return; varSig = s;
       const attr = (k, val, f) => h('div', { class: 'var-attr' }, h('span', null, T(`hud.var.${k}`)), h('b', { class: 'num' }, val == null ? T('hud.var.pending') : f(val)));
-      paneVariants.replaceChildren(...(list.length ? list.map((x) => h('article', { class: 'var-card' },
+      setKids(paneVariants, ...(list.length ? list.map((x) => h('article', { class: 'var-card' },
         h('header', null, icon('dna'), h('b', null, T('hud.var.name', { n: x.id })), h('span', { class: 'var-where' }, T(() => `${countryName(world, x.country)} · ${dateOf(view, x.detectedDay)}`))),
         h('div', { class: 'var-attrs' }, attr('trans', x.transmissibility, (n) => `×${fmtNum(n, 2)}`), attr('escape', x.immuneEscape, (n) => fmtPct(n, 0)), attr('sev', x.severity, (n) => `×${fmtNum(n, 2)}`))))
         : [h('p', { class: 'hud-empty' }, T(v.surveillance.genomics.level > 0 ? 'hud.var.none' : 'hud.var.blind'))]));
