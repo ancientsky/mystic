@@ -1,0 +1,20 @@
+{
+  "name": "mystic-outbreak-command",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MYSTIC — a 3D pandemic response command simulation (static web game, no build step required)",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test tests/",
+    "build:vendor": "node scripts/build-vendor.mjs",
+    "build:geo": "python3 scripts/build-geo.py"
+  },
+  "devDependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  }
+}
