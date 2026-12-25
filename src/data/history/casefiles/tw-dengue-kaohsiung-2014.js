@@ -4,7 +4,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, map }
 
 export default {
   id: 'cf.tw-dengue-kaohsiung-2014', kind: 'frontline', structure: 'threshold',
-  era: { year: 2014, place: T('臺灣高雄', 'Kaohsiung, Taiwan', '台湾・高雄'), lat: 22.6, lon: 120.3 },
+  era: { year: 2014, place: T('台灣高雄', 'Kaohsiung, Taiwan', '台湾・高雄'), lat: 22.6, lon: 120.3 },
   title: T('工地、管溝、積水', 'Trenches, Conduits, Standing Water', '工事と管路と溜まり水'),
   subtitle: T('2014 年高雄登革熱疫情與氣爆災後的防治', 'The Kaohsiung dengue epidemic of 2014, and control work after the gas explosion', '2014年 高雄のデング熱流行と、ガス爆発後の防除'),
   teaser: T(
@@ -152,7 +152,7 @@ export default {
       [T('項目', 'Item', '項目'), T('數值', 'Figure', '値'), T('說明', 'Note', '注')], [
         [T('全國本土病例', 'Local cases nationwide', '全国の国内発生'), T('約 15,700', 'About 15,700', '約15,700'), T('當年為戰後最大規模，次年再被超越', 'The largest since the war at the time, surpassed the following year', '当時としては戦後最大。翌年に更新される')],
         [T('高雄市', 'Kaohsiung', '高雄市'), T('約 15,000（占全國約 96%）', 'About 15,000, some 96 per cent of the national total', '約15,000（全国の約96％）'), T('不同研究引用 14,999、15,043 等數字', 'Studies cite figures such as 14,999 and 15,043', '研究により14,999、15,043などの数字が引用される')],
-        [T('登革出血熱', 'Dengue haemorrhagic fever', 'デング出血熱'), T('10 月時累計 55 例，其中 6 例死亡', '55 cases with 6 deaths as at October', '10月時点で累計55例、うち6例死亡'), T('非當年度全部死亡數', 'Not the total deaths for the year', '当年の死亡総数ではない')],
+        [T('登革出血熱', 'Dengue haemorrhagic fever', 'デング出血熱'), T('全年 136 例，其中 20 例死亡', '136 cases with 20 deaths over the year', '年間136例、うち20例死亡'), T('一項研究的統計；另有研究為 132 例、19 死', 'From one study; another gives 132 cases and 19 deaths', 'ある研究の集計。別の研究では132例・死亡19例')],
         [T('氣爆', 'The gas explosion', 'ガス爆発'), T('7 月 31 日深夜起，30 餘人死亡、300 餘人受傷', 'From the night of 31 July: more than thirty killed and more than three hundred injured', '七月三十一日深夜以降。三十人余りが死亡、三百人余りが負傷'), T('前鎮、苓雅等區', 'In Cianjhen, Lingya and nearby districts', '前鎮、苓雅などの区')],
       ], T('不同來源的統計期間與口徑不同，數字略有出入。', 'Sources differ in period and basis and the numbers vary slightly.', '出典により集計期間と基準が異なり、数字にわずかな差があります。')),
   },

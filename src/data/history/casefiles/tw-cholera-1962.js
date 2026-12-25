@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, timeline }
 
 export default {
   id: 'cf.tw-cholera-1962', kind: 'historical', structure: 'deduction',
-  era: { year: 1962, place: T('臺灣西南沿海與各港埠', 'The southwestern coast and the ports of Taiwan', '台湾南西部の沿岸と各港'), lat: 23.46, lon: 120.16 },
+  era: { year: 1962, place: T('台灣西南沿海與各港埠', 'The southwestern coast and the ports of Taiwan', '台湾南西部の沿岸と各港'), lat: 23.46, lon: 120.16 },
   title: T('十六萬支棉棒', 'A Hundred and Sixty Thousand Swabs', '十六万本の綿棒'),
   subtitle: T('1962 年副霍亂（El Tor 型霍亂）疫情', 'The El Tor cholera epidemic of 1962, then called paracholera', '1962年のエルトール型コレラ（当時の「副霍乱」）'),
   teaser: T(
@@ -84,7 +84,7 @@ export default {
       ['port', '港埠檢疫與境外輸入的追蹤', 'Port health measures and follow-up of importation', '港湾の検疫と、国外からの持ち込みの追跡'],
       ['mass', '每年對全民接種霍亂疫苗', 'Annual cholera vaccination of the whole population', '毎年、全国民にコレラの予防接種を行うこと'],
     ], ['water', 'surv', 'port'], T(
-      '霍亂是一種關於水與排泄物的病。疫苗在流行時可以是輔助，但沒有任何國家靠年年全民接種把霍亂擋在門外；把霍亂擋在門外的是自來水、廁所、以及一個能認出第一例的系統。\n\n臺灣此後數十年未再出現本土流行，一般認為飲水與環境衛生的改善是根本原因。',
+      '霍亂是一種關於水與排泄物的病。疫苗在流行時可以是輔助，但沒有任何國家靠年年全民接種把霍亂擋在門外；把霍亂擋在門外的是自來水、廁所、以及一個能認出第一例的系統。\n\n台灣此後數十年未再出現本土流行，一般認為飲水與環境衛生的改善是根本原因。',
       'Cholera is a disease about water and excreta. Vaccine can assist during an epidemic, but no country has kept cholera out by vaccinating everybody every year. What keeps it out is piped water, latrines, and a system able to recognise the first case.\n\nTaiwan saw no further local epidemic for decades, and the improvement of water and environmental sanitation is generally held to be the reason.',
       'コレラは水とし尿をめぐる病です。流行時にワクチンは補助になりえますが、毎年の全国民接種でコレラを締め出した国はありません。締め出すのは水道と便所、そして最初の一例を見分けられる仕組みです。\n\n台湾ではその後数十年、国内流行は起きていません。根本的な理由は飲み水と環境衛生の改善だと考えられています。'), 'n.back'),
     'n.back': scene(T(
@@ -111,7 +111,7 @@ export default {
       pick('tech2', 'e.ledger', T('以疫苗儲備與國際通報為主要建議', 'Make vaccine stocks and international notification the main recommendation', 'ワクチン備蓄と国際通報を主たる提言とする'), { requires: [lt('evidence', 5), gte('consent', 2)] }),
     ], { mood: 'calm' }),
     'e.kept': ending('e.kept', 'bittersweet', T('寫進去的那一行', 'The Line That Went In', '書き込まれた一行'), T(
-      '報告的建議第一條是自來水與衛生廁所，第二條是腹瀉監測與實驗室，第三條記下了那些被硬採的人：下一次，要先說明，要有補償，要讓人問得到問題。\n\n此後數十年，臺灣沒有再出現本土霍亂流行。沒有人為那件事剪綵。',
+      '報告的建議第一條是自來水與衛生廁所，第二條是腹瀉監測與實驗室，第三條記下了那些被硬採的人：下一次，要先說明，要有補償，要讓人問得到問題。\n\n此後數十年，台灣沒有再出現本土霍亂流行。沒有人為那件事剪綵。',
       'The first recommendation is piped water and sanitary latrines; the second is diarrhoea surveillance and laboratories; the third records the people who were swabbed against their will: next time, explain first, compensate, and leave somewhere for questions to go.\n\nFor decades afterwards Taiwan had no local cholera epidemic. Nobody cut a ribbon for it.',
       '提言の第一は水道と衛生的な便所、第二は下痢の監視と検査体制、そして第三には、意に反して採取された人々のことが記されます。次は、まず説明し、補償を用意し、問いを受ける場所を設けること。\n\nその後数十年、台湾で国内由来のコレラ流行は起きていません。そのために落成式が開かれたことはありません。'),
     [fx('surveillanceSustained', 2), fx('publicTrust', 2)]),
@@ -136,7 +136,7 @@ export default {
     ]),
     'x.counts': table(T('一九六二年流行的數字（史料所載）', 'Figures for the 1962 epidemic as recorded', '一九六二年の流行の数字（記録による）'),
       [T('項目', 'Item', '項目'), T('數值', 'Figure', '値'), T('來源與說明', 'Source and note', '出典と注')], [
-        [T('確認病例（七至九月）', 'Confirmed cases, July to September', '確定患者（七〜九月）'), '383', T('Yen 1964；另有資料以全年 383 例、死亡 24 例表述', 'Yen , 1964 other sources give 383 cases and 24 deaths for the year', 'Yen 1964。通年で383例・死亡24例とする資料もある')],
+        [T('確認病例（七至九月）', 'Confirmed cases, July to September', '確定患者（七〜九月）'), '383', T('Yen 1964；另有資料以全年 383 例、死亡 24 例表述', 'Yen 1964; other sources give 383 cases and 24 deaths for the year', 'Yen 1964。通年で383例・死亡24例とする資料もある')],
         [T('查出帶菌者', 'Carriers identified', '確認された保菌者'), '380', T('數字取決於採檢範圍，非感染者總數', 'The figure depends on how widely sampling was done; it is not the number infected', '採取の範囲に左右される数字であり、感染者総数ではない')],
         [T('檢驗檢體', 'Specimens examined', '検査した検体'), T('逾 160,000', 'More than 160,000', '十六万件以上'), T('直腸拭子與糞便檢體合計', 'Rectal swabs and stool specimens together', '直腸拭子と便検体の合計')],
         [T('死亡', 'Deaths', '死亡'), '24', T('衛生主管機關回顧資料；與病例數的計算期間可能不同', 'From a health authority review; the period counted may differ from that of the case total', '保健当局の回顧資料による。患者数と集計期間が異なる可能性がある')],
@@ -148,7 +148,7 @@ export default {
   },
   debrief: {
     history: T(
-      '1962 年夏天，臺灣在相隔約十六年後再次出現霍亂，病原為 O1 型 El Tor 生物型霍亂弧菌，當時稱為「副霍亂」。依 Yen（1964）在世界衛生組織公報的報告，主要流行期（七至九月）確認病例 383 例、查出帶菌者 380 人，全年檢驗直腸拭子與糞便檢體超過十六萬件；衛生主管機關的回顧資料則記為 383 例、死亡 24 例。防治作為包括劃定緊急疫區、病人與疑似帶菌者的隔離、大規模接種與港埠檢疫。疫情對外銷造成重大衝擊，日本先後禁止多項農漁產品輸入。此後臺灣數十年未再發生本土霍亂流行，一般認為自來水、衛生廁所與環境衛生的改善是根本原因。',
+      '1962 年夏天，台灣在相隔約十六年後再次出現霍亂，病原為 O1 型 El Tor 生物型霍亂弧菌，當時稱為「副霍亂」。依 Yen（1964）在世界衛生組織公報的報告，主要流行期（七至九月）確認病例 383 例、查出帶菌者 380 人，全年檢驗直腸拭子與糞便檢體超過十六萬件；衛生主管機關的回顧資料則記為 383 例、死亡 24 例。防治作為包括劃定緊急疫區、病人與疑似帶菌者的隔離、大規模接種與港埠檢疫。疫情對外銷造成重大衝擊，日本先後禁止多項農漁產品輸入。此後台灣數十年未再發生本土霍亂流行，一般認為自來水、衛生廁所與環境衛生的改善是根本原因。',
       'In the summer of 1962 cholera returned to Taiwan after an absence of about sixteen years. The organism was Vibrio cholerae O1, El Tor biotype, then called paracholera. Yen\'s 1964 report in the WHO Bulletin records 383 confirmed cases and 380 carriers during the main epidemic from July to September, with more than 160,000 rectal swabs and stool specimens examined; a health authority review records 383 cases and 24 deaths. Control included declaring emergency areas, isolating patients and probable carriers, mass vaccination and port health measures. Exports suffered badly, with Japan banning several agricultural and fishery products in turn. Taiwan then went decades without a local cholera epidemic, and piped water, sanitary latrines and environmental sanitation are generally held to be the reason.',
       '1962年の夏、台湾では約十六年ぶりにコレラが発生しました。病原体はO1型エルトール生物型のコレラ菌で、当時は「副霍乱」と呼ばれました。Yen（1964年、WHO公報）の報告によれば、主要流行期（七〜九月）の確定患者は383例、確認された保菌者は380人で、通年で十六万件を超える直腸拭子と便検体が検査されました。保健当局の回顧資料では383例・死亡24例と記されています。対策は緊急疫区の指定、患者と保菌の疑いのある者の隔離、大規模接種、港湾検疫などでした。輸出への打撃は大きく、日本は農水産物の輸入を次々に禁じました。その後、台湾では数十年にわたり国内由来のコレラ流行は起きておらず、水道、衛生的な便所、環境衛生の改善がその根本的な理由と考えられています。'),
     lessons: [

@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, timel
 
 export default {
   id: 'cf.tw-h1n1-2009', kind: 'historical', structure: 'gate',
-  era: { year: 2009, place: T('臺灣', 'Taiwan', '台湾'), lat: 23.7, lon: 120.9 },
+  era: { year: 2009, place: T('台灣', 'Taiwan', '台湾'), lat: 23.7, lon: 120.9 },
   title: T('比病毒更難的事', 'Harder Than the Virus', 'ウイルスより難しいもの'),
   subtitle: T('2009 年新型流感 A(H1N1) 與疫苗信任', 'Pandemic influenza A(H1N1) 2009 and trust in a vaccine', '2009年 新型インフルエンザA(H1N1)とワクチンへの信頼'),
   teaser: T(
@@ -16,7 +16,7 @@ export default {
   start: 'n.border',
   nodes: {
     'n.border': scene(T(
-      '2009 年四月底，墨西哥與美國出現新型 A(H1N1) 流感。臺灣的機場架起紅外線測溫、發放健康聲明卡，班機上有人被攔下來。\n\n你知道一件事：邊境攔檢攔不住流感。它能爭取的是幾天到幾週，用來準備醫療體系與疫苗。問題是，爭取到的時間，我們拿來做什麼？',
+      '2009 年四月底，墨西哥與美國出現新型 A(H1N1) 流感。台灣的機場架起紅外線測溫、發放健康聲明卡，班機上有人被攔下來。\n\n你知道一件事：邊境攔檢攔不住流感。它能爭取的是幾天到幾週，用來準備醫療體系與疫苗。問題是，爭取到的時間，我們拿來做什麼？',
       'Late April 2009: a new influenza A(H1N1) appears in Mexico and the United States. Thermal cameras go up at Taiwan\'s airports, health declaration cards are handed out, and some passengers are stopped.\n\nYou know one thing. Border screening does not stop influenza. It buys days or weeks in which to prepare the health system and the vaccine. The question is what the bought time is spent on.',
       '2009年4月末、メキシコと米国で新型インフルエンザA(H1N1)が現れます。台湾の空港にはサーモグラフィーが置かれ、健康状態申告書が配られ、機内で止められる旅客も出ました。\n\nあなたには分かっています。水際対策でインフルエンザは止まりません。稼げるのは数日から数週間であり、その間に医療体制とワクチンを整えるのです。問題は、稼いだ時間で何をするかです。'),
     [
@@ -33,7 +33,7 @@ export default {
       ['class', '以班級為單位、設定明確門檻與天數，並持續監測', 'Close by class, on a stated threshold for a stated number of days, with continued monitoring', '学級単位で、明確な基準と日数を定め、監視を続ける'],
       ['none', '完全不停課，交由家長判斷', 'Do not close at all and leave it to parents', '休業はせず、保護者の判断に委ねる'],
     ], 'class', T(
-      '當年臺灣採用的是班級層級的停課規則（俗稱 325：同一班級在三日內有兩位以上確診即停課五日）。規則要簡單到學校自己就能判斷，而且要寫明何時解除。模糊的指引會讓每間學校自己發明一套。',
+      '當年台灣採用的是班級層級的停課規則（俗稱 325：同一班級在三日內有兩位以上確診即停課五日）。規則要簡單到學校自己就能判斷，而且要寫明何時解除。模糊的指引會讓每間學校自己發明一套。',
       'Taiwan used a class-level rule, known as 325: if two or more confirmed cases occurred in one class within three days, that class closed for five days. A rule must be simple enough for a school to apply itself and must say when it ends. A vague instruction leaves every school to invent its own.',
       '当時の台湾は学級単位の基準（通称325。同一学級で3日以内に2人以上の確定例が出れば5日間休業）を用いました。基準は学校が自ら判断できるほど単純で、いつ解除するかも明記されていなければなりません。曖昧な指針は、学校ごとに別々の運用を生みます。'), 'n.wave'),
     'n.wave': scene(T(
@@ -51,7 +51,7 @@ export default {
       'Priorities must weigh who is at risk of severe disease and who does most of the transmitting. Children drive influenza transmission; pregnant women and people with chronic disease are at highest risk of severe illness. That is not the same as the seasonal strategy centred on the elderly.',
       '優先順位は「重症化リスクの高い人」と「伝播に寄与する人」の両方を考える必要があります。インフルエンザの伝播を担うのは子どもで、妊婦と基礎疾患のある人は重症化リスクが高い。高齢者を軸にする季節性の戦略とは異なります。'), 'n.vaccine'),
     'n.vaccine': scene(T(
-      '十一月一日，全國大規模接種開始。使用的疫苗包括國內藥廠生產的不含佐劑不活化疫苗，以及進口的含 MF59 佐劑疫苗。\n\n這是臺灣第一次在幾個月內替數百萬人接種一種新疫苗。你手上有兩份文件：接種計畫，以及不良事件通報作業要點。',
+      '十一月一日，全國大規模接種開始。使用的疫苗包括國內藥廠生產的不含佐劑不活化疫苗，以及進口的含 MF59 佐劑疫苗。\n\n這是台灣第一次在幾個月內替數百萬人接種一種新疫苗。你手上有兩份文件：接種計畫，以及不良事件通報作業要點。',
       'The nationwide campaign begins on 1 November, using an unadjuvanted inactivated vaccine made domestically and an imported MF59-adjuvanted vaccine.\n\nThis is the first time Taiwan has vaccinated millions of people with a new vaccine in a matter of months. Two documents are on your desk: the campaign plan, and the procedure for reporting adverse events.',
       '11月1日、全国規模の接種が始まります。使われるのは国内メーカー製のアジュバントなし不活化ワクチンと、輸入のMF59アジュバント添加ワクチンです。\n\n数か月で数百万人に新しいワクチンを接種するのは、台湾では初めてのことでした。手元の書類は二つ。接種計画と、有害事象報告の実施要領です。'),
     [
@@ -144,7 +144,7 @@ export default {
   },
   debrief: {
     history: T(
-      '2009 年新型流感 A(H1N1) 大流行期間，臺灣採取邊境檢疫、抗病毒藥物儲備與配送、班級為單位的停課規則（俗稱 325）、以及自 2009 年 11 月 1 日起的大規模疫苗接種（國產不含佐劑不活化疫苗與進口 MF59 佐劑疫苗）。截至 2010 年 8 月底，通報實驗室確診的新型流感重症病例 983 例，其中 50 例死亡；2009–10 流感季以新型 A(H1N1) 為主要流行株，造成 44 例死亡（統計口徑不同）。接種期間曾因個別不良事件報導引發疫苗信心波動；一項研究估計全國接種率約 24%。',
+      '2009 年新型流感 A(H1N1) 大流行期間，台灣採取邊境檢疫、抗病毒藥物儲備與配送、班級為單位的停課規則（俗稱 325）、以及自 2009 年 11 月 1 日起的大規模疫苗接種（國產不含佐劑不活化疫苗與進口 MF59 佐劑疫苗）。截至 2010 年 8 月底，通報實驗室確診的新型流感重症病例 983 例，其中 50 例死亡；2009–10 流感季以新型 A(H1N1) 為主要流行株，造成 44 例死亡（統計口徑不同）。接種期間曾因個別不良事件報導引發疫苗信心波動；一項研究估計全國接種率約 24%。',
       'During the 2009 influenza A(H1N1) pandemic Taiwan used border quarantine measures, antiviral stockpiling and distribution, a class-level school closure rule known as 325, and a mass vaccination campaign from 1 November 2009 with a domestically produced unadjuvanted inactivated vaccine and an imported MF59-adjuvanted vaccine. By the end of August 2010, 983 laboratory-confirmed severe cases had been reported, of whom 50 died; for the 2009–10 season, with pandemic A(H1N1) predominant, 44 deaths were recorded on another basis. Reports of individual adverse events shook confidence during the campaign; one study put national uptake at about 24%.',
       '2009年の新型インフルエンザA(H1N1)パンデミックにおいて、台湾は水際対策、抗ウイルス薬の備蓄と配分、学級単位の休業基準（通称325）、そして2009年11月1日からの大規模接種（国産のアジュバントなし不活化ワクチンと輸入のMF59アジュバント添加ワクチン）を実施しました。2010年8月末までに検査確定の重症例983例が報告され、うち50例が死亡。2009〜10シーズンでは新型A(H1N1)が主流行株となり、別の集計で44人の死亡が記録されています。接種期間中、個別の有害事象の報道によりワクチンへの信頼が揺らぎました。ある研究は全国の接種率を約24%としています。'),
     lessons: [
@@ -152,10 +152,10 @@ export default {
       T('疫苗安全監測必須在第一劑之前就存在，並且同時公布分子與分母。', 'Vaccine safety surveillance must exist before the first dose, and must publish numerator and denominator together.', 'ワクチンの安全性監視は最初の一回目の前から存在し、分子と分母を同時に公表せねばなりません。'),
       T('大流行的嚴重度事後看來較輕，不代表當時的準備是錯的；但確實該檢討哪些措施效益有限。', 'A pandemic that proves milder does not make the preparation wrong, though it does require an honest review of which measures achieved little.', '結果的に軽い流行だったからといって、当時の備えが誤りだったことにはなりません。ただし、効果の乏しかった措置の率直な検証は必要です。'),
     ],
-    sources: ['衛生福利部疾病管制署：2009 年 H1N1 新型流感防治檢討報告與疫情統計', 'Hsueh PR et al. Pandemic (H1N1) 2009 vaccination and class suspensions after outbreaks, Taipei City, Taiwan. Emerg Infect Dis , 2010', 'WHO. Pandemic (H1N1) 2009 — update reports', 'Simonsen L et al. PLoS Med , 2013 (global mortality estimates)'],
+    sources: ['衛生福利部疾病管制署：2009 年 H1N1 新型流感防治檢討報告與疫情統計', 'Hsueh PR et al. Pandemic (H1N1) 2009 vaccination and class suspensions after outbreaks, Taipei City, Taiwan. Emerg Infect Dis, 2010', 'WHO. Pandemic (H1N1) 2009 — update reports', 'Simonsen L et al. PLoS Med, 2013 (global mortality estimates)'],
     dramatized: T(
       '玩家角色與所有對話為創作；班級停課規則實際上自 2009 年 9 月起實施，劇情將其提前；接種後死亡的「高中生」為虛構人物，情境取材自當年引起全國關注的兒童接種後死亡事件，該事件經調查未發現與疫苗有關的證據；記者提問、首長停用某批疫苗的情節為情境設計，不對應特定人物。年齡分布表與流行曲線為示意重建。死亡與重症數字依公開統計，但不同統計口徑之間有差異，文中已標示。',
-      'The player and all dialogue are invented. The class-suspension rule actually dates from September , 2009 the story brings it forward. The high school student who dies after vaccination is fictional; the situation draws on a child\'s death after vaccination that gripped the country that winter, in which the inquiry found no evidence of a link to the vaccine; the reporter\'s question and an official suspending a batch are scenario devices and do not refer to particular people. The age table and epidemic curve are illustrative. Case and death figures follow published statistics, which differ between definitions, as the text notes.',
+      'The player and all dialogue are invented. The class-suspension rule actually dates from September 2009; the story brings it forward. The high school student who dies after vaccination is fictional; the situation draws on a child\'s death after vaccination that gripped the country that winter, in which the inquiry found no evidence of a link to the vaccine; the reporter\'s question and an official suspending a batch are scenario devices and do not refer to particular people. The age table and epidemic curve are illustrative. Case and death figures follow published statistics, which differ between definitions, as the text notes.',
       'プレイヤーとすべての会話は創作です。学級単位の休業基準は実際には2009年9月からの運用で、物語では前倒ししています。接種後に死亡する「高校生」は架空の人物で、当時全国の関心を集めた子どもの接種後死亡（調査ではワクチンとの関連を示す証拠は見つかっていません）を下敷きにしています。記者の質問や、首長によるロット使用停止は場面設定であり、特定の人物を指すものではありません。年齢分布表と流行曲線は模式的です。死亡・重症の数値は公表統計によりますが、集計の定義により差があることを本文で示しています。'),
   },
 };

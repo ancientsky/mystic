@@ -3,9 +3,9 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, timeline }
 
 export default {
   id: 'cf.tw-malaria-1965', kind: 'historical', structure: 'threshold',
-  era: { year: 1965, place: T('臺灣屏東潮州', 'Chaozhou, Pingtung, Taiwan', '台湾・屏東県潮州'), lat: 22.55, lon: 120.54 },
+  era: { year: 1965, place: T('台灣屏東潮州', 'Chaozhou, Pingtung, Taiwan', '台湾・屏東県潮州'), lat: 22.55, lon: 120.54 },
   title: T('最後一片血片', 'The Last Blood Film', '最後の血液塗抹標本'),
-  subtitle: T('臺灣瘧疾根除，1946–1965', 'Malaria eradication in Taiwan, 1946–1965', '台湾のマラリア根絶、1946〜1965年'),
+  subtitle: T('台灣瘧疾根除，1946–1965', 'Malaria eradication in Taiwan, 1946–1965', '台湾のマラリア根絶、1946〜1965年'),
   teaser: T(
     '噴射隊的腳踏車後面綁著唧筒，一個村子一個村子噴過去。十幾年後，難的不是殺死蚊子，是證明沒有病例。',
     'The spray teams rode out with pumps strapped to their bicycles, village by village. Thirteen years on, the hard part is no longer killing mosquitoes. It is proving that there are no cases.',
@@ -16,7 +16,7 @@ export default {
   start: 'n.before',
   nodes: {
     'n.before': scene(T(
-      '戰後初期的臺灣，瘧疾是日常。發作的人躺在竹床上發抖，孩子的脾臟腫得摸得到。全島一年的病例數以百萬計。\n\n潮州的研究中心確認了一件關鍵的事：本地主要的病媒是矮小瘧蚊，而牠偏好停在室內的牆上。',
+      '戰後初期的台灣，瘧疾是日常。發作的人躺在竹床上發抖，孩子的脾臟腫得摸得到。全島一年的病例數以百萬計。\n\n潮州的研究中心確認了一件關鍵的事：本地主要的病媒是矮小瘧蚊，而牠偏好停在室內的牆上。',
       'In the years after the war malaria is part of daily life in Taiwan. People shiver on bamboo beds; children\'s spleens can be felt through the skin. Cases across the island run into the millions each year.\n\nThe research centre at Chaozhou establishes one decisive fact: the principal vector here is Anopheles minimus, and it prefers to rest on walls indoors.',
       '戦後間もない台湾で、マラリアは日常の一部でした。人は竹の寝台で震え、子どもの脾臓は触れて分かるほど腫れています。島全体の患者数は年に百万単位でした。\n\n潮州の研究所が、決定的な事実を一つ突き止めます。この地の主要な媒介蚊はミニマスハマダラカで、屋内の壁に止まることを好むのです。'),
     go('d.vector'), { mood: 'calm', show: ['x.before'] }),
@@ -96,7 +96,7 @@ export default {
       ['drug', '抗瘧藥物儲備與治療指引', 'Antimalarial stockpiles and treatment guidance', '抗マラリア薬の備蓄と治療指針'],
       ['none', '什麼都不必留，已經根除了', 'Nothing; it has been eradicated', '何も残す必要はない。根絶したのだから'],
     ], ['lab', 'ento', 'drug'], T(
-      '根除的是本土傳播，不是蚊子，也不是世界其他地方的瘧疾。臺灣至今仍每年有境外移入病例；維持診斷能力與病媒監測，是讓它們停在「移入」而不變成「本土」。',
+      '根除的是本土傳播，不是蚊子，也不是世界其他地方的瘧疾。台灣至今仍每年有境外移入病例；維持診斷能力與病媒監測，是讓它們停在「移入」而不變成「本土」。',
       'What was eradicated is local transmission, not the mosquitoes, and not malaria elsewhere. Taiwan still records imported cases every year. Keeping diagnosis and vector surveillance is what keeps them imported rather than local.',
       '根絶されたのは国内伝播であって、蚊でも、世界のマラリアでもありません。台湾では今も毎年、輸入例が報告されます。診断能力と媒介蚊の監視を保つことが、それを「輸入」のまま「国内」にさせない手立てです。'), 'n.legacy'),
     'n.legacy': scene(T(
@@ -110,7 +110,7 @@ export default {
       pick('c', 'e.return', T('交出鑰匙', 'Hand over the keys', '鍵を引き渡す'), { requires: [lt('surv', 3), lt('people', 2)] }),
     ], { mood: 'elegy' }),
     'e.kept': ending('e.kept', 'triumphant', T('證書與習慣', 'A Certificate and a Habit', '証書と、習慣'), T(
-      '證書掛在牆上，但真正留下來的是習慣：每一個發燒都值得一片血片，每一片陽性都值得一趟路。\n\n半個世紀後，臺灣仍在瘧疾保全期，實驗室仍備有診斷能力與藥物。而當年那些踩著腳踏車、後架綁著唧筒的人，教會了後來的每一代疫調人員一件事：防疫的單位是一個家庭、一扇門。',
+      '證書掛在牆上，但真正留下來的是習慣：每一個發燒都值得一片血片，每一片陽性都值得一趟路。\n\n半個世紀後，台灣仍在瘧疾保全期，實驗室仍備有診斷能力與藥物。而當年那些踩著腳踏車、後架綁著唧筒的人，教會了後來的每一代疫調人員一件事：防疫的單位是一個家庭、一扇門。',
       'The certificate hangs on the wall, but what really remains is a habit: every fever deserves a blood film, and every positive film deserves a journey.\n\nHalf a century later Taiwan is still in the maintenance phase, with diagnosis and drugs kept ready. And the people who rode out with pumps on their bicycle carriers taught every later generation of investigators one thing: the unit of public health is a household, and a door.',
       '証書は壁に掛かっていますが、本当に残ったのは習慣です。発熱には一枚の血液標本を、陽性の一枚には一度の訪問を。\n\n半世紀後も台湾はマラリアの維持期にあり、検査室は診断能力と薬を備えています。そして、自転車の荷台にポンプを括りつけて走った人々は、のちのすべての疫学調査員に一つのことを教えました。公衆衛生の単位は、一つの家庭であり、一枚の扉である、と。'), [fx('surveillance', 5), fx('trust', 4)]),
     'e.thin': ending('e.thin', 'bittersweet', T('薄下來的網', 'A Thinner Net', '薄くなった網'), T(
@@ -123,7 +123,7 @@ export default {
       '鏡検の担い手は散り、媒介蚊の調査は止まり、薬の在庫は期限切れのまま補充されません。ある年、輸入例の患者が、ハマダラカの残る郷鎮で三週間、診断されないまま暮らします。次に隣人が発病しました。\n\nゼロに到達するには十数年かかりました。それを崩すのに必要なのは、いくつかの予算年度だけです。'), [fx('surveillance', -5), fx('reestablishment', 4)]),
   },
   exhibits: {
-    'x.before': doc(T('根除前的臺灣（背景）', 'Taiwan before eradication (background)', '根絶以前の台湾（背景）'), T(
+    'x.before': doc(T('根除前的台灣（背景）', 'Taiwan before eradication (background)', '根絶以前の台湾（背景）'), T(
       '日治時期即有瘧疾防治，戰後疫情再度升高。1950 年代初，年病例數估計以百萬計（常見引用為約 120 萬例），全島人口約七百餘萬。\n主要病媒：矮小瘧蚊，偏好室內棲息。\n美援與世界衛生組織支持下，於屏東潮州設立瘧疾研究機構，確立防治策略。',
       'Malaria control dates from the Japanese period; the disease rose again after the war. In the early 1950s annual cases were estimated in the millions, a figure of about 1.2 million being commonly cited, in a population of some seven million.\nPrincipal vector: Anopheles minimus, which rests indoors.\nWith American aid and WHO support, a malaria research institute was established at Chaozhou in Pingtung, where the strategy was settled.',
       'マラリア対策は日本統治期からありましたが、戦後に再び流行が高まりました。1950年代初めの年間患者数は百万単位と推計され、約120万例という数字がよく引用されます。当時の人口は七百万人余りでした。\n主要な媒介蚊：ミニマスハマダラカ。屋内に止まる習性があります。\n米国の援助とWHOの支援のもと、屏東県潮州にマラリア研究機関が設けられ、ここで方針が定められました。')),
@@ -149,7 +149,7 @@ export default {
   },
   debrief: {
     history: T(
-      '臺灣的瘧疾根除是公共衛生史上的成功案例。戰後在美援與世界衛生組織支持下，於屏東潮州設立瘧疾研究機構，確認矮小瘧蚊為主要病媒且偏好室內棲息，據此自 1952 年起展開全島 DDT 室內殘效噴灑（攻擊期），1958 年轉入以逐例偵測、治療與調查為核心的肅清期。1965 年 12 月 4 日獲世界衛生組織頒發瘧疾根除登錄證書。此後臺灣進入保全期，每年仍有境外移入病例，但未再出現本土傳播。防治體系與人力其後轉投入其他傳染病防治工作。',
+      '台灣的瘧疾根除是公共衛生史上的成功案例。戰後在美援與世界衛生組織支持下，於屏東潮州設立瘧疾研究機構，確認矮小瘧蚊為主要病媒且偏好室內棲息，據此自 1952 年起展開全島 DDT 室內殘效噴灑（攻擊期），1958 年轉入以逐例偵測、治療與調查為核心的肅清期。1965 年 12 月 4 日獲世界衛生組織頒發瘧疾根除登錄證書。此後台灣進入保全期，每年仍有境外移入病例，但未再出現本土傳播。防治體系與人力其後轉投入其他傳染病防治工作。',
       'Taiwan\'s malaria eradication is one of the successes of public health history. With American aid and WHO support a malaria research institute was set up at Chaozhou in Pingtung, where Anopheles minimus was identified as the principal vector and shown to rest indoors. Island-wide DDT indoor residual spraying began in 1952 (the attack phase), and in 1958 the programme moved to consolidation, built on detecting, treating and investigating every case. On 4 December 1965 WHO issued the certificate registering Taiwan as malaria-free. Taiwan has been in the maintenance phase since, with imported cases every year but no re-established local transmission. The staff and structures were afterwards turned to other communicable diseases.',
       '台湾のマラリア根絶は、公衆衛生史に残る成功例です。戦後、米国の援助とWHOの支援のもと屏東県潮州にマラリア研究機関が設けられ、主要な媒介蚊がミニマスハマダラカであり屋内に止まる習性を持つことが確認されました。これに基づき1952年から全島でDDTの屋内残留噴霧（攻撃期）が行われ、1958年には一例ごとの探知・治療・調査を柱とする固定期へ移行します。1965年12月4日、WHOがマラリア根絶の登録証書を交付しました。以後、台湾は維持期にあり、毎年輸入例はあるものの国内伝播の再定着はありません。対策の人員と体制は、その後ほかの感染症対策へ振り向けられました。'),
     lessons: [
@@ -157,7 +157,7 @@ export default {
       T('根除計畫最難的不是攻擊期，是逐例調查的肅清期與看似無事的保全期。', 'The hard part of eradication is not the attack phase but consolidation, case by case, and a maintenance phase in which nothing seems to happen.', '根絶計画の難所は攻撃期ではなく、一例ずつを追う固定期と、何も起きていないように見える維持期です。'),
       T('達成零之後仍須維持診斷、病媒監測與藥品；根除的是傳播，不是風險。', 'After zero, keep diagnosis, vector surveillance and drugs. What is eradicated is transmission, not risk.', 'ゼロの後も診断、媒介蚊の監視、薬を維持する必要があります。根絶されるのは伝播であって、リスクではありません。'),
     ],
-    sources: ['衛生福利部／疾病管制署：臺灣瘧疾防治與根除史料', 'WHO. Malaria eradication certification: Taiwan, 1965', 'Progress reports of the Taiwan Malaria Research Institute, Bull WHO (1950s)', 'Yip K (ed). Disease, Colonialism and the State: Malaria in Modern East Asian History, 2009'],
+    sources: ['衛生福利部／疾病管制署：台灣瘧疾防治與根除史料', 'WHO. Malaria eradication certification: Taiwan, 1965', 'Progress reports of the Taiwan Malaria Research Institute, Bull WHO (1950s)', 'Yip K (ed). Disease, Colonialism and the State: Malaria in Modern East Asian History, 2009'],
     dramatized: T(
       '玩家角色、對話與各場景為創作。病例數表彙整不同來源的不同指標，不是連續的年度統計；1950 年代初期的病例數在不同資料中以「約 120 萬例」最常被引用，確切數字與年份界定仍有出入。噴射隊的腳踏車與唧筒描述取自公開回顧報導。',
       'The player, the dialogue and the scenes are invented. The table of figures gathers different measures from different sources and is not a continuous annual series. For the early 1950s the figure of about 1.2 million cases is the one most often cited, though sources differ on the exact number and year. The bicycles and pumps come from published recollections.',

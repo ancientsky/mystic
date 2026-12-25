@@ -145,7 +145,7 @@ export default {
       T('醫療機構員工的接種狀態必須查證，不能只靠口頭回答。', 'Verify the vaccination of health facility staff. Do not rely on their word.', '医療機関職員の接種歴は、口頭の申告ではなく確認が必要です。'),
       T('天花能根除，因為沒有動物宿主、症狀明顯、疫苗穩定。並非每種疾病都具備這些條件。', 'Smallpox could be eradicated because it had no animal reservoir, visible disease and a stable vaccine. Few diseases offer all three.', '天然痘を根絶できたのは、動物宿主がなく、症状が明瞭で、安定したワクチンがあったからです。すべての病気がこの条件を満たすわけではありません。'),
     ],
-    sources: ['Fenner F, Henderson DA et al. Smallpox and its Eradication. WHO, 1988 (ch. 22)', 'Deria A et al. The world\'s last endemic case of smallpox. Bull WHO , 1980', 'WHO. The Global Eradication of Smallpox: Final Report, 1980', 'Foege WH et al. Am J Trop Med Hyg , 1975 (surveillance-containment)'],
+    sources: ['Fenner F, Henderson DA et al. Smallpox and its Eradication. WHO, 1988 (ch. 22)', 'Deria A et al. The world\'s last endemic case of smallpox. Bull WHO, 1980', 'WHO. The Global Eradication of Smallpox: Final Report, 1980', 'Foege WH et al. Am J Trop Med Hyg, 1975 (surveillance-containment)'],
     dramatized: T(
       '對話為創作，但「遮住手臂」與怕痛的說法出自馬阿林本人受訪內容。大規模接種的分支與「又一年」結局是虛構的。時間壓力的天數為遊戲設計。',
       'Dialogue is invented, though the hand over the arm and the fear of pain come from Maalin\'s own interviews. The mass-vaccination branch and the "Another Year" ending are fictional, and the day budget is a game device.',

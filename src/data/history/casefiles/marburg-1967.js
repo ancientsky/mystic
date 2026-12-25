@@ -150,7 +150,7 @@ export default {
       T('不明原因出血熱：先按接觸與飛沫防護，減少採血與銳器，再談診斷。', 'For an unexplained haemorrhagic fever, put contact and droplet precautions in place and cut sharps use before pursuing the name.', '原因不明の出血熱では、診断の前に接触・飛沫予防策をとり、採血と鋭利器材の使用を減らします。'),
       T('動物供應鏈橫跨國界，警報也必須如此。', 'Animal supply chains cross borders. Alerts must too.', '動物の供給網は国境を越えます。警報も越えなければなりません。'),
     ],
-    sources: ['Siegert R et al. Dtsch Med Wochenschr , 1967', 'Martini GA, Siegert R (eds). Marburg Virus Disease, 1971', 'Slenczka W, Klenk HD. J Infect Dis , 2007', 'WHO: Marburg virus disease fact sheet', 'Towner JS et al. PLoS Pathog , 2009'],
+    sources: ['Siegert R et al. Dtsch Med Wochenschr, 1967', 'Martini GA, Siegert R (eds). Marburg Virus Disease, 1971', 'Slenczka W, Klenk HD. J Infect Dis, 2007', 'WHO: Marburg virus disease fact sheet', 'Towner JS et al. PLoS Pathog, 2009'],
     dramatized: T(
       '線列表為依文獻重建的綜合資料，非真實個案。住院醫師的針扎情節取材自真實的二代感染類型，但人物、對話與廠方要求保密的情節為創作。真實調查中，三地的聯繫在數週內建立。',
       'The line list is a composite, not real records. The needlestick is modelled on documented secondary infections, but the person, the dialogue and the company\'s request for silence are invented. In reality the three sites were linked within weeks.',

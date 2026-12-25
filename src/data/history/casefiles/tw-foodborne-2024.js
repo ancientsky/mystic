@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, timel
 
 export default {
   id: 'cf.tw-foodborne-2024', kind: 'frontline', structure: 'clock',
-  era: { year: 2024, place: T('臺灣（北部某市）', 'Taiwan (a northern city)', '台湾（北部のある都市）'), lat: 25.03, lon: 121.56 },
+  era: { year: 2024, place: T('台灣（北部某市）', 'Taiwan (a northern city)', '台湾（北部のある都市）'), lat: 25.03, lon: 121.56 },
   title: T('同一張收據', 'The Same Receipt', '同じレシート'),
   subtitle: T('2024 年不明原因食品中毒事件調查', 'The unexplained foodborne poisoning investigation of 2024', '2024年 原因不明の食中毒事件の調査'),
   teaser: T(
@@ -149,7 +149,7 @@ export default {
   },
   debrief: {
     history: T(
-      '2024 年臺灣發生一起與特定餐飲場所相關的食品中毒事件，病人出現急性腸胃道症狀後迅速惡化，表現為代謝性酸中毒、肝衰竭與多重器官衰竭，部分病例死亡。公開資訊顯示至少 33 人受影響、6 人死亡，並確認致病物質為邦克列酸（Bongkrekic acid），為國內首次確認的該類毒素中毒事件。調查過程中，留樣與食餘食品檢驗未檢出毒素，而在病人檢體與廚師手部採樣中檢出，顯示「未檢出」不等於「未曾存在」。本案促成相關檢驗能量建置與不明原因重症中毒的通報與會診機制討論；司法程序另行進行，與公共衛生調查的證據標準不同。',
+      '2024 年台灣發生一起與特定餐飲場所相關的食品中毒事件，病人出現急性腸胃道症狀後迅速惡化，表現為代謝性酸中毒、肝衰竭與多重器官衰竭，部分病例死亡。公開資訊顯示至少 33 人受影響、6 人死亡，並確認致病物質為邦克列酸（Bongkrekic acid），為國內首次確認的該類毒素中毒事件。調查過程中，留樣與食餘食品檢驗未檢出毒素，而在病人檢體與廚師手部採樣中檢出，顯示「未檢出」不等於「未曾存在」。本案促成相關檢驗能量建置與不明原因重症中毒的通報與會診機制討論；司法程序另行進行，與公共衛生調查的證據標準不同。',
       'In 2024 Taiwan experienced a foodborne poisoning linked to a particular restaurant, in which patients deteriorated rapidly after acute gastrointestinal symptoms, with metabolic acidosis, liver failure and multi-organ failure, and some died. Published information records at least 33 people affected and 6 deaths, with bongkrekic acid identified as the agent: the first confirmed poisoning of this kind in the country. Retained and leftover food tested negative while the toxin was detected in patients\' specimens and on a swab from a chef\'s hands, showing that non-detection is not absence. The episode prompted the building of laboratory capability and discussion of routes for notifying and consulting on severe poisoning of unknown cause. Criminal proceedings followed separately, under a different standard of proof.',
       '2024年、台湾で特定の飲食店に関連する食中毒事件が発生しました。患者は急性の消化器症状の後に急速に悪化し、代謝性アシドーシス、肝不全、多臓器不全を呈し、死亡例も出ました。公表情報では少なくとも33人が影響を受け、6人が死亡し、起因物質はボンクレキン酸（邦克列酸）と確認されました。国内で初めて確認されたこの種の中毒事件です。保存食と残品の検査では検出されず、患者検体と調理担当者の手指の検体から検出されました。「検出されない」ことは「存在しなかった」ことではないと示す例です。本件を機に検査体制の整備と、原因不明の重症中毒に関する届出・相談経路の議論が進みました。刑事手続は別に進行し、公衆衛生調査とは証拠の水準が異なります。'),
     lessons: [
@@ -157,7 +157,7 @@ export default {
       T('「未檢出」不等於「不存在」；調查結論要誠實區分已確立與未釐清的部分。', 'Not detected is not the same as not present. Conclusions must separate what is established from what is not.', '「検出されない」は「存在しない」ではありません。結論では確立した事項と未解明の事項を明確に分けるべきです。'),
       T('公共衛生調查的目的是防止再發生，責任認定屬於司法程序，兩者證據標準不同。', 'A public health investigation exists to prevent recurrence; attributing blame belongs to the courts, under a different standard of proof.', '公衆衛生調査の目的は再発防止であり、責任の認定は司法の領分です。証拠の水準が異なります。'),
     ],
-    sources: ['衛生福利部與地方衛生主管機關 2024 年相關新聞稿與調查說明', 'Akhmetzhanov AR et al. J Infect Public Health , 2026 (the 2024 outbreak)', 'WHO. Foodborne disease outbreaks: guidelines for investigation and control', 'CDC (US). Principles of epidemiology in public health practice: outbreak investigation steps', '臨床毒物學教科書關於粒線體毒性物質中毒之臨床表現'],
+    sources: ['衛生福利部與地方衛生主管機關 2024 年相關新聞稿與調查說明', 'First documented outbreak of Bongkrekic acid food poisoning in Taiwan, March–April 2024. J Infect Public Health, 2026', 'WHO. Foodborne disease outbreaks: guidelines for investigation and control', 'CDC (US). Principles of epidemiology in public health practice: outbreak investigation steps', '臨床毒物學教科書關於粒線體毒性物質中毒之臨床表現'],
     dramatized: T(
       '本案為依公開報導改寫的教學化重建：餐廳、病人、家屬、對話、時間軸、流行曲線與臨床摘要均為創作或示意，不對應特定個人或店家，案件中個人一律以角色稱呼。涉及司法程序的責任認定不在本案討論範圍。文中刻意不描述毒素的產生條件或任何可能被誤用的技術細節。累計人數與死亡數依公開資訊，最終統計可能因調查進展而調整。',
       'This case is a teaching reconstruction based on published reports: the restaurant, patients, relatives, dialogue, timeline, epidemic curve and clinical summary are invented or illustrative and correspond to no particular person or business; individuals appear only by role. Questions of legal responsibility, which belong to the courts, are outside its scope. The text deliberately omits the conditions under which the toxin forms and any technical detail that could be misused. Totals follow published information and may be revised as investigations conclude.',

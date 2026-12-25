@@ -154,7 +154,7 @@ export default {
       T('船員、清潔人員與送餐人員是獨立的高風險族群，必須納入計畫與防護。', 'Crew, cleaners and those who bring the meals are a separate high-risk population and belong in the plan.', '乗組員、清掃員、配膳要員は独立した高リスク集団であり、計画と防護の対象に含めるべきです。'),
       T('被檢疫者需要資訊、醫療與心理支持；缺少這些，配合度與事後的信任都會流失。', 'People in quarantine need information, medical care and mental health support. Without them, cooperation and later trust are both lost.', '検疫下の人には情報、医療、心のケアが必要です。それを欠けば、協力も、その後の信頼も失われます。'),
     ],
-    sources: ['National Institute of Infectious Diseases, Japan. Field Briefing: Diamond Princess COVID-19 Cases (2020)', 'Russell TW et al. Euro Surveill , 2020 (case fatality)', 'Mizumoto K et al. Euro Surveill , 2020 (asymptomatic proportion)', 'Yamagishi T et al. Emerg Infect Dis , 2020 (environmental sampling)', 'WHO. Operational considerations for managing COVID-19 cases on board ships (2020)'],
+    sources: ['National Institute of Infectious Diseases, Japan. Field Briefing: Diamond Princess COVID-19 Cases (2020)', 'Russell TW et al. Euro Surveill, 2020 (case fatality)', 'Mizumoto K et al. Euro Surveill, 2020 (asymptomatic proportion)', 'Yamagishi T et al. Emerg Infect Dis, 2020 (environmental sampling)', 'WHO. Operational considerations for managing COVID-19 cases on board ships (2020)'],
     dramatized: T(
       '玩家角色為綜合人物；對話、反戴口罩的船員與六國語言清單為創作。每日曲線依公開報告的量級重建，非官方逐日數值。實際上船上的分區、船員防護與下船安排由多個機關共同處理，遊戲中簡化為單一決策者。',
       'The player is a composite; the dialogue, the crew member with the inside-out mask and the six-language checklist are invented. The daily curve is reconstructed to the order of magnitude of published reports, not official daily figures. In reality zoning, crew protection and disembarkation involved several agencies; the game compresses them into one decision-maker.',

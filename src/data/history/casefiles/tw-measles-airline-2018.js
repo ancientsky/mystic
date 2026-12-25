@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, timel
 
 export default {
   id: 'cf.tw-measles-airline-2018', kind: 'historical', structure: 'deduction',
-  era: { year: 2018, place: T('臺灣', 'Taiwan', '台湾'), lat: 25.08, lon: 121.23 },
+  era: { year: 2018, place: T('台灣', 'Taiwan', '台湾'), lat: 25.08, lon: 121.23 },
   title: T('四千六百個名字', 'Four Thousand Six Hundred Names', '四千六百の名前'),
   subtitle: T('2018 年麻疹航空器群聚', 'The measles aircraft cluster of 2018', '2018年 航空機での麻疹集団発生'),
   teaser: T(
@@ -17,7 +17,7 @@ export default {
   start: 'n.notify',
   nodes: {
     'n.notify': scene(T(
-      '三月底，一位三十多歲的男性經通報為麻疹確診。他三月初到泰國旅行，返臺後於三月中旬再搭機前往沖繩，在當地出疹並住院，之後回國。\n\n麻疹在出疹前四天到出疹後四天具傳染力。你把他的行程攤開，開始數日子。',
+      '三月底，一位三十多歲的男性經通報為麻疹確診。他三月初到泰國旅行，返台後於三月中旬再搭機前往沖繩，在當地出疹並住院，之後回國。\n\n麻疹在出疹前四天到出疹後四天具傳染力。你把他的行程攤開，開始數日子。',
       'Late March. A man in his thirties is notified as a confirmed case of measles. He travelled to Thailand at the start of the month, came home, and in mid-March flew to Okinawa, where a rash appeared and he was admitted to hospital before returning to Taiwan.\n\nMeasles is infectious from four days before the rash to four days after. You lay out his itinerary and begin counting days.',
       '三月末、三十代の男性が麻疹の確定例として届け出られます。三月初めにタイを旅行して帰国し、三月中旬に改めて沖縄へ渡航、現地で発疹して入院し、その後帰国しました。\n\n麻疹の感染性は発疹の四日前から四日後までです。あなたは行程を広げ、日を数え始めます。'),
     go('d.window'), { mood: 'tension', show: ['x.timeline'] }),
@@ -43,7 +43,7 @@ export default {
       pick('narrow', 'n.hcw', T('只匡列鄰近座位的旅客', 'Trace only the passengers in nearby seats', '近接座席の旅客のみを対象とする'), { cost: { time: 1 } }),
     ], { mood: 'crisis', show: ['x.r0'] }),
     'n.hcw': scene(T(
-      '然後出現第二層：醫護人員。病人返臺後曾就醫，急診與診間的工作人員都在名單上。\n\n麻疹在醫療院所特別容易擴散——病人會去那裡，而候診室裡坐著免疫力低下的人與未滿一歲的嬰兒。',
+      '然後出現第二層：醫護人員。病人返台後曾就醫，急診與診間的工作人員都在名單上。\n\n麻疹在醫療院所特別容易擴散——病人會去那裡，而候診室裡坐著免疫力低下的人與未滿一歲的嬰兒。',
       'Then the second layer: health care workers. The patient attended hospital after returning, and the staff of the emergency department and clinics are on the list.\n\nMeasles spreads readily in health facilities, because that is where patients go, and in the waiting room sit the immunosuppressed and infants under one year old.',
       '次に第二の層が現れます。医療従事者です。帰国後に受診しており、救急と外来の職員が名簿に載ります。\n\n麻疹は医療機関で広がりやすいものです。患者が行く先であり、待合室には免疫の低下した人や一歳未満の乳児が座っているからです。'),
     go('d.hcw'), { mood: 'crisis' }),
@@ -134,7 +134,7 @@ export default {
       [T('3 月 1–4 日', '1–4 March', '3月1〜4日'), T('於泰國旅遊', 'Travelling in Thailand', 'タイを旅行')],
       [T('3 月 17 日', '17 March', '3月17日'), T('搭機前往沖繩（本案關鍵航程）', 'Flies to Okinawa (the flight in question)', '沖縄へ渡航（本件の該当便）')],
       [T('3 月 19 日', '19 March', '3月19日'), T('在當地出疹並住院', 'Rash appears; admitted to hospital there', '現地で発疹し入院')],
-      [T('3 月 26 日', '26 March', '3月26日'), T('返臺後經通報為確診', 'Returns to Taiwan and is notified as confirmed', '帰国後、確定例として届出')],
+      [T('3 月 26 日', '26 March', '3月26日'), T('返台後經通報為確診', 'Returns to Taiwan and is notified as confirmed', '帰国後、確定例として届出')],
       [T('5 月 7 日前後', 'around 7 May', '5月7日前後'), T('最後接觸者監測期滿，疫情告一段落', 'Monitoring of the last contacts ends; the episode closes', '最後の接触者の観察期間が終了し、一段落')]]),
     'x.r0': doc(T('為什麼麻疹這麼難擋', 'Why measles is so hard to stop', 'なぜ麻疹はこれほど止めにくいのか'), T(
       '基本再生數估計約 12–18，是常見傳染病中最高的一群。\n空氣傳播：病人離開後，病毒仍可在空氣中存留一段時間。\n傳染期始於出疹前四天——那時病人只覺得像感冒。\n潛伏期約 7–21 天，接觸者監測期長。\n\n要阻斷社區傳播，人群免疫力通常需達 95% 左右，且需兩劑。這個門檻高到幾乎不容許任何免疫空隙。',
@@ -155,7 +155,7 @@ export default {
   },
   debrief: {
     history: T(
-      '2018 年三月，臺灣一名三十多歲男性自泰國旅遊返臺後，再搭機前往沖繩，在當地出疹住院，返臺後經通報確診麻疹。此一事件引發航空器相關群聚，包含數名機組人員；報導中該航空公司相關病例曾累計至十餘例。接觸者匡列規模由八百餘人擴大至三千餘人，再至四千六百餘人，監測於五月上旬結束。當時全國該波疫情累計數十例，另有醫護人員感染（其中一例曾於暴露後接種疫苗仍發病）。此案突顯：麻疹在出疹前即具傳染力、空氣傳播與極高傳染力、醫療院所與航空器的傳播風險，以及青壯年成人免疫空隙的問題。',
+      '2018 年三月，台灣一名三十多歲男性自泰國旅遊返台後，再搭機前往沖繩，在當地出疹住院，返台後經通報確診麻疹。此一事件引發航空器相關群聚，包含數名機組人員；報導中該航空公司相關病例曾累計至十餘例。接觸者匡列規模由八百餘人擴大至三千餘人，再至四千六百餘人，監測於五月上旬結束。當時全國該波疫情累計數十例，另有醫護人員感染（其中一例曾於暴露後接種疫苗仍發病）。此案突顯：麻疹在出疹前即具傳染力、空氣傳播與極高傳染力、醫療院所與航空器的傳播風險，以及青壯年成人免疫空隙的問題。',
       'In March 2018 a Taiwanese man in his thirties travelled in Thailand, came home, then flew to Okinawa, developed a rash and was admitted there, and was notified as a confirmed case of measles after returning home. An aircraft-associated cluster followed, including several cabin crew; reports put the airline-associated cases in the double digits. Contact tracing grew from some eight hundred people to over three thousand and then past four thousand six hundred, with monitoring ending in early May. The national wave at that time numbered several dozen cases, with infections among health care workers, one of whom fell ill despite post-exposure vaccination. The episode illustrates infectiousness before the rash, airborne spread and very high transmissibility, the risk in health facilities and aircraft, and the immunity gap among young adults.',
       '2018年3月、台湾の三十代男性がタイ旅行から帰国した後、改めて沖縄へ渡航して発疹・入院し、帰国後に麻疹の確定例として届け出られました。これにより航空機関連の集団発生が生じ、複数の客室乗務員も含まれました。報道では同航空会社関連の症例は十数例に達しています。接触者の特定は八百人余りから三千人余り、さらに四千六百人超へと拡大し、観察は五月上旬に終了しました。当時の全国のこの波は数十例で、医療従事者の感染もありました（うち一例は曝露後に接種したものの発病しています）。本件は、発疹前からの感染性、空気感染と極めて高い伝播力、医療機関と航空機での伝播リスク、そして若年成人の免疫の空白を示しました。'),
     lessons: [
@@ -163,7 +163,7 @@ export default {
       T('航空器與醫療院所是麻疹的高風險場域；醫護免疫狀態應事先掌握，而非事後補查。', 'Aircraft and health facilities are high-risk settings. Staff immunity should be known in advance, not chased afterwards.', '航空機と医療機関はリスクの高い場です。職員の免疫状態は事後に追うのではなく、事前に把握しておくべきです。'),
       T('疫情期間的疫苗需求暴增會排擠高風險族群，風險溝通要明確回答「誰不需要打」。', 'A surge in demand crowds out those at real risk; risk communication must say plainly who does not need a dose.', '流行時の需要急増は真に必要な人を押しのけます。リスクコミュニケーションは「接種が不要な人」を明示すべきです。'),
     ],
-    sources: ['衛生福利部疾病管制署：2018 年麻疹疫情與接觸者追蹤相關新聞稿與疫情週報', 'WHO. Measles vaccines: WHO position paper, 2017', 'Guerra FM et al. The basic reproduction number (R0) of measles: a systematic review. Lancet Infect Dis , 2017', 'CDC (US). Measles: transmission and post-exposure prophylaxis guidance'],
+    sources: ['衛生福利部疾病管制署：2018 年麻疹疫情與接觸者追蹤相關新聞稿與疫情週報', 'WHO. Measles vaccines: WHO position paper, 2017', 'Guerra FM et al. The basic reproduction number (R0) of measles: a systematic review. Lancet Infect Dis, 2017', 'CDC (US). Measles: transmission and post-exposure prophylaxis guidance'],
     dramatized: T(
       '玩家角色、對話、分層作業表與每週曲線為創作或示意；病例數與接觸者規模依當時公開報導，不同時點的數字不同，文中已標示為「擴大至」的過程。結局中「嬰兒住進加護病房」為虛構情節，用以呈現漏列接觸者的後果，並非真實事件。',
       'The player, the dialogue, the stratification worksheet and the weekly curve are invented or illustrative. Case and contact numbers follow contemporary reporting and changed over time, which the text presents as a growing figure. The infant in intensive care in one ending is fictional, used to show the consequence of a missed contact, and did not occur.',

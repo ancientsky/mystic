@@ -141,7 +141,7 @@ export default {
       T('社區往往在外援抵達前就有自己的隔離智慧，先問，再教。', 'Communities often have their own isolation practices before outsiders arrive. Ask before you teach.', '外部の支援が来る前から、地域は独自の隔離の知恵を持っていることがあります。教える前に尋ねましょう。'),
       T('疾病命名會留下烙印，應避開地名與人名。', 'Disease names leave marks. Avoid places and people.', '病名は烙印を残します。地名や人名は避けるべきです。'),
     ],
-    sources: ['International Commission. Ebola haemorrhagic fever in Zaire, 1976. Bull WHO , 1978', 'WHO/International Study Team. Ebola haemorrhagic fever in Sudan, 1976. Bull WHO , 1978', 'Breman JG et al. J Infect Dis , 2016', 'Piot P. No Time to Lose, 2012'],
+    sources: ['International Commission. Ebola haemorrhagic fever in Zaire, 1976. Bull WHO, 1978', 'WHO/International Study Team. Ebola haemorrhagic fever in Sudan, 1976. Bull WHO, 1978', 'Breman JG et al. J Infect Dis, 2016', 'Piot P. No Time to Lose, 2012'],
     dramatized: T(
       '人物對話、葬禮場景與團隊爭論為創作。每週曲線是示意重建，總數與形狀參考報告，但非原始數字。真實調查並未出現「軍隊封鎖下又三代傳播」的情節。',
       'Dialogue, the funeral scene and the team debate are invented. The weekly curve is an illustrative reconstruction guided by the report, not its data. The ending with three more generations behind a military cordon did not happen.',

@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, map }
 
 export default {
   id: 'cf.tw-polio-1982', kind: 'historical', structure: 'reversal',
-  era: { year: 1982, place: T('臺灣', 'Taiwan', '台湾'), lat: 23.4, lon: 120.3 },
+  era: { year: 1982, place: T('台灣', 'Taiwan', '台湾'), lat: 23.4, lon: 120.3 },
   title: T('沒有打到的那一群', 'The Ones Who Were Missed', '届かなかった子どもたち'),
   subtitle: T('1982 年小兒麻痺大流行', 'The poliomyelitis epidemic of 1982', '1982年 ポリオの大流行'),
   teaser: T(
@@ -16,7 +16,7 @@ export default {
   start: 'n.first',
   nodes: {
     'n.first': scene(T(
-      '1982 年五月底，南部幾家醫院同時出現發燒後肢體無力的幼童。幾天內，通報湧入。\n\n臺灣自 1960 年代起就有口服小兒麻痺疫苗，1970 年代後期幾乎沒有大流行。許多年輕醫師沒有親眼見過急性弛緩性麻痺。',
+      '1982 年五月底，南部幾家醫院同時出現發燒後肢體無力的幼童。幾天內，通報湧入。\n\n台灣自 1960 年代起就有口服小兒麻痺疫苗，1970 年代後期幾乎沒有大流行。許多年輕醫師沒有親眼見過急性弛緩性麻痺。',
       'Late May 1982. Several hospitals in the south report young children with limb weakness after fever. Within days the notifications pour in.\n\nOral polio vaccine has been used in Taiwan since the 1960s, and there had been no major outbreak since the late 1970s. Many younger doctors have never seen acute flaccid paralysis.',
       '1982年5月末、南部の複数の病院から、発熱後に四肢の脱力をきたした幼児の報告が相次ぎます。数日のうちに届出が殺到しました。\n\n台湾では1960年代から経口ポリオワクチンが使われ、1970年代後半以降、大きな流行はありませんでした。急性弛緩性麻痺を実際に見たことのない若い医師も少なくありません。'),
     [
@@ -104,7 +104,7 @@ export default {
       pick('policy', 'n.decade', T('疫苗政策檢討 ＋ 急性弛緩性麻痺監測', 'Policy review plus acute flaccid paralysis surveillance', 'ワクチン政策の見直し＋急性弛緩性麻痺の監視'), { add: { data: 1 } }),
     ]),
     'n.decade': scene(T(
-      '往後十幾年，每一個急性弛緩性麻痺的孩子都要採檢、分型、追蹤六十天。沒有病例的日子，監測系統看起來像在浪費錢。\n\n2000 年，世界衛生組織西太平洋區宣布根除小兒麻痺，臺灣在其中。',
+      '往後十幾年，每一個急性弛緩性麻痺的孩子都要採檢、分型、追蹤六十天。沒有病例的日子，監測系統看起來像在浪費錢。\n\n2000 年，世界衛生組織西太平洋區宣布根除小兒麻痺，台灣在其中。',
       'For the next decade and more, every child with acute flaccid paralysis is tested, typed and followed for sixty days. On the days with no cases, the system looks like money being wasted.\n\nIn 2000 the Western Pacific Region of WHO is declared free of poliomyelitis. Taiwan is part of that.',
       'その後十数年にわたり、急性弛緩性麻痺の子どもはすべて検体を採り、型別し、六十日間追跡されます。患者のいない日には、この仕組みは金の無駄に見えます。\n\n2000年、WHO西太平洋地域はポリオの根絶を宣言します。台湾もその一部でした。'),
     [
@@ -145,18 +145,18 @@ export default {
   },
   debrief: {
     history: T(
-      '1982 年 5 月下旬至 10 月下旬，臺灣發生史上規模最大的小兒麻痺流行，通報麻痺型病例 1,031 例，發生率約每十萬人 5.8。美國 CDC 的整理指出：在 901 名有接種史的病例中，約半數完全未接種，僅 9.7% 接種三劑以上，顯示問題在於「未接種」而非「疫苗失效」；流行前當地 12–35 個月幼兒接種兩劑以上的比例調查為 83–98%。此後臺灣強化例行接種與紀錄系統，並長期執行急性弛緩性麻痺監測；WHO 西太平洋區於 2000 年宣布根除小兒麻痺。',
-      'From late May to late October 1982 Taiwan had the largest poliomyelitis outbreak in its history: 1,031 paralytic cases notified, an attack rate of about 5.8 per 100,000. The US CDC account records that of 901 cases with a known history about half had received no vaccine and only 9.7% three or more doses, so the problem was failure to vaccinate rather than vaccine failure; pre-outbreak surveys had found 83–98% of children aged 12–35 months with two or more doses. Taiwan afterwards strengthened routine immunisation and its records, and ran long-term surveillance for acute flaccid paralysis. The WHO Western Pacific Region was certified polio-free in 2000.',
-      '1982年5月下旬から10月下旬にかけ、台湾史上最大のポリオ流行が起きました。届出された麻痺症例は1,031例、罹患率は10万人あたり約5.8です。米国CDCの記載によれば、接種歴の判明した901例のうち約半数が未接種、3回以上の接種は9.7%にとどまり、問題は「ワクチンの失敗」ではなく「接種されなかったこと」でした。流行前の調査では、12〜35か月児の83〜98%が2回以上接種していたとされます。台湾はその後、定期接種と記録システムを強化し、急性弛緩性麻痺の長期監視を実施しました。WHO西太平洋地域は2000年にポリオ根絶を宣言しています。'),
+      '1982 年 5 月下旬至 10 月下旬，台灣發生史上規模最大的小兒麻痺流行，通報麻痺型病例 1,031 例，其中 95 人死亡，發生率約每十萬人 5.8。美國 CDC 的整理指出：在 901 名有接種史的病例中，約半數完全未接種，僅 9.7% 接種三劑以上，顯示問題在於「未接種」而非「疫苗失效」；流行前當地 12–35 個月幼兒接種兩劑以上的比例調查為 83–98%。此後台灣強化例行接種與紀錄系統，並長期執行急性弛緩性麻痺監測；WHO 西太平洋區於 2000 年宣布根除小兒麻痺。',
+      'From late May to late October 1982 Taiwan had the largest poliomyelitis outbreak in its history: 1,031 paralytic cases notified, 95 of them fatal, and an attack rate of about 5.8 per 100,000. The US CDC account records that of 901 cases with a known history about half had received no vaccine and only 9.7% three or more doses, so the problem was failure to vaccinate rather than vaccine failure; pre-outbreak surveys had found 83–98% of children aged 12–35 months with two or more doses. Taiwan afterwards strengthened routine immunisation and its records, and ran long-term surveillance for acute flaccid paralysis. The WHO Western Pacific Region was certified polio-free in 2000.',
+      '1982年5月下旬から10月下旬にかけ、台湾史上最大のポリオ流行が起きました。届出された麻痺症例は1,031例、うち95人が死亡し、罹患率は10万人あたり約5.8です。米国CDCの記載によれば、接種歴の判明した901例のうち約半数が未接種、3回以上の接種は9.7%にとどまり、問題は「ワクチンの失敗」ではなく「接種されなかったこと」でした。流行前の調査では、12〜35か月児の83〜98%が2回以上接種していたとされます。台湾はその後、定期接種と記録システムを強化し、急性弛緩性麻痺の長期監視を実施しました。WHO西太平洋地域は2000年にポリオ根絶を宣言しています。'),
     lessons: [
       T('高的平均接種率可以掩蓋深的免疫空隙；覆蓋率要看最小的行政單位。', 'A high average coverage can hide a deep immunity gap. Look at coverage in the smallest unit you can.', '高い平均接種率は、深い免疫の空白を覆い隠します。カバー率は可能な限り小さな単位で見るべきです。'),
       T('「疫苗失效」與「沒有接種」是兩個完全不同的問題，對策也完全不同。', 'Vaccine failure and failure to vaccinate are different problems with different remedies.', '「ワクチンの失敗」と「接種の失敗」はまったく別の問題で、対策も異なります。'),
       T('疫情的代價包括長期失能；復健與社會支持應視為應變的一部分。', 'The cost of an epidemic includes lasting disability. Rehabilitation and social support belong in the response.', '流行の代償には長期の障害も含まれます。リハビリと社会的支援も対応の一部です。'),
     ],
-    sources: ['CDC (US). Poliomyelitis outbreak — Taiwan. MMWR , 1982', 'CDC (US). Update: Poliomyelitis outbreak — Taiwan. MMWR , 1983', 'Kim-Farley RJ et al. Outbreak of paralytic poliomyelitis, Taiwan. Lancet , 1984', '衛生福利部疾病管制署：小兒麻痺症防治與根除紀錄', 'WHO. Certification of poliomyelitis eradication, Western Pacific Region, 2000'],
+    sources: ['CDC (US). Poliomyelitis outbreak — Taiwan. MMWR, 1982', 'CDC (US). Update: Poliomyelitis outbreak — Taiwan. MMWR, 1983', 'Kim-Farley RJ et al. Outbreak of paralytic poliomyelitis, Taiwan. Lancet, 1984', '衛生福利部疾病管制署：小兒麻痺症防治與根除紀錄', 'WHO. Certification of poliomyelitis eradication, Western Pacific Region, 2000'],
     dramatized: T(
-      '玩家角色、對話與預算取捨情節為創作。地圖與每週曲線為示意重建，非原始統計。死亡人數未能查證，故不列出。接種率拆解到村里層級的做法，是依據公共衛生實務的合理化呈現，並非 1982 年既有制度的描述。',
-      'The player, the dialogue and the budget dilemma are invented. The map and weekly curve are illustrative reconstructions, not source data. The number of deaths could not be verified and is therefore not given. Breaking coverage down to village level is presented as sound practice rather than as a description of what existed in 1982.',
-      'プレイヤー、会話、予算の選択の場面は創作です。地図と週別曲線は模式的な再構成で原データではありません。死亡数は確認できなかったため記していません。接種率を村里単位まで分解する手法は、公衆衛生の実務として妥当な形で示したものであり、1982年当時の制度の描写ではありません。'),
+      '玩家角色、對話與預算取捨情節為創作。地圖與每週曲線為示意重建，非原始統計。死亡人數採美國疾病管制中心當年報告（截至 10 月 26 日，1,031 例中 95 人死亡），其後的研究有不同的總數。接種率拆解到村里層級的做法，是依據公共衛生實務的合理化呈現，並非 1982 年既有制度的描述。',
+      'The player, the dialogue and the budget dilemma are invented. The map and weekly curve are illustrative reconstructions, not source data. The number of deaths follows the US CDC report of the time (95 of 1,031 cases reported up to 26 October); later studies give different totals. Breaking coverage down to village level is presented as sound practice rather than as a description of what existed in 1982.',
+      'プレイヤー、会話、予算の選択の場面は創作です。地図と週別曲線は模式的な再構成で原データではありません。死亡数は当時の米国CDCの報告（10月26日までの1,031例中95例）によります。後の研究では総数が異なります。接種率を村里単位まで分解する手法は、公衆衛生の実務として妥当な形で示したものであり、1982年当時の制度の描写ではありません。'),
   },
 };

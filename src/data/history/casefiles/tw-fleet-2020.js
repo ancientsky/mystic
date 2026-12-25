@@ -4,7 +4,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, timel
 
 export default {
   id: 'cf.tw-fleet-2020', kind: 'historical', structure: 'nonlinear',
-  era: { year: 2020, place: T('臺灣與西太平洋航線', 'Taiwan and a western Pacific voyage', '台湾と西太平洋の航路'), lat: 22.61, lon: 120.26 },
+  era: { year: 2020, place: T('台灣與西太平洋航線', 'Taiwan and a western Pacific voyage', '台湾と西太平洋の航路'), lat: 22.61, lon: 120.26 },
   title: T('靠岸之後的三十天', 'The Thirty Days After the Port Call', '寄港のあとの三十日'),
   subtitle: T('2020 年海軍敦睦任務艦隊群聚事件', 'The 2020 cluster aboard a naval goodwill flotilla', '2020年 海軍の親善任務艦隊における集団感染'),
   teaser: T(
@@ -30,7 +30,7 @@ export default {
       pick('accept', 'n.alert', T('先以這個版本展開後續調查', 'Proceed with the investigation on that basis', 'この筋書きを前提に調査を進める'), {}),
     ], { mood: 'tension' }),
     'n.alert': scene(T(
-      '倒帶到事件爆發的那一天。返港後，三名實習生確診，接著是第四位、第五位。\n\n艦上有數百人，分屬三艘船；他們已經下船，回到全臺各地的家與營區。你必須同時做兩件事：把船上的人找回來採檢，以及找出他們下船後去過哪裡。',
+      '倒帶到事件爆發的那一天。返港後，三名實習生確診，接著是第四位、第五位。\n\n艦上有數百人，分屬三艘船；他們已經下船，回到全台各地的家與營區。你必須同時做兩件事：把船上的人找回來採檢，以及找出他們下船後去過哪裡。',
       'Rewind to the day it broke. After the return, three cadets are confirmed, then a fourth and a fifth.\n\nThere are several hundred people aboard three ships. They have already disembarked, and gone home and to units all over the country. Two things must happen at once: bring them back for testing, and find out where they went after they left the ship.',
       '事案が表面化した日へ巻き戻します。帰港後、実習生三人が確定し、続いて四人目、五人目。\n\n艦には数百人が乗り、三隻に分かれていました。すでに下船し、全土の自宅や部隊に戻っています。同時に二つを行わねばなりません。乗員を呼び戻して検査すること、そして下船後の行動先を把握することです。'),
     [
@@ -148,7 +148,7 @@ export default {
   },
   debrief: {
     history: T(
-      '2020 年 4 月，臺灣海軍敦睦任務艦隊返國後發生新冠肺炎群聚。艦隊於 3 月出航，3 月中旬停靠帛琉數日，4 月上旬至中旬陸續返國（各艦返港與人員下船日期在不同報導間有出入）；4 月 18 日公布三名實習生確診，隨後確診人數持續增加，最終累計 36 例確定病例，另有 8 名血清抗體陽性之極可能病例。全艦官兵接受血液抗體調查，專家研判艦上共發生數波人傳人；最早的確定病例發病日早於艦隊抵達帛琉，推判為在國內感染後於艦上發病。調查認為住宿艙間非主要傳播地點，較可能與活動空間狹小、人員密切接觸有關；侵襲率未更高，推測與全艦戴口罩、分批用餐、加強消毒與每日量測體溫有關。病毒序列與東南亞株別較相似。國防主管機關事後公開表示，艦上若干衛生作業未落實。事件期間曾公布官兵下船後的足跡地點，供曾在同時同地者自我健康監測。',
+      '2020 年 4 月，台灣海軍敦睦任務艦隊返國後發生新冠肺炎群聚。艦隊於 3 月出航，3 月中旬停靠帛琉數日，4 月上旬至中旬陸續返國（各艦返港與人員下船日期在不同報導間有出入）；4 月 18 日公布三名實習生確診，隨後確診人數持續增加，最終累計 36 例確定病例，另有 8 名血清抗體陽性之極可能病例。全艦官兵接受血液抗體調查，專家研判艦上共發生數波人傳人；最早的確定病例發病日早於艦隊抵達帛琉，推判為在國內感染後於艦上發病。調查認為住宿艙間非主要傳播地點，較可能與活動空間狹小、人員密切接觸有關；侵襲率未更高，推測與全艦戴口罩、分批用餐、加強消毒與每日量測體溫有關。病毒序列與東南亞株別較相似。國防主管機關事後公開表示，艦上若干衛生作業未落實。事件期間曾公布官兵下船後的足跡地點，供曾在同時同地者自我健康監測。',
       'In April 2020 a COVID-19 cluster followed the return of a Taiwanese naval goodwill flotilla. The ships sailed in March, called at Palau for several days in mid-March, and returned in early to mid-April; reports differ on the dates of docking and disembarkation. Three cadets were announced as confirmed on 18 April, the count rose, and the final total was 36 confirmed cases, with 8 further seropositive probable cases. The whole ship\'s company underwent antibody testing, and the experts concluded that several waves of person-to-person transmission had occurred aboard. The earliest confirmed case fell ill before the flotilla reached Palau, so infection was judged to have occurred at home before sailing. Sleeping quarters were not thought to be the main place of transmission; cramped working space and close contact were more likely. The attack rate was not higher, which was attributed to masking throughout the ship, meals in shifts, intensified disinfection and daily temperature checks. The viral sequences resembled strains from Southeast Asia. The defence authorities afterwards stated publicly that several health procedures aboard had not been carried out. During the event the places visited by the crew after disembarkation were published so that anyone who had been there at the same time could watch for symptoms.',
       '2020年4月、台湾海軍の親善任務艦隊の帰国後に新型コロナウイルスの集団感染が起きました。艦隊は三月に出航し、三月中旬にパラオへ数日寄港、四月上旬から中旬にかけて帰国しています（各艦の帰港日と下船日は報道により差があります）。4月18日に実習生三人の確定が公表され、その後確定者は増え続け、最終的に36例、さらに血清抗体陽性の可能性が高い例が8例ありました。全乗員が血液抗体の調査を受け、専門家は艦内で数波のヒト・ヒト感染が起きたと判断しています。最も早い確定例の発病日はパラオ到着より前で、出航前に国内で感染し艦内で発病したと判断されました。居住区画は主たる伝播の場ではなく、活動空間の狭さと密接な接触によるものと考えられています。侵襲率がより高くならなかったのは、全艦でのマスク着用、分散しての食事、消毒の強化、毎日の検温によると推測されています。ウイルスの配列は東南アジアの株に近いものでした。国防当局は事後、艦内の衛生上の手順のいくつかが実行されていなかったと公表しました。事案中、乗員の下船後の立ち寄り先が公表され、同じ時刻に同じ場所にいた人が健康監視を行えるようにされました。'),
     lessons: [

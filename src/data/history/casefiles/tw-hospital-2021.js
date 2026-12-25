@@ -4,7 +4,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, links, tim
 
 export default {
   id: 'cf.tw-hospital-2021', kind: 'frontline', structure: 'clock',
-  era: { year: 2021, place: T('臺灣北部某區域醫院', 'A regional hospital in northern Taiwan', '台湾北部のある地域病院'), lat: 24.99, lon: 121.31 },
+  era: { year: 2021, place: T('台灣北部某區域醫院', 'A regional hospital in northern Taiwan', '台湾北部のある地域病院'), lat: 24.99, lon: 121.31 },
   title: T('同一個護理站', 'The Same Nursing Station', '同じナースステーション'),
   subtitle: T('2021 年 1 月醫院內新冠肺炎群聚事件', 'The hospital COVID-19 cluster of January 2021', '2021年1月 病院内の新型コロナ集団感染'),
   teaser: T(
@@ -18,7 +18,7 @@ export default {
   start: 'n.first',
   nodes: {
     'n.first': scene(T(
-      '一月中旬，深夜。這家區域醫院的一位住院醫師確診，是國內第一位染疫的醫師。他在前幾週照顧過一位自國外返臺的重症病人。\n\n你抵達醫院時，大廳的燈還亮著。護理長把排班表攤在桌上：同一個護理站，同一批人，兩班輪。',
+      '一月中旬，深夜。這家區域醫院的一位住院醫師確診，是國內第一位染疫的醫師。他在前幾週照顧過一位自國外返台的重症病人。\n\n你抵達醫院時，大廳的燈還亮著。護理長把排班表攤在桌上：同一個護理站，同一批人，兩班輪。',
       'Mid-January, late at night. A resident physician at this regional hospital is confirmed, the first doctor in the country to be infected. Weeks earlier he had cared for a severely ill patient who had returned from abroad.\n\nWhen you arrive the lights in the lobby are still on. The head nurse spreads the rota on the table: one nursing station, the same people, two shifts.',
       '一月中旬の深夜。この地域病院の研修医が一人、確定しました。国内で最初に感染した医師です。数週間前、国外から帰国した重症患者を担当していました。\n\n到着すると、ロビーの明かりはまだついています。看護師長が勤務表を広げます。同じナースステーション、同じ顔ぶれ、二交代。'),
     [
@@ -160,7 +160,7 @@ export default {
   },
   debrief: {
     history: T(
-      '2021 年 1 月，臺灣北部一家部立醫院發生新冠肺炎院內群聚。指標事件為一位住院醫師確診（國內第一位確診醫師），他曾照顧一位境外移入的重症病人；其後同住家人（護理人員）、同一護理站的護理人員與主治醫師陸續確診。指揮中心於 1 月 18 日在醫院設置前進指揮所，1 月下旬完成住院病人清空轉出；並將特定期間（1 月 6 日至 19 日）自該院出院或轉院的高風險病人納入居家隔離，居家隔離人數在數日內由約兩千九百人增至四千餘人。事件累計約二十餘例確診，包含一位相關病人死亡；醫院於一個多月後分階段恢復服務。當時對「分艙分流是否落實」有不同意見：醫界指出人力不足使分艙難以執行，亦有專家認為把院內感染一律歸因於分艙未落實並不準確。',
+      '2021 年 1 月，台灣北部一家部立醫院發生新冠肺炎院內群聚。指標事件為一位住院醫師確診（國內第一位確診醫師），他曾照顧一位境外移入的重症病人；其後同住家人（護理人員）、同一護理站的護理人員與主治醫師陸續確診。指揮中心於 1 月 18 日在醫院設置前進指揮所，1 月下旬完成住院病人清空轉出；並將特定期間（1 月 6 日至 19 日）自該院出院或轉院的高風險病人納入居家隔離，居家隔離人數在數日內由約兩千九百人增至四千餘人。事件累計約二十餘例確診，包含一位相關病人死亡；醫院於一個多月後分階段恢復服務。當時對「分艙分流是否落實」有不同意見：醫界指出人力不足使分艙難以執行，亦有專家認為把院內感染一律歸因於分艙未落實並不準確。',
       'In January 2021 a COVID-19 cluster occurred in a public regional hospital in northern Taiwan. It began with a resident physician, the first doctor confirmed in the country, who had cared for a severely ill imported case; a household member who was a nurse, nursing staff at the same nursing station and an attending physician were confirmed in turn. A forward command post was set up in the hospital on 18 January, the inpatients were evacuated by late January, and higher-risk patients discharged or transferred from the hospital between 6 and 19 January were placed in home isolation, so that the number under isolation rose from about two thousand nine hundred to over four thousand within days. The cluster came to some twenty confirmed cases including the death of one patient, and the hospital resumed services in stages more than a month later. Opinions differed at the time on whether zoning had been carried out: the profession pointed to short staffing as the obstacle, and some experts held that attributing every hospital infection to a failure of zoning was inaccurate.',
       '2021年1月、台湾北部のある公立地域病院で新型コロナウイルスの院内集団感染が起きました。発端は研修医の確定で、国内で最初に確定した医師です。彼は輸入例の重症患者を担当していました。その後、同居家族（看護職員）、同じナースステーションの看護職員、主治医が相次いで確定します。指揮センターは1月18日に院内へ前進指揮所を設置し、1月下旬には入院患者の搬出を完了、さらに1月6日から19日までの間に当該病院から退院・転院した高リスクの患者を自宅隔離の対象としたため、対象者は数日で約二千九百人から四千人超へ増えました。事案の確定者は二十例余りで、関係する患者一人が亡くなりました。病院は一か月あまり後に段階的に診療を再開しています。当時、区画分けが実行されていたかについては見解が分かれ、医療界は人手不足が実行を阻むと指摘し、院内感染をすべて区画分けの不備に帰するのは正確でないとする専門家もいました。'),
     lessons: [

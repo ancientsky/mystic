@@ -7,7 +7,7 @@ export const FLU_1918 = {
   subtitle: T('全球大流行，三波，一年半', 'A global pandemic in three waves over eighteen months', '三つの波、一年半に及ぶ世界的大流行'),
   briefing: T(
     '這一年，世界正在打仗，而你手上沒有一樣後來的人視為理所當然的東西：沒有流感病毒的概念（它要到 1933 年才被分離出來）、沒有疫苗、沒有抗病毒藥物、沒有核酸檢測、沒有呼吸器，連抗生素都還要二十年才會出現——而大多數死亡其實來自續發性細菌性肺炎。\n\n你能動用的只有：隔離、檢疫、禁止集會、關閉學校與劇院、強制戴口罩、錯開上下班時間，以及說實話的勇氣。最後一項尤其昂貴：參戰各國的新聞檢查，使疫情在軍營與城市裡被刻意淡化；只有保持中立的西班牙照實報導，於是這場大流行背上了一個不屬於它的名字。\n\n病毒隨著運兵船與鐵路移動，一次航行要兩週，而消息走得比病毒更慢。秋季那一波來得又快又狠，奪走的多是二十到四十歲的青壯年。\n\n你的任務不是消滅它——這做不到。你的任務是壓平那條曲線，讓醫院與社會撐過第二波。',
-    'The world is at war, and you have none of the things later generations take for granted: no concept of an influenza virus, which will not be isolated until , 1933 no vaccine, no antiviral, no molecular test, no ventilator. Antibiotics are twenty years away, and most deaths will come from secondary bacterial pneumonia.\n\nWhat you have is isolation, quarantine, bans on assembly, closure of schools and theatres, compulsory masks, staggered working hours, and the courage to tell the truth. The last is the most expensive: wartime censorship in the belligerent countries keeps the epidemic out of the newspapers, and only neutral Spain reports it plainly, so the pandemic acquires a name it never deserved.\n\nThe virus travels by troopship and railway; a crossing takes two weeks, and news moves slower than the virus. The autumn wave arrives fast and hard, and it takes the young: adults between twenty and forty.\n\nYour task is not to stop it. That cannot be done. Your task is to flatten the curve so that hospitals and society survive the second wave.',
+    'The world is at war, and you have none of the things later generations take for granted: no concept of an influenza virus, which will not be isolated until 1933; no vaccine, no antiviral, no molecular test, no ventilator. Antibiotics are twenty years away, and most deaths will come from secondary bacterial pneumonia.\n\nWhat you have is isolation, quarantine, bans on assembly, closure of schools and theatres, compulsory masks, staggered working hours, and the courage to tell the truth. The last is the most expensive: wartime censorship in the belligerent countries keeps the epidemic out of the newspapers, and only neutral Spain reports it plainly, so the pandemic acquires a name it never deserved.\n\nThe virus travels by troopship and railway; a crossing takes two weeks, and news moves slower than the virus. The autumn wave arrives fast and hard, and it takes the young: adults between twenty and forty.\n\nYour task is not to stop it. That cannot be done. Your task is to flatten the curve so that hospitals and society survive the second wave.',
     'この年、世界は戦争のただなかにあり、のちの世代が当然と考えるものは一つも手元にありません。インフルエンザウイルスという概念すら（分離は1933年）、ワクチンも、抗ウイルス薬も、遺伝子検査も、人工呼吸器もない。抗生物質はさらに二十年先であり、死の多くは二次性の細菌性肺炎によるものです。\n\n使えるのは、隔離、検疫、集会の禁止、学校と劇場の閉鎖、マスクの義務化、就業時間の分散、そして真実を語る勇気だけです。最後のものは最も高くつきます。交戦国の検閲により流行は紙面から消され、中立国スペインだけが率直に報じたために、この大流行は本来負うべきでない名を背負いました。\n\nウイルスは兵員輸送船と鉄道で移動します。一航海に二週間、報せはウイルスより遅く届きます。秋の波は速く激しく訪れ、奪うのは二十代から四十代の若い世代でした。\n\nあなたの任務は根絶ではありません。それは不可能です。曲線を平らにし、病院と社会に第二波を越えさせることです。'),
   pathogen: {
     name: T('A 型流感病毒 H1N1（當時未知）', 'Influenza A H1N1 (unknown at the time)', 'A型インフルエンザウイルスH1N1（当時は未知）'),
@@ -18,7 +18,7 @@ export const FLU_1918 = {
     note: T('死亡以青壯年為主的 W 型年齡分布，是本次大流行最特殊之處。',
       'The W-shaped age distribution of deaths, with a peak in young adults, is this pandemic\'s most unusual feature.',
       'この大流行の最大の特徴は、若年成人に山を持つW字型の年齢別死亡分布です。'),
-    sources: ['Taubenberger JK, Morens DM. 1918 influenza: the mother of all pandemics. Emerg Infect Dis , 2006', 'Biggerstaff M et al. Estimates of the reproduction number for seasonal, pandemic, and zoonotic influenza. BMC Infect Dis , 2014', 'Hatchett RJ, Mecher CE, Lipsitch M. PNAS , 2007'],
+    sources: ['Taubenberger JK, Morens DM. 1918 influenza: the mother of all pandemics. Emerg Infect Dis, 2006', 'Biggerstaff M et al. Estimates of the reproduction number for seasonal, pandemic, and zoonotic influenza. BMC Infect Dis, 2014', 'Hatchett RJ, Mecher CE, Lipsitch M. PNAS, 2007'],
   },
   origin: { note: T('起源地點仍有爭議；早期大規模疫情記錄於軍營與港口。', 'The place of origin is still debated; the earliest large outbreaks are recorded in military camps and ports.', '起源地にはなお議論があります。最初の大規模流行は軍営と港で記録されました。'), candidates: [['USA', 'Kansas (Camp Funston)'], ['FRA', 'Étaples'], ['CHN', 'unspecified']], startDate: '1918-03-04', seedInf: 40, preDays: 20 },
   eraRules: {
@@ -41,7 +41,7 @@ export const FLU_1918 = {
     duration: T('1918 年初至 1919 年中，三波', 'Early 1918 to mid-1919, in three waves', '1918年初めから1919年半ば、三つの波'),
     uncertainty: T('死亡估計差距極大，取決於是否計入亞洲與非洲的超額死亡；當時多數國家無系統性死因登記。', 'Death estimates vary enormously depending on whether excess mortality in Asia and Africa is included; most countries then had no systematic cause-of-death registration.', '死亡推計の幅は非常に大きく、アジア・アフリカの超過死亡を算入するかで変わります。当時、多くの国に体系的な死因登録はありませんでした。'),
     benchmark: { citiesCompared: ['Philadelphia', 'St. Louis', 'New York', 'San Francisco'], note: T('以「措施實施日距首例日」與累積超額死亡率的關係作為歷史對照軸。', 'Compare on the interval between first case and first measure, against cumulative excess mortality.', '「初発例から最初の措置までの日数」と累積超過死亡率の関係を史実との比較軸とします。') },
-    sources: ['Johnson NPAS, Mueller J. Bull Hist Med , 2002', 'Markel H et al. JAMA , 2007 (NPIs in 43 US cities)', 'Hatchett RJ et al. PNAS 2007'],
+    sources: ['Johnson NPAS, Mueller J. Bull Hist Med, 2002', 'Markel H et al. JAMA, 2007 (NPIs in 43 US cities)', 'Hatchett RJ et al. PNAS 2007'],
   },
   beats: [
     beat('b.camp', day(6), T('軍營裡的第一波', 'The First Wave in the Camps', '軍営での第一波'), T(
@@ -110,7 +110,7 @@ export const FLU_1957 = {
     routes: { resp: 0.85, air: 0.08, contact: 0.07, fecal: 0, vector: 0, fluid: 0 },
     season: { amp: 0.4, mode: 'winter' }, waning: 730, noso: 0.1, disp: 0.35,
     note: T('學齡兒童罹病率最高，死亡集中於長者與有慢性病者，以及孕婦。', 'Attack rates are highest in schoolchildren; deaths concentrate in the elderly, the chronically ill and pregnant women.', '罹患率は学齢児で最も高く、死亡は高齢者、基礎疾患のある人、妊婦に集中します。'),
-    sources: ['Viboud C et al. J Infect Dis , 2016 (1957 pandemic mortality)', 'Henderson DA et al. Public health and medical responses to the 1957-58 influenza pandemic. Biosecur Bioterror , 2009'],
+    sources: ['Viboud C et al. J Infect Dis, 2016 (1957 pandemic mortality)', 'Henderson DA et al. Public health and medical responses to the 1957-58 influenza pandemic. Biosecur Bioterror, 2009'],
   },
   origin: { country: 'CHN', city: 'southern China (reported)', startDate: '1957-02-01', seedInf: 25, preDays: 30,
     note: T('首波於東亞被辨識，隨後經海陸空運輸擴散至全球。', 'First recognised in East Asia and then carried worldwide by sea, land and the growing air network.', '東アジアで最初に認識され、海路・陸路と拡大しつつある空路で世界へ広がりました。') },
@@ -171,7 +171,7 @@ export const FLU_1968 = {
     routes: { resp: 0.85, air: 0.08, contact: 0.07, fecal: 0, vector: 0, fluid: 0 },
     season: { amp: 0.45, mode: 'winter' }, waning: 730, noso: 0.1, disp: 0.35,
     note: T('因與前一型共用神經胺酸酶，部分族群具交叉保護，死亡以長者為主。', 'Shared neuraminidase with the preceding subtype gives partial cross-protection; deaths fall mainly on the elderly.', '前の亜型とノイラミニダーゼを共有するため部分的な交差防御があり、死亡は主に高齢者に生じます。'),
-    sources: ['Viboud C et al. J Infect Dis , 2005 (1968 pandemic mortality)', 'Jester BJ et al. Am J Public Health 2020 (1968 pandemic review)'],
+    sources: ['Viboud C et al. J Infect Dis, 2005 (1968 pandemic mortality)', 'Jester BJ et al. Am J Public Health 2020 (1968 pandemic review)'],
   },
   origin: { country: 'HKG', city: 'Hong Kong', startDate: '1968-07-13', seedInf: 30, preDays: 14 },
   eraRules: {

@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, map, timel
 
 export default {
   id: 'cf.tw-rabies-2013', kind: 'historical', structure: 'deduction',
-  era: { year: 2013, place: T('臺灣', 'Taiwan', '台湾'), lat: 23.6, lon: 120.8 },
+  era: { year: 2013, place: T('台灣', 'Taiwan', '台湾'), lat: 23.6, lon: 120.8 },
   title: T('標本櫃裡的消息', 'News from the Specimen Cabinet', '標本棚からの報せ'),
   subtitle: T('2013 年鼬獾狂犬病', 'Rabies in ferret-badgers, 2013', '2013年 タイワンイタチアナグマの狂犬病'),
   teaser: T(
@@ -16,7 +16,7 @@ export default {
   start: 'n.lab',
   nodes: {
     'n.lab': scene(T(
-      '2013 年七月，動物檢驗單位通知：三隻鼬獾的腦組織檢出狂犬病病毒。這些是前幾年採集的野生動物死亡個體。\n\n臺灣自 1959 年後沒有人的狂犬病本土病例，1961 年後沒有動物病例。這座島在官方紀錄上是「非疫區」已超過半世紀。',
+      '2013 年七月，動物檢驗單位通知：三隻鼬獾的腦組織檢出狂犬病病毒。這些是前幾年採集的野生動物死亡個體。\n\n台灣自 1959 年後沒有人的狂犬病本土病例，1961 年後沒有動物病例。這座島在官方紀錄上是「非疫區」已超過半世紀。',
       'July 2013. The animal health laboratory reports rabies virus in brain tissue from three ferret-badgers, wild animals found dead in earlier years.\n\nTaiwan has had no locally acquired human rabies case since 1959 and no animal case since 1961. For more than half a century the island has been officially free of the disease.',
       '2013年7月、動物検査機関から報せが入ります。タイワンイタチアナグマ三頭の脳組織から狂犬病ウイルスが検出されました。いずれも数年前に死亡個体として採集された野生動物です。\n\n台湾では1959年以降ヒトの国内感染例がなく、1961年以降は動物の発生もありません。公式には半世紀以上「非発生国」でした。'),
     [
@@ -33,7 +33,7 @@ export default {
       ['phylo', '病毒基因序列與其他地區株的親緣分析，推估分化時間', 'Genetic sequencing and phylogenetic analysis against strains elsewhere, to estimate divergence time', 'ウイルスの遺伝子配列と他地域株との系統解析による分岐年代の推定'],
       ['survey', '問當地居民有沒有看過怪異的動物', 'Asking residents whether they have seen animals behaving strangely', '住民に異常な行動の動物を見たことがあるか尋ねる'],
     ], 'phylo', T(
-      '定序與親緣分析顯示，臺灣的鼬獾狂犬病毒自成一支，與鄰近地區的病毒株分化已久，顯示它在本地野生動物族群中已循環相當長的時間，而非近期新傳入。\n\n這個結論改變了整件事的性質：不是「堵住一個破口」，而是「與一個已存在的野生動物疫源共存並控制」。',
+      '定序與親緣分析顯示，台灣的鼬獾狂犬病毒自成一支，與鄰近地區的病毒株分化已久，顯示它在本地野生動物族群中已循環相當長的時間，而非近期新傳入。\n\n這個結論改變了整件事的性質：不是「堵住一個破口」，而是「與一個已存在的野生動物疫源共存並控制」。',
       'Sequencing and phylogenetic analysis showed the Taiwan ferret-badger virus to form its own lineage, long diverged from strains in neighbouring areas, indicating that it had been circulating in local wildlife for a considerable time rather than arriving recently.\n\nThat changes the nature of the problem: not plugging a breach, but living with and controlling an established wildlife reservoir.',
       '塩基配列と系統解析により、台湾のイタチアナグマ由来ウイルスは独自の系統をなし、近隣地域の株とは古く分岐していることが示されました。最近持ち込まれたのではなく、現地の野生動物の中で相当長く循環していたと考えられます。\n\nこれで問題の性質が変わります。「破れ口をふさぐ」のではなく、「すでに存在する野生動物の保有源と共存しつつ制御する」ことになります。'), 'n.panic', { wrongTo: 'n.breach' }),
     'n.breach': scene(T(
@@ -148,7 +148,7 @@ export default {
   },
   debrief: {
     history: T(
-      '2013 年 7 月，臺灣確認三隻鼬獾檢出狂犬病病毒，結束自 1961 年以來無動物狂犬病病例的紀錄（人的本土病例最後一例為 1959 年）。病毒基因分析顯示，臺灣鼬獾狂犬病毒自成一支、與鄰近地區病毒株分化已久，推論已在本地野生動物族群循環相當長時間。至 2014 年 12 月，累計陽性鼬獾逾四百隻，另有少數跨物種溢出個案與一隻錢鼠；大規模犬隻檢驗中陽性極少（在一項檢驗中 908 隻犬僅 1 隻陽性）。應變以跨部會合作、犬貓強化接種、野生動物監測、暴露後處置指引與疫苗調度為主。公開初期出現寵物棄養潮與疫苗門診擁擠，顯示風險溝通的重要性。',
+      '2013 年 7 月，台灣確認三隻鼬獾檢出狂犬病病毒，結束自 1961 年以來無動物狂犬病病例的紀錄（人的本土病例最後一例為 1959 年）。病毒基因分析顯示，台灣鼬獾狂犬病毒自成一支、與鄰近地區病毒株分化已久，推論已在本地野生動物族群循環相當長時間。至 2014 年 12 月，累計陽性鼬獾逾四百隻，另有少數跨物種溢出個案與一隻錢鼠；大規模犬隻檢驗中陽性極少（在一項檢驗中 908 隻犬僅 1 隻陽性）。應變以跨部會合作、犬貓強化接種、野生動物監測、暴露後處置指引與疫苗調度為主。公開初期出現寵物棄養潮與疫苗門診擁擠，顯示風險溝通的重要性。',
       'In July 2013 Taiwan confirmed rabies virus in three ferret-badgers, ending a record of no animal rabies since 1961 (the last locally acquired human case was in 1959). Genetic analysis showed the Taiwan ferret-badger virus to be a distinct lineage, long diverged from strains in neighbouring regions, implying lengthy circulation in local wildlife. By December 2014 more than four hundred ferret-badgers had tested positive, with a few spillovers to other species and one shrew; positives among dogs were very rare (in one survey 1 of 908). The response combined cross-agency work, intensified vaccination of dogs and cats, wildlife surveillance, post-exposure guidance and vaccine allocation. The early days brought a wave of pet abandonment and crowded vaccination clinics, a lesson in risk communication.',
       '2013年7月、台湾は三頭のタイワンイタチアナグマから狂犬病ウイルスを確認し、1961年以来動物の発生がないという記録が途切れました（ヒトの国内感染最終例は1959年）。遺伝子解析では、台湾のイタチアナグマ由来ウイルスは独自系統で近隣地域の株と古く分岐しており、現地の野生動物内で長く循環していたと推定されます。2014年12月までに陽性のイタチアナグマは四百頭を超え、他種への伝播が数例、ジャコウネズミ一頭も確認されました。犬での陽性は極めてまれです（ある調査では908頭中1頭）。対応は省庁横断の連携、犬猫の強化接種、野生動物の監視、曝露後対応の指針とワクチンの配分を柱としました。公表直後にはペットの遺棄とワクチン外来の混雑が生じ、リスクコミュニケーションの重要性を示しました。'),
     lessons: [
@@ -156,7 +156,7 @@ export default {
       T('公布風險時要同時說清楚「誰不必擔心」，否則恐慌會製造新的風險（如棄養）。', 'When announcing a risk, say plainly who need not worry; otherwise panic creates new risks, such as abandoned animals.', 'リスクを公表するときは「心配の要らない人」も明示すべきです。さもないと不安が新たなリスク（遺棄など）を生みます。'),
       T('基因定序能回答「多久」與「從哪來」，而這個答案會改變整個策略。', 'Sequencing answers how long and from where, and that answer changes the whole strategy.', '塩基配列解析は「いつから」「どこから」に答え、その答えが戦略全体を変えます。'),
     ],
-    sources: ['行政院農業委員會動植物防疫檢疫局與家畜衛生試驗所：2013 年鼬獾狂犬病疫情報告', 'Chiou HY et al. Molecular characterization of cryptically circulating rabies virus from ferret badgers, Taiwan. Emerg Infect Dis , 2014', '衛生福利部疾病管制署：狂犬病暴露後預防接種處置指引', 'WHO Expert Consultation on Rabies, third report (TRS 1012)'],
+    sources: ['行政院農業委員會動植物防疫檢疫局與家畜衛生試驗所：2013 年鼬獾狂犬病疫情報告', 'Chiou HY et al. Molecular characterization of cryptically circulating rabies virus from ferret badgers, Taiwan. Emerg Infect Dis, 2014', '衛生福利部疾病管制署：狂犬病暴露後預防接種處置指引', 'WHO Expert Consultation on Rabies, third report (TRS 1012)'],
     dramatized: T(
       '玩家角色、對話與具體場景（收容所門口的狗、研究生重驗標本的細節）為創作或綜合。分布圖為示意。陽性動物累計數、犬隻陽性比例依公開報告，確切數字隨時間與統計口徑而異。暴露分級表為教學簡化版，臨床處置應依主管機關最新指引。',
       'The player, the dialogue and specific scenes (the dog at the shelter gate, the detail of a student retesting specimens) are invented or composite. The map is schematic. Cumulative positives and the proportion among dogs follow published reports and vary with date and definition. The exposure table is a teaching simplification; clinical management follows current official guidance.',

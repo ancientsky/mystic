@@ -13,7 +13,7 @@ balance is declared per campaign by `campaign.status` (§3).
 * No case is a quiz about the historical outcome. Bad endings follow from plausible decisions, not from villainy.
 * Blame is placed on systems. Where a real institution must be named (Heping Hospital), the text sticks to public record.
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
-  its note says otherwise.
+  its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
 ## 2. Case files (29)
 
@@ -72,7 +72,8 @@ Each entry holds the narrative draft (`title`, `briefing`, `pathogen`, `origin`,
 | `beats[].choices[].effects` | Yes, through `HINT_OPS` in `events.js`: every advisory key maps to a named sim hook, a meter, political capital, income or a flag. `unmappedHints()` is empty |
 | `eraRules.weakened`, `eraRules.special`, `eraRules.needsNewAction` | **No** |
 | `victory` | **No.** Prose; needs objective definitions |
-| `historicalOutcome.numeric` | Partly. deaths/cases/days are passed on; `low`/`high`, `casesLow`/`casesHigh` and `basis` are for the AAR |
+| `historicalOutcome.numeric` | Partly. deaths/cases/days are passed on; `low`/`high`, `casesLow`/`casesHigh` and `basis` are for the AAR. `basis` is English; **`basisText` `{zh,en,ja}` is what players should see**. Source: `basis.js` |
+| `historicalPolicy`, `targetBand` | Not at run time. Data for calibration tests, see "Replaying history" below |
 | `campaign.status` | `'playable'` only where a scripted strategy has been run to a non-degenerate end; otherwise `'draft'` |
 
 `trigger.day` counts from `origin.startDate`. Beats with a negative day (Taiwan 2021) belong in a prologue and are left
@@ -89,23 +90,78 @@ later. All 105 beats convert; `state.xevSkipped` is empty for every campaign. Ch
 `{op:'income'}` for economic damage; `{op:'flag'}` for preparedness left behind. `cost: 'high'|'medium'|'low'` becomes
 funds and political capital, never on the one choice that must be free.
 
-**Text is not wired into the UI.** The engine takes i18n keys for events, so `src/data/history/text.js` exports
-`HISTORY_TEXT` (422 keys, trilingual). The i18n owner has to merge it into the locale files; until then the events fire
-with untranslated keys.
+`src/data/history/text.js` exports the matching strings as `HISTORY_TEXT` (trilingual), which the campaign UI consumes.
 
 ### Calibration warning
 
 The `era` numbers in `campaigns.js` are design estimates on the engine's scales, not historical measurements.
 
-Round 2 ran every campaign with a sensible scripted strategy (`sensibleBot` for global campaigns,
-`playNational(..., 'eliminate')` for national ones). Six are marked `status: 'playable'`: all their beats fire, the run
-reaches the historical span, and the outcome is neither zero nor catastrophic — `camp.flu1918`, `camp.flu1957`,
-`camp.h1n12009`, `camp.tw.sars2003`, `camp.tw.dengue.2015`, `camp.tw.covid.2021`. The other eight stay `draft` for
-named reasons: the game ends before the later beats (`camp.flu1968`, `camp.smallpox1967`, `camp.ebola2014`,
-`camp.tw.h1n1.2009`), the outcome is far worse than history (`camp.sars2003` ~95,000 deaths against 774;
-`camp.tw.ev71.1998` ~1,200 against 78), far easier than history (`camp.merskorea2015`, one death against 36–39), or the
-last beat is never reached inside the engine's day limit (`camp.covid2019`). Even in the playable six the toll differs
-from history by a wide margin in places; the AAR must not read as a score. Balance is a later pass.
+`status` still reflects the round 2 runs with a sensible scripted strategy. It has not been changed in round 3.
+
+### Replaying history (`historicalPolicy`, `targetBand`)
+
+`campaign.historicalPolicy` (`policy.js`) is `{ steps, choices, gaps }`:
+
+* `steps`: `{ day, action: { type, ...params }, evidence, note }`, sorted by day, in the vocabulary of `docs/SIM_API.md`.
+  `documented` means the measure and its date have a source; the engine action is the nearest equivalent. `approximate`
+  means the day, level or mapping is our reading, often from general knowledge. **Do not quote approximate dates.**
+* `choices`: `{ beatId: choiceId }`, the option taken in history. Beats without an entry had no single historical answer.
+* `gaps`: measures the engine cannot express. They are listed, not faked.
+
+Replay rule: give each order on its day; if it is refused for a passing reason, retry daily for 21 days, then report it.
+
+`campaign.targetBand` (`basis.js`) is `{ untilDay, widen, deaths: {low, high, count}, cases: {low, high, count} | null, basis }`.
+`low`/`high` are the published range divided and multiplied by `widen`, a **design tolerance** for run-to-run variation,
+not evidence. `count` names the engine total to compare: `actual` for modelled or excess deaths, `reported` for deaths or
+cases among notified cases, `infections` for estimated infections. Smallpox has `deaths: null` and a band in `days`.
+
+Replay of the scripts, three seeds, officer difficulty, against the working-tree engine during round 3 (the engine was
+being recalibrated at the time, so treat this as a snapshot):
+
+| Campaign | Deaths: band → runs | Cases: band → runs | Reading |
+|---|---|---|---|
+| `camp.flu1918` | 17M–100M → 60M, 68M, 65M | infections 333M–750M → 1.6, 1.8, 1.7 billion | deaths in band, two to three times too many infections |
+| `camp.flu1957` | 0.7M–4M → 1.4M, 1.7M, 1.6M | no figure | in band |
+| `camp.flu1968` | 0.67M–6M → 0.92M, 0.93M, 0.92M | no figure | in band |
+| `camp.smallpox1967` | must end day 3,350–4,550 → 339, 354, 193 | no figure | transmission ends about ten years early |
+| `camp.sars2003` | 387–1,624 → 1,949, 575, 402 | 4,048–16,878 → 6,532, 2,497, 2,028 | right order of magnitude, wide spread |
+| `camp.h1n12009` | 123,000–575,400 → 237,000, 215,000, 175,000 | no figure | in band |
+| `camp.ebola2014` | 5,655–22,650 → 4,843, 27,733, 33,806 | 14,308–57,304 → 4,544, 38,975, 44,440 | brackets the deaths, none inside |
+| `camp.merskorea2015` | 18–78 → 4, 0, 2 | 93–372 → 0, 2, 2 | far too mild |
+| `camp.covid2019` | 8.9M–24.9M → 54M, 54M, 54M | no figure | about 3.6 times the estimate |
+| `camp.tw.sars2003` | 25–272 → 1, 154, 10 | 231–1,002 → 1, 643, 64 | chance decides; one in band |
+| `camp.tw.ev71.1998` | 39–156 → 66, 79, 75 | no figure | in band |
+| `camp.tw.h1n1.2009` | 22–100 → 2,372, 1,809, 1,649 | no figure | far too severe |
+| `camp.tw.dengue.2015` | 136–327 → 251, 234, 225 | 29,189–65,676 → 30,631, 30,291, 30,428 | in band on both |
+| `camp.tw.covid.2021` | 547–1,230 → 386, 676, 460 | 9,197–20,693 → 8,194, 15,586, 9,735 | close, slightly low |
+
+In national mode read the totals from `summarize().national` (home only); `summarize().infections` is worldwide.
+
+Three seeds are too few to accept or reject a calibration; use at least twenty and test the median and the spread.
+
+### What this needs from the engine
+
+1. **A scripted detection date.** Several historical orders are refused with `need_detection` when chance delays detection.
+   In Korea the briefing of 7 June 2015 is refused although the first case had been confirmed eighteen days earlier.
+2. **Vaccines without sequencing** for 1957, 1968 and 2009. `vx.inact` requires `gen.seq`; the scripts rely on
+   `era.baseline.vaccine` instead.
+3. **A nationwide `vax.campaign`** in national mode; it acts on one county at a time.
+4. **Quarantine of travellers without a cut in travel volume** (Taiwan, April to July 2003).
+5. **A mandate that survives doing what was done.** The scripts for 1957, 1968 and 2009 end as `dismissed` on the last day
+   of the record. That does not distort the toll, but the debrief should not present it as history's verdict.
+
+### What each draft still needs
+
+| Campaign | Still blocking |
+|---|---|
+| `camp.flu1968` | Nothing found in the replay: toll in band, all six beats reached. Confirm with more seeds and with the sensible strategy, then promote |
+| `camp.smallpox1967` | Endemic persistence: smallpox must last until surveillance and containment end it, about ten years. Two or three of six beats are reached |
+| `camp.sars2003` | Narrower spread between runs, confirmed with more seeds. All beats are reached |
+| `camp.ebola2014` | Narrower spread; one run in three ends (day 587) before the last beat at day 620 |
+| `camp.merskorea2015` | Hospital-only amplification: one superspreader in one emergency room must be possible |
+| `camp.covid2019` | Toll about a third of the present one; the last beat (day 1240) must be reachable. Not replayed beyond day 756 |
+| `camp.tw.ev71.1998` | Toll in band; the run ends around day 287, before the last beat at day 300 |
+| `camp.tw.h1n1.2009` | Severity about 20 to 50 times too high in this replay; the last beat (day 400) is missed in one run of three |
 
 ## 4. Era gating
 
@@ -145,35 +201,41 @@ from history by a wide margin in places; the AAR must not read as a score. Balan
 
 ## 6. Facts for expert review
 
-The machine-readable list is `src/data/history/factcheck.js` (`FACTCHECK`: `{ caseId, field, claim, confidence, note }`,
-94 entries at the time of writing; `factcheckSummary()` counts them, `FACTCHECK_UNVERIFIED` filters the memory-only
-ones). A test requires every historical and frontline case to have at least one entry. Read that file rather than this
-section when checking facts; what follows is the shape of it.
+The machine-readable list is `src/data/history/factcheck.js` (`FACTCHECK`:
+`{ caseId, field, claim, claimText: {zh,en,ja}, confidence, note, urls }`). Players should be shown `claimText`; `note` is
+for reviewers and stays in English. `factcheckSummary()` counts the entries.
 
-| Confidence | Meaning | Count |
-|---|---|---|
-| `verified` | Checked against a primary or authoritative source while writing | 15 |
-| `secondary` | From a review, an encyclopaedia, a news report or a search summary of a primary source | 68 |
-| `memory` | Written from recollection, not re-checked — **verify before publication** | 11 |
+| Confidence | Meaning | Before round 3 | Now |
+|---|---|---|---|
+| `verified` | Confirmed against the text of an authoritative page as returned by web search; page recorded in `urls` | 15 | 80 |
+| `secondary` | News, encyclopaedia or retrospective, or an authoritative page covering part of the claim | 68 | 26 |
+| `memory` | From recollection, not confirmed | 11 | 4 |
+| Total | | 94 | 110 |
+
+**Limits of "verified".** The pages were read through a search tool, not opened in full: the sites of US CDC, Taiwan CDC
+and PubMed Central were unreachable from the authoring environment. A reviewer should open each link before anything is
+quoted in print. The 15 entries called verified before round 3 had no page recorded; some of them have been graded down.
+
+### Corrected in round 3
+
+* 15 May 2021, not 14 May, was the day with 180 local cases (14 May had 29).
+* Taiwan had about a hundred local cases before that wave, not about a thousand.
+* Plague re-entered Taiwan in 1946 (14 cases); the text said there was none after 1917.
+* The 346 cases and 73 deaths of SARS in Taiwan are the figures *after* laboratory review; the low and high values were
+  labelled the wrong way round.
+* Dengue haemorrhagic fever in 2014: 136 cases and 20 deaths for the year, replacing a part-year figure from memory.
+* "Safe burial substantially reduced transmission" is now "could interrupt"; the source did not measure a reduction.
+* The 44 and 50 deaths of H1N1 in Taiwan differ by period, not by definition.
+* Dates filled in: live-poultry slaughter ban, 17 May 2013; nationwide level three, 19 May 2021.
 
 ### How disagreement is handled
 
-Where sources disagree the text gives a range and names the counting basis, in the prose and in
-`historicalOutcome.numeric` (`low`, `high`, `casesLow`, `casesHigh`, `basis`). Examples now carrying ranges: Heping
-Hospital (57–137 cases, 7–26 deaths, by counting basis), MERS Korea (36–39 deaths), SARS 2003 (8,096/774 revised versus
-8,439/812 contemporary), 1957 (0.7–1.5 million, or 1–4 million on older WHO figures), 1968 (1–4 million), 2009
-(123,000–203,000 respiratory, or 151,700–575,400 including non-respiratory), Taiwan 2003 (346–671 cases, 37–181 deaths),
-Taiwan H1N1 (44–50 deaths), dengue 2015 (43,419–43,784 cases, 209–218 deaths), Kaohsiung 2014 (~15,000 of ~15,700),
-hospital cluster 2021 (isolation 2,900→4,100 over days), West Africa Ebola (28,616–28,652 cases, 11,310–11,325 deaths).
+Where sources disagree the text gives a range and names the counting basis, in the prose and in `basisText`.
 
-### Still unverified (the `memory` entries)
+### Still from memory
 
-The 1982 polio reversal premise (record quality versus dose failure); the H7N9 patient's survival; the Kaohsiung DHF
-figure of 55 cases/6 deaths as at October 2014; early Philadelphia counts before the parade; the Broad Street factory
-counts; the "five syringes" of Yambuku (dropped from the text); the measles contact total of ~4,600 (kept only as an
-ending title); the WHO COVID excess-mortality interval; the 2009 Dawood range; the 2024 foodborne citation's venue; and
-two Taiwan dates that the text therefore does not state (the 2013 live-poultry slaughter ban, the nationwide move to
-level three in May 2021).
+The population of Taiwan in 1962; import and travel restrictions during the 1962 cholera epidemic; the shape of the weekly
+curve for Kaohsiung 2014 (illustrative); early Philadelphia counts before the parade.
 
 ### Citations
 

@@ -156,7 +156,7 @@ export default {
       T('非藥物介入的效果取決於時機、層次與持續時間，並需要正當程序與清楚說明。', 'NPIs depend on timing, layering and duration, and on due process and clear explanation.', '非薬物的介入の効果は、時期、重層性、期間に左右され、正当な手続きと明確な説明を必要とします。'),
       T('風險溝通的第一原則是誠實。虛假的安撫會耗盡下一次警告的可信度。', 'The first rule of risk communication is honesty. False reassurance spends the credibility of the next warning.', 'リスクコミュニケーションの第一原則は誠実さです。偽りの安心は、次の警告の信頼性を使い果たします。'),
     ],
-    sources: ['Hatchett RJ, Mecher CE, Lipsitch M. PNAS , 2007', 'Markel H et al. JAMA , 2007', 'Influenza Encyclopedia, University of Michigan: Philadelphia; St. Louis', 'Barry JM. The Great Influenza, 2004', 'Spreeuwenberg P et al. Am J Epidemiol , 2018 (global mortality)'],
+    sources: ['Hatchett RJ, Mecher CE, Lipsitch M. PNAS, 2007', 'Markel H et al. JAMA, 2007', 'Influenza Encyclopedia, University of Michigan: Philadelphia; St. Louis', 'Barry JM. The Great Influenza, 2004', 'Spreeuwenberg P et al. Am J Epidemiol, 2018 (global mortality)'],
     dramatized: T(
       '船塢的每日住院曲線是依已知敘述重建的示意資料，不是檔案數字。取消遊行與改辦分區募款是虛構的分歧。對話與報紙標題為創作；電報為綜合改寫。',
       'The daily Navy Yard curve is an illustrative reconstruction, not archival data. Cancelling the parade and the district campaign are fictional branches. Dialogue and headlines are invented; the telegrams are composites.',

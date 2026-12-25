@@ -135,7 +135,7 @@ export default {
       T('「我們還不知道」是可以說的，前提是同時說明正在做什麼、何時再報告。', '"We do not know yet" is an acceptable answer if you add what you are doing and when you will report again.', '「まだ分かりません」と言ってよいのです。何をしているか、次にいつ報告するかを添えるならば。'),
       T('保存血清與舊紀錄能讓今日的發現回答昨日的謎。', 'Serum banks and old records let today\'s discovery answer yesterday\'s mystery.', '保存血清と古い記録があれば、今日の発見が昨日の謎に答えてくれます。'),
     ],
-    sources: ['Fraser DW et al. Legionnaires\' disease: description of an epidemic of pneumonia. N Engl J Med , 1977', 'McDade JE et al. N Engl J Med , 1977', 'CDC. MMWR 18 January 1977', 'Glick TH et al. Pontiac fever. Am J Epidemiol , 1978'],
+    sources: ['Fraser DW et al. Legionnaires\' disease: description of an epidemic of pneumonia. N Engl J Med, 1977', 'McDade JE et al. N Engl J Med, 1977', 'CDC. MMWR 18 January 1977', 'Glick TH et al. Pontiac fever. Am J Epidemiol, 1978'],
     dramatized: T(
       '暴露表與流行曲線為示意數字，僅反映原始研究的方向。遺孀、議員對話與聽證會細節為創作；歷史上，回頭重看切片的是麥克戴德本人，並非玩家要求。',
       'The exposure table and curve use illustrative numbers that keep only the direction of the original findings. The widow, the congressman and the hearing dialogue are invented. In reality it was McDade himself who went back to the slides.',

@@ -212,14 +212,14 @@ export default {
   debrief: {
     history: T(
       '1854 年 8 月底至 9 月，蘇活區寬街一帶約 616 人死於霍亂。斯諾向戶籍總署取得死亡資料，訪查飲水來源，9 月 7 日向聖詹姆斯教區委員會說明，把手於 8 日拆除。當時疫情已在下降，斯諾自己也承認這一點。衛生總局的調查不接受水媒理論；牧師懷海德後來的訪查則支持了它，並指出寬街 40 號女嬰可能是源頭。1883 年，柯霍團隊在埃及與印度確認霍亂弧菌（義大利人帕齊尼早在 1854 年就已描述）。',
-      'About 616 people died of cholera around Broad Street in late August and September 1854. Snow obtained the death returns, traced drinking water and addressed the St James\'s guardians on 7 September; the handle was removed on the 8th. The epidemic was already falling, as Snow himself acknowledged. The General Board of Health inquiry rejected the water theory. Whitehead\'s later enquiries supported it and pointed to the infant at number 40 as the probable source. Koch\'s team identified the bacillus in , 1883 Filippo Pacini had described it in 1854.',
+      'About 616 people died of cholera around Broad Street in late August and September 1854. Snow obtained the death returns, traced drinking water and addressed the St James\'s guardians on 7 September; the handle was removed on the 8th. The epidemic was already falling, as Snow himself acknowledged. The General Board of Health inquiry rejected the water theory. Whitehead\'s later enquiries supported it and pointed to the infant at number 40 as the probable source. Koch\'s team identified the bacillus in 1883; Filippo Pacini had described it in 1854.',
       '1854年8月末から9月にかけて、ブロード・ストリート周辺で約616人がコレラにより死亡しました。スノウは死亡登録を入手して飲料水を調べ、9月7日に教区の委員会で説明し、翌8日に柄が外されました。流行がすでに下降していたことは、スノウ自身も認めています。保健総局の調査は水系感染説を退けましたが、ホワイトヘッドの後の調査はこれを支持し、40番地の乳児が発端であった可能性を示しました。コレラ菌は1883年にコッホらが同定しましたが、パチーニが1854年にすでに記載していました。'),
     lessons: [
       T('地圖提出假說，離群值檢驗假說。漢普斯特德的寡婦與啤酒廠比密集的點更有價值。', 'Maps raise hypotheses; outliers test them. The Hampstead widow and the brewery were worth more than the densest cluster.', '地図は仮説を生み、外れ値が仮説を試します。ハムステッドの未亡人と醸造所は、密集した点よりも価値がありました。'),
       T('不必等知道病原體才採取行動；低成本、可回復的措施門檻應該更低。', 'You need not know the agent before acting. The threshold should be lower for cheap, reversible measures.', '病原体が分からなくても対策は打てます。安価で元に戻せる措置なら、実施の敷居は低くてよいのです。'),
       T('評估介入成效時要看曲線：措施之前疫情是否已經下降？', 'When judging an intervention, read the curve. Was it already falling?', '介入の効果を評価するときは曲線を確認します。対策の前から下がっていなかったでしょうか。'),
     ],
-    sources: ['Snow J. On the Mode of Communication of Cholera, 2nd ed., 1855', 'Whitehead H. The Broad Street Pump: an episode in the cholera epidemic of 1854 (1865)', 'Brody H et al. Map-making and myth-making in Broad Street, Lancet , 2000', 'Vinten-Johansen P et al. Cholera, Chloroform, and the Science of Medicine, 2003'],
+    sources: ['Snow J. On the Mode of Communication of Cholera, 2nd ed., 1855', 'Whitehead H. The Broad Street Pump: an episode in the cholera epidemic of 1854 (1865)', 'Brody H et al. Map-making and myth-making in Broad Street, Lancet, 2000', 'Vinten-Johansen P et al. Cholera, Chloroform, and the Science of Medicine, 2003'],
     dramatized: T(
       '對話與拜訪順序為創作；「再等一個月」的選項與其後果是虛構。地圖為示意，點位與分區人數並非斯諾原圖；曲線依斯諾發表的逐日表整理。懷海德與斯諾的合作實際上發生在 1855 年的教區調查中。',
       'Dialogue and the order of visits are invented, as is the option of waiting a month and its consequences. The map is schematic: positions and grouped counts are not Snow\'s original plot. The curve follows his published daily table. Whitehead\'s collaboration in fact came through the parish inquiry of 1855.',

@@ -199,7 +199,7 @@ export default {
       T('隔離檢疫要符合必要性、比例性與最小限制，並附帶補償與救濟途徑。', 'Isolation and quarantine must be necessary, proportionate and least restrictive, with support and a route of appeal.', '隔離・検疫には、必要性、比例性、最小限の制限に加え、補償と救済の手段が求められます。'),
       T('污名化一個人，會讓其他人躲起來。疫調時不要用姓名或綽號代稱疾病。', 'Stigmatise one person and the rest go into hiding. Never name a disease after a patient.', '一人に烙印を押せば、ほかの人々は隠れます。病名の代わりに個人名やあだ名を使ってはなりません。'),
     ],
-    sources: ['Soper GA. The work of a chronic typhoid germ distributor. JAMA , 1907', 'Soper GA. The curious career of Typhoid Mary. Bull N Y Acad Med , 1939', 'Baker SJ. Fighting for Life, 1939', 'Leavitt JW. Typhoid Mary: Captive to the Public\'s Health, 1996', 'Marineli F et al. Ann Gastroenterol , 2013'],
+    sources: ['Soper GA. The work of a chronic typhoid germ distributor. JAMA, 1907', 'Soper GA. The curious career of Typhoid Mary. Bull N Y Acad Med, 1939', 'Baker SJ. Fighting for Life, 1939', 'Leavitt JW. Typhoid Mary: Captive to the Public\'s Health, 1996', 'Marineli F et al. Ann Gastroenterol, 2013'],
     dramatized: T(
       '玩家角色合併了索柏與衛生局人員。市府津貼、轉業協助與「一筆小錢」結局是虛構的；真實歷史中並未提供足夠的協助。對話為創作，但切肉叉、五名警員與貝克的描述出自當事人的回憶。',
       'The player combines Soper with health department staff. The allowance, retraining and the "Small Sum" ending are fiction; no adequate support was offered in reality. Dialogue is invented, though the carving fork, the five policemen and Baker\'s description come from the participants\' own accounts.',

@@ -147,7 +147,7 @@ export default {
       T('生態與氣候資料是疫情預警的一部分，這就是防疫一體。', 'Ecology and climate belong in early warning. That is One Health.', '生態と気候の情報も早期警戒の一部です。それがワンヘルスの考え方です。'),
       T('以族群或地名稱呼疾病會延誤就醫，也會關上調查的門。', 'Naming a disease after a people or place delays care and closes doors to investigators.', '民族名や地名で病気を呼べば、受診が遅れ、調査の扉も閉ざされます。'),
     ],
-    sources: ['CDC. Outbreak of acute illness, southwestern United States, 1993. MMWR , 1993', 'Nichol ST et al. Science , 1993', 'Duchin JS et al. N Engl J Med , 1994', 'Childs JE et al. J Infect Dis , 1994', 'Hjelle B, Glass GE. J Infect Dis , 2000 (El Niño)'],
+    sources: ['CDC. Outbreak of acute illness, southwestern United States, 1993. MMWR, 1993', 'Nichol ST et al. Science, 1993', 'Duchin JS et al. N Engl J Med, 1994', 'Childs JE et al. J Infect Dis, 1994', 'Hjelle B, Glass GE. J Infect Dis, 2000 (El Niño)'],
     dramatized: T(
       '線列表與捕鼠數字為示意，僅保留方向（病例住家鼠較多）。長老的談話綜合自公開紀錄中的納瓦荷敘述，並非逐字引用。各結局中的個別病人為虛構。',
       'The line list and trapping figures are illustrative and keep only the direction (more mice in case homes). The elders\' words are a composite of published Navajo accounts, not quotation. Individual patients in the endings are fictional.',

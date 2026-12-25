@@ -3,14 +3,14 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, timeline }
 
 export default {
   id: 'cf.tw-plague-1896', kind: 'historical', structure: 'gate',
-  era: { year: 1896, place: T('臺灣安平與臺南', 'Anping and Tainan, Taiwan', '台湾・安平および台南'), lat: 23.0, lon: 120.16 },
+  era: { year: 1896, place: T('台灣安平與台南', 'Anping and Tainan, Taiwan', '台湾・安平および台南'), lat: 23.0, lon: 120.16 },
   title: T('從港口進來的東西', 'What Came In Through the Port', '港から入ってきたもの'),
-  subtitle: T('臺灣鼠疫，1896–1917', 'Plague in Taiwan, 1896–1917', '台湾のペスト、1896〜1917年'),
+  subtitle: T('台灣鼠疫，1896–1917', 'Plague in Taiwan, 1896–1917', '台湾のペスト、1896〜1917年'),
   teaser: T(
     '一艘戎克船靠岸，船艙裡有米、有布，也有老鼠。接下來二十年，這座島學會了一件事：防疫是一件要走進每一戶人家的工作。',
     'A junk ties up at the quay with rice, cloth and rats in its hold. For the next twenty years the island learns one thing: that controlling disease means walking into every house.',
     '一隻のジャンク船が接岸します。船倉には米と布、そして鼠がいました。この島はそれから二十年をかけて、一つのことを学びます。防疫とは、一軒ずつ家に入っていく仕事だということを。'),
-  pov: T('臺灣總督府防疫系統中的本地防疫人員', 'A local sanitary officer within the colonial administration\'s plague service', '総督府の防疫体制のなかで働く現地の防疫担当者'),
+  pov: T('台灣總督府防疫系統中的本地防疫人員', 'A local sanitary officer within the colonial administration\'s plague service', '総督府の防疫体制のなかで働く現地の防疫担当者'),
   difficulty: 4, minutes: 13, tags: ['plague', 'ports', 'quarantine', 'history', 'taiwan', 'colonial', 'ethics'],
   vars: { science: 0, consent: 0 },
   start: 'n.anping',
@@ -30,7 +30,7 @@ export default {
       '突然の高熱、激痛を伴うリンパ節の腫脹（腺腫）、きわめて短い経過、そして流行地からの船。腺ペストです。鼠に寄生するノミの刺咬で伝播し、患者より先に死んだ鼠が現れることがよくあります。'), 'n.rats'),
     'n.rats': scene(T(
       '你到病家附近查看。米店的角落有死老鼠，倉庫的樑上有鼠路，廚房地板下是中空的。鄰居說，這幾天死老鼠特別多。\n\n北里柴三郎與耶爾森於 1894 年在香港分離出鼠疫桿菌；鼠、蚤、人之間的傳播鏈在這個年代還正在被確立。但「死鼠多的地方人就會病」，碼頭工人早就知道。',
-      'You look around the houses where the cases occurred. Dead rats in the corner of a rice shop, rat runs along the warehouse beams, a hollow space under the kitchen floor. Neighbours say there have been unusually many dead rats.\n\nKitasato and Yersin isolated the plague bacillus in Hong Kong in , 1894 the chain from rat to flea to human is still being established in these years. But the dock workers have long known that where there are dead rats, people fall ill.',
+      'You look around the houses where the cases occurred. Dead rats in the corner of a rice shop, rat runs along the warehouse beams, a hollow space under the kitchen floor. Neighbours say there have been unusually many dead rats.\n\nKitasato and Yersin isolated the plague bacillus in Hong Kong in 1894; the chain from rat to flea to human is still being established in these years. But the dock workers have long known that where there are dead rats, people fall ill.',
       '患者の出た家の周りを見て回ります。米屋の隅には死んだ鼠、倉庫の梁には鼠の通り道、台所の床下は空洞になっています。近所の人は、この数日、死んだ鼠がやけに多いと言います。\n\n北里柴三郎とイェルサンが香港でペスト菌を分離したのは1894年。鼠・ノミ・ヒトの伝播の鎖は、この時代なお確立の途上にありました。しかし「死んだ鼠が多い所では人が病む」ことを、埠頭の労働者はとうに知っています。'),
     [
       pick('rat', 'n.port', T('以鼠為中心：捕鼠、檢驗鼠體、改善房屋結構與倉儲', 'Make the rat the centre: catch rats, examine them, change how houses and warehouses are built', '鼠を中心に据える。捕鼠、鼠体の検査、家屋と倉庫の構造の改善'), { add: { science: 2 } }),
@@ -96,9 +96,9 @@ export default {
       pick('surge', 'n.last', T('每次爆發時再加強，平時放鬆', 'Intensify at each outbreak and relax in between', '流行のたびに強化し、平時は緩める')),
     ], { mood: 'elegy', show: ['x.years'] }),
     'n.last': scene(T(
-      '1917 年之後，臺灣不再有本土鼠疫病例。\n\n幾十年後的防疫工作者回頭看這段歷史，會同時看見兩件事：一套有效的疾病控制體系，以及它建立在殖民統治的強制力之上。兩件事都是真的，而且必須一起被記住。',
-      'After 1917 there are no further locally acquired plague cases in Taiwan.\n\nPublic health workers looking back decades later will see two things at once: an effective system of disease control, and the colonial coercion it rested on. Both are true, and both must be remembered together.',
-      '1917年以降、台湾で国内発生のペスト患者は出なくなります。\n\n数十年後の防疫従事者がこの歴史を振り返るとき、二つのことを同時に見ることになります。有効な疾病対策の体系と、それが植民地統治の強制力の上に成り立っていたこと。どちらも事実であり、ともに記憶されねばなりません。'),
+      '1917 年之後，台灣的鼠疫沉寂了將近三十年。\n\n幾十年後的防疫工作者回頭看這段歷史，會同時看見兩件事：一套有效的疾病控制體系，以及它建立在殖民統治的強制力之上。兩件事都是真的，而且必須一起被記住。',
+      'After 1917 plague falls silent in Taiwan for nearly thirty years.\n\nPublic health workers looking back decades later will see two things at once: an effective system of disease control, and the colonial coercion it rested on. Both are true, and both must be remembered together.',
+      '1917年以降、台湾のペストは三十年近く沈黙します。\n\n数十年後の防疫従事者がこの歴史を振り返るとき、二つのことを同時に見ることになります。有効な疾病対策の体系と、それが植民地統治の強制力の上に成り立っていたこと。どちらも事実であり、ともに記憶されねばなりません。'),
     [
       pick('a', 'e.both', T('寫下你的結語', 'Write your closing note', '結びを書く'), { requires: [gte('science', 3), gte('consent', 2)] }),
       pick('b', 'e.efficient', T('寫下你的結語', 'Write your closing note', '結びを書く'), { requires: [gte('science', 3), lt('consent', 2)] }),
@@ -138,22 +138,22 @@ export default {
         ['1897–1901', '10,175', '7,922'], ['1901', '4,496', '3,670'], ['1904', '4,494', '3,370'], ['1896–1909', '28,668', '22,857']],
       T('各列期間互相重疊，不可相加。病例數以當時的通報為準，被藏匿者不在其中。', 'The periods overlap and must not be added together. The counts are of notified cases; those who were hidden are not in them.', '各行の期間は重なるため合算できません。患者数は当時の届出によるもので、隠された人は含まれません。')),
     'x.timeline': timeline(T('二十年', 'Twenty years', '二十年'), [
-      [T('1896 年', '1896', '1896年'), T('鼠疫自對岸經船運傳入，安平與臺南出現病例', 'Plague arrives by ship from the mainland; cases at Anping and Tainan', '対岸から船で侵入し、安平・台南で患者が出る')],
+      [T('1896 年', '1896', '1896年'), T('鼠疫自對岸經船運傳入，安平與台南出現病例', 'Plague arrives by ship from the mainland; cases at Anping and Tainan', '対岸から船で侵入し、安平・台南で患者が出る')],
       [T('1897–1901 年', '1897–1901', '1897〜1901年'), T('累計逾一萬例，死亡逾七千；港口檢疫與保甲制度建立', 'Over 10,000 cases and over 7,000 deaths; port quarantine and the household system established', '累計一万例超、死亡七千超。港湾検疫と保甲制度が整う')],
       [T('1904 年', '1904', '1904年'), T('第二個高峰；上半年收購老鼠逾 264 萬隻', 'The second peak; over 2.64 million rats bought in the first half-year', '第二の山。上半期に264万匹超の鼠を買い上げ')],
-      [T('1917 年', '1917', '1917年'), T('最後一批本土病例；其後未再出現', 'The last locally acquired cases; none afterwards', '最後の国内発生例。以後は発生せず')]]),
+      [T('1917 年', '1917', '1917年'), T('最後一批病例；1918 年至 1945 年未再出現', 'The last cases; none from 1918 to 1945', '最後の患者。1918年から1945年までは発生なし')]]),
   },
   debrief: {
     history: T(
-      '1896 年鼠疫經由船運自對岸傳入臺灣，首先出現於安平一帶，其後二十餘年間反覆流行。史料記載 1897 至 1901 年累計 10,175 例、死亡 7,922 例；1896 至 1909 年累計 28,668 例、死亡 22,857 例，以 1901 年（4,496 例、3,670 死）與 1904 年（4,494 例、3,370 死）為兩個高峰。總督府採取海港檢疫、保甲逐戶檢查與申報、懸賞收購並檢驗老鼠（1904 年上半年逾 264 萬隻）、大清潔法與市區改正等措施。1917 年之後未再出現本土病例。這套體系在疾病控制上有效，但建立於殖民統治的強制力之上，兩者應同時被理解。',
-      'Plague reached Taiwan by ship from the mainland in 1896, first at Anping, and recurred for more than twenty years. The record gives 10,175 cases and 7,922 deaths from 1897 to 1901, and 28,668 cases with 22,857 deaths from 1896 to 1909, with peaks in 1901 (4,496 cases, 3,670 deaths) and 1904 (4,494 cases, 3,370 deaths). The colonial government used maritime quarantine, house-to-house inspection and notification through the household registration system, a bounty on rats with examination of carcasses (over 2.64 million in the first half of 1904), general cleaning regulations and street improvement. After 1917 there were no further locally acquired cases. The system was effective at controlling disease and rested on colonial coercion; both belong in any account of it.',
-      '1896年、ペストが対岸から船で台湾に入り、まず安平一帯で発生し、その後二十年以上にわたり流行を繰り返しました。史料では1897〜1901年に10,175例・死亡7,922例、1896〜1909年に28,668例・死亡22,857例とされ、1901年（4,496例・3,670死）と1904年（4,494例・3,370死）が二つの山です。総督府は海港検疫、保甲による戸別検査と届出、懸賞による鼠の買い上げと鼠体検査（1904年上半期で264万匹超）、大清潔法、市区改正などを実施しました。1917年以降、国内発生例はありません。この体系は疾病対策として有効でしたが、植民地統治の強制力の上に成り立っていました。その両面を併せて理解する必要があります。'),
+      '1896 年鼠疫經由船運自對岸傳入台灣，首先出現於安平一帶，其後二十餘年間反覆流行。史料記載 1897 至 1901 年累計 10,175 例、死亡 7,922 例；1896 至 1909 年累計 28,668 例、死亡 22,857 例，以 1901 年（4,496 例、3,670 死）與 1904 年（4,494 例、3,370 死）為兩個高峰。總督府採取海港檢疫、保甲逐戶檢查與申報、懸賞收購並檢驗老鼠（1904 年上半年逾 264 萬隻）、大清潔法與市區改正等措施。1918 年至 1945 年未再出現病例；1946 年港口檢疫一度停頓，鼠疫再度侵入（14 例），1948 年起未再有病例通報。這套體系在疾病控制上有效，但建立於殖民統治的強制力之上，兩者應同時被理解。',
+      'Plague reached Taiwan by ship from the mainland in 1896, first at Anping, and recurred for more than twenty years. The record gives 10,175 cases and 7,922 deaths from 1897 to 1901, and 28,668 cases with 22,857 deaths from 1896 to 1909, with peaks in 1901 (4,496 cases, 3,670 deaths) and 1904 (4,494 cases, 3,370 deaths). The colonial government used maritime quarantine, house-to-house inspection and notification through the household registration system, a bounty on rats with examination of carcasses (over 2.64 million in the first half of 1904), general cleaning regulations and street improvement. No cases were recorded from 1918 to 1945; in 1946, when port quarantine had lapsed, plague entered again (14 cases), and none has been notified since 1948. The system was effective at controlling disease and rested on colonial coercion; both belong in any account of it.',
+      '1896年、ペストが対岸から船で台湾に入り、まず安平一帯で発生し、その後二十年以上にわたり流行を繰り返しました。史料では1897〜1901年に10,175例・死亡7,922例、1896〜1909年に28,668例・死亡22,857例とされ、1901年（4,496例・3,670死）と1904年（4,494例・3,370死）が二つの山です。総督府は海港検疫、保甲による戸別検査と届出、懸賞による鼠の買い上げと鼠体検査（1904年上半期で264万匹超）、大清潔法、市区改正などを実施しました。1918年から1945年まで発生はなく、港湾検疫が途絶えた1946年に再び侵入しましたが（14例）、1948年以降は届出がありません。この体系は疾病対策として有効でしたが、植民地統治の強制力の上に成り立っていました。その両面を併せて理解する必要があります。'),
     lessons: [
       T('傳播途徑決定措施：腺鼠疫要處理鼠與蚤，肺鼠疫要處理人與呼吸道。', 'The route decides the measure: bubonic plague calls for rats and fleas, pneumonic plague for people and airways.', '経路が措置を決めます。腺ペストでは鼠とノミを、肺ペストではヒトと気道を扱います。'),
       T('沒有照顧與補償的隔離會讓人躲起來，最後失去的是偵測能力。', 'Isolation without care or compensation makes people hide, and what is lost in the end is detection.', 'ケアも補償もない隔離は人を隠れさせ、最後に失われるのは探知能力です。'),
       T('歷史上有效的強制手段，留下的不只是數字，也留下長期的不信任。', 'Coercive measures that worked leave behind more than numbers; they leave long-lasting distrust.', '効果を上げた強制的手段が残すのは数字だけではありません。長く続く不信も残します。'),
     ],
-    sources: ['臺灣總督府：臺灣總督府統計書、防疫相關報告（1896–1917）', '范燕秋等：日治時期臺灣鼠疫防治與公共衛生相關研究', 'Yersin A (1894), Kitasato S (1894): discovery of the plague bacillus', 'WHO. Plague manual: epidemiology, distribution, surveillance and control'],
+    sources: ['台灣總督府：台灣總督府統計書、防疫相關報告（1896–1917）', '范燕秋等：日治時期台灣鼠疫防治與公共衛生相關研究', 'Yersin A (1894), Kitasato S (1894): discovery of the plague bacillus', 'WHO. Plague manual: epidemiology, distribution, surveillance and control'],
     dramatized: T(
       '玩家角色、所有對話與個別場景（米店的死鼠、三天未開的門）為創作。病例表引自二手文獻所載史料，未逐筆核對原始統計書；1896–1909 年與 1897–1901 年的統計區間不同，不可相加。本案旨在同時呈現防疫技術與殖民強制的雙重性，不為任何強制手段背書。',
       'The player, all dialogue and individual scenes (the dead rats in the rice shop, the door unopened for three days) are invented. The table of cases is taken from secondary literature and has not been checked line by line against the original yearbooks; the 1896–1909 and 1897–1901 totals cover overlapping periods and must not be added together. The case is written to hold both the technical achievement and the colonial coercion in view, and endorses neither coercion nor its methods.',

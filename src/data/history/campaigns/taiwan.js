@@ -5,15 +5,15 @@ import { T, beat, opt, day, when } from './_dsl.js';
 export const TW_SARS_2003 = {
   id: 'camp.tw.sars2003', mode: 'national', nation: 'TWN', era: { year: 2003, label: T('和平醫院封院前後', 'Around the sealing of Heping Hospital', '和平病院封鎖の前後') },
   title: T('2003：那一年的三月到七月', '2003: From March to July That Year', '2003年：あの年の三月から七月'),
-  subtitle: T('臺灣 SARS 疫情', 'SARS in Taiwan', '台湾のSARS流行'),
+  subtitle: T('台灣 SARS 疫情', 'SARS in Taiwan', '台湾のSARS流行'),
   briefing: T(
-    '三月，首例境外移入。四月，一家市立醫院的洗衣工發燒。等到有人把病房裡零星的發燒病例連起來看，院內已經有好幾條傳播鏈。\n\n四月二十四日，政府下令封院：上千名醫護、病人與家屬被留在院內，許多人毫無準備。那一天的畫面成為臺灣公共衛生史上最沉重的一頁，而和平醫院的教訓後來寫進了每一本感染管制教材。\n\n你的工具很有限：沒有疫苗、沒有特效藥、檢驗量能剛起步、通報系統還在紙本與傳真之間。你有的是：發燒篩檢、隔離、接觸者追蹤、分艙分流，以及讓社會願意配合的能力。\n\n這場疫情最後造成數百例、七十餘人死亡，並催生了疾病管制體系的重建、傳染病防治法的修法、負壓隔離病房的建置與指揮中心制度。\n\n你要證明的不是能不能封住一家醫院，而是能不能在不犧牲院內那些人的前提下，阻斷傳播鏈。',
+    '三月，首例境外移入。四月，一家市立醫院的洗衣工發燒。等到有人把病房裡零星的發燒病例連起來看，院內已經有好幾條傳播鏈。\n\n四月二十四日，政府下令封院：上千名醫護、病人與家屬被留在院內，許多人毫無準備。那一天的畫面成為台灣公共衛生史上最沉重的一頁，而和平醫院的教訓後來寫進了每一本感染管制教材。\n\n你的工具很有限：沒有疫苗、沒有特效藥、檢驗量能剛起步、通報系統還在紙本與傳真之間。你有的是：發燒篩檢、隔離、接觸者追蹤、分艙分流，以及讓社會願意配合的能力。\n\n這場疫情最後造成數百例、七十餘人死亡，並催生了疾病管制體系的重建、傳染病防治法的修法、負壓隔離病房的建置與指揮中心制度。\n\n你要證明的不是能不能封住一家醫院，而是能不能在不犧牲院內那些人的前提下，阻斷傳播鏈。',
     'March: the first imported case. April: a laundry worker in a city hospital has a fever. By the time anyone connects the scattered fevers on the wards, several chains are running inside the building.\n\nOn 24 April the government seals the hospital. A thousand and more staff, patients and relatives are held inside, most of them unprepared. The images of that day became the heaviest page in Taiwan\'s public health history, and the lessons of Heping Hospital were written into every infection control curriculum afterwards.\n\nYour tools are few: no vaccine, no specific treatment, laboratory capacity only beginning, notification somewhere between paper and fax. What you have is fever screening, isolation, contact tracing, zoning of wards, and whatever willingness to cooperate you can earn.\n\nThe epidemic ends with several hundred cases and more than seventy deaths, and it produces a rebuilt disease control agency, an amended communicable disease act, negative-pressure isolation rooms and a standing command centre.\n\nWhat you must prove is not that a hospital can be sealed, but that the chains can be broken without sacrificing the people inside it.',
     '三月、最初の輸入例。四月、ある市立病院の洗濯担当者が発熱します。病棟に散らばる発熱患者を誰かが結び付けたときには、院内にいくつもの伝播鎖が走っていました。\n\n四月二十四日、政府は病院の封鎖を命じます。千人を超える職員、患者、家族が、ほとんど備えのないまま院内に留め置かれました。その日の光景は台湾の公衆衛生史で最も重い一頁となり、和平病院の教訓はのちにあらゆる感染管理の教材に書き込まれます。\n\n手段は限られています。ワクチンも特効薬もなく、検査能力は立ち上がったばかり、届出は紙とファクスの間にあります。あるのは発熱スクリーニング、隔離、接触者追跡、区画分離、そして社会の協力を得る力です。\n\n流行は数百例と七十人を超える死亡を残し、疾病対策機関の再建、感染症法の改正、陰圧隔離室の整備、指揮センター制度を生みました。\n\n証明すべきは、病院を封じられるかどうかではありません。院内の人々を犠牲にせずに伝播鎖を断てるかどうかです。'),
   pathogen: { ref: 'camp.sars2003', r0: 2.7, r0Range: [2.0, 3.5], latent: 3, incub: 5, infectious: 10, serial: 8.4, presym: 0.02, asymp: 0.05, hosp: 0.8, hospDays: 21, ifr: 0.11, ageSkew: 1, noso: 0.6, disp: 1.2,
     routes: { resp: 0.6, air: 0.12, contact: 0.26, fecal: 0.02, vector: 0, fluid: 0 },
-    note: T('臺灣的院內感染比例高於全球平均，是本役的核心參數。', 'The nosocomial share in Taiwan exceeded the global average, and that is the central parameter here.', '台湾の院内感染割合は世界平均を上回りました。これが本シナリオの中心的な変数です。'),
-    sources: ['Twu SJ et al. Control measures for severe acute respiratory syndrome (SARS) in Taiwan. Emerg Infect Dis , 2003', 'WHO. Summary of probable SARS cases, 2003'] },
+    note: T('台灣的院內感染比例高於全球平均，是本役的核心參數。', 'The nosocomial share in Taiwan exceeded the global average, and that is the central parameter here.', '台湾の院内感染割合は世界平均を上回りました。これが本シナリオの中心的な変数です。'),
+    sources: ['Twu SJ et al. Control measures for severe acute respiratory syndrome (SARS) in Taiwan. Emerg Infect Dis, 2003', 'WHO. Summary of probable SARS cases, 2003'] },
   origin: { country: 'TWN', node: 'TW-TPE', startDate: '2003-03-14', seedInf: 2, preDays: 25 },
   eraRules: {
     unavailable: ['vx.mrna', 'vx.vector', 'vax.campaign', 'tx.mab', 'dig.tracing', 'gov.pheic'],
@@ -28,8 +28,8 @@ export const TW_SARS_2003 = {
       T('急診與醫療量能在疫情期間未中斷。', 'Emergency and routine care are not interrupted during the epidemic.', '救急と通常医療が流行期間中も途切れないこと。'),
       T('建立可持續的通報與指揮制度。', 'A sustainable notification and command system is established.', '持続可能な届出と指揮の体制が整うこと。')],
     fail: T('院內感染造成任一醫院全面關閉，或社區出現持續傳播鏈。', 'Nosocomial transmission closes any hospital entirely, or a sustained chain appears in the community.', '院内感染によりいずれかの病院が全面閉鎖となるか、地域で持続的な伝播鎖が生じること。') },
-  historicalOutcome: { cases: T('346 例（可能病例）', '346 probable cases', '346例（可能性例）'), deaths: T('73 例死亡', '73 deaths', '73例の死亡'),
-    duration: T('2003 年 3 月至 7 月；7 月 5 日世界衛生組織將臺灣自旅遊警示區除名', 'March to July , 2003 on 5 July WHO removed Taiwan from the list of areas with local transmission', '2003年3月〜7月。7月5日にWHOが台湾を地域内伝播のある地域から除外'),
+  historicalOutcome: { cases: T('346 例（經 PCR 或血清學複核）', '346 cases after PCR and serology review', '346例（PCRと血清検査による再検討後）'), deaths: T('73 例死亡，其中 37 例直接死於 SARS', '73 deaths, 37 of them directly due to SARS', '死亡73例、うち37例はSARSによる直接の死亡'),
+    duration: T('2003 年 3 月至 7 月；7 月 5 日世界衛生組織將台灣自近期本土傳播地區名單除名', 'March to July 2003; on 5 July WHO removed Taiwan from the list of areas with local transmission', '2003年3月〜7月。7月5日にWHOが台湾を地域内伝播のある地域から除外'),
     uncertainty: T('和平醫院相關感染與死亡數在不同資料來源之間有差異（院內員工與其他留置者分開統計時尤其明顯）。', 'Figures for infections and deaths associated with Heping Hospital differ between sources, particularly when staff and other people held inside are counted separately.', '和平病院に関連する感染・死亡の数は資料により異なります。職員と院内に留め置かれた他の人を分けて数える場合はとくに差が出ます。'),
     sources: ['Twu SJ et al. Emerg Infect Dis 2003', '衛生福利部疾病管制署：SARS 疫情回顧與檢討報告'] },
   beats: [
@@ -78,7 +78,7 @@ export const TW_EV71_1998 = {
     routes: { resp: 0.3, air: 0, contact: 0.45, fecal: 0.25, vector: 0, fluid: 0 },
     season: { amp: 0.6, mode: 'summer' }, waning: 0, noso: 0.1, disp: 0.4,
     note: T('風險極度集中於五歲以下幼兒；重症以腦幹腦炎合併肺水腫為主，病程以小時計。', 'Risk is concentrated in children under five; severe disease is brainstem encephalitis with pulmonary oedema, and its course is measured in hours.', 'リスクは五歳未満に極度に集中します。重症型は脳幹脳炎に肺水腫を伴い、経過は時間単位で進みます。'),
-    sources: ['Ho M et al. N Engl J Med , 1999', 'Lin TY et al. Emerg Infect Dis 2003'],
+    sources: ['Ho M et al. N Engl J Med, 1999', 'Lin TY et al. Emerg Infect Dis 2003'],
   },
   origin: { country: 'TWN', node: 'TW-TNN', startDate: '1998-03-15', seedInf: 200, preDays: 30 },
   eraRules: {
@@ -129,9 +129,9 @@ export const TW_EV71_1998 = {
 export const TW_H1N1_2009 = {
   id: 'camp.tw.h1n1.2009', mode: 'national', nation: 'TWN', era: { year: 2009, label: T('SARS 之後的第一次大考', 'The first real test after SARS', 'SARS後、最初の本試験') },
   title: T('2009：信任的曲線', '2009: The Curve of Trust', '2009年：信頼の曲線'),
-  subtitle: T('臺灣新型流感 A(H1N1) 應變', 'Taiwan\'s response to pandemic influenza A(H1N1)', '台湾における新型インフルエンザA(H1N1)対応'),
+  subtitle: T('台灣新型流感 A(H1N1) 應變', 'Taiwan\'s response to pandemic influenza A(H1N1)', '台湾における新型インフルエンザA(H1N1)対応'),
   briefing: T(
-    'SARS 之後，臺灣建立了指揮中心、通報系統、負壓病房與藥品儲備。這一次，制度是準備好的。\n\n病毒相對溫和，但年齡分布與季節流感不同：重症落在孕婦、肥胖者、慢性病患者與年輕人身上。邊境檢疫能買到的是幾週，而那幾週要拿來擴充醫療量能、配送抗病毒藥物、準備疫苗。\n\n十一月一日全國接種開始，使用國產不含佐劑疫苗與進口含佐劑疫苗。然後，電視播出一則接種後死亡的新聞，預約開始取消，有縣市宣布暫停某批疫苗，有醫師公開表示不建議施打。\n\n這一役真正的勝負不在病毒，在於你能不能在疫苗打出第一劑之前，就把不良事件監測、調查流程與分母說明準備好。\n\n因為一旦第一則新聞出現，你就只剩下解釋的機會，沒有準備的機會了。',
+    'SARS 之後，台灣建立了指揮中心、通報系統、負壓病房與藥品儲備。這一次，制度是準備好的。\n\n病毒相對溫和，但年齡分布與季節流感不同：重症落在孕婦、肥胖者、慢性病患者與年輕人身上。邊境檢疫能買到的是幾週，而那幾週要拿來擴充醫療量能、配送抗病毒藥物、準備疫苗。\n\n十一月一日全國接種開始，使用國產不含佐劑疫苗與進口含佐劑疫苗。然後，電視播出一則接種後死亡的新聞，預約開始取消，有縣市宣布暫停某批疫苗，有醫師公開表示不建議施打。\n\n這一役真正的勝負不在病毒，在於你能不能在疫苗打出第一劑之前，就把不良事件監測、調查流程與分母說明準備好。\n\n因為一旦第一則新聞出現，你就只剩下解釋的機會，沒有準備的機會了。',
     'After SARS, Taiwan built a command centre, a notification system, negative-pressure rooms and stockpiles. This time the institutions are ready.\n\nThe virus is comparatively mild, but its age pattern differs from seasonal influenza: severe disease falls on pregnant women, people with obesity or chronic disease, and the young. Border measures buy weeks, and those weeks must go into hospital capacity, antiviral distribution and vaccine.\n\nOn 1 November the national campaign begins, with a domestic unadjuvanted vaccine and an imported adjuvanted one. Then television carries a death after vaccination, appointments are cancelled, a county suspends a batch, and a doctor says publicly that he does not recommend it.\n\nWhat decides this campaign is not the virus. It is whether, before the first dose is given, you have adverse event surveillance, an investigation process and an explanation of denominators ready.\n\nBecause once the first news item appears, you have only the chance to explain. The chance to prepare is gone.',
     'SARSののち、台湾は指揮センター、届出システム、陰圧室、医薬品の備蓄を整えました。今度は制度の側が準備できています。\n\nウイルスは比較的穏やかですが、年齢分布は季節性と異なります。重症は妊婦、肥満のある人、基礎疾患のある人、そして若年層に生じます。水際で稼げるのは数週間であり、その時間を医療体制の拡充、抗ウイルス薬の配送、ワクチンの準備に充てねばなりません。\n\n十一月一日、国産のアジュバントなしワクチンと輸入のアジュバント添加ワクチンで全国接種が始まります。そこへ接種後の死亡がテレビで報じられ、予約が取り消され、ある県が特定ロットの使用停止を宣言し、接種を勧めないと公言する医師も現れます。\n\nこの戦いの帰趨を決めるのはウイルスではありません。最初の一回目が打たれる前に、有害事象の監視、調査の手順、分母の説明を用意できているかどうかです。\n\n最初の報道が出たあとに残るのは説明の機会だけで、準備の機会はもうありません。'),
   pathogen: { ref: 'camp.h1n12009', r0: 1.45, r0Range: [1.2, 1.8], latent: 1, incub: 2, infectious: 5, serial: 2.5, presym: 0.3, asymp: 0.3, hosp: 0.005, hospDays: 6, ifr: 0.0002, ageSkew: -0.2, disp: 0.4,
@@ -153,7 +153,7 @@ export const TW_H1N1_2009 = {
     deaths: T('至 2010 年 8 月底通報重症 983 例、死亡 50 例；2009–10 流感季另記 44 例死亡（統計口徑不同）', 'By the end of August 2010, 983 severe cases and 50 deaths were reported; 44 deaths were recorded for the 2009–10 season on another basis', '2010年8月末までに重症983例・死亡50例。2009〜10シーズンでは別集計で44例の死亡'),
     duration: T('2009 年 5 月至 2010 年', 'May 2009 to 2010', '2009年5月〜2010年'),
     uncertainty: T('不同統計口徑（流感季 vs. 大流行期間、重症通報 vs. 死亡登記）造成數字差異。', 'Figures differ according to definition: influenza season versus pandemic period, severe case notification versus death registration.', '集計の定義（シーズン対大流行期間、重症届出対死亡登録）により数字が異なります。'),
-    sources: ['衛生福利部疾病管制署：2009 年 H1N1 新型流感防治檢討報告', 'Hsueh PR et al. Pandemic (H1N1) 2009 vaccination and class suspensions after outbreaks, Taipei City, Taiwan. Emerg Infect Dis , 2010'] },
+    sources: ['衛生福利部疾病管制署：2009 年 H1N1 新型流感防治檢討報告', 'Hsueh PR et al. Pandemic (H1N1) 2009 vaccination and class suspensions after outbreaks, Taipei City, Taiwan. Emerg Infect Dis, 2010'] },
   beats: [
     beat('b.border', day(1), T('機場', 'The Airport', '空港'), T('紅外線測溫、健康聲明卡、班機接觸者追蹤。這些能買到幾週，問題是那幾週要拿來做什麼。', 'Thermal cameras, declaration cards, tracing on flights. These buy weeks; the question is what the weeks are spent on.', 'サーモグラフィー、健康申告書、便内の接触者追跡。これらは数週間を買いますが、問題はその時間の使い道です。'), { choices: [
       opt('capacity', T('把人力與預算轉向國內醫療整備與藥品配送', 'Shift staff and budget to domestic capacity and antiviral distribution', '人員と予算を国内の医療体制整備と薬剤の配送へ振り向ける'), { preparedness: +3 }),
@@ -185,7 +185,7 @@ export const TW_H1N1_2009 = {
 export const TW_DENGUE_2015 = {
   id: 'camp.tw.dengue.2015', mode: 'national', nation: 'TWN', era: { year: 2015, label: T('戰後最大規模登革熱流行', 'The largest dengue epidemic since the war', '戦後最大のデング熱流行') },
   title: T('2015：一桶水', '2015: One Bucket of Water', '2015年：一つのバケツ'),
-  subtitle: T('臺南與高雄登革熱', 'Dengue in Tainan and Kaohsiung', '台南・高雄のデング熱'),
+  subtitle: T('台南與高雄登革熱', 'Dengue in Tainan and Kaohsiung', '台南・高雄のデング熱'),
   briefing: T(
     '這一役沒有人傳人，沒有口罩，沒有隔離。傳播靠的是蚊子，而蚊子一輩子大概只飛幾十公尺。\n\n這代表疫情其實是「一條巷子一條巷子」發生的。你要處理的不是人流，是水——後巷的水桶、頂樓的排水口、廢輪胎、冷氣滴水盤、空屋與工地的積水。\n\n噴藥只殺得到當下飛著的成蚊，幾天後幼蟲又羽化。孳生源清除才會改變蚊子的數量，而它需要走進每一戶人家、每一塊空地，需要里長與志工，需要跨局處處理沒有人管的空屋。\n\n死亡集中在高齡與延遲就醫者。所以你還要同時打另一場仗：讓長輩在發燒時願意、而且能夠及時就醫。\n\n最後，決定明年的不是今年秋天的噴藥量，是今年冬天有沒有人去翻那條巷子裡的水桶。',
     'Nothing here passes from person to person. No masks, no isolation. The vector is the mosquito, and a mosquito lives out its life within a few dozen metres.\n\nSo the epidemic happens lane by lane. What you manage is not the movement of people but water: the bucket in the back alley, the blocked roof drain, the disused tyre, the air-conditioner tray, the standing water on empty lots and building sites.\n\nFogging kills only the adults on the wing; in days the larvae emerge. Removing breeding sites is what changes mosquito numbers, and it means entering every house and every vacant lot, working with neighbourhood heads and volunteers, and bringing in other agencies for the empty houses nobody owns.\n\nDeaths concentrate among the elderly who present late, so you must fight a second campaign: making older people willing and able to seek care when the fever starts.\n\nIn the end, next year is decided not by how much insecticide you spray this autumn but by whether anyone turns over that bucket this winter.',
@@ -197,7 +197,7 @@ export const TW_DENGUE_2015 = {
     routes: { resp: 0, air: 0, contact: 0, fecal: 0, vector: 1.0, fluid: 0 },
     season: { amp: 0.8, mode: 'summer' }, waning: 0, noso: 0, disp: 0.6,
     note: T('外在潛伏期（病毒在蚊體內發育）使世代間隔長達兩週以上，措施的效果有兩週的延遲。', 'The extrinsic incubation period in the mosquito makes the generation interval over two weeks, so measures take two weeks to show.', '蚊体内での外部潜伏期により世代間隔は二週間を超え、措置の効果が現れるまで二週間の遅れがあります。'),
-    sources: ['Wang SF et al. Emerg Microbes Infect , 2016', 'WHO. Dengue guidelines for diagnosis, treatment, prevention and control', '衛生福利部疾病管制署：2015 年登革熱統計'],
+    sources: ['Wang SF et al. Emerg Microbes Infect, 2016', 'WHO. Dengue guidelines for diagnosis, treatment, prevention and control', '衛生福利部疾病管制署：2015 年登革熱統計'],
   },
   origin: { country: 'TWN', node: 'TW-TNN', startDate: '2015-05-20', seedInf: 1, preDays: 20, note: T('以境外移入個案為火種，自北區社區開始。', 'An imported case as the spark, beginning in a northern district of the city.', '輸入例を火種とし、市の北区から始まりました。') },
   eraRules: {
@@ -214,9 +214,9 @@ export const TW_DENGUE_2015 = {
     secondary: [T('容器指數在熱區下降並維持。', 'Container indices fall in the hot spots and stay down.', '重点地区の容器指数を下げ、維持すること。'),
       T('高齡病例的就醫延遲中位數縮短。', 'The median delay to care among elderly cases is shortened.', '高齢患者の受診までの遅れの中央値を短縮すること。')],
     fail: T('疫情跨越兩個以上直轄市且延續至次年。', 'The epidemic spreads across two or more municipalities and continues into the next year.', '流行が二つ以上の直轄市にまたがり、翌年まで続くこと。') },
-  historicalOutcome: { cases: T('全年本土病例逾 43,000 例（臺南約 22,000、高雄約 20,000）', 'More than 43,000 locally acquired cases for the year, about 22,000 in Tainan and about 20,000 in Kaohsiung', '年間の国内感染例は43,000を超え、台南が約22,000、高雄が約20,000'),
-    deaths: T('與登革熱相關死亡約 209 例（部分資料列 218 例）', 'About 209 dengue-associated deaths, with some sources listing 218', 'デング熱関連死は約209例（218例とする資料もある）'),
-    duration: T('2015 年 5 月至 12 月；前一年高雄已有逾 15,000 例', 'May to December , 2015 Kaohsiung had already seen over 15,000 cases the previous year', '2015年5月〜12月。前年に高雄で15,000例超'),
+  historicalOutcome: { cases: T('全年本土病例逾 43,000 例（台南約 22,000、高雄約 20,000）', 'More than 43,000 locally acquired cases for the year, about 22,000 in Tainan and about 20,000 in Kaohsiung', '年間の国内感染例は43,000を超え、台南が約22,000、高雄が約20,000'),
+    deaths: T('12 月中旬前審查確認 204 例死亡；後續研究為 218 例', '204 deaths confirmed by mid-December; 218 in a later study', '12月中旬までに死亡204例を確認、後の研究では218例'),
+    duration: T('2015 年 5 月至 12 月；前一年高雄已有逾 15,000 例', 'May to December 2015; Kaohsiung had already seen over 15,000 cases the previous year', '2015年5月〜12月。前年に高雄で15,000例超'),
     uncertainty: T('死亡統計口徑不一（直接死亡與相關死亡）；輕症與無症狀感染遠多於通報數。', 'Death counts differ by definition between direct and associated deaths, and mild or asymptomatic infections far exceed notifications.', '死亡の集計は定義（直接死亡と関連死）により異なり、軽症・無症状の感染は届出をはるかに上回ります。'),
     sources: ['衛生福利部疾病管制署：2015 年登革熱疫情統計', 'Wang SF et al. Emerg Microbes Infect 2016'] },
   beats: [
@@ -252,7 +252,7 @@ export const TW_COVID_2021 = {
   title: T('2021：破口之後', '2021: After the Breach', '2021年：綻びののち'),
   subtitle: T('醫院群聚與五月社區疫情', 'A hospital cluster and the community wave of May', '院内集団発生と五月の地域流行'),
   briefing: T(
-    '前一年，臺灣幾乎沒有本土疫情。邊境、檢疫、口罩與追蹤撐住了一整年，社會也因此相信「我們不一樣」。\n\n2021 年一月，一家部立醫院出現院內感染，醫護、病人與家屬接連確診。醫院啟動清空與專案，近五千人進入居家隔離。疫情被控制下來，但它留下一個問題：如果下一次破口不在醫院，而在社區呢？\n\n五月，答案來了。航空機組人員檢疫規定放寬後出現的傳播鏈，與茶藝館等場所的群聚接上，病例在幾天內從個位數跳到數百。此時全臺疫苗涵蓋率仍極低，而 Alpha 變異株的傳播力明顯更強。\n\n五月十五日雙北進入三級警戒，五月十九日全國。接著是排隊的篩檢站、塞車的通報系統、以及一個新詞：校正回歸。\n\n這一役你要在沒有疫苗的情況下撐過兩到三個月，同時維持醫療量能、保護長照機構、處理資訊混亂，並決定什麼時候、以什麼條件降級。',
+    '前一年，台灣幾乎沒有本土疫情。邊境、檢疫、口罩與追蹤撐住了一整年，社會也因此相信「我們不一樣」。\n\n2021 年一月，一家部立醫院出現院內感染，醫護、病人與家屬接連確診。醫院啟動清空與專案，近五千人進入居家隔離。疫情被控制下來，但它留下一個問題：如果下一次破口不在醫院，而在社區呢？\n\n五月，答案來了。航空機組人員檢疫規定放寬後出現的傳播鏈，與茶藝館等場所的群聚接上，病例在幾天內從個位數跳到數百。此時全台疫苗涵蓋率仍極低，而 Alpha 變異株的傳播力明顯更強。\n\n五月十五日雙北進入三級警戒，五月十九日全國。接著是排隊的篩檢站、塞車的通報系統、以及一個新詞：校正回歸。\n\n這一役你要在沒有疫苗的情況下撐過兩到三個月，同時維持醫療量能、保護長照機構、處理資訊混亂，並決定什麼時候、以什麼條件降級。',
     'The year before, Taiwan had almost no local transmission. Borders, quarantine, masks and tracing held for a year, and society came to believe it was different.\n\nIn January 2021 a hospital cluster appears: staff, patients and relatives infected in turn. The hospital empties and runs a special programme, and nearly five thousand people go into home isolation. It is contained, and it leaves a question: what if the next breach is not in a hospital but in the community?\n\nIn May the answer comes. Chains arising after quarantine rules for aircrew were eased join clusters in teahouses and similar venues, and cases jump from single figures to hundreds within days. Vaccination coverage is still very low, and the Alpha variant is clearly more transmissible.\n\nOn 15 May Taipei and New Taipei move to Level 3, and on 19 May the whole country follows. Then come queues at testing stations, a notification system jammed with backlog, and a new term in the national vocabulary: backdated correction.\n\nYou must hold for two or three months without vaccine, keep hospitals working, protect long-term care, handle an information crisis, and decide when and on what criteria to step down.',
     '前年、台湾には国内流行がほとんどありませんでした。水際、検疫、マスク、追跡が一年を支え、社会は「自分たちは違う」と信じるようになります。\n\n2021年1月、ある公立病院で院内感染が起こり、職員、患者、家族が次々に確定します。病院は患者を空けて特別対応に入り、五千人近くが自宅隔離となりました。流行は抑え込まれ、一つの問いが残ります。次の綻びが病院ではなく地域に生じたら、どうするのか。\n\n五月、その答えが来ます。航空機乗員の検疫要件の緩和後に生じた伝播鎖が、茶芸館などの場での集団発生と結びつき、患者は数日で一桁から数百へ跳ね上がります。当時の接種率は極めて低く、アルファ変異株の伝播力は明らかに強いものでした。\n\n五月十五日に台北・新北が警戒レベル3へ、五月十九日に全国へ。続いて検査場の行列、処理が追いつかない届出システム、そして新しい言葉——校正回帰（遡及的な計上の修正）。\n\nワクチンなしで二、三か月を持ちこたえ、医療の受け入れ能力を保ち、長期療養施設を守り、情報の混乱に対処し、いつどの条件で緩和するかを決めねばなりません。'),
   pathogen: { ref: 'camp.covid2019', name: T('SARS-CoV-2 Alpha 變異株', 'SARS-CoV-2, Alpha variant', 'SARS-CoV-2 アルファ変異株'),

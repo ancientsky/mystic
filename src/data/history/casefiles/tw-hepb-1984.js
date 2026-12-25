@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, timeline }
 
 export default {
   id: 'cf.tw-hepb-1984', kind: 'historical', structure: 'gate',
-  era: { year: 1984, place: T('臺灣', 'Taiwan', '台湾'), lat: 23.7, lon: 120.9 },
+  era: { year: 1984, place: T('台灣', 'Taiwan', '台湾'), lat: 23.7, lon: 120.9 },
   title: T('二十年後才知道答案', 'An Answer Twenty Years Away', '答えが出るのは二十年後'),
   subtitle: T('1984 年新生兒 B 型肝炎疫苗接種計畫', 'The newborn hepatitis B immunisation programme, 1984', '1984年 新生児B型肝炎ワクチン接種事業'),
   teaser: T(
@@ -16,7 +16,7 @@ export default {
   start: 'n.problem',
   nodes: {
     'n.problem': scene(T(
-      '1980 年代初的臺灣，B 型肝炎帶原率高得驚人：成人中約每六、七人就有一位是帶原者。肝硬化與肝細胞癌是中壯年男性的主要死因之一。\n\n而研究顯示：帶原者裡有很大一部分，是在出生前後、或幼年時期感染的。',
+      '1980 年代初的台灣，B 型肝炎帶原率高得驚人：成人中約每六、七人就有一位是帶原者。肝硬化與肝細胞癌是中壯年男性的主要死因之一。\n\n而研究顯示：帶原者裡有很大一部分，是在出生前後、或幼年時期感染的。',
       'In early 1980s Taiwan the hepatitis B carrier rate is remarkable: something like one adult in six or seven. Cirrhosis and liver cancer are among the leading causes of death in middle-aged men.\n\nAnd the research shows that a large share of carriers were infected around birth or in early childhood.',
       '1980年代初めの台湾で、B型肝炎のキャリア率は際立って高いものでした。成人のおよそ六、七人に一人です。肝硬変と肝細胞癌は中高年男性の主要な死因の一つでした。\n\nそして研究は、キャリアの多くが出生前後あるいは幼少期に感染していることを示していました。'),
     go('d.age'), { mood: 'calm', show: ['x.carrier'] }),
@@ -146,7 +146,7 @@ export default {
   },
   debrief: {
     history: T(
-      '臺灣於 1984 年 7 月開始推行新生兒 B 型肝炎疫苗接種計畫，初期以帶原母親所生新生兒為對象，1986 年擴及所有新生兒，是全球最早的全國性新生兒 B 型肝炎接種計畫之一。計畫同時包含孕婦產前篩檢、高傳染性帶原母親新生兒給予免疫球蛋白、以及長期血清學與癌症登記追蹤。1997 年 Chang M-H 等人於新英格蘭醫學期刊發表研究，顯示 6–14 歲兒童的肝細胞癌年發生率由計畫前的每十萬人 0.70 降至 0.57，再降至 0.36，成為以疫苗預防人類癌症的首個群體證據。此後世界衛生組織建議各國實施新生兒普遍接種。',
+      '台灣於 1984 年 7 月開始推行新生兒 B 型肝炎疫苗接種計畫，初期以帶原母親所生新生兒為對象，1986 年擴及所有新生兒，是全球最早的全國性新生兒 B 型肝炎接種計畫之一。計畫同時包含孕婦產前篩檢、高傳染性帶原母親新生兒給予免疫球蛋白、以及長期血清學與癌症登記追蹤。1997 年 Chang M-H 等人於新英格蘭醫學期刊發表研究，顯示 6–14 歲兒童的肝細胞癌年發生率由計畫前的每十萬人 0.70 降至 0.57，再降至 0.36，成為以疫苗預防人類癌症的首個群體證據。此後世界衛生組織建議各國實施新生兒普遍接種。',
       'Taiwan began its newborn hepatitis B immunisation programme in July 1984, at first for babies born to carrier mothers and from 1986 for all newborns: among the first nationwide newborn hepatitis B programmes anywhere. It included antenatal screening, immunoglobulin for babies of highly infectious carrier mothers, and long-term serological and cancer-registry follow-up. In 1997 Chang M-H and colleagues reported in the New England Journal of Medicine that the annual incidence of hepatocellular carcinoma in children aged 6–14 had fallen from 0.70 per 100,000 before the programme to 0.57 and then 0.36: the first population-level evidence that a vaccine can prevent a human cancer. WHO subsequently recommended universal infant vaccination.',
       '台湾は1984年7月に新生児B型肝炎ワクチン接種事業を開始しました。当初はキャリアの母から生まれた新生児を対象とし、1986年からはすべての新生児へ拡大しています。全国規模の新生児B型肝炎接種としては世界で最も早い部類に属します。事業には妊婦健診での検査、感染性の高いキャリアの母から生まれた新生児への免疫グロブリン投与、長期の血清学的追跡と癌登録との連結が組み込まれていました。1997年、Chang M-Hらはニューイングランド・ジャーナル・オブ・メディシン誌で、6〜14歳の肝細胞癌の年間発生率が事業前の10万人あたり0.70から0.57、さらに0.36へ低下したと報告し、ワクチンがヒトの癌を予防しうる最初の集団レベルの証拠となりました。WHOはのちに乳児への普遍的接種を勧告しています。'),
     lessons: [
@@ -154,7 +154,7 @@ export default {
       T('長期計畫必須在開始前就設計好評估方式，否則成效無法被證明，也無法被守護。', 'A long programme must have its evaluation designed before it starts, or its benefit can be neither shown nor defended.', '長期の事業は開始前に評価の設計を済ませておかねばなりません。さもなければ成果を示すことも守ることもできません。'),
       T('疫苗政策同時是科學問題與信任問題；來源與製程的疑慮必須被正面回答。', 'Vaccine policy is a question of trust as much as of science; doubts about source and process must be answered directly.', 'ワクチン政策は科学の問題であると同時に信頼の問題です。由来と製造工程への疑問には正面から答える必要があります。'),
     ],
-    sources: ['Chang M-H et al. Universal hepatitis B vaccination in Taiwan and the incidence of hepatocellular carcinoma in children. N Engl J Med , 1997', 'Chen D-S. Hepatitis B vaccination: the key towards elimination and eradication of hepatitis B. J Hepatol 2009', '衛生福利部疾病管制署：B 型肝炎預防接種政策沿革', 'WHO. Hepatitis B vaccines: WHO position paper'],
+    sources: ['Chang M-H et al. Universal hepatitis B vaccination in Taiwan and the incidence of hepatocellular carcinoma in children. N Engl J Med, 1997', 'Chen D-S. Hepatitis B vaccination: the key towards elimination and eradication of hepatitis B. J Hepatol 2009', '衛生福利部疾病管制署：B 型肝炎預防接種政策沿革', 'WHO. Hepatitis B vaccines: WHO position paper'],
     dramatized: T(
       '玩家角色、會議與所有對話為創作。本案描述的政策時序（1984 年起、1986 年擴及全體新生兒）依公開資料；「全球最早之一」是常見的描述，但不同國家的計畫起始與範圍定義不一，是否為「世界第一」應以原始文獻查證。肝癌發生率數值引自 1997 年發表研究；成人帶原率「約六至七人有一位」為當年常見引述的概略值，精確數字依調查年份與族群而異。',
       'The player, the meetings and all dialogue are invented. The policy chronology (from 1984, extended to all newborns in 1986) follows published sources; "among the first in the world" is the common description, but countries differ in when and how broadly their programmes began, and any claim to be first should be checked against primary sources. The liver cancer incidence figures are from the 1997 paper. The adult carrier rate of "one in six or seven" is the approximate figure commonly quoted at the time; precise values vary by survey year and population.',

@@ -77,9 +77,9 @@ export default {
       ['both', '同時擴充社區照護單位與家戶防護，先切斷傳播，再求治療', 'Expand community care units and household protection alongside, breaking transmission while treatment catches up', '地域ケア拠点と家庭での防護を並行して広げ、治療の整備を待たずに伝播を断つ'],
       ['nothing', '承認失控，撤離國際團隊', 'Accept that it is out of control and withdraw international teams', '制御不能と認め、国際チームを撤収させる'],
     ], 'both', T(
-      '大型中心從動工到收治需要數週，而傳播以天計算。社區照護單位、安全埋葬與家戶防護能更快降低傳染數，再由治療中心提升存活率。兩者缺一，疫情就不會轉彎。',
-      'A large centre takes weeks from ground-breaking to admission; transmission is measured in days. Community care units, safe burial and household protection cut the reproduction number sooner, while treatment centres raise survival. Without both, the curve does not turn.',
-      '大型センターは着工から受け入れまで数週間かかりますが、伝播は日単位で進みます。地域ケア拠点、安全な埋葬、家庭での防護は再生産数をより早く下げ、治療センターは生存率を高めます。どちらを欠いても、曲線は曲がりません。'), 'n.decline'),
+      '大型中心從動工到收治需要數週，而傳播以天計算。社區照護單位、安全埋葬與家戶防護可望更快降低傳染數，再由治療中心提升存活率。兩者缺一，疫情就不會轉彎。',
+      'A large centre takes weeks from ground-breaking to admission; transmission is measured in days. Community care units, safe burial and household protection can bring the reproduction number down sooner, while treatment centres raise survival. Without both, the curve does not turn.',
+      '大型センターは着工から受け入れまで数週間かかりますが、伝播は日単位で進みます。地域ケア拠点、安全な埋葬、家庭での防護は再生産数をより早く下げうる一方、治療センターは生存率を高めます。どちらを欠いても、曲線は曲がりません。'), 'n.decline'),
     'n.decline': scene(T(
       '十二月起，曲線開始下彎。多數分析認為，社區行為改變——改變葬禮方式、更早送醫、鄰里自主監測——的貢獻不亞於外來的床位與物資。\n\n但只剩幾條鏈時，最難的部分才開始。',
       'From December the curve bends down. Most analyses credit changes in community behaviour, in funerals, in how early people came forward, in neighbourhood watchfulness, as much as the beds and supplies flown in.\n\nBut when only a few chains are left, the hardest part begins.',
@@ -143,14 +143,14 @@ export default {
   debrief: {
     history: T(
       '2013 年 12 月幾內亞梅良杜村出現首例，2014 年 3 月 23 日幾內亞通報 WHO 並確認為伊波拉病毒。疫情擴散至獅子山、賴比瑞亞及數個輸出國，WHO 於 8 月 8 日宣布國際關注公共衛生緊急事件。累計通報逾 28,600 例、逾 11,300 死（實際數字應更高）；超過 500 名醫護人員死亡。rVSV-ZEBOV 疫苗的環狀接種試驗在幾內亞顯示高度保護力。疫情也造成瘧疾、產科與疫苗接種等常規服務中斷的間接死亡。',
-      'The first case occurred in Meliandou, Guinea, in December , 2013 Guinea notified WHO on 23 March 2014 and Ebola was confirmed. The epidemic spread to Sierra Leone and Liberia and to several exporting countries, and WHO declared a public health emergency of international concern on 8 August 2014. More than 28,600 cases and over 11,300 deaths were reported, certainly undercounts, with over 500 health worker deaths. A ring vaccination trial in Guinea showed the rVSV-ZEBOV vaccine to be highly protective. Interruption of routine malaria, maternity and immunisation services caused further indirect deaths.',
+      'The first case occurred in Meliandou, Guinea, in December 2013; Guinea notified WHO on 23 March 2014 and Ebola was confirmed. The epidemic spread to Sierra Leone and Liberia and to several exporting countries, and WHO declared a public health emergency of international concern on 8 August 2014. More than 28,600 cases and over 11,300 deaths were reported, certainly undercounts, with over 500 health worker deaths. A ring vaccination trial in Guinea showed the rVSV-ZEBOV vaccine to be highly protective. Interruption of routine malaria, maternity and immunisation services caused further indirect deaths.',
       '最初の症例は2013年12月、ギニアのメリアンドゥ村で発生し、ギニアは2014年3月23日にWHOへ通報、エボラと確認されました。流行はシエラレオネ、リベリア、さらに複数の輸出先国に広がり、WHOは8月8日に国際的に懸念される公衆衛生上の緊急事態を宣言します。報告は28,600例超、死亡11,300人超（実数はさらに多いとみられます）、医療従事者の死亡は500人を超えました。ギニアでのリング接種試験では、rVSV-ZEBOVワクチンの高い予防効果が示されています。マラリア、産科、予防接種など通常医療の中断による間接的な死亡も生じました。'),
     lessons: [
       T('「這裡不會有」是最昂貴的診斷假設；7-1-7 的目的就是縮短那三個月。', '"It does not happen here" is the most expensive assumption in medicine. The 7-1-7 target exists to shorten those three months.', '「ここでは起きない」は最も高くつく前提です。7-1-7の目標は、あの三か月を縮めるためにあります。'),
       T('安全且有尊嚴的埋葬，是防疫措施，也是喪禮；兩者缺一都會失敗。', 'Safe and dignified burial must be both a control measure and a funeral. Drop either half and it fails.', '安全で尊厳ある埋葬は、対策であると同時に葬儀でもあります。どちらを欠いても失敗します。'),
       T('康復者既是傳播風險的一環，也是最有力的照顧者與說服者，兩者都要正視。', 'Survivors are both part of the residual risk and the most persuasive carers. Both facts deserve respect.', '回復者は残存リスクの一部であると同時に、最も説得力のある介助者でもあります。どちらの事実も軽んじてはなりません。'),
     ],
-    sources: ['WHO. Ebola Situation Reports and final summary, 2016', 'Baize S et al. N Engl J Med , 2014', 'WHO Ebola Response Team. N Engl J Med , 2014', 'Henao-Restrepo AM et al. Lancet , 2017 (Ebola ça Suffit)', 'Nielsen CF et al. MMWR , 2015 (safe burial)', 'Frieden TR et al. BMJ Glob Health 2021 (7-1-7)'],
+    sources: ['WHO. Ebola Situation Reports and final summary, 2016', 'Baize S et al. N Engl J Med, 2014', 'WHO Ebola Response Team. N Engl J Med, 2014', 'Henao-Restrepo AM et al. Lancet, 2017 (Ebola ça Suffit)', 'Nielsen CF et al. MMWR, 2015 (safe burial)', 'Frieden TR et al. BMJ Glob Health 2021 (7-1-7)'],
     dramatized: T(
       '曲線為示意重建，非官方週報數值。玩家角色、村莊場景與個別病人為虛構綜合；對團隊的攻擊事件取材自真實發生的事件類型，未對應特定地點。各國疫情時間並不同步，遊戲中壓縮為單一時間線。',
       'The curve is an illustrative reconstruction, not official weekly figures. The player, the village scenes and individual patients are composites. The attack on a team reflects events that really occurred but is not tied to a specific place. The three countries\' epidemics were not synchronous; the game compresses them into one timeline.',

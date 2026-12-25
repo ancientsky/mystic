@@ -4,7 +4,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, timel
 
 export default {
   id: 'cf.tw-wave-2021', kind: 'frontline', structure: 'reversal',
-  era: { year: 2021, place: T('臺北與新北', 'Taipei and New Taipei', '台北と新北'), lat: 25.037, lon: 121.5 },
+  era: { year: 2021, place: T('台北與新北', 'Taipei and New Taipei', '台北と新北'), lat: 25.037, lon: 121.5 },
   title: T('看起來在下降的那條線', 'The Line That Looked Like It Was Falling', '下がって見えた線'),
   subtitle: T('2021 年 5 月社區流行與校正回歸', 'The community wave of May 2021 and the backdated correction', '2021年5月の市中流行と「校正回帰」'),
   teaser: T(
@@ -17,9 +17,9 @@ export default {
   start: 'n.quiet',
   nodes: {
     'n.quiet': scene(T(
-      '五月初。一年多來，臺灣的本土病例累計只有約一千例；人們在餐廳裡吃飯，在廟口看戲，口罩戴著，但日子是日子。\n\n然後，幾起看似無關的群聚在同一週被串起來：一個社團的聚會、幾家茶藝館的工作人員與客人。基因定序顯示為 Alpha 變異株。',
-      'Early May. For more than a year Taiwan has had only about a thousand local cases in total; people eat in restaurants and watch opera in the temple square, masked, but life is life.\n\nThen, in one week, several apparently unrelated clusters are linked: a civic club gathering, and the staff and visitors of a handful of tea houses. Sequencing shows the Alpha variant.',
-      '五月初め。一年あまり、台湾の国内発生は累計で約千例にすぎませんでした。人々は店で食事をし、廟の前で芝居を見ます。マスクはしていても、日常は日常です。\n\nそしてある一週間、無関係に見えた複数の集団感染が結びつきます。ある団体の集まり、そして数軒の茶芸館の従業員と客。配列解析はアルファ変異株を示しました。'),
+      '五月初。一年多來，台灣的本土病例累計只有約一百例，其餘確診者幾乎都是境外移入；人們在餐廳裡吃飯，在廟口看戲，口罩戴著，但日子是日子。\n\n然後，幾起看似無關的群聚在同一週被串起來：一個社團的聚會、幾家茶藝館的工作人員與客人。基因定序顯示為 Alpha 變異株。',
+      'Early May. For more than a year Taiwan has had only about a hundred local cases in total, nearly all its other confirmed cases being imported; people eat in restaurants and watch opera in the temple square, masked, but life is life.\n\nThen, in one week, several apparently unrelated clusters are linked: a civic club gathering, and the staff and visitors of a handful of tea houses. Sequencing shows the Alpha variant.',
+      '五月初め。一年あまり、台湾の国内発生は累計で約百例にすぎず、ほかの確定例のほとんどは輸入例でした。人々は店で食事をし、廟の前で芝居を見ます。マスクはしていても、日常は日常です。\n\nそしてある一週間、無関係に見えた複数の集団感染が結びつきます。ある団体の集まり、そして数軒の茶芸館の従業員と客。配列解析はアルファ変異株を示しました。'),
     [
       pick('deep', 'n.interview', T('立刻組隊進熱區：把群聚之間的關聯查清楚，並評估已經傳了幾代', 'Send teams into the hot area at once: establish how the clusters connect and how many generations have passed', '直ちに班を流行地域へ入れる。集団間の関連を明らかにし、何代伝わったかを評価する'), { add: { data: 2 } }),
       pick('count', 'n.interview', T('先穩住通報與統計，等資料完整再判斷', 'Steady the notification and statistics first, and judge when the data are complete', 'まず届出と統計を安定させ、資料が揃ってから判断する'), { add: { data: -1 } }),
@@ -60,7 +60,7 @@ export default {
       ['measures', '措施已經生效，兩天內壓下了傳播', 'The measures have worked and cut transmission within two days', '措置が効き、二日で伝播を抑え込んだ'],
       ['fewer', '民眾不再採檢，所以病例自然變少', 'People have stopped seeking tests, so cases are naturally fewer', '人々が検査を受けなくなったので、患者が自然に減った'],
     ], 'lag', T(
-      '任何一條流行曲線都要先問：橫軸是什麼日期？報告日受檢驗量能與行政流程影響，發病日才接近真實的傳播。\n\n當結果回來時，必須把它們放回真正的那一天——這就是「校正回歸」。做這件事會讓今天的數字看起來變大，也會引來「數字是不是被動過」的質疑；不做，決策者會以為疫情在下降。\n\n2021 年 5 月 22 日起，臺灣的疫情報告開始公布校正回歸後的數字。',
+      '任何一條流行曲線都要先問：橫軸是什麼日期？報告日受檢驗量能與行政流程影響，發病日才接近真實的傳播。\n\n當結果回來時，必須把它們放回真正的那一天——這就是「校正回歸」。做這件事會讓今天的數字看起來變大，也會引來「數字是不是被動過」的質疑；不做，決策者會以為疫情在下降。\n\n2021 年 5 月 22 日起，台灣的疫情報告開始公布校正回歸後的數字。',
       'Of any epidemic curve, ask first what the horizontal axis is. A date of report is shaped by laboratory capacity and administration; a date of onset is closer to the transmission itself.\n\nWhen the results come back they must be put on the day they belong to; that is backdated correction. Doing it makes today\'s number look larger and invites the suspicion that the figures have been handled. Not doing it leaves decision makers believing the epidemic is receding.\n\nFrom 22 May 2021 Taiwan\'s reports began to publish backdated corrections.',
       'どの流行曲線についても、まず横軸が何の日付かを問うことです。報告日は検査能力と事務手続きに左右され、発病日のほうが実際の伝播に近いものです。\n\n結果が返ったら、それを本来の日に戻さねばなりません。これが「校正回帰」です。これを行えば今日の数字は大きく見え、数字を操作したのではという疑いを招きます。行わなければ、意思決定者は流行が収まりつつあると信じてしまいます。\n\n2021年5月22日以降、台湾の疫情報告は校正回帰後の数字を公表するようになりました。'), 'n.explain'),
     'n.explain': scene(T(
@@ -133,15 +133,16 @@ export default {
   exhibits: {
     'x.timeline': timeline(T('二〇二一年五月', 'May 2021', '二〇二一年五月'), [
       [T('五月上旬', 'Early May', '五月上旬'), T('數起群聚被串連，包含一個社團聚會與數家茶藝館', 'Several clusters are linked, including a civic club gathering and a number of tea houses', '団体の集まりと数軒の茶芸館を含む複数の集団感染が結びつく')],
-      [T('5 月 14 日', '14 May', '五月十四日'), T('單日本土病例 180 例；熱區篩檢站陽性率約 3% 至 10%', '180 local cases in one day; positivity at testing stations in the hot areas runs about 3 to 10 per cent', '一日の国内発生180例。流行地域の検査所の陽性率は約3〜10％')],
-      [T('5 月 15 日', '15 May', '五月十五日'), T('雙北提升至第三級警戒', 'Taipei and New Taipei go to alert level three', '台北・新北が第三級警戒へ')],
-      [T('5 月中旬', 'Mid-May', '五月中旬'), T('單日本土病例一度逾三百例；警戒其後擴及全國', 'Local cases exceed three hundred in a day; the alert is later extended nationwide', '一日の国内発生が三百例を超える。警戒はその後全国へ拡大')],
+      [T('5 月 14 日', '14 May', '五月十四日'), T('單日本土病例 29 例，為當時新高；萬華設立社區篩檢站', '29 local cases in one day, a record at the time; community testing stations open in Wanhua', '一日の国内発生29例で当時の最多。万華に地域検査所を設置')],
+      [T('5 月 15 日', '15 May', '五月十五日'), T('單日本土病例 180 例；雙北提升至第三級警戒', '180 local cases in one day; Taipei and New Taipei go to alert level three', '一日の国内発生180例。台北・新北が第三級警戒へ')],
+      [T('5 月 19 日', '19 May', '五月十九日'), T('第三級警戒擴及全國', 'Alert level three is extended nationwide', '第三級警戒を全国へ拡大')],
+      [T('5 月中旬', 'Mid-May', '五月中旬'), T('單日公布的本土病例一度逾三百例', 'Announced local cases exceed three hundred in a day', '一日の公表国内発生が三百例を超える')],
       [T('5 月 22 日起', 'From 22 May', '五月二十二日以降'), T('疫情報告開始公布校正回歸後的數字', 'The reports begin to publish backdated corrections', '疫情報告が校正回帰後の数字の公表を開始')],
-      [T('七月下旬', 'Late July', '七月下旬'), T('警戒降級', 'The alert level comes down', '警戒が引き下げられる')],
+      [T('7 月 27 日', '27 July', '七月二十七日'), T('警戒降為第二級', 'The alert comes down to level two', '警戒が第二級へ引き下げられる')],
     ]),
-    'x.curve': epi(T('每日本土病例（示意重建，按報告日）', 'Daily local cases, by date of report (illustrative reconstruction)', '日別の国内発生（模式的な再構成、報告日による）'), 'day', '2021-05-11', [
-      7, 16, 29, 180, 206, 333, 267, 240, 287, 333, 321, 457, 281, 275, 281, 540, 302, 266, 274, 283,
-    ], [[3, T('群聚串連、病例跳升', 'The clusters are linked and the count jumps', '集団感染が結びつき、数が跳ね上がる')], [4, T('雙北第三級警戒', 'Level three in Taipei and New Taipei', '台北・新北で第三級警戒')], [11, T('開始公布校正回歸：前幾日的數字向上修正', 'Backdated corrections begin: earlier days are revised upwards', '校正回帰の公表開始。前の日々の数字が上方修正される')]]),
+    'x.curve': epi(T('每日本土病例（依當日公布數重建，未含校正回歸）', 'Daily local cases as first announced, before backdated corrections (reconstruction)', '日別の国内発生（当日の公表数による再構成、校正回帰は含まない）'), 'day', '2021-05-11', [
+      7, 16, 13, 29, 180, 206, 333, 240, 267, 286, 312, 321, 287, 334, 281, 302,
+    ], [[4, T('群聚串連、病例跳升；雙北第三級警戒', 'The clusters are linked and the count jumps; level three in Taipei and New Taipei', '集団感染が結びつき、数が跳ね上がる。台北・新北で第三級警戒')], [8, T('全國第三級警戒', 'Level three nationwide', '全国で第三級警戒')], [11, T('開始公布校正回歸：前幾日的數字向上修正', 'Backdated corrections begin: earlier days are revised upwards', '校正回帰の公表開始。前の日々の数字が上方修正される')]]),
     'x.lag': doc(T('同一波疫情的三種日期', 'Three dates for the same wave', '同じ波の三つの日付'), T(
       '發病日：病人自述症狀開始的日期。最接近傳播的時間，但要靠回溯詢問，且無症狀者沒有這個日期。\n\n採檢日：檢體採集的日期。受到民眾何時願意就醫、篩檢站何時開放的影響。\n\n報告日：結果被判讀、通報、納入統計的日期。受檢驗量能與行政流程影響最大，也是最容易被誤讀成「疫情趨勢」的一條。\n\n實務上三條曲線都要畫。決策看發病日，溝通解釋報告日，量能管理看採檢日與結果之間的時間差——那個差距變大的時候，曲線會開始說謊。',
       'Date of onset: when the patient says the symptoms began. Closest to the transmission, but it has to be asked for, and people without symptoms do not have one.\n\nDate of sampling: when the specimen was taken. Shaped by when people are willing to come, and when the stations are open.\n\nDate of report: when the result was read, notified and entered into the statistics. The most sensitive to laboratory capacity and administration, and the one most easily misread as the trend of an epidemic.\n\nIn practice draw all three. Decide from onset, explain by report, and manage capacity by the gap between sampling and result. When that gap widens, the curve begins to lie.',
@@ -156,9 +157,9 @@ export default {
   },
   debrief: {
     history: T(
-      '2021 年 5 月，臺灣出現第一波大規模社區流行。在此之前一年多，本土病例累計僅約一千例。疫情與臺北市萬華區茶藝館相關群聚及新北某社團聚會有關，病毒為 Alpha（B.1.1.7）變異株；研究指出該株帶有 D614G 與 M1237I 變異。5 月 14 日單日本土病例 180 例，熱區篩檢站陽性率約 3% 至 10%；5 月 15 日雙北提升至第三級警戒，其後擴及全國。由於採檢量遠超過檢驗量能，確診結果出現積壓，自 5 月 22 日起疫情報告開始公布「校正回歸」後的數字，將延遲的結果放回原本的日期。一篇研究統計這一波累計 13,795 例、820 人死亡，致死率 5.95%。疫調的主要困難之一是與茶藝館相關的客人與工作人員不願提供接觸與旅遊史。',
-      'In May 2021 Taiwan saw its first large community wave. For more than a year before it, local cases had totalled only about a thousand. The outbreak was associated with clusters among tea houses in the Wanhua district of Taipei and a civic club gathering in New Taipei; the virus was the Alpha (B.1.1.7) variant, which one study reports as carrying the D614G and M1237I mutations. On 14 May there were 180 local cases in a day, with positivity at testing stations in the hot areas running about three to ten per cent; on 15 May Taipei and New Taipei went to alert level three, which was later extended nationwide. Because specimens far outran laboratory capacity, confirmations backed up, and from 22 May the reports published backdated corrections, returning delayed results to the days they belonged to. One study counts 13,795 cases and 820 deaths in this wave, a case fatality of 5.95 per cent. One of the main difficulties of the investigation was that patrons and staff associated with the tea houses were unwilling to give contact and travel histories.',
-      '2021年5月、台湾で初の大規模な市中流行が起きました。それ以前の一年あまり、国内発生は累計で約千例にすぎません。流行は台北市萬華区の茶芸館に関わる集団感染と、新北のある団体の集まりに関連し、ウイルスはアルファ（B.1.1.7）変異株でした。ある研究は、この株がD614GとM1237Iの変異を伴うと報告しています。5月14日の国内発生は一日180例、流行地域の検査所の陽性率は約3〜10％。5月15日に台北・新北が第三級警戒へ移行し、のちに全国へ広がりました。採取量が検査能力を大きく上回ったため確定結果が滞留し、5月22日以降、疫情報告は遅れた結果を本来の日付へ戻す「校正回帰」後の数字を公表するようになります。ある研究はこの波を累計13,795例、死亡820人、致死率5.95％と集計しています。調査上の大きな困難の一つは、茶芸館に関係する客と従業員が接触歴・渡航歴の提供をためらったことでした。'),
+      '2021 年 5 月，台灣出現第一波大規模社區流行。在此之前一年多，本土病例累計僅約一百例（截至 5 月 10 日全部確診 1,199 例，多為境外移入）。疫情與台北市萬華區茶藝館相關群聚及新北某社團聚會有關，病毒為 Alpha（B.1.1.7）變異株；研究指出該株帶有 D614G 與 M1237I 變異。5 月 15 日單日本土病例 180 例，雙北同日提升至第三級警戒，5 月 19 日擴及全國；熱區篩檢站的陽性率一度達數個百分點以上。由於採檢量遠超過檢驗量能，確診結果出現積壓，自 5 月 22 日起疫情報告開始公布「校正回歸」後的數字，將延遲的結果放回原本的日期。一篇研究統計這一波累計 13,795 例、820 人死亡，致死率 5.95%。疫調的主要困難之一是與茶藝館相關的客人與工作人員不願提供接觸與旅遊史。',
+      'In May 2021 Taiwan saw its first large community wave. For more than a year before it, local cases had totalled only about a hundred (of 1,199 confirmed cases by 10 May, most were imported). The outbreak was associated with clusters among tea houses in the Wanhua district of Taipei and a civic club gathering in New Taipei; the virus was the Alpha (B.1.1.7) variant, which one study reports as carrying the D614G and M1237I mutations. On 15 May there were 180 local cases in a day, and Taipei and New Taipei went to alert level three the same day; the alert was extended nationwide on 19 May. Positivity at testing stations in the hot areas ran at several per cent or more. Because specimens far outran laboratory capacity, confirmations backed up, and from 22 May the reports published backdated corrections, returning delayed results to the days they belonged to. One study counts 13,795 cases and 820 deaths in this wave, a case fatality of 5.95 per cent. One of the main difficulties of the investigation was that patrons and staff associated with the tea houses were unwilling to give contact and travel histories.',
+      '2021年5月、台湾で初の大規模な市中流行が起きました。それ以前の一年あまり、国内発生は累計で約百例にすぎません（5月10日までの確定例1,199例の大半は輸入例）。流行は台北市萬華区の茶芸館に関わる集団感染と、新北のある団体の集まりに関連し、ウイルスはアルファ（B.1.1.7）変異株でした。ある研究は、この株がD614GとM1237Iの変異を伴うと報告しています。5月15日の国内発生は一日180例で、台北・新北が同日に第三級警戒へ移行し、5月19日に全国へ拡大されました。流行地域の検査所の陽性率は一時、数パーセント以上に達しています。採取量が検査能力を大きく上回ったため確定結果が滞留し、5月22日以降、疫情報告は遅れた結果を本来の日付へ戻す「校正回帰」後の数字を公表するようになります。ある研究はこの波を累計13,795例、死亡820人、致死率5.95％と集計しています。調査上の大きな困難の一つは、茶芸館に関係する客と従業員が接触歴・渡航歴の提供をためらったことでした。'),
     lessons: [
       T('看一條流行曲線之前，先問橫軸是哪一種日期；報告日的下降可能只是塞車。', 'Before reading an epidemic curve, ask which date the axis is; a fall in report dates may only be a backlog.', '流行曲線を読む前に、横軸がどの日付かを問うことです。報告日の減少は、滞留にすぎないかもしれません。'),
       T('修正數字會讓今天看起來更糟，不修正會讓決策建立在幻覺上。公開方法比公開數字更重要。', 'Correcting the figures makes today look worse; not correcting builds decisions on an illusion. Publishing the method matters more than publishing the number.', '数字を直せば今日はより悪く見え、直さなければ判断は幻の上に立ちます。数字より方法を公開することのほうが大切です。'),
@@ -167,12 +168,12 @@ export default {
     ],
     sources: [
       '中央流行疫情指揮中心：2021 年 5 月疫情記者會與每日疫情報告（含校正回歸說明）',
-      'Akhmetzhanov AR et al. / 相關研究：2021 年 4 月至 8 月臺灣疫情的有效再生數與防疫措施評估，Emerging Infectious Diseases, 2022',
+      'Akhmetzhanov AR et al. / 相關研究：2021 年 4 月至 8 月台灣疫情的有效再生數與防疫措施評估，Emerging Infectious Diseases, 2022',
       'Identification and analysis of SARS-CoV-2 alpha variants in the largest Taiwan COVID-19 outbreak in 2021, Frontiers in Medicine, 2022（含 13,795 例、820 死、致死率 5.95% 之統計）',
     ],
     dramatized: T(
-      '玩家角色、會議與所有對話為創作。茶藝館相關人員的處境為綜合描寫，不指涉特定個人或店家；遊戲中僅以場所類型表示。每日病例曲線為示意重建，數值不應作為統計引用；校正回歸的規模與日期以公開資料為準。長照機構、居家等待病床與篩檢站的情節取材自當時的公開報導與檢討，但具體場景為創作。全國警戒層級調整的日期請以官方公告為準。',
-      'The player, the meetings and all dialogue are invented. The situation of the people connected with the tea houses is a composite and refers to no particular person or establishment; the game names only a type of venue. The daily curve is an illustrative reconstruction and should not be quoted as data; the scale and dates of the backdated correction should be taken from public sources. The long-term care, waiting-at-home and testing-station passages draw on public reporting and reviews of the time, but the scenes are invented. The dates on which the alert level changed nationwide should be taken from the official announcements.',
-      'プレイヤー、会議、すべての会話は創作です。茶芸館に関係する人々の状況は複合的な描写であり、特定の個人や店舗を指しません。本作では場所の種類のみを示しています。日別の曲線は模式的な再構成であり、統計として引用すべきではありません。校正回帰の規模と日付は公開資料に拠ってください。長期ケア施設、自宅での病床待機、検査所の場面は当時の公開報道と検討をもとにしていますが、具体的な場面は創作です。全国の警戒水準の変更日は公式発表に拠ってください。'),
+      '玩家角色、會議與所有對話為創作。茶藝館相關人員的處境為綜合描寫，不指涉特定個人或店家；遊戲中僅以場所類型表示。每日病例曲線依當日公布的數字重建，未納入後來的回溯修正，其中數日未能逐日查核，不宜作為統計引用。長照機構、居家等待病床與篩檢站的情節取材自當時的公開報導與檢討，但具體場景為創作。',
+      'The player, the meetings and all dialogue are invented. The situation of the people connected with the tea houses is a composite and refers to no particular person or establishment; the game names only a type of venue. The daily curve is rebuilt from the figures announced each day, without the later backdated corrections; several days could not be checked individually, so it should not be quoted as data. The long-term care, waiting-at-home and testing-station passages draw on public reporting and reviews of the time, but the scenes are invented.',
+      'プレイヤー、会議、すべての会話は創作です。茶芸館に関係する人々の状況は複合的な描写であり、特定の個人や店舗を指しません。本作では場所の種類のみを示しています。日別の曲線は当日公表の数字から再構成したもので、後日の遡及修正は含みません。個別に確認できなかった日もあるため、統計として引用すべきではありません。長期ケア施設、自宅での病床待機、検査所の場面は当時の公開報道と検討をもとにしていますが、具体的な場面は創作です。'),
   },
 };

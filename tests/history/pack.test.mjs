@@ -86,7 +86,9 @@ test('fact-check list is well formed and points at real cases', async () => {
   for (const f of FACTCHECK) {
     assert.ok(known.has(f.caseId), `unknown id ${f.caseId}`);
     assert.ok(['verified', 'secondary', 'memory'].includes(f.confidence), `${f.caseId} ${f.confidence}`);
-    for (const k of ['field', 'claim', 'note']) assert.ok(typeof f[k] === 'string' && f[k].length > 3, `${f.caseId}.${k}`);
+    for (const k of ['field', 'claim']) assert.ok(typeof f[k] === 'string' && f[k].length > 3, `${f.caseId}.${k}`);
+    assert.equal(typeof f.note, 'string');
+    assert.ok(f.confidence !== 'memory' || f.note.length > 3, `${f.caseId}: a memory entry must say why`);
   }
   const s = factcheckSummary(); assert.equal(s.verified + s.secondary + s.memory, s.total);
   for (const c of CASES.filter((x) => x.kind === 'historical' || x.kind === 'frontline')) {

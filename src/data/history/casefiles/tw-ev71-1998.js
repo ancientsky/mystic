@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, timel
 
 export default {
   id: 'cf.tw-ev71-1998', kind: 'historical', structure: 'deduction',
-  era: { year: 1998, place: T('臺灣', 'Taiwan', '台湾'), lat: 23.7, lon: 120.9 },
+  era: { year: 1998, place: T('台灣', 'Taiwan', '台湾'), lat: 23.7, lon: 120.9 },
   title: T('夏天的孩子', 'The Children of That Summer', 'あの夏の子どもたち'),
   subtitle: T('1998 年腸病毒 71 型大流行', 'The enterovirus 71 epidemic of 1998', '1998年 エンテロウイルス71型の大流行'),
   teaser: T(
@@ -34,11 +34,11 @@ export default {
       ['hfmd', '發燒與手足口症狀', 'Fever and hand-foot-and-mouth signs', '発熱と手足口病の症状'],
       ['cns', '肌抽躍、嗜睡、步態不穩、持續嘔吐', 'Myoclonic jerks, drowsiness, unsteady gait, persistent vomiting', '筋間代性けいれん、傾眠、ふらつき、持続する嘔吐'],
     ], ['hfmd', 'cns', 'auto', 'edema'], T(
-      '關鍵在第二階段：中樞神經症狀出現時，離肺水腫通常只剩幾小時到一天。「嗜睡、肌躍型抽搐、持續嘔吐、呼吸急促、心跳過快」後來成為臺灣家長都聽過的五項重症前兆。能救命的不是加護病房的機器，是提早送醫的那幾個小時。',
+      '關鍵在第二階段：中樞神經症狀出現時，離肺水腫通常只剩幾小時到一天。「嗜睡、肌躍型抽搐、持續嘔吐、呼吸急促、心跳過快」後來成為台灣家長都聽過的五項重症前兆。能救命的不是加護病房的機器，是提早送醫的那幾個小時。',
       'The second stage is the key. Once there are signs from the central nervous system, pulmonary oedema is usually hours to a day away. Drowsiness, myoclonic jerks, persistent vomiting, fast breathing and a racing heart became the warning signs every parent in Taiwan would learn. What saves a child is not the machine in intensive care but those earlier hours.',
       '鍵は第二段階です。中枢神経症状が現れてから肺水腫までは、通常数時間から一日しかありません。傾眠、筋間代性けいれん、持続する嘔吐、呼吸促迫、頻脈。これらは後に、台湾の保護者なら誰もが知る重症化の前兆となりました。命を救うのは集中治療の機械ではなく、その前の数時間です。'), 'n.define'),
     'n.define': scene(T(
-      '要找出全臺灣有多少這樣的孩子，得先回答一個問題：什麼叫「重症」？\n\n太寬，每間醫院的加護病房都會被塞滿；太窄，你會在統計上看不見正在死去的孩子。',
+      '要找出全台灣有多少這樣的孩子，得先回答一個問題：什麼叫「重症」？\n\n太寬，每間醫院的加護病房都會被塞滿；太窄，你會在統計上看不見正在死去的孩子。',
       'To learn how many such children there are in Taiwan, one question must be answered first: what counts as severe?\n\nToo wide, and every intensive care unit fills up. Too narrow, and the children who are dying will not appear in your figures.',
       '台湾全体でこうした子どもが何人いるかを知るには、まず一つの問いに答えねばなりません。「重症」とは何か。\n\n広すぎれば、どの集中治療室も埋まります。狭すぎれば、亡くなりつつある子どもが統計に現れません。'),
     [
@@ -51,7 +51,7 @@ export default {
       '検査室は死亡例の検体からエンテロウイルス71型を分離し、軽症の子どもからも同じ型を検出しました。このウイルスは、街じゅうの軽症を生むと同時に、わずかな子どもの命を奪います。\n\n研究員が尋ねます。私たちが届け出るのはウイルスでしょうか、それとも症候群でしょうか。'),
     go('n.sentinel', T('兩者都要，但先後不同', 'Both, but not at the same moment', 'どちらも必要だが、順番が違う'), { add: { clin: 1 } }), { mood: 'calm' }),
     'n.sentinel': scene(T(
-      '接下來是更難的：全臺有多少輕症？沒有人會為了手足口病去大醫院，他們去的是巷口的診所。\n\n你需要一張覆蓋全島的網，而且要快。',
+      '接下來是更難的：全台有多少輕症？沒有人會為了手足口病去大醫院，他們去的是巷口的診所。\n\n你需要一張覆蓋全島的網，而且要快。',
       'Then the harder question: how many mild cases are there? Nobody takes hand-foot-and-mouth disease to a teaching hospital. They take it to the clinic on the corner.\n\nYou need a net over the whole island, and you need it soon.',
       '次はさらに難しい問いです。軽症は全国にどれだけあるのか。手足口病で大病院へ行く人はいません。行くのは街角の診療所です。\n\n島全体を覆う網が必要で、しかも急がねばなりません。'),
     [
@@ -112,7 +112,7 @@ export default {
       pick('c', 'e.blind', T('寫下今年要留下的制度', 'Write down what this year must leave behind', '今年残すべき仕組みを書き出す'), { requires: [lt('surv', 3), lt('clin', 3)] }),
     ], { mood: 'elegy', show: ['x.curve', 'x.after'] }),
     'e.system': ending('e.system', 'bittersweet', T('留給下一個夏天', 'For the Next Summer', '次の夏のために'), T(
-      '七十八個孩子沒有長大。你們留下的是：定點醫師監視網、腸病毒重症通報與病例定義、兒科重症轉診與加護網絡、實驗室分型能力，以及一代家長都記得的五項警訊。\n\n多年後，臺灣仍每年有腸病毒流行，但重症與死亡遠少於 1998 年。有位母親在衛教場合說：我是看著電視學會那五個字的。那年夏天我妹妹走了，我的孩子沒有。',
+      '七十八個孩子沒有長大。你們留下的是：定點醫師監視網、腸病毒重症通報與病例定義、兒科重症轉診與加護網絡、實驗室分型能力，以及一代家長都記得的五項警訊。\n\n多年後，台灣仍每年有腸病毒流行，但重症與死亡遠少於 1998 年。有位母親在衛教場合說：我是看著電視學會那五個字的。那年夏天我妹妹走了，我的孩子沒有。',
       'Seventy-eight children did not grow up. What is left behind: a sentinel physician network, notification and a case definition for severe enterovirus disease, a paediatric critical care and transfer network, laboratory typing, and five warning signs that a generation of parents can recite.\n\nTaiwan still has enterovirus seasons, with far fewer severe cases and deaths than in 1998. At a parents\' meeting a woman says: I learned those five signs from the television. My sister died that summer. My child did not.',
       '七十八人の子どもが大人になれませんでした。残されたのは、定点医師の監視網、重症例の届出と症例定義、小児重症の搬送・集中治療ネットワーク、検査室の型別能力、そして一世代の保護者が暗唱できる五つの警告徴候です。\n\n台湾では今もエンテロウイルスの流行期がありますが、重症と死亡は1998年よりはるかに少なくなりました。ある保護者の集まりで、一人の女性が言いました。私はあの五つをテレビで覚えました。あの夏、妹は亡くなりました。私の子どもは生きています。'), [fx('surveillance', 5), fx('careDelayDays', -2)]),
     'e.partial': ending('e.partial', 'bittersweet', T('只做了一半', 'Half of It', '半分だけ'), T(
@@ -147,7 +147,7 @@ export default {
   },
   debrief: {
     history: T(
-      '1998 年臺灣發生腸病毒 71 型大流行。定點醫師通報手足口病／疱疹性咽峽炎約 129,106 例（研究者認為可能不到真實數的一成），重症 405 例、死亡 78 例，絕大多數為五歲以下幼兒；病毒分離結果顯示，死亡病例中逾九成可分離出腸病毒 71 型。重症以腦幹腦炎合併神經性肺水腫為主。此次疫情促成腸病毒重症納入法定通報、定點醫師監視系統擴大、兒科重症轉診與加護網絡建立，以及家長衛教的重症前兆宣導。',
+      '1998 年台灣發生腸病毒 71 型大流行。定點醫師通報手足口病／疱疹性咽峽炎約 129,106 例（研究者認為可能不到真實數的一成），重症 405 例、死亡 78 例，絕大多數為五歲以下幼兒；病毒分離結果顯示，死亡病例中逾九成可分離出腸病毒 71 型。重症以腦幹腦炎合併神經性肺水腫為主。此次疫情促成腸病毒重症納入法定通報、定點醫師監視系統擴大、兒科重症轉診與加護網絡建立，以及家長衛教的重症前兆宣導。',
       'Taiwan\'s enterovirus 71 epidemic of 1998 was reported by sentinel physicians as about 129,106 cases of hand-foot-and-mouth disease or herpangina, which investigators thought was likely under a tenth of the true total, with 405 severe cases and 78 deaths, almost all in children under five. Enterovirus 71 was isolated from over 90% of fatal cases. Severe disease took the form of brainstem encephalitis with neurogenic pulmonary oedema. The epidemic led to notification of severe enterovirus disease, expansion of sentinel surveillance, a paediatric critical care referral network, and public education on the warning signs.',
       '1998年、台湾でエンテロウイルス71型の大流行が起きました。定点医師からの報告は手足口病・ヘルパンギーナが約129,106例（研究者は実数の一割に満たないと見ています）、重症405例、死亡78例で、そのほとんどが五歳未満でした。死亡例の九割超からEV71が分離されています。重症型は脳幹脳炎に神経原性肺水腫を伴うものでした。この流行を機に、重症例の法定届出化、定点監視の拡大、小児重症の搬送・集中治療網の整備、保護者への警告徴候の啓発が進みました。'),
     lessons: [
@@ -155,7 +155,7 @@ export default {
       T('風險溝通要給家長「可以做的動作」，而不只是「要小心」。', 'Risk communication should give parents something to do, not only something to fear.', 'リスクコミュニケーションは、保護者に「怖がること」ではなく「できること」を伝えるべきです。'),
       T('減少死亡靠的是早期辨識與重症照護鏈，停課只能減少新感染。', 'Deaths fall through early recognition and a critical care chain. Closures only reduce new infections.', '死亡を減らすのは早期発見と重症管理の連携です。休業が減らせるのは新規感染だけです。'),
     ],
-    sources: ['Ho M et al. An epidemic of enterovirus 71 infection in Taiwan. N Engl J Med , 1999', 'Chang LY et al. Lancet , 1998 (fulminant neurogenic pulmonary oedema)', 'Lin TY et al. Emerg Infect Dis , 2003', '衛生福利部疾病管制署：腸病毒感染併發重症監視與防治資料'],
+    sources: ['Ho M et al. An epidemic of enterovirus 71 infection in Taiwan. N Engl J Med, 1999', 'Chang LY et al. Lancet, 1998 (fulminant neurogenic pulmonary oedema)', 'Lin TY et al. Emerg Infect Dis, 2003', '衛生福利部疾病管制署：腸病毒感染併發重症監視與防治資料'],
     dramatized: T(
       '玩家角色與兒科醫師對話為創作；年齡分布表與定點曲線為示意重建，非官方數值。歷史上重症通報與監視制度的建立歷經數年與多方努力，遊戲中壓縮為單一年度的決策。',
       'The player and the paediatrician\'s dialogue are invented; the age table and sentinel curve are illustrative, not official figures. In reality notification and surveillance were built over several years by many hands; the game compresses this into one season of decisions.',

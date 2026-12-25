@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, links, tim
 
 export default {
   id: 'cf.tw-h7n9-2013', kind: 'historical', structure: 'threshold',
-  era: { year: 2013, place: T('臺灣（與中國大陸往返的商務動線）', 'Taiwan, on the business route to and from mainland China', '台湾（中国本土との往来の動線上）'), lat: 25.05, lon: 121.53 },
+  era: { year: 2013, place: T('台灣（與中國大陸往返的商務動線）', 'Taiwan, on the business route to and from mainland China', '台湾（中国本土との往来の動線上）'), lat: 25.05, lon: 121.53 },
   title: T('沒有接觸過禽鳥的人', 'The Man Who Touched No Birds', '鳥に触れていない人'),
   subtitle: T('2013 年境外移入 H7N9 流感病例', 'The imported case of influenza A(H7N9) of 2013', '2013年の輸入例、A(H7N9)インフルエンザ'),
   teaser: T(
@@ -16,7 +16,7 @@ export default {
   start: 'n.notify',
   nodes: {
     'n.notify': scene(T(
-      '四月中旬。一位五十多歲男性因嚴重肺炎住進加護病房，負壓隔離。他三月下旬到對岸的城市工作，四月初經另一座城市的機場返臺，返臺三天後開始發燒。\n\n對岸自三月底起陸續通報人類感染 H7N9 禽流感病例。這位病人說：沒有接觸過禽鳥，也沒吃過未煮熟的禽肉或蛋。',
+      '四月中旬。一位五十多歲男性因嚴重肺炎住進加護病房，負壓隔離。他三月下旬到對岸的城市工作，四月初經另一座城市的機場返台，返台三天後開始發燒。\n\n對岸自三月底起陸續通報人類感染 H7N9 禽流感病例。這位病人說：沒有接觸過禽鳥，也沒吃過未煮熟的禽肉或蛋。',
       'Mid-April. A man in his fifties is admitted to intensive care with severe pneumonia, in negative-pressure isolation. He had worked in a mainland city from late March and flew home in early April through another city\'s airport; fever began within a few days of his return.\n\nSince late March the authorities across the strait have been notifying human infections with avian influenza A(H7N9). The patient says he touched no birds and ate no undercooked poultry or eggs.',
       '四月中旬。五十代の男性が重症肺炎で集中治療室に入り、陰圧で隔離されています。三月下旬から対岸の都市で働き、四月初めに別の都市の空港を経由して帰国、帰国後数日のうちに発熱が始まりました。\n\n三月末以降、対岸では鳥インフルエンザA(H7N9)のヒト感染例が相次いで届け出られています。本人は、鳥に触れていないし、加熱不十分な鶏肉や卵も食べていない、と言います。'),
     [
@@ -90,8 +90,8 @@ export default {
       ['bird', '可以根除禽鳥群中的病毒', 'It eradicates the virus from bird populations', '鳥の集団からウイルスを根絶できる'],
       ['trade', '主要作用在於讓出口國安心', 'Its main effect is to reassure importing countries', '主たる効果は輸入国を安心させることである'],
     ], 'cut', T(
-      '這是暴露的問題，不是治療的問題。活禽市場把人、禽與環境汙染放在同一個空間，而且每天重複。禁止現宰、集中屠宰與定期清消，是把這個介面縮小。\n\n它不會讓病毒從禽鳥群裡消失。禽鳥端的監測與撲殺政策是另一條線，必須和人的這條線並行。臺灣在 2013 年期間推動禁止傳統市場活禽現宰的政策，確切的實施時間點須查證。',
-      'This is a question of exposure, not of treatment. A live bird market puts people, birds and environmental contamination in one room, every day. Banning on-site slaughter, centralising it and cleaning on a schedule shrinks that interface.\n\nIt does not remove the virus from bird populations. Surveillance and culling on the animal side is a separate line that must run alongside. Taiwan moved to prohibit live slaughter in traditional markets around , 2013 the exact date of implementation needs to be checked.',
+      '這是暴露的問題，不是治療的問題。活禽市場把人、禽與環境汙染放在同一個空間，而且每天重複。禁止現宰、集中屠宰與定期清消，是把這個介面縮小。\n\n它不會讓病毒從禽鳥群裡消失。禽鳥端的監測與撲殺政策是另一條線，必須和人的這條線並行。台灣自 2013 年 5 月 17 日起全面禁止傳統市場活禽現宰；這項政策原訂 6 月 17 日實施，H7N9 個案確診後提前一個月上路。',
+      'This is a question of exposure, not of treatment. A live bird market puts people, birds and environmental contamination in one room, every day. Banning on-site slaughter, centralising it and cleaning on a schedule shrinks that interface.\n\nIt does not remove the virus from bird populations. Surveillance and culling on the animal side is a separate line that must run alongside. Taiwan prohibited live slaughter in traditional markets nationwide from 17 May 2013; the policy had been planned for 17 June and was brought forward a month after the H7N9 case.',
       'これは曝露の問題であって、治療の問題ではありません。生鳥市場は人と鳥と環境汚染を同じ空間に置き、それが毎日繰り返されます。店頭解体を禁じ、屠殺を集約し、定期的に清掃消毒することは、この接点を小さくすることです。\n\nこれで鳥の集団からウイルスが消えるわけではありません。鳥側の監視と淘汰は別の線であり、人側の線と並行して走らせる必要があります。台湾は2013年ごろ、伝統市場での生鳥解体を禁じる政策へ動きましたが、実施時期の正確な確認が必要です。'), 'n.after'),
     'n.after': scene(T(
       '夏天過去，沒有第二例。病人在加護病房住了很久，活了下來。\n\n年底的檢討：這一次的經驗，哪一部分值得變成常規？',
@@ -126,10 +126,11 @@ export default {
   exhibits: {
     'x.timeline': timeline(T('二〇一三年春', 'Spring 2013', '二〇一三年春'), [
       [T('3 月下旬', 'Late March', '三月下旬'), T('對岸開始通報人類感染 A(H7N9) 病例', 'Human infections with A(H7N9) begin to be notified across the strait', '対岸でA(H7N9)のヒト感染例の届出が始まる')],
-      [T('3 月底至 4 月初', 'Late March to early April', '三月末〜四月初め'), T('病人於對岸城市工作，經另一城市機場返臺', 'The patient works in a mainland city and flies home through another city\'s airport', '患者は対岸の都市で勤務し、別の都市の空港を経て帰国')],
-      [T('返臺後數日', 'A few days after arrival', '帰国の数日後'), T('發燒、病情惡化，住進負壓加護病房', 'Fever, deterioration, admission to negative-pressure intensive care', '発熱と悪化、陰圧の集中治療室へ入院')],
+      [T('3 月底至 4 月初', 'Late March to early April', '三月末〜四月初め'), T('病人於對岸城市工作，經另一城市機場返台', 'The patient works in a mainland city and flies home through another city\'s airport', '患者は対岸の都市で勤務し、別の都市の空港を経て帰国')],
+      [T('返台後數日', 'A few days after arrival', '帰国の数日後'), T('發燒、病情惡化，住進負壓加護病房', 'Fever, deterioration, admission to negative-pressure intensive care', '発熱と悪化、陰圧の集中治療室へ入院')],
       [T('4 月 24 日', '24 April', '四月二十四日'), T('經下呼吸道檢體序列分析確認 A(H7N9)；為中國大陸以外第一例', 'A(H7N9) confirmed by sequencing a lower respiratory specimen: the first case outside mainland China', '下気道検体の配列解析でA(H7N9)を確定。中国本土以外で最初の一例')],
-      [T('2013 年內', 'During 2013', '二〇一三年中'), T('推動禁止傳統市場活禽現宰的政策（確切實施時點待查證）', 'Prohibition of live poultry slaughter in traditional markets is taken forward (exact date to be verified)', '伝統市場での生鳥解体禁止の政策が進められる（実施時期は要確認）')],
+      [T('5 月 17 日', '17 May', '五月十七日'), T('全面禁止傳統市場活禽現宰（原訂 6 月 17 日，提前實施）', 'Live poultry slaughter in traditional markets is banned nationwide, a month ahead of the planned 17 June', '伝統市場での生鳥解体を全面禁止（当初予定の六月十七日から前倒し）')],
+      [T('5 月 24 日', '24 May', '五月二十四日'), T('病人康復出院', 'The patient recovers and is discharged', '患者が回復し退院')],
     ]),
     'x.contacts': table(T('接觸者清查結果', 'The contact list', '接触者の洗い出し結果'),
       [T('類別', 'Category', '区分'), T('人數', 'Number', '人数'), T('處置', 'Handling', '対応')], [
@@ -145,13 +146,13 @@ export default {
     'x.chain': links(T('暴露與追蹤的關係', 'Exposure and follow-up', '曝露と追跡の関係'),
       [['case', 'case', T('指標個案', 'The index case', '指標症例')],
         ['work', 'place', T('對岸工作地點', 'Workplace across the strait', '対岸の勤務先')],
-        ['flight', 'event', T('返臺航班', 'The flight home', '帰国便')],
+        ['flight', 'event', T('返台航班', 'The flight home', '帰国便')],
         ['hosp', 'place', T('收治醫院（負壓隔離）', 'The admitting hospital, in negative-pressure isolation', '受け入れ病院（陰圧隔離）')],
         ['hcw', 'contact', T('醫療照護人員 110 人', '110 health care workers', '医療従事者110人')],
         ['close', 'contact', T('密切接觸者 3 人', 'Three close contacts', '濃厚接触者3人')],
         ['market', 'place', T('活禽市場（禽鳥端的介面）', 'Live poultry markets: the interface on the animal side', '生鳥市場（鳥側の接点）')]],
       [['work', 'case', T('可能的暴露地點（本人否認接觸禽鳥）', 'The likely place of exposure; the patient denied contact with birds', '曝露の可能性がある場所。本人は鳥との接触を否定')],
-        ['case', 'flight', T('返臺', 'Travel home', '帰国')],
+        ['case', 'flight', T('返台', 'Travel home', '帰国')],
         ['flight', 'hosp', T('發病後住院', 'Admission after onset', '発病後に入院')],
         ['hosp', 'hcw', T('照護接觸', 'Contact through care', 'ケアによる接触')],
         ['hosp', 'close', T('探視與同住', 'Visiting and household', '面会と同居')],
@@ -159,9 +160,9 @@ export default {
   },
   debrief: {
     history: T(
-      '2013 年 4 月 24 日，臺灣確認中國大陸以外第一例人類感染 H7N9 流感病例：一名五十多歲男性，病發前在江蘇蘇州工作，3 月 28 日至 4 月 9 日停留當地，4 月 9 日自上海返臺。他否認接觸禽鳥或食用未煮熟禽肉蛋品。兩次喉頭拭子陰性後，由氣管內抽吸液經序列分析確認；病人病情嚴重，於負壓隔離病房加護治療。疫情指揮中心共匡列 139 名接觸者：密切接觸者 3 人、已過七天潛伏期的一般接觸者 26 人、醫療照護人員 110 人；其中三名醫療人員出現上呼吸道症狀的記述在不同公開資料間不一致。相關的禽鳥端措施包括禁止傳統市場活禽現宰，該政策於 2013 年期間推動，實施時點須以官方公告為準。',
-      'On 24 April 2013 Taiwan confirmed the first human infection with influenza A(H7N9) found outside mainland China: a man in his fifties who had worked in Suzhou, Jiangsu, staying there from 28 March to 9 April and flying home from Shanghai on 9 April. He denied contact with birds and consumption of undercooked poultry or eggs. After two negative throat swabs, the diagnosis was made by sequencing an endotracheal aspirate; he was severely ill and treated in negative-pressure intensive care. The command centre listed 139 contacts: 3 close contacts, 26 ordinary contacts already past the seven-day incubation period, and 110 health care workers. Accounts of three health care workers with upper respiratory symptoms differ between public sources. On the animal side, live poultry slaughter in traditional markets was prohibited; this was taken forward during 2013, and the date of implementation should be taken from the official announcements.',
-      '2013年4月24日、台湾は中国本土以外で初となるA(H7N9)インフルエンザのヒト感染例を確認しました。五十代の男性で、発病前は江蘇省蘇州で勤務し、3月28日から4月9日まで現地に滞在、4月9日に上海から帰国しています。鳥との接触や加熱不十分な鶏肉・卵の摂取は否定しました。咽頭拭子は二度とも陰性で、気管内吸引液の配列解析により確定。重症で、陰圧の集中治療室で治療を受けました。指揮センターは接触者139人を把握しています。濃厚接触者3人、七日の潜伏期をすでに過ぎた一般接触者26人、医療従事者110人です。上気道症状が出た医療従事者三人についての記述は、公開資料間で一致していません。鳥側の措置としては伝統市場での生鳥解体の禁止があり、2013年中に進められましたが、実施時期は公式発表に拠るべきです。'),
+      '2013 年 4 月 24 日，台灣確認中國大陸以外第一例人類感染 H7N9 流感病例：一名五十多歲男性，病發前在江蘇蘇州工作，3 月 28 日至 4 月 9 日停留當地，4 月 9 日自上海返台。他否認接觸禽鳥或食用未煮熟禽肉蛋品。兩次喉頭拭子陰性後，由氣管內抽吸液經序列分析確認；病人病情嚴重，於負壓隔離病房加護治療，5 月 24 日康復出院。疫情指揮中心共匡列 139 名接觸者：密切接觸者 3 人、已過七天潛伏期的一般接觸者 26 人、醫療照護人員 110 人；其中三名醫療人員出現上呼吸道症狀的記述在不同公開資料間不一致。禽鳥端的措施包括禁止傳統市場活禽現宰：原訂 6 月 17 日實施，提前於 5 月 17 日上路。',
+      'On 24 April 2013 Taiwan confirmed the first human infection with influenza A(H7N9) found outside mainland China: a man in his fifties who had worked in Suzhou, Jiangsu, staying there from 28 March to 9 April and flying home from Shanghai on 9 April. He denied contact with birds and consumption of undercooked poultry or eggs. After two negative throat swabs, the diagnosis was made by sequencing an endotracheal aspirate; he was severely ill, was treated in negative-pressure intensive care, and recovered; he was discharged on 24 May. The command centre listed 139 contacts: 3 close contacts, 26 ordinary contacts already past the seven-day incubation period, and 110 health care workers. Accounts of three health care workers with upper respiratory symptoms differ between public sources. On the animal side, live poultry slaughter in traditional markets was prohibited from 17 May 2013, brought forward from the planned 17 June.',
+      '2013年4月24日、台湾は中国本土以外で初となるA(H7N9)インフルエンザのヒト感染例を確認しました。五十代の男性で、発病前は江蘇省蘇州で勤務し、3月28日から4月9日まで現地に滞在、4月9日に上海から帰国しています。鳥との接触や加熱不十分な鶏肉・卵の摂取は否定しました。咽頭拭子は二度とも陰性で、気管内吸引液の配列解析により確定。重症で、陰圧の集中治療室で治療を受け、5月24日に回復して退院しました。指揮センターは接触者139人を把握しています。濃厚接触者3人、七日の潜伏期をすでに過ぎた一般接触者26人、医療従事者110人です。上気道症状が出た医療従事者三人についての記述は、公開資料間で一致していません。鳥側の措置としては伝統市場での生鳥解体の禁止があり、当初予定の6月17日から前倒しして5月17日に施行されました。'),
     lessons: [
       T('陰性結果屬於某一個採檢部位與某一個時間點，不屬於病人。臨床懷疑高時，換部位再採。', 'A negative result belongs to a site and a moment, not to a patient. When suspicion is high, sample elsewhere and again.', '陰性という結果は、ある採取部位とある時点のものであって、患者のものではありません。疑いが強ければ、部位を変えて採り直すことです。'),
       T('接觸者分層的依據是暴露的時間、距離與防護，不是職位，也不是方便。', 'Contacts are tiered by the time, distance and protection of the exposure, not by seniority or convenience.', '接触者の層分けは曝露の時間・距離・防護によります。職位でも、都合でもありません。'),
@@ -174,8 +175,8 @@ export default {
       'WHO. Human infection with avian influenza A(H7N9) virus — situation updates, 2013',
     ],
     dramatized: T(
-      '玩家角色、所有對話與院內場景為創作。病人身分以角色描述，不涉及可辨識資訊。接觸者分類與人數引自當時公布資料；三名醫療人員出現症狀的描述在不同資料間不一致，遊戲中以「說法不一」處理。禁止傳統市場活禽現宰的確切實施日期未能查證，故文中不給日期。跨部會人禽共同調查的情節為設計，用以呈現制度選項，非特定事件的重演。',
-      'The player, all dialogue and the hospital scenes are invented. The patient is described by role only, with no identifying detail. The contact categories and numbers come from the announcements of the time; accounts of the three health care workers with symptoms differ between sources and the game says so. The exact date on which live poultry slaughter was prohibited in traditional markets could not be verified, so no date is given. The joint human-animal investigation is a designed branch illustrating an institutional choice, not a reconstruction of a particular event.',
-      'プレイヤー、すべての会話、院内の場面は創作です。患者は役割のみで描き、識別しうる情報は扱いません。接触者の区分と人数は当時の公表資料によります。症状の出た医療従事者三人についての記述は資料間で一致しておらず、本作でもその旨を示しています。伝統市場での生鳥解体禁止の正確な実施日は確認できなかったため、日付は示していません。省庁横断の人・鳥合同調査の場面は制度上の選択肢を示すための設計であり、特定の出来事の再現ではありません。'),
+      '玩家角色、所有對話與院內場景為創作。病人身分以角色描述，不涉及可辨識資訊。接觸者分類與人數引自當時公布資料；三名醫療人員出現症狀的描述在不同資料間不一致，遊戲中以「說法不一」處理。跨部會人禽共同調查的情節為設計，用以呈現制度選項，非特定事件的重演。',
+      'The player, all dialogue and the hospital scenes are invented. The patient is described by role only, with no identifying detail. The contact categories and numbers come from the announcements of the time; accounts of the three health care workers with symptoms differ between sources and the game says so. The joint human-animal investigation is a designed branch illustrating an institutional choice, not a reconstruction of a particular event.',
+      'プレイヤー、すべての会話、院内の場面は創作です。患者は役割のみで描き、識別しうる情報は扱いません。接触者の区分と人数は当時の公表資料によります。症状の出た医療従事者三人についての記述は資料間で一致しておらず、本作でもその旨を示しています。省庁横断の人・鳥合同調査の場面は制度上の選択肢を示すための設計であり、特定の出来事の再現ではありません。'),
   },
 };

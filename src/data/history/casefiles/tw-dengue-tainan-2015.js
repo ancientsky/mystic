@@ -3,14 +3,14 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, map }
 
 export default {
   id: 'cf.tw-dengue-tainan-2015', kind: 'historical', structure: 'clock',
-  era: { year: 2015, place: T('臺灣臺南', 'Tainan, Taiwan', '台湾・台南'), lat: 22.9999, lon: 120.2269 },
+  era: { year: 2015, place: T('台灣台南', 'Tainan, Taiwan', '台湾・台南'), lat: 22.9999, lon: 120.2269 },
   title: T('孳生源', 'The Breeding Site', '発生源'),
-  subtitle: T('2015 年臺南登革熱大流行', 'The Tainan dengue epidemic of 2015', '2015年 台南のデング熱大流行'),
+  subtitle: T('2015 年台南登革熱大流行', 'The Tainan dengue epidemic of 2015', '2015年 台南のデング熱大流行'),
   teaser: T(
     '一個病例、一桶水、一條巷子。你有兩天的時間，決定要噴藥，還是要蹲下來把水倒掉。',
     'One case, one bucket, one lane. You have two days to decide whether to spray, or to crouch down and tip the water out.',
     '一人の患者、一つのバケツ、一本の路地。噴霧するか、しゃがんで水を捨てるか。決めるのに二日しかありません。'),
-  pov: T('臺南市衛生局疫情調查與病媒防治人員', 'A dengue investigation and vector control officer in the Tainan city health bureau', '台南市衛生局の疫学調査・媒介対策担当者'),
+  pov: T('台南市衛生局疫情調查與病媒防治人員', 'A dengue investigation and vector control officer in the Tainan city health bureau', '台南市衛生局の疫学調査・媒介対策担当者'),
   difficulty: 3, minutes: 13, tags: ['dengue', 'vector-control', 'taiwan', 'community', 'surveillance'],
   clock: { unit: 'day', budget: 9, label: T('自通報起算', 'Days since notification', '届出からの日数') },
   vars: { source: 0, community: 0 },
@@ -97,7 +97,7 @@ export default {
       pick('skip', 'n.cold', T('醫院的事交給醫院', 'Leave the hospitals to the hospitals', '病院のことは病院に任せる')),
     ], { mood: 'tension' }),
     'n.cold': scene(T(
-      '十二月，氣溫下降，病媒蚊活動力減弱，曲線終於下來。全年臺南累計超過兩萬例，全國四萬多例，死亡逾兩百人。\n\n冬天是唯一能夠整理環境、準備明年的時間。有人說：疫情結束了，可以休息了。',
+      '十二月，氣溫下降，病媒蚊活動力減弱，曲線終於下來。全年台南累計超過兩萬例，全國四萬多例，死亡逾兩百人。\n\n冬天是唯一能夠整理環境、準備明年的時間。有人說：疫情結束了，可以休息了。',
       'In December the temperature falls, the mosquitoes slow and the curve comes down at last. Tainan has recorded more than twenty thousand cases, the country more than forty thousand, with over two hundred deaths.\n\nWinter is the only season in which to clear the ground and prepare for next year. Somebody says the outbreak is over and it is time to rest.',
       '十二月、気温が下がって蚊の活動が鈍り、曲線はようやく下向きになります。台南の累計は二万例を超え、全国では四万例あまり、死亡は二百人を超えました。\n\n冬は、環境を整え翌年に備えられる唯一の季節です。誰かが、流行は終わったのだから少し休もうと言います。'),
     [
@@ -146,7 +146,7 @@ export default {
   },
   debrief: {
     history: T(
-      '2015 年臺灣爆發二次大戰後規模最大的登革熱流行，全年本土病例逾 4.3 萬例，其中臺南約 2.2 萬例、高雄約 2 萬例；與登革熱相關死亡的統計口徑不一，疾管署當年底公布約 209 例，其他資料則列 218 例。主要流行型別為第二型。前一年（2014 年）高雄也曾發生逾 1.5 萬例的大流行。防治以孳生源清除為主軸，輔以化學防治、病例地圖與社區動員；死亡者多為高齡併有慢性病、就醫較晚的患者。',
+      '2015 年台灣爆發二次大戰後規模最大的登革熱流行，全年本土病例逾 4.3 萬例，其中台南約 2.2 萬例、高雄約 2 萬例；與登革熱相關死亡的統計口徑不一，疾管署當年底公布約 209 例，其他資料則列 218 例。主要流行型別為第二型。前一年（2014 年）高雄也曾發生逾 1.5 萬例的大流行。防治以孳生源清除為主軸，輔以化學防治、病例地圖與社區動員；死亡者多為高齡併有慢性病、就醫較晚的患者。',
       'Taiwan\'s dengue epidemic of 2015 was the largest since the Second World War, with more than 43,000 locally acquired cases for the year: about 22,000 in Tainan and about 20,000 in Kaohsiung. Counts of dengue-associated deaths differ by definition; Taiwan CDC cited about 209 at the end of that year while other sources list 218. Serotype 2 predominated. Kaohsiung had already seen over 15,000 cases in 2014. Control rested on removing breeding sites, supported by chemical control, case mapping and community mobilisation. Most of those who died were elderly, had chronic disease and had presented late.',
       '2015年、台湾では第二次世界大戦後最大のデング熱流行が起き、年間の国内感染例は4万3千を超えました。台南が約2万2千例、高雄が約2万例です。デング熱関連死は集計の定義により異なり、台湾CDCは同年末に約209例としましたが、218例とする資料もあります。主な血清型は2型でした。前年の2014年にも高雄で1万5千例を超える流行がありました。対策の柱は発生源の除去で、化学的防除、患者地図、地域の動員が支えました。死亡者の多くは高齢で基礎疾患があり、受診が遅れた人でした。'),
     lessons: [
@@ -154,7 +154,7 @@ export default {
       T('空屋、空地與工地是最難處理也最重要的孳生源，需要跨局處與社區共同承擔。', 'Empty houses, vacant lots and building sites are the hardest and most important sites, and need other agencies and the community to share the load.', '空き家、空き地、工事現場は最も扱いにくく、最も重要な発生源です。他部局と地域が負担を分かち合う必要があります。'),
       T('死亡多發生在高齡與延遲就醫者，衛教要抵達長輩實際會去的地方。', 'Deaths concentrate among the elderly who come late. Education must reach where older people actually go.', '死亡は高齢で受診の遅れた人に集中します。啓発は、高齢者が実際に足を運ぶ場所へ届かねばなりません。'),
     ],
-    sources: ['衛生福利部疾病管制署：2015 年登革熱疫情統計與防治工作報告', 'Wang SF et al. Consecutive large dengue outbreaks in Taiwan in 2014–2015. Emerg Microbes Infect , 2016', 'Chuang TW et al. Epidemiological characteristics and space-time analysis of the 2015 dengue outbreak in the metropolitan region of Tainan City, Taiwan. Int J Environ Res Public Health , 2018', 'WHO. Dengue guidelines for diagnosis, treatment, prevention and control'],
+    sources: ['衛生福利部疾病管制署：2015 年登革熱疫情統計與防治工作報告', 'Wang SF et al. Consecutive large dengue outbreaks in Taiwan in 2014–2015. Emerg Microbes Infect, 2016', 'Chuang TW et al. Epidemiological characteristics and space-time analysis of the 2015 dengue outbreak in the metropolitan region of Tainan City, Taiwan. Int J Environ Res Public Health, 2018', 'WHO. Dengue guidelines for diagnosis, treatment, prevention and control'],
     dramatized: T(
       '容器調查、病例地圖與每週曲線為示意重建，數值非官方統計。玩家角色、里長、巷子與長者場景為創作綜合。真實防治由市府跨局處、中央、國軍與大量社區志工共同執行，遊戲中簡化為單一承辦人視角。',
       'The container survey, the case map and the weekly curve are illustrative reconstructions, not official figures. The player, the neighbourhood head, the lane and the scenes with elders are composites. In reality the response involved many city agencies, central government, the armed forces and large numbers of community volunteers; the game narrows this to one officer.',

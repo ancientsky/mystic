@@ -146,7 +146,7 @@ export default {
       T('建築、通風與排水屬於防疫範疇；疫調團隊應納入工程專業。', 'Buildings, ventilation and drainage are outbreak matters. Investigation teams need engineers.', '建物、換気、排水も感染症対策の範囲です。調査チームには技術者が必要です。'),
       T('跨國資料共享的速度，直接決定別國能否爭取到緩衝時間。', 'The speed of cross-border data sharing decides whether other countries get any margin at all.', '国境を越えた情報共有の速さが、他国に猶予が生まれるかどうかを決めます。'),
     ],
-    sources: ['WHO. Summary of probable SARS cases, 2003', 'WHO. Consensus document on the epidemiology of SARS, 2003', 'Yu ITS et al. N Engl J Med , 2004 (Amoy Gardens)', 'Hong Kong Department of Health. Outbreak of SARS at Amoy Gardens: main findings, 2003', 'Lipsitch M et al. Science , 2003'],
+    sources: ['WHO. Summary of probable SARS cases, 2003', 'WHO. Consensus document on the epidemiology of SARS, 2003', 'Yu ITS et al. N Engl J Med, 2004 (Amoy Gardens)', 'Hong Kong Department of Health. Outbreak of SARS at Amoy Gardens: main findings, 2003', 'Lipsitch M et al. Science, 2003'],
     dramatized: T(
       '住客表、社區分布與全球曲線皆為示意重建，數值不是原始統計。玩家角色是綜合人物；對話與「延後公布」分支為虛構。真實的香港與 WHO 在三月中旬即公開警示。',
       'The guest table, estate distribution and global curve are illustrative reconstructions, not source figures. The player is a composite; dialogue and the "delay" branch are fiction. In reality Hong Kong and WHO warned publicly in mid-March.',

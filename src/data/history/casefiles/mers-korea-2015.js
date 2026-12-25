@@ -147,7 +147,7 @@ export default {
       T('旅遊史與近期就醫史是最便宜的診斷工具，前提是問得完整、看得到。', 'Travel history and recent care history are the cheapest diagnostic tools there are, provided they are asked in full and can be seen.', '渡航歴と直近の受診歴は最も安価な診断ツールです。最後まで聴き取り、共有できることが前提ですが。'),
       T('隱瞞地點不會消滅名單，只會讓錯誤的名單取代正確的名單。', 'Withholding place names does not remove the list. It replaces a correct list with a wrong one.', '場所を伏せても名簿は消えません。正しい名簿が誤った名簿に置き換わるだけです。'),
     ],
-    sources: ['Korea Centers for Disease Control and Prevention. MERS outbreak in the Republic of Korea, 2015. Osong Public Health Res Perspect , 2015', 'WHO. MERS-CoV Joint Mission to the Republic of Korea, June 2015', 'Cho SY et al. Lancet , 2016', 'Kim KH et al. J Hosp Infect , 2017'],
+    sources: ['Korea Centers for Disease Control and Prevention. MERS outbreak in the Republic of Korea, 2015. Osong Public Health Res Perspect, 2015', 'WHO. MERS-CoV Joint Mission to the Republic of Korea, June 2015', 'Cho SY et al. Lancet, 2016', 'Kim KH et al. J Hosp Infect, 2017'],
     dramatized: T(
       '玩家角色為綜合人物；對話、校長的詢問與結局中的個別事件為創作。就醫路徑表與曲線為示意重建，病人編號與續發數採公開報告的量級，非逐例資料。學校停課與社區零感染的對照確有其事。',
       'The player is a composite; dialogue, the principals\' question and individual events in the endings are invented. The care-route table and curve are illustrative; patient numbers and secondary counts follow the order of magnitude in published reports rather than case-level data. The contrast between school closures and the absence of community infection is real.',
