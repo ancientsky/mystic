@@ -16,6 +16,7 @@ import { shareCard, exportReport } from './share.js';
 import { awardsFor, lightEnough } from './awards.js';
 import { drawMeme, saveMeme, memeBadge } from './meme.js';
 import { Modal } from '../ui/kit/overlay.js';
+import { resultPage } from './resultview.js';
 import { scName, diffName, endingTitle, rankName, countryName, dayText, unlockName, UNLOCK_ICON, gradeStamp } from './labels.js';
 
 const COMPONENTS = ['lives', 'speed', 'economy', 'trust', 'equity', 'credibility', 'objectives', 'calibration'];
@@ -126,9 +127,9 @@ export function openAAR(app, s, truth, result, { onReplayEnding, live = null, is
   }
 
   // ---- frame
-  const TABS = [['verdict', 'award', verdict], ['truth', 'eye', truthTab], ['replay', 'globe', replayTab], ['decisions', 'scales', decisionsTab], ['review', 'book', reviewTab], ['career', 'star', careerTab]];
+  const TABS = [...(result?.page ? [['result', 'target', () => resultPage(app, result.page, { inAar: true })]] : []), ['verdict', 'award', verdict], ['truth', 'eye', truthTab], ['replay', 'globe', replayTab], ['decisions', 'scales', decisionsTab], ['review', 'book', reviewTab], ['career', 'star', careerTab]];
   const tabs = scope.use(Tabs({ class: 'rv-tabs', label: T('meta.aar.title'), tabs: TABS.map(([id, ic, render]) => ({ id, icon: ic, label: T(`meta.aar.tab.${id}`), render })) }));
-  if (result && (result.unlocks.length || result.achievements.length)) tabs.el.querySelectorAll('.tab')[5]?.classList.add('has-new');
+  if (result && (result.unlocks.length || result.achievements.length)) [...tabs.el.querySelectorAll('.tab')].at(-1)?.classList.add('has-new');
   const fail = () => app.ui.toasts.show({ tone: 'warning', title: T('meta.aar.exportFail') });
   const share = Button({ label: T('meta.aar.share'), icon: 'download', variant: 'ghost', onClick: () => shareCard(app, s).then(() => app.ui.toasts.show({ tone: 'success', title: T('meta.aar.shared') }), fail) });
   const exp = Button({ label: T('meta.aar.export'), icon: 'save', variant: 'ghost', onClick: () => { try { exportReport(app, s, notes); app.ui.toasts.show({ tone: 'success', title: T('meta.aar.exported') }); } catch { fail(); } } });

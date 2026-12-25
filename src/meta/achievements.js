@@ -1,7 +1,10 @@
 // Achievements: pure predicates over ({ s: Summary, m: career after this run, live: per-run tracker, ctx }).
 import { bordersUsed } from './daily.js';
 import { rankOf } from './progression.js';
+import { levelOf } from './abilities.js';
 
+const scores = (ctx) => Object.values(ctx?.abilities ?? {}).map((x) => x.score).filter(Number.isFinite);
+export const modesPlayed = (m) => [...new Set([...m.runs.filter((r) => !r.meme).map((r) => r.camp || 'global'), ...(m.cases?.length ? ['casefile'] : [])])];
 const win = (s) => !!s.won; const count = (o) => Object.keys(o).length; const contained = (s) => win(s) && s.outcome === 'contained';
 const hard = (s) => ['commander', 'legend'].includes(s.config?.difficulty); const beat = (id) => ({ s }) => win(s) && s.config?.scenarioId === id;
 const novel = (s) => ['sarsx', 'fluh5', 'diseasex'].includes(s.config?.scenarioId); const saw = (id) => ({ s }) => s.endingId === id;
@@ -35,6 +38,10 @@ const LIST = [
   ['podium', 1, 'mic', ({ s }) => s.stats.briefings >= 30], ['deskless', 1, 'folder', ({ live, s }) => live?.unreadMax >= 99 && s.days >= 60], ['rerun5', 1, 'refresh', ({ m }) => { const c = {}; return m.runs.some((r) => !r.meme && (c[r.seed] = (c[r.seed] ?? 0) + 1) >= 5); }],
   ['stare', 1, 'globe', ({ ctx }) => !!ctx?.stared, { secret: true }], ['coffee', 1, 'clock', ({ ctx }) => !!ctx?.tutorialDone, { secret: true }], ['forms500', 2, 'check', ({ s }) => s.stats.actions >= 300, { secret: true }], ['score42', 2, 'target', ({ s }) => Math.round(s.score) === 42, { secret: true }],
   ['lunch', 1, 'clock', ({ ctx }) => ctx?.hour === 12, { secret: true }], ['friday13', 1, 'calendar', ({ ctx }) => !!ctx?.friday13, { secret: true }], ['crt', 1, 'film', ({ ctx }) => !!ctx?.crt, { secret: true }], ['wordmark', 1, 'info', ({ ctx }) => !!ctx?.wordmark, { secret: true }],
+  // abilities, case files and variety
+  ['abil85', 2, 'chart', ({ ctx }) => scores(ctx).some((x) => x >= 85)], ['round', 3, 'globe', ({ ctx }) => { const a = scores(ctx); return a.length >= 7 && Math.min(...a) >= 55; }], ['improve', 1, 'arrowUp', ({ ctx }) => Object.entries(ctx?.abilities ?? {}).some(([id, x]) => ctx.abilBefore?.[id]?.n >= 2 && x.score != null && x.score >= ctx.abilBefore[id].a + 15)], ['level7', 3, 'award', ({ m }) => Object.values(m.abil ?? {}).some((x) => levelOf(x.a, x.n) >= 7)],
+  ['case1', 1, 'search', ({ m }) => m.cases?.length >= 1], ['case_s', 2, 'search', ({ ctx }) => ctx?.caseRun?.grade === 'S'], ['case10', 2, 'folder', ({ m }) => new Set(m.cases?.map((x) => x.id)).size >= 10], ['case25', 3, 'folder', ({ m }) => new Set(m.cases?.map((x) => x.id)).size >= 25],
+  ['goals10', 1, 'target', ({ m }) => m.goals?.done >= 10], ['goals100', 2, 'target', ({ m }) => m.goals?.done >= 100], ['desks8', 1, 'layers', ({ live }) => count(live?.panels ?? {}) >= 8], ['modes4', 2, 'home', ({ m }) => modesPlayed(m).length >= 4],
   // meme mode: earned there and nowhere else
   ['meme_first', 1, 'star', ({ s, ctx }) => !!ctx?.meme && s.days > 0, { meme: true }], ['meme_win', 2, 'star', ({ s, ctx }) => !!ctx?.meme && win(s), { meme: true }], ['meme_5', 2, 'refresh', ({ m }) => m.runs.filter((r) => r.meme).length >= 5, { meme: true }], ['meme_daily', 2, 'calendar', ({ ctx }) => !!ctx?.meme && !!ctx.daily, { meme: true }], ['meme_card', 1, 'download', ({ ctx }) => !!ctx?.memeCard, { meme: true }],
   ['rank5', 1, 'award', ({ m }) => rankOf(m.xp) >= 5], ['rank10', 2, 'award', ({ m }) => rankOf(m.xp) >= 10], ['rank14', 3, 'award', ({ m }) => rankOf(m.xp) >= 14],
@@ -50,3 +57,40 @@ export function evaluate({ s = null, m, live = null, ctx = {} }) {
 }
 /** Stand-in while no run has just ended: every numeric comparison with undefined is false. */
 const NONE = Object.freeze({ won: false, stats: {}, meters: {}, infections: {}, deaths: {}, config: {}, grade: '-', medals: [] });
+
+// ---- cabinet: categories, progress and near misses ---------------------------------------------------------------------
+const CATS = {
+  contain: 'contained before1000 before100 one_country no_borders light comeback variants4 long_haul clear5 win_commander win_legend legend3 no_teams', speed: 'detect7 perfect717 fast_id early_pheic no_pheic vax300 no_vax trials',
+  people: 'no_overload equity truth trust80 save_10k save_1m save_10m save_100m career_100m million_lost worse', skill: 'grade_a grade_s grade_a_cmd objectives medals6 economy frugal boots abil85 round improve level7 better goals10 goals100',
+  world: 'win_ebola win_measles win_x scen3 scen6 scen12 doctrines modes4 end5 end10 end_all coda end_forgotten end_vindicated end_iron end_treadmill end_catastrophe fired100', cases: 'case1 case_s case10 case25',
+  duty: 'first_watch runs10 runs25 runs50 days5000 daily1 daily7 daily30 oath rank5 rank10 rank14 desks8', office: 'night credits forms50 call300 zero_pc podium deskless rerun5 stare coffee forms500 score42 lunch friday13 crt wordmark', meme: 'meme_first meme_win meme_5 meme_daily meme_card',
+};
+const CAT_OF = Object.fromEntries(Object.entries(CATS).flatMap(([c, ids]) => ids.split(' ').map((id) => [id, c])));
+export const CATEGORIES = Object.keys(CATS);
+export const categoryOf = (id) => CAT_OF[id] ?? 'duty';
+/** Counters that run across a career: id → (career) → [have, need]. */
+const PROGRESS = {
+  career_100m: (m) => [m.totals.saved, 1e8], legend3: (m) => [count(m.legendWins), 3], scen3: (m) => [count(m.wins), 3], scen6: (m) => [count(m.wins), 6], scen12: (m) => [count(m.wins), 12], doctrines: (m) => [count(m.docWins), 5], modes4: (m) => [modesPlayed(m).length, 4],
+  end5: (m) => [seenGlobal(m), 5], end10: (m) => [seenGlobal(m), 10], end_all: (m) => [seenGlobal(m), GLOBAL_ENDINGS.length], runs10: (m) => [m.totals.runs, 10], runs25: (m) => [m.totals.runs, 25], runs50: (m) => [m.totals.runs, 50], days5000: (m) => [m.totals.days, 5000],
+  daily7: (m, x) => [x?.streak ?? 0, 7], daily30: (m) => [count(m.daily), 30], case10: (m) => [new Set(m.cases.map((c) => c.id)).size, 10], case25: (m) => [new Set(m.cases.map((c) => c.id)).size, 25], goals10: (m) => [m.goals.done, 10], goals100: (m) => [m.goals.done, 100], meme_5: (m) => [m.runs.filter((r) => r.meme).length, 5],
+  rank5: (m) => [rankOf(m.xp), 5], rank10: (m) => [rankOf(m.xp), 10], rank14: (m) => [rankOf(m.xp), 14], level7: (m) => [Math.max(0, ...Object.values(m.abil).map((x) => levelOf(x.a, x.n))), 7],
+};
+export function progressOf(id, m, x) { const f = PROGRESS[id]; if (!f) return null; const [have, need] = f(m, x); return { have: Math.min(have, need), need, frac: Math.min(1, have / need) }; }
+/** One run's distance to a medal it almost earned: id → (summary) → [missing amount, unit, how close 0..1] or null. */
+const over = (v, limit, slack, unit) => (Number.isFinite(v) && v > limit && v <= limit + slack ? [Math.ceil(v - limit), unit, 1 - (v - limit) / slack] : null);
+const under = (v, need, from, unit) => (Number.isFinite(v) && v < need && v >= from ? [need - v, unit, (v - from) / (need - from)] : null);
+const NEAR = {
+  detect7: (s) => over(s.sevenOneSeven?.detectDays, 7, 6, 'day'), fast_id: (s, l) => over(l?.identifiedDay, 21, 12, 'day'), early_pheic: (s) => over(s.stats.pheicDay, 14, 10, 'day'), vax300: (s) => (novel(s) ? over(s.stats.vaxDay, 299, 60, 'day') : null), long_haul: (s) => under(s.days, 900, 780, 'day'),
+  before1000: (s) => (contained(s) ? over(Math.round(s.infections.actual), 999, 1500, 'case') : null), before100: (s) => (contained(s) ? over(s.infections.reported, 100, 150, 'case') : null),
+  grade_a: (s) => under(Math.round(s.score), 76, 68, 'point'), grade_s: (s) => under(Math.round(s.score), 88, 80, 'point'), trust80: (s) => { const v = under(Math.round((s.meters?.trust ?? 0) * 100), 75, 66, 'pct'); return v; },
+  objectives: (s) => (s.stats.objectivesDone >= 8 && s.stats.objectivesFailed <= 2 && s.stats.objectivesFailed > 0 ? [s.stats.objectivesFailed, 'failed', 0.8 - 0.2 * s.stats.objectivesFailed] : s.stats.objectivesFailed === 0 ? under(s.stats.objectivesDone, 8, 5, 'more') : null), medals6: (s) => under(s.medals?.length, 6, 4, 'more'),
+  boots: (s) => under(s.stats.deployments, 40, 28, 'more'), podium: (s) => under(s.stats.briefings, 30, 20, 'more'), forms50: (s) => under((s.stats.actions ?? 0) + (s.stats.decisions ?? 0), 50, 35, 'more'), frugal: (s) => (win(s) ? over(Math.round(s.stats.spent), 599, 200, 'fund') : null),
+  save_10k: (s) => under(Math.round(s.livesSaved), 1e4, 5e3, 'life'), save_1m: (s) => under(Math.round(s.livesSaved), 1e6, 6e5, 'life'), save_10m: (s) => under(Math.round(s.livesSaved), 1e7, 6e6, 'life'), save_100m: (s) => under(Math.round(s.livesSaved), 1e8, 7e7, 'life'),
+};
+/** Up to `n` near misses: this run's distance first, then career counters that are at least 60% there. Secrets are never hinted at. */
+export function nearMisses(s, m, { live = null, streak = 0, n = 3 } = {}) {
+  const out = []; const open = ACHIEVEMENTS.filter((a) => !a.secret && !a.meme && !m.ach[a.id]);
+  for (const a of open) { let x = null; try { x = s && NEAR[a.id]?.(s, live); } catch { x = null; } if (x) out.push({ id: a.id, icon: a.icon, tier: a.tier, left: x[0], unit: x[1], close: 1 + x[2] }); }
+  for (const a of open) { const p = progressOf(a.id, m, { streak }); if (p && p.frac >= 0.6 && p.frac < 1 && !out.some((x) => x.id === a.id)) out.push({ id: a.id, icon: a.icon, tier: a.tier, have: p.have, need: p.need, unit: 'career', close: p.frac }); }
+  return out.sort((a, b) => b.close - a.close).slice(0, n);
+}
