@@ -6,7 +6,7 @@
   "description": "MYSTIC — a 3D pandemic response command simulation (static web game, no build step required)",
   "scripts": {
     "serve": "node scripts/serve.mjs",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/**/*.test.mjs\"",
     "build:vendor": "node scripts/build-vendor.mjs",
     "build:geo": "python3 scripts/build-geo.py"
   },

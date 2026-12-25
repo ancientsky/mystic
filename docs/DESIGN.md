@@ -51,7 +51,7 @@ Pillars:
 - **Do not run git commands that modify state** (add/commit/checkout/stash/reset). The lead integrates and commits.
 - Only touch files you own (see §5). If you need something from another area, code against the contract here and
   leave a note in your final report.
-- Tests: `node --test tests/` must pass. Browser checks with the preinstalled Playwright (`require('playwright')`,
+- Tests: `npm test` (= `node --test "tests/**/*.test.mjs"`; name test files `*.test.mjs`) must pass. Browser checks with the preinstalled Playwright (`require('playwright')`,
   `chromium.launch()`; WebGL works headless via SwiftShader; do NOT install playwright).
   Dev server: `node scripts/serve.mjs 8080` (pick your own port to avoid clashes: sim 8101, data 8102, render 8103,
   audio 8104, shell 8105). Stop any server you start.
