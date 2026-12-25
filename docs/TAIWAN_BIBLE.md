@@ -1,0 +1,251 @@
+# TAIWAN CAMPAIGN — design bible
+
+National mode, seen from Taiwan's Central Epidemic Command Center (CECC, 中央流行疫情指揮中心). This document describes the
+data in `src/data/taiwan/**` and what the sim, render and HUD need in order to use it. Parts marked **needs engine work** are
+not implemented anywhere yet.
+
+## 1. Fantasy and tone
+
+You are the commander. At 14:00 every day the red light on the camera comes on. You have real authority, which the world
+campaign withholds, and you pay for it personally: every order has an address, and someone from that address will be in
+tomorrow's paper.
+
+- Restraint over spectacle. The most powerful line at a press conference is 「這一點我們還不知道」.
+- Success is invisible: an empty ward looks like an over-reaction. Failure is a list of names.
+- The island is not one place. A night market, a chip plant, a mountain village and Matsu cannot follow the same page.
+- Even-handed. Zero-COVID and coexistence, privacy and speed, centre and county: each side gets its best argument. No real
+  politician or private person is named; blameworthy institutions are generic (「北部某醫學中心」).
+- Not every ending is good, and the good ones cost something.
+
+Writing: use 台, never 臺; Japanese in です・ます; no markup in strings; dates in Chinese prose use Chinese numerals.
+
+## 2. What differs from the world campaign
+
+| | World | Taiwan |
+|---|---|---|
+| Nodes | 176 countries | 22 counties and cities, `parent: 'TWN'`, in 6 CDC regions |
+| Authority | recommend | direct order, slowed by local cooperation |
+| Money | US$ M | same sim units, shown as NT$ (`NTD_PER_USD = 32`) |
+| Political limit | confidence | confidence **and** the Legislative Yuan, 22 local governments, the press |
+| Border | one lever among many | the opening act; 9 actions and 15 events |
+| Rhythm | weeks | days: a press conference, a county on the phone |
+| Scale of loss | millions | individuals. Show single cases by number (案三四七) until community spread |
+
+### The commander's authority
+
+May do: order border measures, declare the national alert level, requisition supplies, allocate vaccine, designate
+hospitals, send a deputy to a county. May not do alone: raise the CECC level (Cabinet), pass a budget or special act
+(Legislative Yuan), run a county's schools, police or testing sites (local government), or get into an international meeting.
+
+## 3. State
+
+**Meters**, 0–100, flags `tw.m.<id>` with start values in `TW_METERS`:
+
+| id | Start | Good | Suggested effect in the sim |
+|---|---|---|---|
+| `ly` | 55 | high | Scales income. Below 25: special budget blocked, hearing event weight ×2 |
+| `local` | 60 | high | Order delay: 0 days at 80, 2 days at 50, 6 days at 20. Below 12: ending `split_nation` |
+| `intl` | 35 | high | Speed of foreign intelligence, vaccine deliveries, sequence sharing |
+| `supply` | 50 | high | Below 30: health-worker infection rises, mask compliance is capped |
+| `data` | 55 | high | Width of the uncertainty band; reporting delay |
+| `burn` | 20 | low | Above 60: usable beds fall by up to 25%, tracing slows. Drifts +0.15 a day at peak, −0.1 when quiet |
+| `priv` | 15 | low | Above 50: honest contact lists shrink (more missed contacts). 75: ending `watched_island` |
+
+**Phases** `tw.phase` 0–7 (`PHASES`): pre-arrival, first imported, first cluster, community, peak, vaccine era, recovery,
+aftermath. Move forward only, except peak ↔ community. Suggested triggers on own-territory reported cases: first import;
+first domestic chain; 7-day cases above 0.5 per 100k; hospital load above 0.6; adult coverage starts; cases down 80% from peak
+with coverage above 0.6; 30 quiet days.
+
+**Calendar**: `tw.month` (1–12) and `tw.fest.<id>` (1 inside the festival window, otherwise 0) for `lny lantern qingming mazu
+dragonboat exams ghost school midautumn nationalday fluvax election nye`. `calendar.js` holds the lunar dates 2025–2030.
+`election` should be set only in an election year.
+
+**Story flags** `tw.f.<name>` come from choices; `tw.f.act_<id>` should be set when an action is used (`action.sets`).
+
+## 4. Mechanics
+
+### 4.1 Alert level 1–4
+The player's big switch. The criteria (see codex `tw.codex.alert`) are shown as a checklist the player can disagree with.
+
+| Level | Meaning | Preset |
+|---|---|---|
+| 1 | Imported cases, sporadic spread | hygiene 1, masks 1, border as set |
+| 2 | Local case of unknown source | masks 2, gatherings 1 |
+| 3 | 3+ clusters in a week or 10+ untraced a day | masks 3, gatherings 3, schools 3, work 1 (action `tw.act.level3`) |
+| 4 | 100+ a day on average, over half untraced | adds stayhome 3. Never used in reality; the UI should make the player hold the button |
+
+Raising the level before the criteria are met costs `conf`; raising it a week late costs lives and `cred`. Any county may
+announce its own level when `local` is below 40: a visible rebuke on the map.
+
+### 4.2 Zero or coexistence
+A declared strategy, not a slider. `tw.f.policy_zero` holds the threshold for alarm at a single case, protects lives
+early and adds fatigue every week. `tw.f.policy_coexist` cannot be undone; it cuts fatigue and border cost, and the outcome depends on
+coverage over 75, antivirals and beds at that moment. The event `tw.coexist` presents it. The right time depends on the
+pathogen: it is right for a mild variant after vaccination and wrong for the first severe wave.
+
+### 4.3 Centre and counties
+`local` moves through events, `tw.act.weekly_22`, and whether orders came with notice. Render friction as delay: the order
+leaves Taipei, and each county acknowledges in turn. The last to acknowledge is the story.
+
+### 4.4 The Legislative Yuan
+Every ~90 days a session: budget, contracts, one question the player would rather not answer. `ly` rises with honesty and
+published contracts, falls with surprises. All caucuses are generic.
+
+### 4.5 The 14:00 press conference (needs engine work)
+A 10-second recurring choice, every 7 days in quiet phases and every 3 at peak, skippable, with a default. Do not use the
+blocking decision queue. Three stances, each with a cost:
+
+| Stance | Effect |
+|---|---|
+| Say what is known and unknown | `cred+.02 info-.03 conf-.01` |
+| Lead with reassurance | `conf+.02 alert-.02`; if cases double within 14 days, `cred-.05` |
+| Lead with a warning | `alert+.04 fat+.01 econ-.003` |
+
+A repeated stance yields half as much. Reporter questions can be drawn from the last fired event.
+
+### 4.6 Border risk tiers
+Each foreign region gets a tier (low, medium, high, extreme). Quarantine days are 0, 7, 14, or refusal for non-residents. Moving a
+region down before `rt` abroad falls is the usual way a wave begins. Shown as four coloured arcs landing at `PORTS`.
+
+### 4.7 Actions
+`TAIWAN_ACTIONS` (64) in 11 categories. Each has `cost` (NT$ M, sim funds, political capital, staff), `effects` (engine ops,
+usable today), `model` (declarative intent such as `{ reduces: 'importation', by: 0.5 }` for a native implementation),
+phases, pathogen types, prerequisites, exclusions and a realism note. Apply `effects` **or** `model`, not both. `staff` is a
+draw on a shared pool of about 2,500, which is the real limit in phases 2–4. All magnitudes are game tuning.
+
+## 5. Cut to the field
+
+The camera leaves the war room, drops through cloud to a county, and the UI changes to one person's point of view. The
+letterbox closes in, the HUD disappears, there is one voice and room tone.
+
+**Two sizes**
+
+1. **Vignettes**: `FRONTLINE_EVENTS` (31). One screen, first person, 2–4 choices. `pov` is one of `POV_ROLES` and `region`
+   picks the camera target. They run through the normal event queue.
+2. **Case Files**: `TAIWAN_CASEFILES` (8). 10–20 minutes, with exhibits and deductions. Offered, never forced: a card on the desk
+   (「區管中心來電，要接嗎？」). Declining gives the median outcome with no reward. They are also playable from the library.
+
+**Frequency**: one vignette for every 3 command events; at least 20 days between them; never two from the same region in a
+row; none in the three days after a national alert change. One Case File offer per ~120 days, no more than 3 per campaign. Each scenario lists
+suitable ones in `caseFiles`.
+
+**Outcome mapping** (`field.js`, `fieldEffects(ending.effects)` → engine ops, target = the county):
+
+| Case File key | Effect |
+|---|---|
+| `trust` | `t.trust` in that region, value ÷ 100 |
+| `dataQuality`, `localCoop`, `burnout`, `privacyBacklash` | meters `data`, `local`, `burn`, `priv` |
+| `contactsMissed` | extra infections, about 0.3 each, in the county |
+| `clusterDetectionDays` | late (+): 3 infections per day; early (−): tracing support in the region |
+| `flag.<name>` | `tw.f.<name>` (`contract_sick_leave`, `dorm_one_bed`) for later callbacks |
+
+Seeds are capped at 80 so that one bad night in the field matters without deciding the campaign.
+
+**Optional mini-game**: a contact board. Ninety seconds, 12 cards from an interview, sort into isolate / monitor / no action.
+Missing a true contact adds to `contactsMissed`; isolating everyone adds to `burnout`. Must be skippable and have a no-timer mode.
+
+**Return**: cut back on a detail (a paper bag, a wet umbrella), then show the change on the national map.
+
+## 6. National variables and endings
+
+Endings are in `TAIWAN_ENDINGS`; conditions are ANDed; the first true one in descending `priority` wins; `immediate` ones are
+checked daily. `tw.end.quiet_endemic` is the catch-all. **The engine must supply:**
+
+| Variable | Definition |
+|---|---|
+| `home.deathsPerMillion` | true deaths in own nodes ÷ own population × 1e6 |
+| `home.hospOverloadDays` | days on which any own node with over 200,000 people had hospital load above 1 |
+
+`trust`, `vaxCoverage`, `cases7`, `rt` and similar globals are worldwide in the engine. In national mode they should be computed
+over own nodes, which the endings assume.
+
+Scenario objectives carry a `when` string. It is a **specification for the implementer, not parsed data**: `f.x` is a story
+flag, `m.x` a meter, and `home.trust`, `home.repCases`, `home.deaths`, `home.hospLoad`, `home.infodemic`, `home.rt`,
+`home.cases60` are the national equivalents of existing variables.
+
+| Ending | Tone | Condition in words |
+|---|---|---|
+| commander_out | grim | confidence collapses (immediate) |
+| surge_break | catastrophic | 30 overloaded days and 900+ deaths per million |
+| left_behind | grim | care homes abandoned, 120+ per million |
+| split_nation | grim | central–local cooperation below 12 |
+| shared_light | triumphant | open science, international linkage 75+ |
+| zero_kept | triumphant | under 20 per million, staff not exhausted, no coexistence |
+| orderly_open | bittersweet | coexistence with trust intact |
+| model_pupil | pyrrhic | excellent numbers, burnout 60+ |
+| vaccine_chaos | grim | queue-jumping excused, low coverage |
+| watched_island | pyrrhic | privacy backlash 75+ |
+| quiet_endemic | bittersweet | otherwise |
+
+## 7. Data provenance
+
+This is a simulation data set, **not a citable source**. Baseline: end of 2023, "a normal year".
+
+| Field | Status |
+|---|---|
+| Population | Rounded from household registration. Total 23,417,800 against the official 23,420,442 |
+| Area, coordinates, codes, townships (368), Indigenous townships (55) | Official values, rounded; coordinates are hand-placed near the main urban area |
+| Beds, physicians, 65+ share | Rounded approximations of published statistics, scaled so that national averages fit (7.19 beds, 2.26 physicians per 1,000; 18.2%). Single counties may be off by 5–15% |
+| Migrant workers | National total and Changhua match published figures; the others are approximate |
+| Medical centres | 20, following the 2024 accreditation cycle as reported in the press; counties inferred |
+| Isolation hospitals (133), response hospitals | Regional totals plausible (134 in 2016, 139 in 2022); **county split is estimated** |
+| Negative-pressure beds (1,132) | National total from early-2020 briefings; county split estimated |
+| ICU, trust, wash, vaccine infrastructure, tourism, night markets, urban share | **Game-calibrated estimates** |
+| Temples | Total near the official register; county split approximate |
+| GDP per capita | **Invented allocation**. No official county GDP series exists |
+| Links | Weights 0–1 are design estimates from geography, rail and flight patterns, not traffic counts |
+| Port arrivals | 2019-like, rounded |
+
+Text: codex and history entries were written from public knowledge and checked where possible with web search; official Taiwanese
+sites and Chinese Wikipedia could not be opened directly. **Have a person check these before release**: isolation hospital count,
+the notification deadlines (they change by announcement), mpox's current category, Nipah's 2026 listing date, and the dates in action notes.
+Sources differ on 2015 dengue deaths (218–228), so the text says "more than two hundred". The FETP is dated 1984 in most sources, 1983 in one.
+
+## 8. Integration notes
+
+### Sim
+- `toEventDefs([...TAIWAN_EVENTS, ...FRONTLINE_EVENTS], { homeScope })` returns `{ defs, locales }`. Pass `defs` as
+  `config.extraEvents` with `mode: 'national', home: 'TWN'`, merge `locales` into i18n, and check `state.xevSkipped`.
+- **Needs engine work: a `home` effect scope.** Without it the adapter falls back to `all`, which also changes foreign nodes.
+- **Needs engine work**: replace the node `TWN` with the 22 from `buildTaiwan(geo).nodes`. National imports
+  should enter through `PORTS`, in proportion to `arrivals`. `links` index pairs refer to `buildTaiwan().nodes`, so offset them.
+  `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
+- A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
+  `tw.fest.*` each day.
+- Pace: 147 events need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
+- Skip the built-in world events in national mode where they assume an international agency.
+- Scenarios map to existing sim ids through `simScenario`. **Enterovirus has no sim profile**: `cholera` is only a stand-in for
+  `summer_classroom`, which should stay hidden until a profile exists. `measles` and `nipah` need small seeds, and
+  their duration should be capped at about 120 days.
+- `mystery` and `history` packs are separate; the Case File library already loads `casefiles/index.js`.
+
+### Render
+- Geometry: `assets/geo/taiwan.json`, joined on `node.code`. Kinmen and Matsu lie near the Chinese coast; use an inset or a
+  camera stop, and never drop them.
+- Draw commuting as light along the west coast, rail as pulses, air and sea as arcs. `VENUES` (27) are camera stops for events.
+- Region centres (`regions.*.centre`) are the camera targets for field cuts.
+
+### HUD and audio
+- Show the clock counting down to 14:00. Five numbers at most: new domestic, new imported, untraced share, hospital load, and
+  the weakest meter.
+- Costs in NT$ as 億 and 萬 in Chinese and Japanese (億元, 万元), NT$ million or billion in English.
+- Speaker ids in command events are listed per event; frontline events use the `pov` id as speaker.
+- Codex: `INSTITUTIONS` (29) in 9 `CODEX_CATEGORIES`, with `related` links. Link the first use of a term in events to its entry.
+- Tone check: no sirens under a death report. Silence and room tone.
+
+## 9. Files
+
+| File | Content |
+|---|---|
+| `index.js`, `counties.js`, `links.js`, `ports.js`, `calendar.js` | Nodes, links, regions, 13 ports, 27 venues, 13 festivals |
+| `events-draft.js`, `events/*.js` | 116 command events |
+| `events-frontline.js` | 31 field vignettes, `POV_ROLES` |
+| `endings-draft.js` | 11 endings |
+| `actions-draft.js`, `actions/*.js` | 64 actions |
+| `scenarios-draft.js` | 8 scenarios with history notes |
+| `institutions.js` | 29 codex entries |
+| `casefiles/*.js` | 8 playable field investigations |
+| `dsl.js`, `adapter.js`, `field.js` | Notation, conversion to engine events, Case File outcome mapping |
+
+Tests: `node --test "tests/taiwan/*.test.mjs"`.

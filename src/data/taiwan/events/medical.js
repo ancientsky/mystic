@@ -1,0 +1,215 @@
+// Hospitals, long-term care, workplaces, testing, surge, offshore and indigenous health.
+import { E, C } from '../dsl.js';
+
+export const MEDICAL_EVENTS = [
+  E('hospital_lockdown', '1-4', 'respiratory contact', { tags: 'nosocomial hospital', c: 'TAO TPE NWT KHH TXG', pick: 'random', w: 3, urgent: true, speaker: 'medical' },
+    ['封，還是不封', 'To seal it or not', '封鎖するか、しないか'],
+    ['{country}某醫院六天內出現醫師、護理師、看護與家屬共十一例，關聯圖上有兩條線接不起來。院方希望「清空降載」，附近居民要求「整棟封起來」。會議室裡年紀較長的人都沒有說話，他們想起二〇〇三年四月，一家醫院的大門在毫無準備下關上，窗戶裡有人舉著紙條。你不會讓那件事重演，但此刻你得先決定。',
+      'In six days a hospital in {country} records eleven infections among doctors, nurses, carers and relatives, and two lines on the link chart do not join. The hospital wants to empty wards and scale down. Neighbours want the whole building sealed. The older people in the room say nothing. They remember April 2003, when one hospital\'s doors were shut without preparation and people held notes up to the windows. You will not let that happen again, but you have to decide now.',
+      '{country}のある病院で、六日間に医師、看護師、付き添い介護者、家族ら十一人の感染が確認され、関連図には二本のつながらない線があります。病院は「病棟を空けて診療を縮小したい」、近隣住民は「建物ごと封鎖しろ」と求めています。会議室の年長者たちは黙っていました。二〇〇三年四月、準備のないまま病院の扉が閉ざされ、窓辺で紙を掲げた人々がいたことを思い出しているのです。繰り返すつもりはありません。それでも、今、決めなければなりません。'],
+    [
+      C('downscale', ['清空降載、分艙分流，四千名接觸者居家隔離', 'Empty wards, cohort staff, isolate four thousand contacts', '病棟を空けて区分けし、接触者四千人を在宅隔離する'], ['有計畫的撤守，周邊醫院得接住病人', 'A planned withdrawal; neighbours must absorb patients', '計画的な縮小です。周辺病院が患者を受け止めます'], 'surge:30@r burn+9 trust+.02 cred+.03', { cost: [22, 4], sets: 'hospital_downscaled', next: 'hospital_reopen@21' }),
+      C('seal', ['全院封鎖，人員一律留置院內', 'Seal the building with everyone inside', '全館を封鎖し、全員を院内にとどめる'], ['外面的人安心了，裡面的人呢', 'Those outside feel safe. And those inside?', '外の人は安心します。では、中の人は'], 'seed+22 hcw-.12@t hcw-.04 trust-.04 conf-.05 burn+15', { sets: 'hospital_sealed', next: 'sealed_windows@4' }),
+      C('ward', ['只關兩個病房，其餘照常看診', 'Close two wards and keep the rest running', '二病棟のみ閉鎖し、診療を続ける'], ['賭那兩條線最後會接起來', 'Bets that the two lines will join', '二本の線がつながることに賭けます'], 'p(.5){seed+40 seed+12@r hcw-.05@t cred-.04}{econ+.002 cred+.01}'),
+    ]),
+
+  E('sealed_windows', '1-5', 'any', { tags: 'nosocomial ethics', chain: true, c: 'TAO TPE NWT KHH TXG', urgent: true, speaker: 'medical' },
+    ['窗戶裡的紙條', 'Notes in the windows', '窓に掲げられた紙'],
+    ['封院第四天。三樓窗邊有人舉著寫了字的床單：「我們沒有病，再關下去就有了。」防護衣剩兩天份，發燒與未發燒者睡在同一條走廊。一名護理長打來，聲音很平靜：「請告訴我，你們是把我們當隔離對象，還是當隔離牆？」',
+      'Day four of the sealed hospital. Someone at a third-floor window holds up a bedsheet with words on it: "We are not sick. Keep us here and we will be." Two days of protective gear remain, and people with and without fever sleep in the same corridor. A head nurse calls, very calm: "Please tell me. Are we the people being isolated, or are we the wall?"',
+      '封鎖四日目。三階の窓辺で、誰かが文字を書いたシーツを掲げています。「私たちは病気じゃない。このままなら、なってしまう」。防護服は残り二日分、発熱者もそうでない人も同じ廊下で眠っています。看護師長から、とても静かな声で電話がありました。「教えてください。私たちは隔離される側ですか。それとも、隔離のための壁ですか」。'],
+    [
+      C('evacuate', ['連夜分批撤離，一人一室移往集中檢疫所', 'Evacuate overnight, one person to a room at quarantine sites', '夜を徹して順次移送し、集中検疫所で個室とする'], ['承認封院是錯的', 'Concedes that sealing was a mistake', '封鎖が誤りだったと認めることになります'], 'cred+.03 conf-.03 hcw+.05 trust+.03 burn-4', { cost: [20, 3], sets: 'windows_opened' }),
+      C('supply', ['送進物資與支援醫療隊，封鎖維持', 'Send supplies and a relief team; keep it sealed', '物資と応援医療班を送り、封鎖を続ける'], ['第一位舉手進去的，是當年待在裡面的人', 'The first volunteer was inside that other hospital in 2003', '最初に手を挙げたのは、あの年に中にいた人でした'], 'hcw+.02 trust-.01 seed+10', { cost: [12, 0] }),
+      C('hold', ['依原定日期解封', 'Hold until the scheduled date', '予定の日まで封鎖を続ける'], ['規定就是規定', 'Rules are rules', '規則は規則です'], 'seed+35 hcw-.10 trust-.06 conf-.06', { sets: 'windows_ignored' }),
+    ]),
+
+  E('hospital_reopen', '2-6', 'any', { tags: 'hospital recovery', chain: true, c: 'TAO TPE NWT KHH TXG', speaker: 'medical' },
+    ['大門重新打開的早晨', 'The morning the doors reopened', '扉が再び開いた朝'],
+    ['最後一名接觸者解除隔離，連續二十一天沒有新增個案。醫院外牆掛起社區居民送來的布條，也有護理師收到的是孩子學校「請暫時不要接送」的通知。院長問，能不能為那位在加護病房待了三週的同仁，在記者會上說一句話。',
+      'The last contact has been released, and there have been no new cases for twenty-one days. Banners from local residents hang on the hospital wall. Some nurses, though, received a different message: their children\'s schools asked them not to come to the gate for a while. The superintendent asks whether you could say a word at the press conference for the colleague who spent three weeks in intensive care.',
+      '最後の接触者の隔離が解除され、二十一日間新たな感染者は出ていません。病院の外壁には地域住民が贈った横断幕が掲げられています。一方で、子どもの学校から「しばらく送迎を控えてほしい」と連絡を受けた看護師もいます。三週間を集中治療室で過ごした同僚のために、記者会見で一言もらえないかと、院長が尋ねてきました。'],
+    [
+      C('thanks', ['說完名字以外的一切，請全國起立鼓掌一分鐘', 'Say everything but the name and ask the nation to applaud for a minute', '名前以外のすべてを語り、全国に一分間の拍手を呼びかける'], ['掌聲不能當薪水，但今晚需要它', 'Applause pays no wages, but tonight it is needed', '拍手は給料になりませんが、今夜は必要です'], 'hcw+.03 trust+.03 burn-6'),
+      C('bonus', ['同時宣布院感事件獎勵金一週內入帳', 'Announce that outbreak bonuses will be paid within a week', '院内感染対応の奨励金を一週間以内に支給すると発表する'], ['準時到帳，比掌聲更響亮', 'Money on time is louder than applause', '期日どおりの入金は、拍手より雄弁です'], 'hcw+.06 burn-8 trust+.02', { cost: [14, 0] }),
+      C('review', ['先啟動院感根因檢討', 'Begin with the root-cause review', 'まず院内感染の原因検証を始める'], ['對的事情，選錯了早晨', 'The right thing on the wrong morning', '正しいことですが、この朝ではありません'], 'data+5 hcw-.01 burn+2'),
+    ]),
+
+  E('ltc_outbreak', '2-5', 'respiratory contact enteric', { tags: 'ltc outbreak', by: 't.pop', pick: 'random', w: 3, urgent: true, speaker: 'medical' },
+    ['安養院的探視窗', 'The visiting window at the nursing home', '老人ホームの面会窓'],
+    ['{country}一間四十九床的長照機構，十九名住民與六名照服員確診。機構一半的照服員是移工，今晚只剩兩個人值班。這裡沒有氧氣管線，也沒有醫師，住民平均八十四歲。家屬站在玻璃外，有人把手掌貼在窗上。',
+      'At a forty-nine-bed care home in {country}, nineteen residents and six care workers have tested positive. Half the staff are migrant workers, and tonight only two remain on shift. There is no piped oxygen and no doctor. The average resident is eighty-four. Families stand outside the glass, one with a palm pressed against the window.',
+      '{country}の定員四十九床の介護施設で、入居者十九人と介護職員六人の感染が確認されました。職員の半数は移工で、今夜の当直は二人だけです。酸素の配管も医師もなく、入居者の平均年齢は八十四歳です。ガラスの外に家族が立ち、一人が窓に手のひらを当てています。'],
+    [
+      C('move', ['確診者全數後送專責病房', 'Transfer every positive resident to dedicated wards', '陽性者を全員、専用病棟へ搬送する'], ['救得到人，也會吃掉一整區的病床', 'Saves lives and swallows the region\'s beds', '命は救えますが、地域の病床を使い切ります'], 'surge:21@r burn+6 trust+.02 seed+4', { cost: [12, 0], sets: 'ltc_moved' }),
+      C('inplace', ['醫療隊進駐，就地分區照護', 'Send a medical team in and cohort in place', '医療班を派遣し、施設内で区分けして治療する'], ['住民不必離開熟悉的床', 'No one leaves a familiar bed', '入居者は慣れたベッドを離れずに済みます'], 'tx:30@t ppe:30@t burn+4 seed+10 trust+.01', { cost: [8, 0], sets: 'ltc_team' }),
+      C('guideline', ['發函要求機構依指引自行處置', 'Write to the home to follow the guidelines', '指針に沿って対応するよう施設に通知する'], ['指引有四十七頁，值班的有兩個人', 'The guideline has forty-seven pages; the shift has two people', '指針は四十七ページ、当直は二人です'], 'seed+25 trust-.04 cred-.02', { sets: 'ltc_abandoned' }),
+    ]),
+
+  E('psych_ward', '2-5', 'respiratory contact', { tags: 'nosocomial vulnerable', c: 'NWT TAO TTT HUA KHH NAN', pick: 'random', w: 1.2, speaker: 'medical' },
+    ['戴不住的口罩', 'Masks that will not stay on', '着けていられないマスク'],
+    ['{country}一家精神科醫院的慢性病房驗出三十餘例。病人習慣共用交誼廳與打火機，有些人每五分鐘就把口罩摘下來一次。負壓病房沒有防自傷設計，精神科護理師不熟呼吸器，專責病房的護理師則不熟約束與安撫。兩邊都說：我們沒有受過這種訓練。',
+      'A chronic ward in a psychiatric hospital in {country} has over thirty infections. Patients share a day room and cigarette lighters, and some take their masks off every five minutes. Negative-pressure rooms are not built to prevent self-harm. Psychiatric nurses do not know ventilators, and isolation nurses do not know de-escalation. Both sides say: we were never trained for this.',
+      '{country}の精神科病院の慢性期病棟で、三十人余りの感染が判明しました。患者は談話室やライターを共用し、五分おきにマスクを外してしまう人もいます。陰圧室は自傷防止の構造になっていません。精神科の看護師は人工呼吸器に不慣れで、隔離病棟の看護師は患者をなだめる技術に不慣れです。双方が「そのような訓練は受けていない」と言います。'],
+    [
+      C('pair', ['兩科混編，在原院設立專責區', 'Pair both specialties in a dedicated zone on site', '両科の混成チームを組み、院内に専用区域を設ける'], ['最像照護，也最耗人力', 'Closest to real care, and most demanding', '最もケアらしく、最も人手がかかります'], 'tx:28@t burn+6 trust+.01', { cost: [9, 0] }),
+      C('transfer', ['轉送一般專責病房並視需要約束', 'Transfer to general dedicated wards, with restraint if needed', '一般の専用病棟に移し、必要に応じて身体拘束を行う'], ['控制了傳染，失去了別的東西', 'Controls infection and loses something else', '感染は抑えられますが、別のものが失われます'], 'priv+5 hcw-.02 seed+4'),
+      C('close', ['停收新病人，讓急性病人在急診等待', 'Stop admissions and let acute patients wait in emergency', '新規入院を停止し、急性期患者は救急で待機させる'], ['問題換了一個走廊', 'The problem moves to another corridor', '問題は別の廊下に移ります'], 'seed+12 hcw-.02 trust-.01'),
+    ]),
+
+  E('nurses_leaving', '3-6', 'any', { tags: 'workforce', w: 2.5, when: 'm.burn>45', by: 't.pop', speaker: 'medical' },
+    ['九月的離職單', 'Resignations in September', '九月の退職願'],
+    ['護理人員全聯會的電話調查顯示，四分之一受訪者考慮在三個月內離職。醫院有病床，但沒有護理師，只好關床。一位護理長傳來班表的照片：連續十二天，沒有一格是空的。她說：「我不要感謝影片，我要一比八。」',
+      'A nurses\' union survey finds that one in four is considering leaving within three months. Hospitals have beds but no nurses, so beds are closing. A head nurse sends a photograph of the roster: twelve days in a row without a single blank square. "I don\'t want another thank-you video," she says. "I want one nurse to eight patients."',
+      '看護師団体の調査では、四人に一人が三か月以内の離職を考えています。病床はあっても看護師がおらず、病床閉鎖が続いています。ある師長が勤務表の写真を送ってきました。十二日連続で、空欄は一つもありません。「感謝の動画はいりません。看護師一人に患者八人、それが欲しいんです」。'],
+    [
+      C('ratio', ['三班護病比入法並編列獎勵', 'Write shift staffing ratios into law and fund them', '三交代ごとの看護配置基準を法制化し、予算をつける'], ['短期會關更多床，長期才有人', 'Closes more beds now so that people stay later', '短期的には病床が減りますが、長期的には人が残ります'], 'hcw+.08 burn-14 ly+3', { cost: [38, 8], sets: 'nurse_ratio' }),
+      C('bonus', ['加碼夜班費與防疫獎金', 'Raise night-shift pay and outbreak bonuses', '夜勤手当と防疫手当を増額する'], ['能止血，不是治療', 'Stops the bleeding; it is not treatment', '止血にはなりますが、治療ではありません'], 'hcw+.04 burn-7', { cost: [22, 0] }),
+      C('restrict', ['疫情期間限制離職', 'Restrict resignations during the outbreak', '流行期間中の離職を制限する'], ['留下的是人，走掉的是心', 'You keep the bodies and lose the hearts', '人は残っても、心は離れます'], 'hcw-.04 burn+14 trust-.03 ly-5', { sets: 'hcw_resent' }),
+      C('video', ['製作致敬影片', 'Produce a tribute video', '感謝の動画を制作する'], ['她已經說過不要了', 'She already told you not to', '師長は「いらない」と言いました'], 'burn+4 cred-.02', { cost: [1, 0] }),
+    ]),
+
+  E('pcr_jam', '2-4', 'respiratory', { tags: 'laboratory testing', w: 3, speaker: 'lab' },
+    ['第七十二小時的報告', 'The seventy-second hour', '七十二時間目の報告'],
+    ['採檢管排滿冷藏庫，核酸檢驗從採檢到回報要三天。確診者在等結果時已經去過市場，陰性的人則白白關了三天。每天全國 PCR 量能約六萬件，今天進來十一萬件。實驗室主任說：「機器可以二十四小時，人不行。」',
+      'Specimen tubes fill the cold room, and a PCR result now takes three days. Some who proved positive had already been to the market while waiting; others were shut in for three days for nothing. National capacity is about sixty thousand tests a day, and a hundred and ten thousand arrived today. The laboratory director says: "The machines can run for twenty-four hours. People cannot."',
+      '検体が冷蔵庫にあふれ、PCRは採取から報告まで三日かかっています。陽性だった人は結果を待つ間に市場へ行き、陰性だった人は三日間を無駄に閉じこもって過ごしました。全国の検査能力は一日約六万件ですが、今日は十一万件が届きました。検査室長は言います。「機械は二十四時間動きます。人は動けません」。'],
+    [
+      C('rapid', ['快篩陽性經醫師確認即視同確診', 'Treat a physician-confirmed rapid positive as a case', '迅速検査陽性は医師の確認をもって確定例とみなす'], ['快，但偽陽性會多抓進一些人', 'Fast; false positives will sweep in some people', '迅速ですが、偽陽性の人も含まれます'], 'asc:45@r data-5 burn-4 trust+.01', { sets: 'rapid_as_case', next: 'rapid_rationing@6' }),
+      C('expand', ['徵調學研實驗室與自動化設備', 'Mobilise university laboratories and automation', '大学・研究機関と自動化設備を動員する'], ['兩週後才見效，但效果留得久', 'Two weeks to work, and it lasts', '効果が出るまで二週間、ただし長く続きます'], 'surv.labnet+1 data+6 burn+2', { cost: [32, 2], sets: 'lab_expanded' }),
+      C('priority', ['限縮採檢對象，只驗有症狀與高風險者', 'Restrict testing to symptomatic and high-risk people', '検査対象を有症状者と高リスク者に絞る'], ['數字會變好看，曲線不會', 'The figures will improve; the curve will not', '数字は良くなりますが、曲線は変わりません'], 'data-8 seed+20 burn-5 cred-.02'),
+    ]),
+
+  E('testing_queue', '2-4', 'respiratory', { tags: 'testing communication', c: 'TPE NWT TAO KEE KHH', pick: 'random', w: 2, speaker: 'local' },
+    ['繞了醫院三圈的隊伍', 'Three times around the hospital', '病院を三周する列'],
+    ['{country}醫學中心外的篩檢隊伍繞了三圈，有老人自備板凳，有孕婦在太陽下排了四個小時。隊伍裡，懷疑自己確診與需要陰性證明上班的人緊挨著站。地方首長在現場直播：「中央要給我們更多量能！」雨下起來了，沒有人離開。',
+      'The testing line outside a medical centre in {country} circles the building three times. Elderly people have brought stools, and a pregnant woman has stood four hours in the sun. People who think they are infected stand shoulder to shoulder with people who need a negative result to go to work. The local leader is livestreaming: "Central government must give us more capacity!" Rain begins. Nobody leaves.',
+      '{country}の医学センターの外で、検査を待つ列が建物を三周しています。椅子を持参した高齢者も、炎天下で四時間並んだ妊婦もいます。感染を疑う人と、出勤のために陰性証明が必要な人が、肩を寄せて立っています。首長は現場から生配信し「中央はもっと検査能力を回すべきだ」と訴えています。雨が降り出しましたが、誰も列を離れません。'],
+    [
+      C('split', ['症狀與證明分流，增設得來速與社區篩檢站', 'Separate the sick from the certificate-seekers; add drive-through sites', '有症状者と証明目的を分け、ドライブスルーと地域検査所を増設する'], ['花一天重新動線，救一整週', 'A day of rerouting saves the week', '一日かけて動線を直せば、一週間が救われます'], 'asc:21@r local+5 burn+3 trust+.02', { cost: [10, 0] }),
+      C('employer', ['禁止雇主任意要求陰性證明', 'Bar employers from demanding negative certificates', '雇用主が任意に陰性証明を求めることを禁じる'], ['一紙公文，隊伍少掉一圈', 'One order and the line loses a lap', '通達一つで、列が一周分減ります'], 'econ-.003 trust+.02 burn-2', { cost: [0, 3] }),
+      C('answer', ['在記者會回應地方首長', 'Answer the local leader at the press conference', '記者会見で首長に反論する'], ['你贏了這一則新聞', 'You win the news cycle', 'その日のニュースでは勝てます'], 'local-9 cred-.02 seed+10 info+.02'),
+    ]),
+
+  E('rapid_rationing', '3-5', 'respiratory', { tags: 'supplies testing', by: 't.pop', speaker: 'logistics' },
+    ['快篩之亂', 'The scramble for rapid tests', '迅速検査キットの争奪'],
+    ['藥局門口的「快篩已售完」被貼了又撕、撕了又貼。一劑喊價三百五十元，低收入家庭一次要買五支。採購合約裡有一家資本額很小的公司，在野立委已經要求調閱全案。實名制可以再上線一次，但藥師說：上次你們答應過，不會讓我們再包一次。',
+      'The "sold out" sign on the pharmacy door goes up, comes down and goes up again. One test costs NT$350, and a low-income family needs five at a time. Among the purchase contracts is a company with very little capital, and opposition legislators are asking for the full file. Name-based rationing could return, but the pharmacists remind you: last time you promised we would not have to do the packing again.',
+      '薬局の「売り切れ」の貼り紙は、はがされてはまた貼られています。一回分が三百五十元、低所得の家庭が一度に五本も必要です。調達契約の中には資本金の小さな会社があり、野党の立法委員が全資料の提出を求めています。実名制を再開することはできますが、薬剤師は「もう袋詰めはさせないと、前回約束しましたよね」と言います。'],
+    [
+      C('ration', ['快篩實名制，製造商直接分裝成份', 'Ration by name, with packs made up at the factory', '実名制を導入し、メーカーが小分けして出荷する'], ['記得承諾，比記得數字更重要', 'Remembering a promise matters more than remembering a number', '数字より、約束を覚えていることが大切です'], 'supply+6 trust+.03 asc:30@r', { cost: [16, 0] }),
+      C('free', ['弱勢、學童與長者免費配發', 'Free tests for the poor, pupils and the elderly', '低所得層、児童・生徒、高齢者に無償配布する'], ['貴，而且值得', 'Expensive and worth it', '費用はかかりますが、その価値はあります'], 'trust+.04 asc:30@r supply-3', { cost: [30, 0] }),
+      C('open', ['主動公開所有採購合約', 'Publish every purchase contract', '調達契約をすべて自主的に公開する'], ['陽光會照到你，也會照到別人', 'Sunlight falls on you, and on everyone else', '光はあなたにも、ほかの人にも当たります'], 'ly+7 cred+.03 pc-2 p(.35){conf-.03}{conf+.02}', { sets: 'contracts_open' }),
+      C('market', ['相信市場很快會恢復供應', 'Trust the market to catch up soon', '市場の供給回復に任せる'], ['一個月後快篩會滿出來，只是現在不會', 'In a month there will be a glut; just not today', '一か月後には余るでしょう。今日ではないだけです'], 'trust-.04 data-4 ly-4'),
+    ]),
+
+  E('ward_or_home', '3-4', 'respiratory', { tags: 'surge home-care', w: 3, when: 't.hospLoad>0.5', by: 't.hospLoad', speaker: 'medical' },
+    ['輕症在家', 'Mild cases at home', '軽症者は自宅で'],
+    ['{country}的專責病房只剩三床，急診外的帳棚裡躺著等床的人。九成以上的確診者是輕症，卻依法一律隔離治療。居家照護的流程圖畫好了：血氧機、視訊診療、送藥到府。副組長補了一句：「一定會有一個人，我們發現得太晚。」',
+      'In {country} three dedicated beds remain, and people wait for them in tents outside the emergency department. Over ninety per cent of cases are mild, yet by law every one must be isolated in care. The home-care flowchart is ready: oximeters, video consultations, medicine to the door. The deputy lead adds one sentence: "There will be one person we find too late."',
+      '{country}の専用病床は残り三床、救急外のテントでは入院待ちの患者が横たわっています。九割以上は軽症ですが、法律上は全員が隔離治療の対象です。在宅ケアの流れ図はできています。パルスオキシメーター、オンライン診療、薬の宅配。副班長が一言付け加えました。「発見が遅れる人が、必ず一人は出ます」。'],
+    [
+      C('home', ['啟動輕症居家照護，設二十四小時警示專線', 'Start home care with a 24-hour deterioration hotline', '軽症者の在宅ケアを始め、二十四時間の急変相談窓口を設ける'], ['把床留給需要的人', 'Keeps beds for those who need them', '必要な人のために病床を残します'], 'surge:45@r burn-3 trust+.01', { cost: [15, 0], sets: 'home_care', next: 'child_case@12' }),
+      C('hotel', ['徵用旅館作加強版防疫專責旅館', 'Requisition hotels as enhanced care facilities', 'ホテルを借り上げ、強化型療養施設とする'], ['中間選項，需要護理師，而護理師不夠', 'A middle way that needs nurses you do not have', '中間策ですが、必要な看護師が足りません'], 'surge:30@r burn+6 trust+.01', { cost: [26, 0] }),
+      C('all_in', ['維持全數收治', 'Keep admitting everyone', '全員入院を維持する'], ['原則很漂亮，走廊很長', 'A handsome principle and a long corridor', '原則は美しく、廊下は長くなります'], 'hcw-.06 burn+12 trust-.03', { sets: 'beds_clogged' }),
+    ]),
+
+  E('child_case', '3-5', 'respiratory', { tags: 'home-care grief', chain: true, urgent: true, speaker: 'medical' },
+    ['每個人都照了流程', 'Everyone followed procedure', '全員が手順どおりだった'],
+    ['一名學齡前的孩子在居家照護中病情急轉直下。媽媽整晚在不同專線之間被轉接，每個單位都請她先聯絡另一個單位，救護車到的時候天已經快亮了。孩子沒有回來。通話紀錄就在你的桌上，每個機關都說自己照流程走。確實，每個人都照了流程。',
+      'A preschool child in home care deteriorated suddenly. All night the mother was passed from one hotline to the next, each asking her to contact another office first, and when the ambulance came it was nearly dawn. The child did not come home. The call logs are on your desk. Every agency says it followed procedure. That is true. Everyone followed procedure.',
+      '在宅ケア中の就学前の子どもの容体が急変しました。母親は一晩中、窓口から窓口へと回され、どこも「先に別の部署へ連絡を」と答えました。救急車が着いたのは夜明け前でした。子どもは帰ってきませんでした。通話記録が、あなたの机の上にあります。どの機関も手順どおりだったと言います。そのとおりです。全員が、手順どおりでした。'],
+    [
+      C('fix', ['即日修改：幼童出現警訊，免派車令直接就醫', 'Change it today: children with warning signs go straight to hospital', '即日改定：幼児に危険な兆候があれば、手続きなしで直接受診とする'], ['對下一個孩子有用，對這一個沒有', 'It will help the next child, not this one', '次の子は救えます。この子は、もう救えません'], 'trust+.02 cred+.02 conf-.03 burn+4', { cost: [6, 0], sets: 'child_rule' }),
+      C('meet', ['親自面對家屬，不帶攝影機', 'Meet the family in person, without cameras', 'カメラを伴わず、遺族に直接会う'], ['沒有任何一句話是對的，還是要去', 'No sentence will be right. Go anyway', '正しい言葉などありません。それでも行くのです'], 'trust+.02 conf-.02 pc-3', { sets: 'met_family' }),
+      C('procedure', ['說明各單位均依規定辦理', 'State that all units complied with regulations', '各部署は規定どおり対応したと説明する'], ['這是事實，也是一把刀', 'It is true, and it is a blade', '事実です。そして刃でもあります'], 'trust-.07 conf-.06 cred-.05 ly-6', { sets: 'said_procedure' }),
+    ]),
+
+  E('funeral_capacity', '4', 'respiratory contact', { tags: 'surge dignity', c: 'NWT TPE TAO TXG KHH TNN', w: 2, by: 't.deaths7', speaker: 'local' },
+    ['二十四小時火化', 'Cremated within twenty-four hours', '二十四時間以内の火葬'],
+    ['{country}殯儀館的冰櫃已經滿了，火化爐一天燒十八個小時。規定確診往生者應於二十四小時內火化，許多家屬最後一面是在手機螢幕上看見的。禮儀師說，有位先生請他把老花眼鏡放進去：「她沒戴會看不到路。」',
+      'The mortuary in {country} is full, and the cremators run eighteen hours a day. Rules require those who died of the infection to be cremated within twenty-four hours, so many families say goodbye through a phone screen. A funeral director tells you that one husband asked him to put in her reading glasses: "She can\'t see the way without them."',
+      '{country}の斎場は冷蔵設備が満杯で、火葬炉は一日十八時間動いています。感染して亡くなった方は二十四時間以内の火葬が定められ、多くの家族は携帯電話の画面越しに最期の別れをしました。葬祭担当者が、ある男性から眼鏡を入れてほしいと頼まれたと話します。「これがないと、妻は道が見えないんです」。'],
+    [
+      C('dignity', ['放寬時限，提供防護讓一位家屬道別', 'Relax the limit and let one relative say goodbye in protective gear', '期限を緩め、防護具を着けた家族一人の別れを認める'], ['科學允許，人心需要', 'The science allows it and people need it', '科学的に可能で、人には必要なことです'], 'trust+.04 burn+3', { cost: [5, 0], sets: 'farewell_allowed' }),
+      C('mobile', ['跨縣市調度冷藏櫃與火化時段', 'Share cold storage and cremation slots across counties', '県市を越えて冷蔵設備と火葬枠を融通する'], ['有些縣市會問：為什麼是我們', 'Some counties will ask why it must be them', '「なぜ我々が」と問う県市も出ます'], 'local-3 trust+.01 burn-2', { cost: [9, 3] }),
+      C('keep', ['維持規定', 'Keep the rule', '規定を維持する'], ['少一分風險，多一分遺憾', 'A little less risk and a lot more regret', 'わずかなリスクが減り、悔いが増えます'], 'trust-.03 fat+.03'),
+    ]),
+
+  E('island_medevac', '1-5', 'any', { tags: 'offshore medevac', c: 'PEN KIN LIE', pick: 'random', w: 2, urgent: true, speaker: 'medical' },
+    ['海霧中的直升機', 'The helicopter and the sea fog', '海霧とヘリコプター'],
+    ['{country}一名孕婦確診，血氧往下掉，島上沒有新生兒加護病房。空中轉診需要負壓隔離艙，全國只有幾具，最近的一具在本島。能見度八百公尺，機長說：「低於標準，但我飛過更差的。」機組員一共四個人，他們也有家。',
+      'A pregnant woman in {country} has tested positive and her oxygen is falling. The island has no neonatal intensive care. Air transfer needs a negative-pressure isolation pod, of which the country has only a few, the nearest on the main island. Visibility is eight hundred metres. "Below minimums," the pilot says, "but I have flown in worse." There are four crew on board. They have families too.',
+      '{country}で妊婦の感染が判明し、酸素飽和度が下がっています。島には新生児集中治療室がありません。航空搬送には陰圧隔離ユニットが必要ですが、全国に数台しかなく、最も近いものは本島にあります。視程は八百メートル。機長は「基準以下ですが、もっと悪い中を飛んだことがあります」と言います。乗員は四人。彼らにも家族がいます。'],
+    [
+      C('fly', ['尊重機長判斷，立即起飛', 'Trust the pilot and launch now', '機長の判断を尊重し、直ちに離陸させる'], ['如果成功，沒有人會知道有多險', 'If it works, no one will know how close it was', '成功すれば、どれほど危うかったか誰も知りません'], 'p(.85){trust+.03@t cred+.02}{conf-.08 trust-.03 hcw-.03 burn+8}', { cost: [2, 0] }),
+      C('team', ['改送專科團隊上島，就地處置', 'Fly a specialist team in when weather allows and treat her there', '専門チームを島へ送り、現地で治療する'], ['把醫院帶去給她', 'Take the hospital to her', '病院のほうを、彼女のもとへ運びます'], 'tx:14@t trust+.02@t burn+3', { cost: [5, 0], sets: 'island_team' }),
+      C('wait', ['等海霧散去', 'Wait for the fog to lift', '霧が晴れるのを待つ'], ['氣象預報說：六小時', 'The forecast says six hours', '予報では、あと六時間です'], 'p(.45){trust-.05@t cred-.03}{trust+.01@t}'),
+    ]),
+
+  E('tribal_checkpoint', '2-5', 'respiratory contact', { tags: 'indigenous community', c: 'PIF TTT HUA NAN CYQ HSQ', pick: 'random', w: 2.5, speaker: 'local' },
+    ['部落入口的長桌', 'The long table at the village entrance', '部落の入口の長机'],
+    ['{country}山上，一個部落的頭目與青年會在入口擺了一張長桌，自行勸返外來遊客。最近的醫院在一個半小時的山路外，衛生室每週只有三個下午有醫師。鄉公所擔心違法，青年會說：「一百年前那場流感帶走我們一半的人，這件事耆老還會唱。」',
+      'In the mountains of {country}, a chief and the village youth association have set up a long table at the entrance and are turning visitors back. The nearest hospital is an hour and a half away by mountain road, and a doctor comes to the health station three afternoons a week. The township office worries that this is illegal. The youth association says: "A hundred years ago the flu took half of us. The elders still sing about it."',
+      '{country}の山あいで、ある部落の頭目と青年会が入口に長机を置き、外からの観光客に引き返すよう求めています。最寄りの病院までは山道で一時間半、衛生室に医師が来るのは週に三回、午後だけです。郷公所は違法ではないかと心配していますが、青年会は言います。「百年前の流感で、私たちは半分が亡くなった。長老は今もそれを歌える」。'],
+    [
+      C('endorse', ['授權部落自主防疫，提供物資與巡迴醫療', 'Authorise village-led protection; send supplies and mobile clinics', '部落の自主防疫を認め、物資と巡回診療を提供する'], ['把主導權交給最懂那座山的人', 'Hand the lead to those who know the mountain', '山を最も知る人々に主導権を委ねます'], 'trust+.07@t ppe:45@t local+3 econ-.01@t', { cost: [6, 2], sets: 'tribal_autonomy' }),
+      C('police', ['改由警方依法設置管制點', 'Have the police run a lawful checkpoint', '警察が法に基づき検問所を設置する'], ['合法了，那張長桌也不見了', 'It is legal now, and the long table is gone', '合法になり、あの長机はなくなります'], 'npi:gatherings:2:28@t trust-.01@t local+1'),
+      C('open', ['要求撤除，道路不得私設關卡', 'Order it removed; no private roadblocks', '撤去を命じる。私設の関所は認めない'], ['路通了，信任斷了', 'The road opens and trust closes', '道は通じ、信頼は途絶えます'], 'trust-.08@t seed+14 econ+.01@t'),
+    ]),
+
+  E('prison', '2-5', 'respiratory contact', { tags: 'outbreak vulnerable', c: 'TAO TPE YUN TNN KHH PIF', pick: 'random', w: 1, speaker: 'legal' },
+    ['十三個人的舍房', 'A cell for thirteen', '十三人の舎房'],
+    ['{country}一所監獄的收容率是百分之一百一十八，一間舍房睡十三個人。戒護人員把病毒帶了進去，三天內八十七人陽性。獄方建議全面停止會面與開庭；受刑人家屬在門口舉牌：「他被判的是三年，不是死刑。」',
+      'A prison in {country} is at 118 per cent of capacity, with thirteen men to a cell. A guard brought the virus in, and eighty-seven have tested positive in three days. The warden proposes stopping all visits and court appearances. Outside the gate, a relative holds a sign: "He was sentenced to three years, not to death."',
+      '{country}の刑務所は収容率が百十八パーセントで、一室に十三人が眠っています。看守からウイルスが持ち込まれ、三日で八十七人が陽性となりました。所側は面会と出廷の全面停止を提案しています。門前では家族が「三年の刑であって、死刑ではない」と書いた札を掲げています。'],
+    [
+      C('release', ['協調輕刑者提前假釋或移監以降低密度', 'Arrange early parole or transfer of minor offenders to cut density', '軽い刑の受刑者の仮釈放・移送を進め、過密を解消する'], ['公衛上正確，政治上燙手', 'Sound public health and hot politics', '公衆衛生上は正しく、政治的には厄介です'], 'seed+5 ly-5 trust-.01 priv-2', { cost: [4, 6], sets: 'prison_decompressed' }),
+      C('medical', ['獄中設專責醫療區，改視訊會面', 'Set up a medical wing inside and move visits to video', '所内に医療区画を設け、面会をオンラインにする'], ['圍牆裡也有一套標準', 'The same standard inside the walls', '塀の中にも、同じ基準を設けます'], 'tx:28@t burn+3 trust+.01', { cost: [8, 0] }),
+      C('lock', ['全監封鎖，停止一切移動', 'Lock everything down and stop all movement', '全所を封鎖し、移動をすべて止める'], ['沒有人會替他們說話', 'No one will speak for them', '彼らのために声を上げる人はいません'], 'seed+30 trust-.01 priv+3'),
+    ]),
+
+  E('migrant_dorm', '2-5', 'respiratory contact enteric', { tags: 'migrant outbreak industry', c: 'MIA TAO HSQ TXG CHA', pick: 'random', w: 3, urgent: true, speaker: 'epi' },
+    ['上舖與下舖', 'Upper bunk, lower bunk', '上の段と下の段'],
+    ['{country}某電子大廠的移工宿舍，一房十二人，早晚班睡同一張床。五天內驗出兩百餘例。縣府一早宣布：全縣移工除上下班外，一律不得外出。本地員工照常上街吃飯。一名印尼籍作業員用中文問通譯：「病毒會看護照嗎？」',
+      'In a dormitory for migrant workers at a large electronics firm in {country}, twelve share a room, and day and night shifts sleep in the same bed. Over two hundred have tested positive in five days. This morning the county announced that no migrant worker may go out except to work. Local employees still go out for dinner. An Indonesian operator asks the interpreter, in Mandarin: "Does the virus check passports?"',
+      '{country}のある電子大手の移工寮では、一室十二人、昼勤と夜勤が同じベッドを使っています。五日間で二百人余りの陽性が判明しました。今朝、県政府は、県内の移工は通勤以外の外出を一切禁じると発表しました。地元の従業員は普段どおり外で食事をしています。インドネシア籍の作業員が、中国語で通訳に尋ねました。「ウイルスはパスポートを見るんですか」。'],
+    [
+      C('equal', ['禁足令改為不分國籍的風險管制，宿舍降至一房四人', 'Replace the order with risk rules for all; four to a room', '国籍を問わないリスク別の規制に改め、一室四人とする'], ['病毒只看距離，你也該如此', 'The virus sees only distance, and so should you', 'ウイルスが見るのは距離だけです。あなたもそうあるべきです'], 'trust+.02 local-4 seed+6 intl+4 econ-.006', { cost: [16, 4], sets: 'migrant_equal' }),
+      C('site', ['前進指揮所進駐，產線分流不停工', 'Set up a forward command post; split lines but keep running', '現地指揮所を設け、ラインを分けて操業を続ける'], ['晶片繼續走，人也有人顧', 'The chips keep moving, and people are looked after', '半導体も止めず、人も守ります'], 'asc:28@t econ-.003 burn+6 local+3 seed+12', { cost: [14, 0], sets: 'forward_post' }),
+      C('silent', ['尊重縣府決定', 'Respect the county\'s decision', '県政府の決定を尊重する'], ['沉默會被翻譯成很多種語言', 'Your silence will be translated into many languages', 'あなたの沈黙は、多くの言語に訳されるでしょう'], 'local+3 intl-6 trust-.02 priv+4 seed+16', { sets: 'migrant_confined' }),
+    ]),
+
+  E('fab_line', '2-5', 'respiratory', { tags: 'industry supply-chain', c: 'HSZ HSQ TNN TXG', pick: 'random', w: 2, speaker: 'economy' },
+    ['無塵室的一小時', 'One hour in the clean room', 'クリーンルームの一時間'],
+    ['{country}科學園區某晶圓廠，三名設備工程師確診，接觸者涵蓋整個輪班組。停線一天的損失以億元計，而全球車廠正等著這批貨。執行長來電，語氣客氣：「我們的分艙做得比醫院好。請不要讓別人用一條新聞，決定全世界的供應鏈。」同一時間，產線員工的群組在問：為什麼我們不能停？',
+      'At a wafer fab in the {country} science park, three equipment engineers have tested positive, and their contacts cover an entire shift. A day\'s stoppage costs hundreds of millions, and carmakers around the world are waiting. The chief executive calls, courteous: "Our cohorting is better than a hospital\'s. Please do not let one headline decide the world\'s supply chain." At the same moment, the line workers\' group chat is asking: why can\'t we stop?',
+      '{country}サイエンスパークのある半導体工場で、設備エンジニア三人が陽性となり、接触者は一つの交代班全体に及びます。一日止まれば損失は億元単位、世界の自動車メーカーがこの製品を待っています。最高経営責任者から丁寧な電話がありました。「当社の区分け管理は病院以上です。一本のニュースで世界の供給網を決めさせないでください」。同じころ、現場のグループチャットでは「なぜ私たちは止まれないのか」という声が上がっています。'],
+    [
+      C('verify', ['派疫調團隊稽核，合格即不停線，結果公開', 'Audit on site; if it passes it keeps running, results public', '疫学調査班が監査し、合格なら操業継続、結果は公開する'], ['用同一把尺量，不管對方多大', 'One yardstick, whatever the size of the firm', '相手の規模によらず、同じ物差しで測ります'], 'econ+.002 cred+.03 data+2 burn+2', { cost: [3, 0], sets: 'fab_audited' }),
+      C('stop', ['該班停工七天', 'Stand the shift down for seven days', '該当班を七日間休業とする'], ['國際媒體會在兩小時內打來', 'The foreign press will call within two hours', '二時間以内に海外メディアから電話が来ます'], 'econ-.02 trust+.02 intl-2'),
+      C('trust_ceo', ['由企業自主管理', 'Let the company manage itself', '企業の自主管理に任せる'], ['小工廠明天也會打來要求比照', 'Small factories will ask for the same tomorrow', '明日には、町工場も同じ扱いを求めてきます'], 'econ+.004 seed+16 trust-.03', { sets: 'big_firm_favor' }),
+    ]),
+
+  E('gp_clinics', '3-5', 'respiratory', { tags: 'primary-care antivirals', w: 1.5, by: 't.pop', speaker: 'medical' },
+    ['鐵門拉下一半的診所', 'Clinics with shutters half down', 'シャッターを半分下ろした診療所'],
+    ['口服抗病毒藥劑堆在倉庫，發病五天內服用才有效。醫院掛不到號，巷口診所又不敢收確診者：候診區只有六坪，藥要跑三個地方申請。一位在同一條街看診三十年的醫師說：「給我藥和一張說明，我今晚就開始看。」',
+      'Oral antivirals are piled in a warehouse; they work only within five days of onset. Hospital appointments are gone, and neighbourhood clinics are afraid to see cases: the waiting room is twenty square metres, and the drug takes three applications. A physician who has practised on the same street for thirty years says: "Give me the medicine and one page of instructions. I will start tonight."',
+      '経口抗ウイルス薬は倉庫に積まれていますが、発症から五日以内に服用しなければ効果がありません。病院の予約は取れず、街の診療所は陽性者の受け入れをためらっています。待合室は二十平方メートル、薬の申請は三か所に必要です。同じ通りで三十年診療を続ける医師が言いました。「薬と説明書を一枚ください。今夜から診ます」。'],
+    [
+      C('release', ['藥劑下放診所，專案管理費加倍', 'Release the drug to clinics and double the handling fee', '薬を診療所に配備し、管理料を倍額とする'], ['讓三十年的信任派上用場', 'Puts thirty years of trust to work', '三十年の信頼を生かします'], 'tx:60@r burn-4 trust+.03', { cost: [20, 0], sets: 'clinic_antivirals' }),
+      C('hospital', ['維持指定院所開立，確保用藥安全', 'Keep it to designated hospitals for safety', '安全のため指定医療機関での処方を維持する'], ['藥很安全，因為沒有人吃到', 'Very safe, since nobody is taking it', '薬は安全です。誰も飲んでいませんから'], 'tx:14@r trust-.02 burn+3'),
+      C('ltc', ['優先由巡迴醫師送進長照機構', 'Send it first to care homes with visiting doctors', '巡回医師を通じて介護施設を優先する'], ['先救最脆弱的那一群', 'Reaches the most fragile first', '最も弱い人々を先に救います'], 'tx:30@r trust+.02', { cost: [10, 0] }),
+    ]),
+
+  E('dialysis_flight', '2-5', 'respiratory', { tags: 'vulnerable hospital', c: 'NWT TPE YUN CHA TNN KHH', pick: 'random', w: 1, speaker: 'medical' },
+    ['一週三次的洗腎', 'Dialysis, three times a week', '週三回の透析'],
+    ['台灣的洗腎盛行率在世界前列。{country}一間洗腎中心出現群聚，一百二十名病人不能不洗，也不能去別的中心洗，因為別人不敢收。最久的一位已經四天沒有洗腎，腳腫得穿不進鞋子。',
+      'Taiwan\'s rate of dialysis is among the highest in the world. A cluster has struck a dialysis centre in {country}. Its hundred and twenty patients cannot miss treatment, and cannot go elsewhere, because no one dares take them. One has already gone four days without; the swelling in his feet no longer fits in his shoes.',
+      '台湾の透析有病率は世界でも上位にあります。{country}の透析センターでクラスターが発生しました。患者百二十人は透析を休むことができず、ほかの施設は受け入れを恐れているため移ることもできません。最も長い人は四日間透析を受けておらず、足がむくんで靴が履けません。'],
+    [
+      C('night', ['協調醫院開大夜專班收治', 'Arrange dedicated overnight sessions at hospitals', '病院に深夜の専用枠を設けてもらう'], ['護理師又少睡一夜', 'Nurses lose another night of sleep', '看護師がまた一晩、眠れなくなります'], 'trust+.02 burn+6 tx:21@t', { cost: [6, 0] }),
+      C('mandate', ['依法指定鄰近中心分艙收治', 'Order nearby centres to accept them in cohorts', '法に基づき、近隣施設に区分けしての受け入れを命じる'], ['有法源，沒有好臉色', 'Lawful, and unwelcome', '法的根拠はありますが、歓迎はされません'], 'local-3 seed+6 trust+.01', { cost: [0, 4] }),
+      C('refer', ['請病人自行聯繫其他院所', 'Ask patients to contact other providers themselves', '患者自身でほかの施設に連絡してもらう'], ['有人會打到最後一通電話', 'Someone will reach the last number on the list', '最後の一本まで電話をかける人が出ます'], 'trust-.05 cred-.03'),
+    ]),
+];
