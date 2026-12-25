@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MYSTIC audio bench</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="audio-demo.css">
+<script type="module" src="audio-demo.js"></script>
+</head>
+<body>
+<h1>MYSTIC audio bench</h1>
+<p><button id="unlock">Unlock audio</button> <button id="suspend">Suspend</button> <button id="resume">Resume</button>
+<label><input type="checkbox" id="muted"> Muted</label></p>
+<canvas id="scope" width="960" height="120" aria-label="Output waveform"></canvas>
+<pre id="stats" aria-live="off"></pre>
+<section><h2>Volumes</h2><div id="volumes" class="row"></div></section>
+<section><h2>Score</h2><div id="moods" class="row"></div>
+<label>Intensity <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.4"> <output id="intensity-out">0.40</output></label></section>
+<section><h2>Ambience</h2><div id="ambience" class="row"></div>
+<label>Level <input type="range" id="amb-level" min="0" max="1" step="0.01" value="0.6"></label></section>
+<section><h2>Effects</h2><label>Pan <input type="range" id="pan" min="-1" max="1" step="0.05" value="0"></label><div id="sfx" class="row"></div></section>
+<section><h2>Speech</h2>
+<label>Voice <select id="voice"></select></label>
+<label><input type="checkbox" id="interrupt"> Interrupt</label>
+<div id="speech" class="row"></div><button id="stop-speech">Stop speech</button><p id="subtitle"></p><pre id="speech-log"></pre></section>
+</body>
+</html>
