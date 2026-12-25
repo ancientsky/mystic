@@ -20,7 +20,7 @@ export function createEarth({ textures, countries, tier }) {
     uIdSize: { value: new Vector2(countries.idWidth, countries.idHeight) },
     uSun: { value: sun }, uTime: { value: 0 }, uCloudShift: { value: 0 }, uCloudOpacity: { value: 1 },
     uLayerA: { value: -1 }, uLayerB: { value: -1 }, uLayerMix: { value: 1 }, uOverlay: { value: 1 },
-    uGrid: { value: 0.045 }, uNightGain: { value: 2.0 }, uRelief: { value: 1.6 }, uClose: { value: 0 }, uPattern: { value: 1 },
+    uGrid: { value: 0.045 }, uNightGain: { value: 2.0 }, uRelief: { value: 1.6 }, uClose: { value: 0 }, uPattern: { value: 1 }, uNightFill: { value: 1 },
   };
 
   const defines = (t) => {

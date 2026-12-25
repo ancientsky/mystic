@@ -107,6 +107,24 @@ section('Look', [
   ['hide ui', () => { panel.classList.add('hidden'); status.classList.add('hidden'); }],
 ]);
 section('Mood', MOOD_GRADES.map(g => [g, () => r.setMood({ grade: g, amount: 1 })]));
+{
+  const pick = (n) => Object.fromEntries(ids.filter(() => rnd() < 0.18).slice(0, n).map(id => [id, 0.5 + 0.5 * rnd()]));
+  let lab = 0;
+  section('Round 3', [
+    ['establishing', () => r.playEstablishing({ lat: 30, lon: 112 })],
+    ['safe area →', () => r.setSafeArea({ right: 0.42, anchor: [0.5, 0.47] })],
+    ['safe area off', () => r.setSafeArea(null)],
+    ['lockdown', () => r.setCountryChannel('lights', pick(40))],
+    ['belief', () => r.setCountryChannel('belief', pick(30))],
+    ['fog', () => r.setCountryChannel('fog', pick(30))],
+    ['clear channels', () => { for (const c of ['lights', 'belief', 'fog']) { r.setCountryChannel(c, {}); r.setTheaterChannel(c, {}); } r.setHandsets([]); }],
+    ['handsets', () => r.setHandsets((r.isTheater() ? twGlows(1) : worldGlows(1)).map(g => ({ lat: g.lat, lon: g.lon, intensity: 0.5 + 0.5 * g.intensity })))],
+    ['glitch', () => r.glitch(1, 0.14)],
+    ['sun assist', () => r.setFraming({ sunAssist: 0.6 })],
+    ['tw labels', () => r.setTheaterLabels(['zh', 'en', null][lab++ % 3])],
+    ['tw belief', () => r.setTheaterChannel('belief', { 'TW-CHA': 1, 'TW-YUN': 0.8, 'TW-TXG': 0.5 })],
+  ]);
+}
 section('Taiwan theatre', [
   ['enter', async (b) => { b.classList.add('on'); seedTheater(); await r.enterTheater('TWN'); b.classList.remove('on'); r.setMarkers(TW_MARKERS); setLabels(TW_MARKERS); r.setTheaterLinks(twLinks()); }],
   ['exit', async () => { await r.exitTheater(); setLabels(MARKERS); }],

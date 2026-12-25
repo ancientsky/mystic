@@ -9,6 +9,70 @@ Two scenes share one canvas: the **globe** and the **Taiwan theatre** (a hologra
 choropleth, city-level glows, mood grading, tilt-shift DoF, anamorphic streaks, sun shafts, aurora / cirrus, handheld
 drift, shake, dolly-zoom shots.
 
+## Look bible
+
+The picture is one film, not a collection of effects. Everything below is enforced in code (`post.js` `MOODS`,
+`quality.js`, the shaders) and reviewable on `dev/render-gallery.html` (19 plates; `?plate=n&clean&q=tier&auto`).
+
+**Premise.** A documentary shot from orbit and from inside an operations room. The Earth is photographed, the data
+is projected onto it. Nothing glows unless it means something.
+
+**Palette** (scene-linear intent → what it means)
+
+| Role | Colour | Rule |
+| --- | --- | --- |
+| Space / blacks | `#03050a`, never pure black | Lifted cold blacks; the night side carries earthshine (`nightFill`) so continents stay readable as silhouettes. |
+| Earth | photographic blue / ochre / green, slightly desaturated | Terrain always shows through data (choropleth multiplies, never paints over). |
+| Instrument cyan | `#4fd8ff` | Borders, graticule, selection, theatre hologram. The only "UI" colour inside the picture. |
+| Infection | deep red → hot orange-white | Reserved for the pathogen. Heat breathes (±15 %, ≈ 0.27 Hz). |
+| Belief / narrative | amber `#ff8c1a` | Never used for infection. May exist with no infection beneath it. |
+| Handsets | cool white `#b8dbff`, pixel-sharp | Night side only; square, flickering — a screen, not a fire. |
+| City lights | warm sodium `#ffbd6b` | Dim to sparse cold points under lockdown (`lights` channel). |
+| Sun / highlights | warm white, red-orange halation | The only source of flares. |
+
+**Contrast.** Key-to-fill on the globe ≈ 30 : 1 (day albedo vs. earthshine); data overlay never exceeds 60 % opacity
+by day; text plates inside the picture (theatre labels) hold ≥ 7 : 1 against their own dark plate; vignette ≤ 0.3.
+
+**Lens language.**
+- Focal lengths: wide establishing 36° vertical FOV (≈ 37 mm), theatre 34°, push-ins may narrow to 24° (dolly-zoom
+  only on a single, earned beat). Never wider than 50°.
+- Anamorphic character: one horizontal streak on the sun and on nuke-level pulses only (`streak`, high+). Chromatic
+  fringe is `ultra`-only, edge-weighted, ≤ 0.35 and switched off under depth of field.
+- Depth of field: tilt-shift, used for low orbital passes and the table; `focus` racks between horizon and subject.
+- Film response: ACES; grain 0.035–0.04 (high+) plus a per-mood addition; halation (red-orange bleed around clipped
+  highlights, high+); sharpen ≤ 0.35.
+- Camera body: handheld drift ≤ 0.3° and 0.35 % breathing; shake only on impact events; roll ≤ 5° in authored shots.
+- Framing: subject on a third inside the UI-free rectangle (`setSafeArea`); wide shots never centre above ±32°
+  latitude (pole guard); letterboxed shots keep the subject inside the middle 79 % of the height.
+
+**Colour scripts** — `setMood({ grade, amount, seconds })`; every change is a graded dissolve, never a cut.
+
+| Grade | When | Shadows | Highlights | Sat | Vignette | Grain |
+| --- | --- | --- | --- | --- | --- | --- |
+| `neutral` | reference | — | — | 1.0 | 0 | 0 |
+| `calm` | before detection, routine surveillance | faint blue | clean, +2 % exposure | 0.95 | 0 | 0 |
+| `cold` | first signal, institutional distance | steel blue | cool | 0.84 | +0.06 | 0 |
+| `tension` | spread outpacing response | neutral-magenta | slightly warm, crushed | 0.9 | +0.13 | + |
+| `crisis` | health system failing | red-black | hot, −blue | 1.1 | +0.2 | + |
+| `mystery` | unknown pathogen, missing data | teal | sodium amber | 0.8 | +0.2 | + |
+| `phantom` | disinformation, compromised data | sick green-grey | cold | 0.6 | +0.15 | ++ |
+| `grief` / `elegy` | losses, bad endings | lifted cold grey | muted | 0.3 / 0.38 | +0.24 | ++ |
+| `hope` / `triumph` | turning point, good endings | warm | golden, open | 1.1 / 1.15 | −0.12 / −0.15 | 0 |
+| `paper` | systems down, paper mode | warm brown lift | cream, low contrast | 0.5 | +0.06 | ++ |
+| `archive` | 1918-era flashbacks | sepia | sepia | 0.16 | +0.3 | +++ |
+| `kodachrome` | mid-century (1957, 1968) | dense | warm, saturated | 1.25 | +0.16 | ++ |
+| `videotape` | 1980s–2003 | milky | cool, flat | 0.82 | +0.05 | ++ |
+| `theatre` | Taiwan table | blue-black | cyan-white | 0.92 | +0.1 | 0 |
+
+Effects vocabulary: lockdown = lights go out; poor data = colour drains into grain (`fog` channel); disinformation =
+amber haze + handsets + (rarely) `glitch()` — two or three frames of scan-line tear and desaturation, no RGB split,
+no "matrix" clichés.
+
+At `low` there is no post chain: grades, grain, halation, glitch and DoF do nothing; the scene-side language
+(earthshine, lockdown lights, belief haze, fog, handsets, framing) is identical on every tier.
+
+## Quick start
+
 ```js
 import { createRenderer } from './src/render/index.js';
 
@@ -63,9 +127,10 @@ is unavailable or an asset fails to load (everything already created is released
 | Day/night/sky texture width | 2048 | 4096 | 4096 | 4096 |
 | Country-ID map / borders | 2048, 1:110m | 4096, 1:50m | 8192, 1:50m | 8192, 1:50m |
 | Sphere segments | 64 | 96 | 160 | 256 |
-| Post chain | none (per-material ACES) | bloom + mood grade + sharpen + tilt-shift | + MSAA×4, grain, anamorphic streaks, sun shafts | + chromatic aberration, lens dirt |
+| Post chain | none (per-material ACES) | bloom + mood grade + sharpen + tilt-shift (6 taps) | + MSAA×4, grain, anamorphic streaks, sun shafts, halation, 9-tap DoF | + chromatic aberration, lens dirt, 12-tap DoF |
+| Full-screen passes | 1 (scene only) | ≈ 13 | ≈ 17 | ≈ 17 |
 | Surface detail | no normal map / cloud shadows / grid, 1-tap fill, no star map, no isolines | + aurora, topography shading | + cirrus layer, terrain shadows, close-range detail | same as high |
-| Theatre | 1024 px county map, no haze / contours | 2048 px, haze, contours | same | same |
+| Theatre | 1024 px county map, no haze / contours / relief mesh | 2048 px, haze, contours, relief mesh 150×250 | relief mesh 260×440 | same |
 | Star points | 1200 | 2200 | 4500 | 9000 |
 | Max flights / arc segments | 160 / 24 | 320 / 40 | 640 / 56 | 1024 / 72 |
 | Max hotspots | 96 | 192 | 256 | 384 |
@@ -195,8 +260,31 @@ r.playShots([{ from: { lat: 15, lon: 0, distance: 3.2, tilt: 8 }, lat: 15, lon: 
   up to 3. `shake(amount = 0.5, seconds = 0.6)` — decaying impact shake (roll + frame jitter). Both are skipped easily
   for `reducedMotion` by simply not calling them.
 - **(ext)** `getCameraPose() → { lat, lon, distance, tilt, heading, roll, fov, dof }`, `setCameraPose(pose)` (instant),
-  `setViewOffset(x, y, instant?)` — shifts the globe by a fraction of the half-viewport (e.g. `0.18, 0` moves it right
-  to make room for a left HUD column) without distortion; picking and `getScreenPosition` stay correct.
+  `setViewOffset(x, y, instant?)` — shifts the picture by a fraction of the **full viewport** (`0.18, 0` moves the
+  subject 18 % of the canvas width to the right, `y` positive = up) without distortion; picking and
+  `getScreenPosition` stay correct. (Earlier versions of this document said "half-viewport"; the implementation has
+  always been full-viewport and is unchanged.) Calling it clears any safe area.
+- **(ext, r3)** `setSafeArea({ left, right, top, bottom, anchor = [0.5, 0.5], fit = true } | null, { instant }?)` —
+  the preferred way to frame around UI: margins are the fractions of the viewport covered by panels / letterbox; the
+  subject (the `flyTo` target) is placed at `anchor` inside the remaining rectangle (`[0.5, 0.45]` ≈ upper-third
+  bias). With `fit`, a globe much larger than the free rectangle is optically shrunk (never below 60 %) so that its limb
+  does not run deep under the panel; it may still bleed off the open edges of the frame. Example for a right-hand decision panel 42 % wide:
+  `setSafeArea({ right: 0.42, top: 0.06, bottom: 0.08, anchor: [0.5, 0.47] })`; `setSafeArea(null)` restores centre.
+- **(ext, r3)** Pole guard: at distance ≥ 2 the framed latitude is softly limited (±85° at 2.0 → ±32° at ≥ 3.3) so
+  an opening or idle view of e.g. Geneva (46° N) shows Europe in the upper third instead of the Arctic. `flyTo`,
+  shots, poses and dragging all pass through it; `getCameraPose()` still returns the requested latitude.
+  `setFraming({ poleGuard: false })` turns it off.
+- **(ext, r3)** `setFraming({ sunAssist: 0..1 })` — key-light assist for the astronomical sun (default 0 = strict
+  astronomy). When the framed region lies deep in the night the sun is eased sideways just far enough to keep the
+  terminator in frame, so a decision about a night-side country is lit from the limb instead of played in the dark.
+  0.6 is a good cinematic value; globe + `setSunTime` mode only.
+- **(ext, r3)** `playEstablishing({ lat, lon, distance = 2.5, seconds = 14 }) → Promise<boolean>` — the new-game hero
+  shot: the camera starts wide over the night side and pushes in while the region rolls out of the terminator into low
+  morning light. The sun is held for the duration (`setSunTime` calls are remembered and eased in over ~4 s
+  afterwards). Globe only. Skippable with `stopShots()`.
+- **(ext, r3)** Rack focus: poses, `flyTo` and shots accept `focus` 0..1 — the screen height (0 = bottom, 1 = top) of
+  the sharp band when `dof` > 0; default 0.5. Animate it inside a shot to pull focus.
+- **(ext, r3)** Handheld now includes a 0.35 % breathing of the distance.
 
 ## Sun
 
@@ -204,6 +292,8 @@ r.playShots([{ from: { lat: 15, lon: 0, distance: 3.2, tilt: 8 }, lat: 15, lon: 
   integer part modulo 365.25 is the day of year (declination ±23.44°). Calling it switches to world-fixed lighting; the
   direction is smoothed, so sparse updates are fine. Note that at 1.5 s per sim day a literal day float spins the
   terminator once per day — feed a slowed value (e.g. `day / 30`) if that is too busy.
+- **(ext, r3)** `setSunDirection(lat, lon)` — fixed sub-solar point in degrees (art-directed light; stays until
+  `setSunTime` / `setSunMode` is called).
 - **(ext)** `setSunMode('camera' | 'world')` — the default until `setSunTime` is first called is `'camera'`: a "studio"
   sun fixed relative to the view (upper left) so there is always a terminator with city lights in frame.
 
@@ -226,13 +316,15 @@ a nearest-country tolerance of a few texels for coasts and small islands; on `lo
 - `getScreenPosition(lat, lon, out?, altitude = 0) → { x, y, visible }` — CSS pixels relative to the canvas; `visible`
   is false behind the globe or outside the viewport. Pass a reusable `out` object in per-frame loops to avoid garbage.
 - **(ext)** `pickAt(x, y)` (same payload as `pick`), `countryAt(lat, lon) → id | null`, `getCountryIds()`,
-  `getStats() → { quality, pixelRatio, frameMs, drawCalls, triangles, textures, geometries }`,
+  `getStats() → { quality, pixelRatio, scale, pixels, passes, frameMs, drawCalls, triangles, textures, geometries }`
+  (`scale` = dynamic resolution factor, `pixels` = drawing-buffer pixels, `passes` = full-screen passes per frame),
   `setFx({...})` — see [Look](#look-ext).
 
 ## Look (ext)
 
-- `setMood({ grade, amount = 1, instant? })` — colour grading, `grade` ∈ `'neutral' | 'cold' | 'crisis' | 'hope' |
-  'elegy'` (exported as `MOOD_GRADES`). LUT-like lift / gamma / gain + saturation + vignette and exposure offsets,
+- `setMood({ grade, amount = 1, instant?, seconds? })` — colour grading; grades are listed in the
+  [look bible](#look-bible) (exported as `MOOD_GRADES`; the five round-2 names are unchanged). `seconds` sets the
+  length of the graded dissolve (default ≈ 2 s). LUT-like lift / gamma / gain + saturation + vignette and exposure offsets,
   applied after tone mapping; changes are interpolated smoothly (~1.5 s) unless `instant`. `cold` = desaturated steel
   blue, `crisis` = warm red contrast with heavy vignette, `hope` = lifted warm highlights, `elegy` = near-monochrome
   with soft blacks. Applies to both scenes. No effect at `low` (no post chain).
@@ -241,6 +333,20 @@ a nearest-country tolerance of a few texels for coasts and small islands; on `lo
   on very hot pixels (sun, nuke pulses; high+); `rays` sun shafts from the sun's disc across the limb (high+); `dof`
   0..1 static tilt-shift (combined with the per-shot `dof`); `aurora` 0..2 and `atmosphere` 0..2 strengths; `haze`
   0..2 theatre haze. Use `{ grain: 0, ca: 0 }` for `reducedMotion`. Post-chain fields have no effect at `low`.
+- **(r3)** `setFx({ nightFill, halation })` — `nightFill` 0..4 earthshine / moonlight on the night side (default 1;
+  0 = the old black night); `halation` 0..1 film halation (high+ default 0.5–0.6).
+- **(r3)** `setCountryChannel(name, { [countryId]: 0..1 })` — story channels, declarative like `setCountryValues`
+  (missing ids ease back to 0, ~1 s): `'lights'` = lockdown, the country's city lights fade to sparse cold points;
+  `'belief'` = amber narrative haze drifting over the country, independent of the active layer and visible with no
+  infection beneath; `'fog'` = uncertainty: colour drains, slow grain, the data overlay breaks up.
+  `setTheaterChannel(name, { [countyKey]: 0..1 })` does `belief` / `fog` per county on the table.
+- **(r3)** `setHandsets([{ lat, lon, intensity }])` — up to 2048 cool-white, pixel-sharp, flickering points drawn on
+  the night side only (routes to the globe or the theatre like `setCityGlows`; diffed by index, fades in / out).
+- **(r3)** `glitch(amount = 1, seconds = 0.12)` — integrity glitch: scan-line bands tear sideways and saturation
+  drops for the duration. Keep it ≤ 0.2 s and rare; skip for `reducedMotion`.
+- **(r3)** `setTheaterLabels('zh' | 'en' | 'ja' | null)` — built-in name cards for the 22 counties plus Lanyu and
+  Green Island (canvas text atlas, system fonts; `ja` uses the kanji names). Small places appear as the camera
+  moves in. Off by default — the UI may still draw its own labels through `getScreenPosition`.
 - Always on (tiered): three-layer analytic limb (dense horizon line, blue body, faint exosphere) with night-side
   airglow; aurora ovals around the geomagnetic poles, night side only (medium+); thin cirrus layer drifting above the
   cloud deck with parallax (high+); topography-driven terrain shadows and close-range detail noise that hides texture

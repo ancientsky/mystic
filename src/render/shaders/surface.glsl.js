@@ -7,7 +7,8 @@ uniform sampler2D uTId, uTData;
 uniform vec4 uTView;          // x0, z0 (north-west corner), 1/width, 1/depth
 uniform vec2 uTIdSize;
 uniform vec3 uTHeight;        // base height, value gain, selection lift
-uniform float uTLayerA, uTLayerB, uTLayerMix, uTIntro;
+uniform float uTLayerA, uTLayerB, uTLayerMix, uTIntro, uTExag;
+uniform sampler2D uRelief;
 float countyValue(int id, float layer){
   if (layer < 0.0) return 0.0;
   float b = texelFetch(uTData, ivec2(id, int(layer + 0.5)), 0).r;
@@ -24,8 +25,9 @@ float groundH(vec2 xz){
   vec2 uv = (xz - uTView.xy) * uTView.zw;
   if (uv.x < 0.0 || uv.x >= 1.0 || uv.y < 0.0 || uv.y >= 1.0) return 0.0;
   vec2 t = texelFetch(uTId, ivec2(uv * uTIdSize), 0).rg;
-  return countyHeight(int(t.r * 255.0 + 0.5)) * t.g;
+  return countyHeight(int(t.r * 255.0 + 0.5)) * t.g + textureLod(uRelief, uv, 0.0).r * uTExag * uTIntro;      // prism top + terrain relief
 }
+float reliefH(vec2 xz){ return textureLod(uRelief, (xz - uTView.xy) * uTView.zw, 0.0).r * uTExag * uTIntro; }
 vec3 surfPoint(vec3 p){ return vec3(p.x, groundH(p.xz), p.z); }
 void surfFrame(vec3 P, out vec3 T, out vec3 B, out vec3 N){ T = vec3(1.0, 0.0, 0.0); B = vec3(0.0, 0.0, -1.0); N = vec3(0.0, 1.0, 0.0); }
 vec3 surfDecal(vec3 P, vec2 q, float size){ return P + vec3(q.x, 0.0, -q.y) * size + vec3(0.0, 0.006, 0.0); }

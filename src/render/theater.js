@@ -2,9 +2,11 @@
 // and colour follow the same data layers as the globe. All overlay systems (hotspots, pulses, markers, transits,
 // link arcs, city glows) exist a second time in table space and are addressed with lat/lon like on the globe.
 import { Scene, PerspectiveCamera, Mesh, ShaderMaterial, PlaneGeometry, SphereGeometry, BufferGeometry, BufferAttribute,
-  Vector2, Vector3, Vector4, BackSide, DoubleSide, AdditiveBlending, NormalBlending } from '../../vendor/three.bundle.js';
-import { TW, RECT, project, unproject, buildRaster, buildRelief, buildPrisms, buildBorderLines, buildRail, contextPolysFor } from './theater-geo.js';
-import { prismVert, prismFrag, tableVert, tableFrag, lineVert, lineFrag, hazeVert, hazeFrag, roomVert, roomFrag } from './shaders/theater.glsl.js';
+  Vector2, Vector3, Vector4, BackSide, DoubleSide, AdditiveBlending, NormalBlending, InstancedBufferGeometry, InstancedBufferAttribute,
+  CanvasTexture, LinearFilter } from '../../vendor/three.bundle.js';
+import { TW, RECT, tx, tz, project, unproject, buildRaster, buildRelief, buildPrisms, buildBorderLines, buildRail, contextPolysFor } from './theater-geo.js';
+import { prismVert, prismFrag, tableVert, tableFrag, lineVert, lineFrag, hazeVert, hazeFrag, roomVert, roomFrag, terrainVert, terrainFrag,
+  labelVert, labelFrag } from './shaders/theater.glsl.js';
 import { createDataTable, FLAG_ROW } from './datatable.js';
 import { nearestId } from './raster.js';
 import { createDecals } from './decals.js';
@@ -14,6 +16,8 @@ import { createGlows } from './glows.js';
 import { clamp, damp, DEG } from './geo.js';
 
 const HEIGHT = { base: 0.02, gain: 0.23, lift: 0.02 };
+const EXAG = 0.13;                 // relief height of the highest summit in table units (≈ 7× true scale)
+const PLACES = [{ zh: '蘭嶼', en: 'Lanyu', lat: 22.05, lon: 121.55 }, { zh: '綠島', en: 'Green Island', lat: 22.66, lon: 121.49 }];
 // Taiwan High Speed Rail, Nangang → Zuoying
 const HSR = [[25.053, 121.607], [25.048, 121.517], [25.014, 121.464], [25.013, 121.215], [24.808, 121.04], [24.605, 120.825],
   [24.112, 120.616], [23.874, 120.575], [23.736, 120.416], [23.459, 120.323], [22.925, 120.286], [22.687, 120.308]];
@@ -74,10 +78,10 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
     uTIdSize: { value: new Vector2(raster.W, raster.H) },
     uTHeight: { value: new Vector3(HEIGHT.base, HEIGHT.gain, HEIGHT.lift) },
     uTLayerA: shared.uLayerA, uTLayerB: shared.uLayerB, uTLayerMix: shared.uLayerMix,
-    uTIntro: { value: 0 },
+    uTIntro: { value: 0 }, uTExag: { value: EXAG }, uRelief: { value: relief },
   };
   const look = {
-    ...planar, uRamp: shared.uRamp, uTDist: { value: raster.distTexture }, uTFar: { value: raster.farTexture }, uRelief: { value: relief },
+    ...planar, uRamp: shared.uRamp, uTDist: { value: raster.distTexture }, uTFar: { value: raster.farTexture },
     uTime: { value: 0 }, uOverlay: shared.uOverlay, uSweep: { value: 99 }, uPattern: shared.uPattern,
     uGeo: { value: new Vector4(TW.lat0, TW.lon0, TW.K, TW.cos0) },
     uRes: { value: new Vector2(1, 1) }, uPx: { value: 1 },
@@ -91,7 +95,7 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
   // ---------- scene ----------
   const scene = new Scene();
   const camera = new PerspectiveCamera(34, 1, 0.01, 60);
-  const room = add(new Mesh(new SphereGeometry(30, 24, 12), mk(roomVert, roomFrag, { uniforms: {}, side: BackSide })), -10);
+  const room = add(new Mesh(new SphereGeometry(30, 24, 12), mk(roomVert, roomFrag, { uniforms: { uTime: look.uTime }, side: BackSide })), -10);
   room.material.depthWrite = false;
   const tableGeo = new PlaneGeometry(14, 14); tableGeo.rotateX(-Math.PI / 2); tableGeo.translate(0.15, 0, 0);
   add(new Mesh(tableGeo, mk(tableVert, tableFrag)), 0);
@@ -99,6 +103,13 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
   const lineU = { ...look, uWidth: { value: 0.6 } }, railU = { ...look, uWidth: { value: 0.75 } };
   const borders = add(new Mesh(buildBorderLines(counties), mk(lineVert, lineFrag, { uniforms: lineU, transparent: true })), 3);
   const rail = add(new Mesh(buildRail(HSR), mk(lineVert, lineFrag, { uniforms: railU, transparent: true, additive: true, defines: { RAIL: 1 } })), 4);
+  // holographic terrain over the main island (medium+)
+  const tg = new PlaneGeometry(tx(122.05) - tx(119.95), tz(21.85) - tz(25.38), tier.detail > 1 ? 260 : 150, tier.detail > 1 ? 440 : 250); tg.rotateX(-Math.PI / 2);
+  tg.translate((tx(122.05) + tx(119.95)) / 2, 0, (tz(21.85) + tz(25.38)) / 2);
+  const terrain = add(new Mesh(tg, mk(terrainVert, terrainFrag, { transparent: true })), 2);
+  terrain.material.depthWrite = true; terrain.visible = tier.detail > 0;
+  // name cards
+  const labels = buildLabels();
   // haze: three stacked sheets
   const hz = new BufferGeometry(), hp = [], hl = [], hi = [];
   [0.14, 0.27, 0.42].forEach((y, k) => {
@@ -120,7 +131,8 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
   beacons.mesh.renderOrder = 19;
   const arcs = createArcs(tier, kit, (tr) => { decals.spawnPulse({ lat: tr.lat, lon: tr.lon, kind: 'arrive', scale: 0.6 }); }, { planar, project: flat, groundAt });
   const glows = createGlows(1536, { planar, project: flat, unitsPerKm: 1 / TW.kmPerUnit, sun });
-  scene.add(glows.mesh, ...decals.meshes, ...arcs.meshes, beacons.mesh, markers.mesh);
+  const handsets = createGlows(2048, { planar, project: flat, unitsPerKm: 1 / TW.kmPerUnit, sun, handset: true });
+  scene.add(glows.mesh, handsets.mesh, ...decals.meshes, ...arcs.meshes, beacons.mesh, markers.mesh);
   beacons.setMarkers(BEACONS);
 
   // ---------- CPU height / picking ----------
@@ -140,18 +152,67 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
     if (!id || id > 250) return 0;
     return (HEIGHT.base + HEIGHT.gain * valueOf(id) + HEIGHT.lift * table.cur[FLAG_ROW * 256 + id]) * planar.uTIntro.value;
   }
+  const rImg = relief.image;
   function heightAt(x, z) {
     const u = (x - RECT.x0) / RECT.w, v = (z - RECT.z0) / RECT.d;
     if (u < 0 || u >= 1 || v < 0 || v >= 1) return 0;
     const i = Math.floor(v * raster.H) * raster.W + Math.floor(u * raster.W);
-    return heightOf(raster.ids[i]) * (raster.scale[i] || 255) / 255;
+    const e = rImg.data[Math.min(rImg.height - 1, Math.floor(v * rImg.height)) * rImg.width + Math.min(rImg.width - 1, Math.floor(u * rImg.width))] / 255;
+    return heightOf(raster.ids[i]) * (raster.scale[i] || 255) / 255 + e * EXAG * planar.uTIntro.value;
+  }
+  function buildLabels() {
+    const cols = 4, rows = 12, cw = 256, ch = 64;
+    const entries = counties.map(c => ({ zh: c.zh, en: c.en.replace(/ (County|City)$/, ''), ...meta.get(c.id) })).concat(PLACES.map(p => ({ ...p, span: 0.05 })));
+    const canvases = {};
+    const draw = (lang) => {
+      const cv = document.createElement('canvas'); cv.width = cols * cw; cv.height = rows * ch;
+      const g = cv.getContext('2d');
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      entries.forEach((e, i) => {
+        const x = (i % cols) * cw + cw / 2, y = Math.floor(i / cols) * ch + ch / 2;
+        const text = lang === 'en' ? e.en.toUpperCase() : e.zh;
+        g.font = lang === 'en' ? '600 30px ui-sans-serif, system-ui, "Segoe UI", sans-serif' : '600 38px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", system-ui, sans-serif';
+        const w = Math.min(cw - 16, g.measureText(text).width + 26);
+        g.fillStyle = 'rgb(0,150,0)'; g.beginPath(); g.roundRect(x - w / 2, y - 25, w, 50, 6); g.fill();          // plate → green channel
+        g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(255,0,0)'; g.fillText(text, x, y + 2, cw - 28); g.globalCompositeOperation = 'source-over';
+      });
+      const t = new CanvasTexture(cv); t.minFilter = LinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = false;
+      return t;
+    };
+    const g = new InstancedBufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
+    const pos = new Float32Array(entries.length * 3), l = new Float32Array(entries.length * 4), v = new Vector3();
+    entries.forEach((e, i) => {
+      project(e.lat, e.lon, v, 0.012); pos.set([v.x, v.y, v.z], i * 3);
+      l.set([i % cols, rows - 1 - Math.floor(i / cols), clamp(e.span / 0.9, 0.08, 1), 0], i * 4);
+    });
+    g.setAttribute('aPos', new InstancedBufferAttribute(pos, 3)); g.setAttribute('aL', new InstancedBufferAttribute(l, 4));
+    g.instanceCount = entries.length;
+    const u = { ...planar, uAtlas: { value: null }, uRes: look.uRes, uPx: look.uPx, uCell: { value: new Vector2(1 / cols, 1 / rows) }, uShow: { value: 0 }, uDist: { value: 3.5 } };
+    const mesh = add(new Mesh(g, mk(labelVert, labelFrag, { uniforms: u, transparent: true, depthTest: false })), 18);
+    mesh.visible = false;
+    let goal = 0;
+    return {
+      set(lang) {
+        if (!lang) { goal = 0; return; }
+        const key = lang === 'en' ? 'en' : 'zh';                      // ja reads the kanji names
+        if (typeof document === 'undefined') return;
+        u.uAtlas.value = canvases[key] || (canvases[key] = draw(key));
+        goal = 1; mesh.visible = true;
+      },
+      update(dt, dist) {
+        u.uDist.value = dist;
+        if (u.uShow.value !== goal) { u.uShow.value += clamp(goal - u.uShow.value, -dt * 3, dt * 3); if (u.uShow.value <= 0) mesh.visible = false; }
+      },
+      dispose() { for (const k in canvases) canvases[k].dispose(); },
+    };
   }
   const hit = { id: 0, lat: 0, lon: 0 };
   /** Marches the ray down through the prism height field. Writes lat/lon (and hit.id); false if it misses the table plane. */
   function raycast(o, d, out) {
     hit.id = 0;
     if (d.y >= -1e-5) return false;
-    const top = HEIGHT.base + HEIGHT.gain + HEIGHT.lift;
+    const top = HEIGHT.base + HEIGHT.gain + HEIGHT.lift + EXAG;
     let t0 = Math.max(0, (top - o.y) / d.y);
     const t1 = -o.y / d.y;
     if (t1 <= 0) return false;
@@ -187,7 +248,7 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
 
   let sweepClock = 3, intro = 0, introGoal = 0;
   return {
-    scene, camera, space, table, decals, markers, arcs, glows, beacons, meta, ids, hit, payload,
+    scene, camera, space, table, decals, markers, arcs, glows, handsets, beacons, meta, ids, hit, payload,
     idTexture: raster.idTexture,
     /** County under a lat/lon (exact raster lookup), or null. */
     countyAt(lat, lon) { project(lat, lon, _g); return countyIdOf(((k) => (k && k <= 250 ? k : 0))(idAt(_g.x, _g.z))); },
@@ -203,9 +264,10 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
     resolve: (key) => { const c = aliases.get(key) ?? key; return meta.has(c) ? c : null; },
     setIntro(goal, instant) { introGoal = goal; if (instant) { intro = goal; planar.uTIntro.value = goal; } },
     setHaze(v) { hazeU.uHaze.value = Math.max(0, +v || 0); },
+    setLabels(lang) { labels.set(lang); },
     setBeacons(v) { beacons.setMarkers(Array.isArray(v) ? v : v === false ? [] : BEACONS); },
     setTier(t) {
-      haze.visible = t.detail > 0;
+      haze.visible = t.detail > 0; terrain.visible = t.detail > 0;
       for (const m of mats) if (m.defines && m.defines.DETAIL !== undefined && m.defines.DETAIL !== t.detail) { m.defines.DETAIL = t.detail; m.needsUpdate = true; }
       decals.setTier(t); arcs.setTier(t);
     },
@@ -226,13 +288,14 @@ export function createTheater({ counties, contextEntry, tier, kit, shared, sun }
       decals.update(dt, time, 0.5 + 0.5 * zoom);
       arcs.update(dt, time, res, pr);
       markers.update(dt); beacons.update(dt);
-      glows.update(dt, time);
+      glows.update(dt, time); handsets.update(dt, time);
+      labels.update(dt, camDist);
     },
     dispose() {
       for (const m of mats) m.dispose();
       scene.traverse((o) => { if (o.geometry && o.material && mats.includes(o.material)) o.geometry.dispose(); });
       raster.idTexture.dispose(); raster.distTexture.dispose(); raster.farTexture.dispose(); relief.dispose();
-      table.dispose(); decals.dispose(); markers.dispose(); beacons.dispose(); arcs.dispose(); glows.dispose();
+      table.dispose(); labels.dispose(); handsets.dispose(); decals.dispose(); markers.dispose(); beacons.dispose(); arcs.dispose(); glows.dispose();
     },
   };
 }

@@ -24,7 +24,7 @@ uniform sampler2D uDay, uNight, uNormal, uSpec, uClouds, uId, uDist, uData, uRam
 uniform vec2 uIdSize;
 uniform vec3 uSun;
 uniform float uTime, uCloudShift, uCloudOpacity;
-uniform float uLayerA, uLayerB, uLayerMix, uOverlay, uGrid, uNightGain, uRelief, uClose, uPattern;
+uniform float uLayerA, uLayerB, uLayerMix, uOverlay, uGrid, uNightGain, uRelief, uClose, uPattern, uNightFill;
 varying vec2 vUv;
 varying vec3 vPos;
 
@@ -54,14 +54,12 @@ vec4 overlayAt(int id, out vec2 fv){
   return a;
 }
 
-#if DETAIL > 0
 float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vnoise(vec3 x){
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-#endif
 
 void main(){
   vec3 N = normalize(vPos);
@@ -133,12 +131,24 @@ void main(){
   float diff = clamp(dot(Nm, L) * 0.85 + 0.15 * ndl + 0.04, 0.0, 1.0);
   diff = mix(diff, clamp(ndl, 0.0, 1.0), water * 0.8);                             // keep oceans smooth
   vec3 lit = albedo * (diff * sunCol * 1.3 * shadow);
-  lit += albedo * vec3(0.016, 0.024, 0.045) * (1.0 + 2.0 * day);                    // moonlight / sky fill
+  lit += albedo * vec3(0.016, 0.024, 0.045) * (1.0 + 2.0 * day);                    // sky fill
+  // earthshine / moonlight: the night side is dark but never void — continents stay readable as cold silhouettes
+  lit += (albedo * albedo * vec3(0.05, 0.085, 0.18) + albedo * vec3(0.014, 0.024, 0.05) + vec3(0.001, 0.0018, 0.004)) * (1.0 - day) * uNightFill * (0.55 + 0.45 * shadow);
 
   // --- ocean glint ---
   vec3 H = normalize(L + V);
+#if DETAIL > 1
+  // wind-roughened sea: a little animated normal noise breaks the glint into sparkle
+  vec3 gN = mix(N, Nm, 0.25);
+  if (water > 0.05 && dot(gN, H) > 0.985) {            // only pay for the noise inside the glint itself
+    vec3 wq = vPos * 520.0;
+    gN += (vec3(vnoise(wq + uTime * 0.35), vnoise(wq.yzx * 1.3 - uTime * 0.28), vnoise(wq.zxy * 0.8 + uTime * 0.22)) - 0.5) * 0.009 * water;
+  }
+  float ndh = max(dot(normalize(gN), H), 0.0);
+#else
   float ndh = max(dot(normalize(mix(N, Nm, 0.25)), H), 0.0);
-  float spec = pow(ndh, 320.0) * 0.75 + pow(ndh, 40.0) * 0.05;
+#endif
+  float spec = pow(ndh, 520.0) * 0.6 + pow(ndh, 48.0) * 0.045;
   float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
   lit += sunCol * spec * water * shadow * day * (0.5 + 0.8 * fres) * smoothstep(0.0, 0.25, dot(N, V));
 
@@ -182,7 +192,18 @@ void main(){
   float landMask = mix(0.07, 1.0, smoothstep(0.25, 0.75, land));                 // coarse, dilated polygons: mask to land
   float dpx = 40.0;
 #endif
-  float oa = ov.a * uOverlay * landMask;
+  // story channels: x = lockdown (lights dim), y = belief (amber narrative haze), z = fog of war (poor data)
+  int cid = idAt(x0, y0);
+  vec3 aux = cid > 0 ? vec3(texelFetch(uData, ivec2(cid, 8), 0).r, texelFetch(uData, ivec2(cid, 9), 0).r, texelFetch(uData, ivec2(cid, 10), 0).r) : vec3(0.0);
+  float fogGrain = 0.0;
+  if (aux.z > 0.004) {
+    // uncertainty: colour drains away and the picture breaks into slow grain — we do not really know what is here
+    vec3 fq = vPos * 260.0;
+    fogGrain = vnoise(fq + floor(uTime * 3.0) * 7.3) * 0.6 + vnoise(fq * 0.21 + uTime * 0.04) * 0.4;
+    lit = mix(lit, vec3(luma(lit)) * vec3(0.86, 0.92, 1.0) * 0.82 + 0.006, aux.z * 0.7 * landMask);
+    lit *= 1.0 + (fogGrain - 0.5) * 0.7 * aux.z * landMask;
+  }
+  float oa = ov.a * uOverlay * landMask * (1.0 - aux.z * (0.25 + 0.5 * fogGrain));
   vec3 oc = ov.a > 1e-4 ? ov.rgb / ov.a : vec3(0.0);
   float glowNight = 0.0;
   if (oa > 0.002) {
@@ -218,8 +239,22 @@ void main(){
   float warm = max(nl.r - nl.b * 1.15, 0.0);                                   // the map's land base is blue; lights are warm
   vec3 lights = (pow(warm, 0.8) * vec3(1.0, 0.74, 0.42) * 3.4 + nl * 0.5) * uNightGain;
   lights *= (1.0 - day) * (1.0 - day) * (1.0 - cloudAbove * 0.65);
+  // lockdown: the cities go dark — what remains is sparse and cold
+  lights = mix(lights, luma(lights) * vec3(0.55, 0.72, 1.0) * 0.16, aux.x);
   lights = mix(lights, luma(lights) * (oc * 1.6 + 0.25), clamp(oa * 0.75, 0.0, 0.8));
   lit += lights * mix(0.35, 1.0, land);
+
+  // --- belief haze: amber, drifting, independent of the infection layer (a rumour needs no virus beneath it) ---
+  if (aux.y > 0.004) {
+    vec3 bq = vPos * 11.0;
+    float bn = vnoise(bq + vec3(uTime * 0.03, 0.0, uTime * 0.021)) * 0.6 + vnoise(bq * 3.1 - uTime * 0.05) * 0.4;
+    float wisp = smoothstep(0.3, 0.75, bn + aux.y * 0.22);
+    float edge = exp(-dpx * 0.07);                                             // gathers along the borders it has crossed
+    float haze = aux.y * (0.25 + 0.75 * wisp) * landMask;
+    vec3 amber = vec3(1.0, 0.55, 0.1);
+    lit = mix(lit, amber * (luma(lit) * 1.1 + 0.02), haze * 0.5);
+    lit += amber * haze * (0.03 + 0.1 * wisp * wisp + 0.08 * edge) * mix(1.0, 0.35, day);
+  }
 
   // --- selection / hover fill: animated hatch + inner rim ---
   if (flag > 0.003) {
@@ -233,6 +268,7 @@ void main(){
   float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6);
   vec3 skyCol = mix(vec3(1.0, 0.45, 0.22), vec3(0.28, 0.56, 1.0), smoothstep(-0.1, 0.3, ndl));
   lit += skyCol * rim * (0.04 + 0.38 * day);
+  lit += vec3(0.07, 0.12, 0.26) * pow(rim, 1.6) * (1.0 - day) * 0.22 * uNightFill;        // moonlit limb
   lit = mix(lit, vec3(0.32, 0.52, 0.9) * (0.5 + 0.5 * diff), 0.055 * day);
 
   // --- graticule (ops-room reference grid) ---
@@ -242,7 +278,7 @@ void main(){
     vec2 gw = fwidth(gg) * 1.2;
     vec2 gl = abs(fract(gg - 0.5) - 0.5) / max(gw, vec2(1e-5));
     float grid = (1.0 - min(min(gl.x, gl.y), 1.0)) * smoothstep(0.02, 0.3, cosLat);
-    lit += vec3(0.31, 0.85, 1.0) * grid * uGrid * (1.0 - 0.6 * day);
+    lit += vec3(0.31, 0.85, 1.0) * grid * uGrid * (1.0 - 0.6 * day) * mix(1.0, 0.3, smoothstep(2.8, 4.6, length(cameraPosition)));   // a wide shot is a planet, not a wire ball
   }
 #endif
 
@@ -292,9 +328,9 @@ void main(){
   float day = smoothstep(-0.2, 0.25, ndl);
   vec3 sunCol = mix(vec3(1.0, 0.38, 0.14), vec3(1.0, 0.97, 0.94), smoothstep(-0.08, 0.4, ndl));
   float shade = 1.0 - 0.45 * occ * a;
-  vec3 col = sunCol * (clamp(ndl * 0.9 + 0.2, 0.0, 1.0) * 1.12 * shade) + vec3(0.012, 0.018, 0.035);
+  vec3 col = sunCol * (clamp(ndl * 0.9 + 0.2, 0.0, 1.0) * 1.12 * shade) + vec3(0.012, 0.018, 0.035) + vec3(0.03, 0.045, 0.085) * (1.0 - day);      // moonlit cloud tops
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  float alpha = a * uCloudOpacity * (0.2 + 0.8 * day) * (1.0 - 0.5 * rim);
+  float alpha = a * uCloudOpacity * (0.34 + 0.66 * day) * (1.0 - 0.5 * rim);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -358,7 +394,7 @@ void main(){
   float colat = degrees(acos(clamp(ln.y, -1.0, 1.0)));                 // 0 at the magnetic pole
   float ang = atan(ln.z, ln.x);
   float wob = n1(ang * 2.0 + uTime * 0.05) * 5.0 - 2.5;                // the oval wanders
-  float x = (colat - 21.0 - wob) / 3.2;
+  float x = (colat - 20.0 - wob) / 2.1;
   float band = exp(-x * x);
   if (band < 0.01) discard;
   float curtains = n1(ang * 38.0 + uTime * 0.35) * 0.6 + n1(ang * 97.0 - uTime * 0.6) * 0.4;
@@ -368,7 +404,7 @@ void main(){
   vec3 V = normalize(cameraPosition - vWorld);
   float grazing = 1.0 / max(dot(N, V), 0.22);                           // longer path at the limb → brighter
   vec3 col = mix(vec3(0.15, 1.0, 0.5), vec3(0.75, 0.25, 0.9), smoothstep(0.2, 1.3, -x));   // green body, magenta poleward fringe
-  gl_FragColor = vec4(col * band * curtains * night * grazing * 0.12 * uStrength, 1.0);
+  gl_FragColor = vec4(col * band * curtains * night * grazing * 0.075 * uStrength, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

@@ -12,8 +12,8 @@ export const CAM = { minDist: 1.16, maxDist: 7.5, baseFov: 36, defaultDist: 3.5,
 const _s = new Vector3(), _n = new Vector3(), _e = new Vector3(), _u = new Vector3(), _a = new Vector3(), _b = new Vector3();
 const _hit = new Vector3();
 const _ll = { lat: 0, lon: 0 };
-const KEYS = ['lat', 'lon', 'dist', 'tilt', 'heading', 'roll', 'fov', 'dof'];
-const clonePose = (p) => ({ lat: p.lat, lon: p.lon, dist: p.dist, tilt: p.tilt, heading: p.heading, roll: p.roll, fov: p.fov, dof: p.dof });
+const KEYS = ['lat', 'lon', 'dist', 'tilt', 'heading', 'roll', 'fov', 'dof', 'focus'];
+const clonePose = (p) => ({ lat: p.lat, lon: p.lon, dist: p.dist, tilt: p.tilt, heading: p.heading, roll: p.roll, fov: p.fov, dof: p.dof, focus: p.focus ?? 0.5 });
 const num = (v, d) => (typeof v === 'number' && v === v ? v : d);
 
 /** The orbital space around the unit globe. */
@@ -21,10 +21,20 @@ export function createGlobeSpace() {
   return {
     name: 'globe', wrapLon: true, sphere: true, surface: 1, baseFov: CAM.baseFov, userTilt: false,
     limits: { minDist: CAM.minDist, maxDist: CAM.maxDist, minLat: -CAM.maxLat, maxLat: CAM.maxLat, hardMinDist: 1.02, hardMaxDist: 40 },
-    defaultPose: { lat: 18, lon: 20, dist: CAM.defaultDist, tilt: 0, heading: 0, roll: 0, fov: CAM.baseFov, dof: 0 },
+    defaultPose: { lat: 18, lon: 20, dist: CAM.defaultDist, tilt: 0, heading: 0, roll: 0, fov: CAM.baseFov, dof: 0, focus: 0.5 },
+    poleGuard: true,
+    /** Wide shots never centre on high latitudes: an empty polar cap is dead frame. Returns the framed latitude. */
+    frameLat(lat, dist) {
+      if (!this.poleGuard) return lat;
+      const m = 85 - 53 * smoothstep(2.0, 3.3, dist);
+      const a = Math.abs(lat);
+      if (a <= m - 8) return lat;
+      const over = a - (m - 8);                          // soft knee: asymptotically approaches m
+      return Math.sign(lat) * (m - 8 + 8 * (1 - Math.exp(-over / 8)));
+    },
     autoTilt: (dist) => 24 * (1 - smoothstep(1.3, 2.7, dist)),
     place(p, camera) {
-      latLonToVec3(p.lat, p.lon, 1, _s);
+      latLonToVec3(this.frameLat(p.lat, p.dist), p.lon, 1, _s);
       _n.set(0, 1, 0).addScaledVector(_s, -_s.y);
       if (_n.lengthSq() < 1e-8) _n.set(-1, 0, 0); _n.normalize();
       if (p.heading) { _e.crossVectors(_n, _s); const h = p.heading * DEG; _u.copy(_n).multiplyScalar(Math.cos(h)).addScaledVector(_e, Math.sin(h)); } else _u.copy(_n);
@@ -56,7 +66,8 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
   let goal = { lat: pose.lat, lon: pose.lon, dist: pose.dist, tilt: pose.tilt, heading: pose.heading };
   const saved = new Map();          // space.name → { pose, goal, hold }
   const live = clonePose(pose);     // pose actually applied this frame (with handheld / shake offsets)
-  const shift = { x: 0, y: 0, gx: 0, gy: 0 };
+  const shift = { x: 0, y: 0, gx: 0, gy: 0, zoom: 1, gzoom: 1 };
+  let safe = null;                 // { l, r, t, b, ax, ay, fit } or null
   let mode = 'user';             // 'user' | 'fly' | 'shots'
   let interactive = true, autoRotate = false, hold = false;
   let vLon = 0, vLat = 0, idle = 10, rotRamp = 0;
@@ -80,15 +91,17 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
       live.lon += (Math.sin(t * 0.41 + 2.1) + 0.6 * Math.sin(t * 0.97 + 0.4)) * 2.6 * k * space.lonScale(pose);
       live.roll += (Math.sin(t * 0.37 + 0.7) + 0.5 * Math.sin(t * 0.83)) * 0.22 * handheld;
       live.tilt += Math.sin(t * 0.29 + 4.0) * 0.25 * handheld;
+      live.dist *= 1 + 0.0035 * Math.sin(t * 0.33 + 1.1) * handheld;        // breathing
     }
     if (shakeAmp > 0) { live.roll += shakeX * 1.2; sx += shakeX * 0.012; sy += shakeY * 0.012; }
     space.place(live, camera);
     if (live.roll) camera.rotateZ(live.roll * DEG);
     camera.fov = live.fov;
     camera.updateProjectionMatrix();
-    if (sx || sy) {                    // shift the view off-centre (HUD framing / shake) without distortion
-      camera.projectionMatrix.elements[8] -= sx * 2;
-      camera.projectionMatrix.elements[9] -= sy * 2;
+    if (sx || sy || shift.zoom !== 1) {     // shift / shrink the picture (HUD framing, shake) without distortion
+      const e = camera.projectionMatrix.elements;
+      e[0] *= shift.zoom; e[5] *= shift.zoom;
+      e[8] -= sx * 2; e[9] -= sy * 2;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
     camera.updateMatrixWorld(true);
@@ -103,7 +116,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     const f = fly; fly = null; mode = 'user'; settleGoal();
     f.resolve(completed);
   }
-  function flyTo({ lat, lon, distance, seconds = 1.8, ease, tilt, heading, roll, fov, dof } = {}) {
+  function flyTo({ lat, lon, distance, seconds = 1.8, ease, tilt, heading, roll, fov, dof, focus } = {}) {
     stopShots(); finishFly(false);
     const to = clonePose(pose);
     if (typeof lat === 'number') to.lat = clamp(lat, Math.max(-89, L().minLat - 4), Math.min(89, L().maxLat + 4));
@@ -111,7 +124,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     if (typeof distance === 'number') to.dist = clamp(distance, L().minDist, L().maxDist * 2);
     to.tilt = num(tilt, space.userTilt ? pose.tilt : defTilt(to.dist));
     to.heading = pose.heading + angDiff(pose.heading, num(heading, space.userTilt ? pose.heading : 0));
-    to.roll = num(roll, 0); to.fov = num(fov, space.baseFov); to.dof = num(dof, 0);
+    to.roll = num(roll, 0); to.fov = num(fov, space.baseFov); to.dof = num(dof, 0); to.focus = num(focus, 0.5);
     hold = [tilt, heading, roll, fov, dof].some(v => typeof v === 'number');
     return new Promise((resolve) => {
       if (!(seconds > 0)) { Object.assign(pose, to); settleGoal(); moved = true; resolve(true); return; }
@@ -134,7 +147,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     if (f.a) { slerpUnit(f.a, f.b, e, _a); vec3ToLatLon(_a, _ll); pose.lat = _ll.lat; pose.lon = _ll.lon; }
     else { pose.lat = f.from.lat + (f.to.lat - f.from.lat) * e; pose.lon = f.from.lon + (f.to.lon - f.from.lon) * e; }
     pose.dist = Math.exp(Math.log(f.from.dist) + (Math.log(f.to.dist) - Math.log(f.from.dist)) * e) + f.hop * Math.sin(Math.PI * e) ** 2;
-    for (const k of ['tilt', 'heading', 'roll', 'fov', 'dof']) pose[k] = f.from[k] + (f.to[k] - f.from[k]) * e;
+    for (const k of ['tilt', 'heading', 'roll', 'fov', 'dof', 'focus']) pose[k] = f.from[k] + (f.to[k] - f.from[k]) * e;
     if (f.t >= 1) finishFly(true);
   }
 
@@ -150,6 +163,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
       roll: num(shot.roll, 0),
       fov: num(shot.fov, space.baseFov),
       dof: num(shot.dof, 0),
+      focus: num(shot.focus, 0.5),
     };
   }
   function startSegment(i) {
@@ -207,6 +221,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     pose.roll = catmull(p0.roll, p1.roll, p2.roll, p3.roll, u);
     pose.fov = clamp(catmull(p0.fov, p1.fov, p2.fov, p3.fov, u), 5, 100);
     pose.dof = clamp(catmull(p0.dof, p1.dof, p2.dof, p3.dof, u), 0, 1);
+    pose.focus = clamp(catmull(p0.focus, p1.focus, p2.focus, p3.focus, u), 0, 1);
     if (s.dolly) pose.dist = s.dolly.R + s.dolly.k / Math.tan(pose.fov * DEG / 2);
     else pose.dist = Math.max(L().hardMinDist, Math.exp(catmull(Math.log(p0.dist), Math.log(p1.dist), Math.log(p2.dist), Math.log(p3.dist), u)));
     if (s.t >= 1) {
@@ -236,14 +251,14 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
       const kt = damp(9, dt);
       pose.tilt += (goal.tilt - pose.tilt) * kt;
       pose.heading += (goal.heading - pose.heading) * kt;
-      if (!hold) { const kr = damp(3.5, dt); pose.roll += (0 - pose.roll) * kr; pose.fov += (space.baseFov - pose.fov) * kr; pose.dof += (0 - pose.dof) * kr; }
+      if (!hold) { const kr = damp(3.5, dt); pose.roll += (0 - pose.roll) * kr; pose.fov += (space.baseFov - pose.fov) * kr; pose.dof += (0 - pose.dof) * kr; pose.focus += (0.5 - pose.focus) * kr; }
     } else if (!hold) {
       const kt = damp(3.5, dt);
       pose.tilt += (defTilt(pose.dist) - pose.tilt) * kt;
       pose.heading += angDiff(pose.heading, 0) * kt;
       pose.roll += (0 - pose.roll) * kt;
       pose.fov += (space.baseFov - pose.fov) * kt;
-      pose.dof += (0 - pose.dof) * kt;
+      pose.dof += (0 - pose.dof) * kt; pose.focus += (0.5 - pose.focus) * kt;
     }
     if (space.wrapLon && Math.abs(pose.lon) > 720) { const w = wrapLon(pose.lon); goal.lon += w - pose.lon; pose.lon = w; }
   }
@@ -251,12 +266,26 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
   const prev = clonePose(pose);
   function update(dt) {
     for (const k of KEYS) prev[k] = pose[k];
-    const sx = shift.x, sy = shift.y;
+    const sx = shift.x, sy = shift.y, sz = shift.zoom;
     clock += dt;
     if (mode === 'fly' && fly) stepFly(dt);
     else if (mode === 'shots' && seq) stepShots(dt);
     else stepUser(dt);
     const ks = damp(4, dt);
+    if (safe) {
+      // keep the subject inside the area the UI leaves free; shrink the picture only if the globe would not fit
+      const fw = Math.max(0.2, 1 - safe.l - safe.r), fh = Math.max(0.2, 1 - safe.t - safe.b);
+      shift.gx = (safe.l - safe.r) / 2 + (safe.ax - 0.5) * fw; shift.gy = (safe.b - safe.t) / 2 + (0.5 - safe.ay) * fh;
+      let z = 1;
+      if (safe.fit && space.sphere) {
+        const rh = Math.tan(Math.asin(Math.min(0.999, 1 / pose.dist))) / Math.tan(pose.fov * DEG / 2) / 2;   // globe radius / viewport height
+        // the globe may bleed off the open edges of the frame, but its limb should not run deep under the panel
+        const room = Math.min(fh * 0.8, fw * (viewW / viewH) * 0.62);
+        if (rh < 0.7) z = clamp(room / rh, 0.6, 1);
+      }
+      shift.gzoom = z;
+    }
+    shift.zoom += (shift.gzoom - shift.zoom) * ks; if (Math.abs(shift.gzoom - shift.zoom) < 1e-4) shift.zoom = shift.gzoom;
     shift.x += (shift.gx - shift.x) * ks; shift.y += (shift.gy - shift.y) * ks;
     if (Math.abs(shift.gx - shift.x) < 1e-4) shift.x = shift.gx;
     if (Math.abs(shift.gy - shift.y) < 1e-4) shift.y = shift.gy;
@@ -271,7 +300,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
       }
     }
     apply();
-    moved = sx !== shift.x || sy !== shift.y || handheld > 0 || shakeAmp > 0;
+    moved = sx !== shift.x || sy !== shift.y || sz !== shift.zoom || handheld > 0 || shakeAmp > 0;
     if (!moved) for (const k of KEYS) if (prev[k] !== pose[k]) { moved = true; break; }
     return moved;
   }
@@ -346,6 +375,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     const tiltComp = space.sphere ? 1 : 1 / Math.max(0.35, Math.cos(pose.tilt * DEG));
     const dLon = ex * k * space.lonScale(pose), dLat = ny * k * tiltComp;
     goal.lon = clampLon(goal.lon + dLon); goal.lat = clampLat(goal.lat + dLat);
+    if (space.frameLat && space.poleGuard) { const m = 85 - 53 * smoothstep(2.0, 3.3, pose.dist); goal.lat = clamp(goal.lat, -m, m); }
     const now = performance.now(), dtm = Math.max(1, now - drag.lastT) / 1000; drag.lastT = now;
     vLon = vLon * 0.6 + (dLon / dtm) * 0.4; vLat = vLat * 0.6 + (dLat / dtm) * 0.4;
   }
@@ -419,11 +449,19 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     },
     get interactive() { return interactive; },
     setAutoRotate(v) { autoRotate = !!v; if (autoRotate) idle = Math.max(idle, 10); },
-    setShift(x, y, instant) { shift.gx = clamp(+x || 0, -0.9, 0.9); shift.gy = clamp(+y || 0, -0.9, 0.9); if (instant) { shift.x = shift.gx; shift.y = shift.gy; } },
+    /** UI-covered margins as fractions of the viewport; anchor = where the subject sits inside the free rectangle. */
+    setSafeArea(a, instant) {
+      if (!a) { safe = null; shift.gx = shift.gy = 0; shift.gzoom = 1; }
+      else safe = { l: clamp(+a.left || 0, 0, 0.8), r: clamp(+a.right || 0, 0, 0.8), t: clamp(+a.top || 0, 0, 0.8), b: clamp(+a.bottom || 0, 0, 0.8),
+        ax: clamp(a.anchor ? +a.anchor[0] : 0.5, 0, 1), ay: clamp(a.anchor ? +a.anchor[1] : 0.5, 0, 1), fit: a.fit !== false };
+      if (instant) { update(0); shift.x = shift.gx; shift.y = shift.gy; shift.zoom = shift.gzoom; apply(); }
+    },
+    get shift() { return shift; },
+    setShift(x, y, instant) { safe = null; shift.gzoom = 1; shift.gx = clamp(+x || 0, -0.9, 0.9); shift.gy = clamp(+y || 0, -0.9, 0.9); if (instant) { shift.x = shift.gx; shift.y = shift.gy; } },
     setPose(p, instant = true) {
       stopShots(); finishFly(false);
       const np = shotPose({ lat: p.lat, lon: p.lon, distance: p.distance ?? p.dist, tilt: p.tilt ?? pose.tilt, heading: p.heading ?? pose.heading,
-        roll: p.roll ?? pose.roll, fov: p.fov ?? pose.fov, dof: p.dof ?? pose.dof }, pose);
+        roll: p.roll ?? pose.roll, fov: p.fov ?? pose.fov, dof: p.dof ?? pose.dof, focus: p.focus ?? pose.focus }, pose);
       hold = ['tilt', 'heading', 'roll', 'fov', 'dof'].some(k => p[k] !== undefined);
       if (instant) { Object.assign(pose, np); settleGoal(); } else { goal.lat = np.lat; goal.lon = np.lon; goal.dist = np.dist; goal.tilt = np.tilt; goal.heading = np.heading; }
       apply();

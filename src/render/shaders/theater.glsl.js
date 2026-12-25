@@ -1,13 +1,34 @@
 // GLSL for the Taiwan theatre: extruded county prisms, the glass table / sea, county outlines + rail, haze, backdrop.
 import { SURFACE } from './surface.glsl.js';
 
+// A suggestion of the operations room around the table: a defocused monitor wall, ceiling slots, a dark floor.
+const ROOM = /* glsl */`
+float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 roomColor(vec3 d, float t){
+  float el = asin(clamp(d.y, -1.0, 1.0)), az = atan(d.z, d.x);
+  float e = abs(el);
+  vec3 col = vec3(0.003, 0.005, 0.009) + vec3(0.010, 0.024, 0.036) * exp(-e * 6.0);
+  float band = smoothstep(0.035, 0.08, e) * (1.0 - smoothstep(0.3, 0.42, e));
+  vec2 g = vec2(az * 5.4113, e * 8.5);                              // 34 columns around the room, two or three tiers
+  vec2 id = floor(g), f = fract(g) - 0.5;
+  float h = rh(id), h2 = rh(id + 17.3);
+  float box = smoothstep(0.5, 0.16, abs(f.x)) * smoothstep(0.5, 0.2, abs(f.y));   // soft edges: far out of focus
+  vec3 sc = mix(vec3(0.1, 0.32, 0.5), vec3(0.5, 0.3, 0.1), step(0.87, h2));
+  sc = mix(sc, vec3(0.34, 0.44, 0.54), step(h2, 0.22));
+  float fl = 0.85 + 0.15 * sin(t * (0.6 + h * 2.0) + h2 * 40.0);
+  col += sc * box * step(0.36, h) * band * 0.13 * fl;
+  col += vec3(0.02, 0.03, 0.04) * smoothstep(0.85, 1.25, e) * (0.5 + 0.5 * cos(az * 2.0)) * 0.5;     // ceiling light slots
+  return col * (d.y < 0.0 ? 0.25 : 1.0);
+}
+`;
+
 const FRAG_COMMON = /* glsl */`
 precision highp float;
 precision highp int;
 uniform sampler2D uTData, uRamp, uTDist, uTFar, uTId, uRelief;
 uniform vec4 uTView;
 uniform vec2 uTIdSize;
-uniform float uTime, uTLayerA, uTLayerB, uTLayerMix, uOverlay, uSweep, uTIntro, uPattern;
+uniform float uTime, uTLayerA, uTLayerB, uTLayerMix, uOverlay, uSweep, uTIntro, uPattern, uTExag;
 vec4 layerColor(int id, float layer, out float val){
   val = 0.0;
   if (layer < 0.0) return vec4(0.0);
@@ -89,6 +110,13 @@ void main(){
     col += mix(HOLO, vec3(1.0), 0.35) * flag * (0.03 + 0.08 * hatch * smoothstep(0.7, 1.0, flag) + edgeWide * 0.14);
     float fres = pow(1.0 - max(V.y, 0.0), 3.0);
     col += HOLO * fres * 0.05;
+    // story channels (same rows as the globe): belief = amber haze, fog = drained, grainy
+    float belief = texelFetch(uTData, ivec2(id, 9), 0).r, fog = texelFetch(uTData, ivec2(id, 10), 0).r;
+    if (belief > 0.004) {
+      float bn = 0.5 + 0.5 * sin(vW.x * 23.0 + uTime * 0.21 + sin(vW.z * 17.0 - uTime * 0.13) * 2.0);
+      col = mix(col, vec3(1.0, 0.6, 0.16) * (dot(col, vec3(0.33)) * 1.4 + 0.05), belief * (0.35 + 0.4 * bn));
+    }
+    if (fog > 0.004) col = mix(col, vec3(dot(col, vec3(0.33))) * 0.7, fog * 0.8) * (1.0 + (fract(sin(dot(floor(vW.xz * 400.0), vec2(12.9898, 78.233)) + floor(uTime * 3.0)) * 43758.5453) - 0.5) * 0.5 * fog);
   } else {
     // ---- walls: light-guide glass, bright at the top rim, dissolving toward the table ----
     float y01 = clamp(vT, 0.0, 1.0);
@@ -111,6 +139,7 @@ void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(p
 
 export const tableFrag = /* glsl */`
 ${FRAG_COMMON}
+${ROOM}
 uniform vec4 uGeo;            // lat0, lon0, K, cos0
 varying vec3 vW;
 float gridLine(float v, float w){ float f = abs(fract(v - 0.5) - 0.5); return 1.0 - smoothstep(0.0, w, f); }
@@ -168,6 +197,13 @@ void main(){
                            gridLine(lat * 2.0, fwidth(lat * 2.0) * 1.5) * step(q.y, q.x));
   col += HOLO * (frame * 0.55 + ticks * 0.3 + exp(-max(sd, 0.0) * 14.0) * step(0.0, sd) * 0.03);
   col *= uTIntro * 0.85 + 0.15;
+  // the table is glass: at grazing angles it mirrors the room's monitor wall
+  vec3 Vv = normalize(cameraPosition - vW);
+  vec3 Rr = reflect(-Vv, vec3(0.0, 1.0, 0.0));
+#if DETAIL > 0
+  if (id == 0) Rr.xz += (vec2(rh(floor(vW.xz * 70.0) + floor(uTime * 1.5)), rh(floor(vW.xz * 70.0) + 5.0)) - 0.5) * 0.03 * inside;   // faint sea shimmer
+#endif
+  col += roomColor(normalize(Rr), uTime) * (0.05 + 0.75 * pow(1.0 - max(Vv.y, 0.0), 3.0)) * 1.5;
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -265,12 +301,85 @@ varying vec3 vD;
 void main(){ vD = normalize(position); gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }`;
 export const roomFrag = /* glsl */`
 precision highp float;
+uniform float uTime;
 varying vec3 vD;
+${ROOM}
 void main(){
-  vec3 d = normalize(vD);
-  float hz = exp(-abs(d.y) * 7.0);
-  vec3 col = vec3(0.0035, 0.006, 0.011) + vec3(0.012, 0.03, 0.045) * hz * 0.8 + vec3(0.004, 0.008, 0.014) * smoothstep(0.0, 1.0, d.y);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(roomColor(normalize(vD), uTime), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+// Holographic terrain: a displaced grid over the main island, floating on the county tops (true relief, exaggerated ≈ 7×).
+export const terrainVert = /* glsl */`
+precision highp float;
+precision highp int;
+varying vec3 vW; varying vec2 vUv2; varying float vE; varying float vBase;
+${SURFACE}
+void main(){
+  vec2 uv = (position.xz - uTView.xy) * uTView.zw;
+  float e = textureLod(uRelief, uv, 0.0).r;
+  vec3 w = vec3(position.x, groundH(position.xz) + 0.0015, position.z);
+  vW = w; vUv2 = uv; vE = e; vBase = w.y - e * uTExag * uTIntro;
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`;
+export const terrainFrag = /* glsl */`
+${FRAG_COMMON}
+varying vec3 vW; varying vec2 vUv2; varying float vE; varying float vBase;
+void main(){
+  if (fwidth(vBase) > 1e-5) discard;                       // cells straddling two county plinths would hang as curtains
+  float e = texture2D(uRelief, vUv2).r;
+  float a = smoothstep(0.035, 0.11, e);
+  if (a < 0.02) discard;
+  int id = int(texelFetch(uTId, ivec2(clamp(vUv2, 0.0, 0.9999) * uTIdSize), 0).r * 255.0 + 0.5);
+  if (id == 0 || id > 250) discard;
+  float val; vec4 ov = overlayAt(id, val);
+  vec3 tint = mix(HOLO, ov.rgb, ov.a);
+  vec2 px = vec2(1.3 / 384.0, 1.3 / 384.0 * uTView.w / uTView.z);
+  float ex = texture2D(uRelief, vUv2 + vec2(px.x, 0.0)).r - texture2D(uRelief, vUv2 - vec2(px.x, 0.0)).r;
+  float ez = texture2D(uRelief, vUv2 + vec2(0.0, px.y)).r - texture2D(uRelief, vUv2 - vec2(0.0, px.y)).r;
+  vec3 n = normalize(vec3(-ex * 9.0, 1.0, -ez * 9.0));
+  float shade = clamp(dot(n, normalize(vec3(-0.55, 0.55, -0.62))), 0.0, 1.0);
+  float lv = e * 14.0, fw = fwidth(lv);
+  float contour = (1.0 - smoothstep(0.0, fw * 1.3, abs(fract(lv - 0.5) - 0.5))) * step(fw, 0.7);
+  vec3 col = vec3(0.01, 0.024, 0.036) * (0.4 + shade) + tint * (0.03 + 0.26 * shade * shade) * mix(0.7, 1.0, e);
+  col += tint * contour * 0.16 * uPattern + tint * smoothstep(0.62, 1.0, e) * 0.22;         // summit glow
+  col += tint * sweepAt(vW.z) * 0.3;
+  float bd = texture2D(uTDist, vUv2).r * 85.0;                                  // county borders drawn onto the relief itself
+  col += mix(HOLO, vec3(1.0), 0.5) * (1.0 - smoothstep(0.6, 2.0, bd)) * 0.5;
+  gl_FragColor = vec4(col, a * 0.94);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+// County / place names: screen-space cards from a canvas text atlas.
+export const labelVert = /* glsl */`
+precision highp float;
+precision highp int;
+attribute vec3 aPos; attribute vec4 aL;       // cell x, cell y, importance (0..1), unused
+uniform vec2 uRes, uCell; uniform float uPx, uShow, uDist;
+varying vec2 vUv; varying float vA;
+${SURFACE}
+void main(){
+  float a = uShow * uTIntro * smoothstep(0.0, 0.12, aL.z * 2.6 - uDist * 0.36 + 0.45);     // small places appear as you move in
+  vA = a;
+  if (a < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec3 P = vec3(aPos.x, groundH(aPos.xz) + aPos.y, aPos.z);
+  vec4 c = projectionMatrix * viewMatrix * vec4(P, 1.0);
+  vec2 size = vec2(uCell.x / uCell.y, 1.0) * 15.0 * uPx * mix(0.9, 1.25, aL.z);
+  c.xy += (position.xy * size + vec2(0.0, size.y * 1.4)) / uRes * 2.0 * c.w;
+  gl_Position = c;
+  vUv = (aL.xy + position.xy * 0.5 + 0.5) * uCell;
+}`;
+export const labelFrag = /* glsl */`
+precision highp float;
+uniform sampler2D uAtlas;
+varying vec2 vUv; varying float vA;
+void main(){
+  vec4 t = texture2D(uAtlas, vUv);
+  float a = max(t.r, t.g * 0.8) * vA;                    // r = glyph, g = dark plate behind it
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(mix(vec3(0.0, 0.012, 0.02), vec3(0.78, 0.93, 1.0) * 1.15, t.r), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

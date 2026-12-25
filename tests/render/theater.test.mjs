@@ -73,7 +73,34 @@ test('theatre projection round-trips and the county raster separates enclaves an
 });
 
 test('mood grades: neutral is the identity', () => {
-  assert.deepEqual(Object.keys(MOODS), ['neutral', 'cold', 'crisis', 'hope', 'elegy']);
+  for (const k of ['neutral', 'cold', 'crisis', 'hope', 'elegy', 'calm', 'tension', 'grief', 'triumph', 'mystery', 'phantom', 'paper', 'archive', 'kodachrome', 'videotape', 'theatre']) {
+    const m = MOODS[k];
+    assert.ok(m, k);
+    assert.ok(m.lift.every(v => v >= 0 && v < 0.05) && m.gain.every(v => v > 0.6 && v < 1.2) && m.sat >= 0 && m.sat <= 1.3 && Math.abs(m.exp) <= 0.1, `${k} stays inside the look-bible limits`);
+  }
   const n = MOODS.neutral;
   assert.deepEqual([n.lift, n.gamma, n.gain, n.sat, n.vig, n.exp], [[0, 0, 0], [1, 1, 1], [1, 1, 1], 1, 0, 0]);
+});
+
+test('story channels: lights / belief / fog ease in rows 8..10 and never disturb the layers', async () => {
+  const { createDataTable, AUX_ROW } = await import('../../src/render/datatable.js');
+  const t = createDataTable(['AAA', 'BBB']);
+  assert.equal(t.setAux('nope', {}), false);
+  t.setValues('infection', { AAA: 0.5 }); t.setAux('belief', { BBB: 1, ZZZ: 1, AAA: NaN }); t.setAux('lights', { AAA: 2 });
+  for (let i = 0; i < 400; i++) t.update(0.05);
+  assert.equal(t.texture.image.height, 16);
+  const b = t.texture.image.data;
+  assert.equal(b[AUX_ROW.belief * 256 + 2], 255); assert.equal(b[AUX_ROW.belief * 256 + 1], 0); assert.equal(b[AUX_ROW.lights * 256 + 1], 255);
+  assert.ok(b[0 * 256 + 1] > 100 && b[0 * 256 + 2] === 0, 'infection row untouched');
+  t.setAux('belief', {}); for (let i = 0; i < 400; i++) t.update(0.05);
+  assert.equal(b[AUX_ROW.belief * 256 + 2], 0, 'missing keys ease back to zero');
+});
+
+test('pole guard: wide shots never centre on a pole, close shots are free', async () => {
+  const { createGlobeSpace } = await import('../../src/render/camera.js');
+  const g = createGlobeSpace();
+  assert.ok(Math.abs(g.frameLat(46, 3.6)) <= 32.01); assert.ok(Math.abs(g.frameLat(-80, 5)) <= 32.01);
+  assert.equal(g.frameLat(10, 3.6), 10); assert.equal(g.frameLat(64, 1.5), 64);
+  let prev = -1; for (let la = 0; la <= 85; la += 1) { const f = g.frameLat(la, 3.0); assert.ok(f >= prev, 'monotonic'); prev = f; }
+  g.poleGuard = false; assert.equal(g.frameLat(80, 5), 80);
 });

@@ -26,7 +26,11 @@ void main(){
   vDay = smoothstep(-0.1, 0.3, dot(P, uSun));
 #endif
   // keep tiny embers at least ~uMinSize of the view so they never vanish into sub-pixel flicker
+#ifdef HANDSET
+  float size = uMinSize * distance(cameraPosition, P);          // constant, pixel-sharp: a screen, not a fire
+#else
   float size = max(R, uMinSize * distance(cameraPosition, P));
+#endif
   vec3 w = surfDecal(P, position.xy, size);
   vVis = surfVis(w);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
@@ -36,6 +40,15 @@ precision highp float;
 uniform float uTime, uGain;
 varying vec2 vQ; varying float vI; varying float vVis; varying float vSeed; varying float vDay;
 void main(){
+#ifdef HANDSET
+  // handset screens waking in the dark: cool white, hard-edged, each with its own nervous flicker; night side only
+  float sq = max(abs(vQ.x), abs(vQ.y));
+  if (sq > 1.0) discard;
+  float tick = floor(uTime * (5.0 + vSeed * 9.0) + vSeed * 31.0);
+  float fl = 0.72 + 0.28 * step(0.22, fract(sin(tick * 12.9898 + vSeed * 78.233) * 43758.5453));
+  float px = step(sq, 0.5) + 0.22 * (1.0 - sq);
+  gl_FragColor = vec4(vec3(0.72, 0.86, 1.0) * px * vI * fl * uGain * 1.5 * (1.0 - vDay) * smoothstep(0.0, 0.06, vVis), 1.0);
+#else
   float r2 = dot(vQ, vQ);
   if (r2 > 1.0) discard;
   float flick = 0.86 + 0.14 * sin(uTime * (1.3 + vSeed * 2.4) + vSeed * 40.0);
@@ -46,11 +59,12 @@ void main(){
   vec3 hot = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.93, 0.8), vI * vI);
   vec3 c = halo * body * (0.25 + 0.75 * vI) + hot * core * (0.5 + 2.4 * vI * vI);
   gl_FragColor = vec4(c * flick * uGain * mix(1.0, 0.4, vDay) * smoothstep(0.0, 0.06, vVis), 1.0);
+#endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
-export function createGlows(max, { planar = null, sun = new Vector3(1, 0, 0), project = (lat, lon, out) => latLonToVec3(lat, lon, 1, out), unitsPerKm = 1 / 6371 } = {}) {
+export function createGlows(max, { planar = null, sun = new Vector3(1, 0, 0), project = (lat, lon, out) => latLonToVec3(lat, lon, 1, out), unitsPerKm = 1 / 6371, handset = false } = {}) {
   const g = new InstancedBufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3));
   g.setIndex([0, 1, 2, 2, 1, 3]);
@@ -60,8 +74,8 @@ export function createGlows(max, { planar = null, sun = new Vector3(1, 0, 0), pr
   for (let i = 0; i < max; i++) seed.array[i] = (i * 0.61803398875) % 1;
   g.setAttribute('aPos', pos); g.setAttribute('aG', gl); g.setAttribute('aSeed', seed);
   g.instanceCount = 0;
-  const uniforms = { uMix: { value: 1 }, uTime: { value: 0 }, uGain: { value: 1 }, uMinSize: { value: 0.0016 }, uSun: { value: sun }, ...(planar || {}) };
-  const mesh = new Mesh(g, new ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, defines: planar ? { PLANAR: 1 } : {},
+  const uniforms = { uMix: { value: 1 }, uTime: { value: 0 }, uGain: { value: 1 }, uMinSize: { value: handset ? 0.0011 : 0.0016 }, uSun: { value: sun }, ...(planar || {}) };
+  const mesh = new Mesh(g, new ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, defines: { ...(planar ? { PLANAR: 1 } : {}), ...(handset ? { HANDSET: 1 } : {}) },
     transparent: true, depthWrite: false, depthTest: !!planar, blending: AdditiveBlending }));
   mesh.frustumCulled = false; mesh.renderOrder = 5.5; mesh.matrixAutoUpdate = false;
   const _v = new Vector3();

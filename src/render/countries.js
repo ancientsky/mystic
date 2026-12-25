@@ -199,6 +199,7 @@ export function createCountries(countriesJson, tier) {
       return k ? ids[k - 1] : null;
     },
     setValues: (layer, values) => table.setValues(layer, values),
+    setAux: (name, values) => table.setAux(name, values),
     setSelected: (id) => table.setSelected(id),
     setHighlighted: (list) => table.setHighlighted(list),
     setHover: (id) => table.setHover(id),

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>MYSTIC look gallery</title>
+<link rel="stylesheet" href="./render-demo.css">
+<link rel="stylesheet" href="./render-gallery.css">
+</head>
+<body>
+<canvas id="globe"></canvas>
+<div id="mock" class="off"></div>
+<div id="bars"><div></div><div></div></div>
+<div id="caption"><b id="cap-title"></b><span id="cap-note"></span></div>
+<div id="nav"><button type="button" id="prev">◀</button><span id="count"></span><button type="button" id="next">▶</button><button type="button" id="auto">auto</button><select id="quality"></select></div>
+<script type="module" src="./render-gallery.js"></script>
+</body>
+</html>

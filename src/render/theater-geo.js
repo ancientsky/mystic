@@ -54,7 +54,7 @@ export function buildRaster(counties, contextPolys, H) {
   const fine = distanceField(ids, W, H, 1, false);
   const coarse = distanceField(ids, W, H, Math.max(2, Math.round(H / 512)), false);
   return {
-    ids, scale, W, H, idTexture,
+    ids, scale, W, H, idTexture, dist: fine,
     distTexture: r8(fine.data, fine.width, fine.height, true),
     farTexture: r8(coarse.data, coarse.width, coarse.height, true),
   };
@@ -101,7 +101,14 @@ export function buildRelief(raster, w = 384) {
       }
       let n = 0, amp = 0.5, f = 9;
       for (let o = 0; o < 4; o++) { n += amp * (1 - Math.abs(2 * vnoise(lon * f, lat * f) - 1)); amp *= 0.5; f *= 2.1; }
-      data[y * w + x] = Math.round(255 * Math.min(1, e * (0.55 + 0.6 * n)));
+      // relief settles onto the county plinth at every border and coast, so the terrain reads as bevelled blocks
+      let edge = 1;
+      if (raster.dist) {
+        const dfx = Math.min(raster.dist.width - 1, Math.floor((x + 0.5) / w * raster.dist.width)), dfy = Math.min(raster.dist.height - 1, Math.floor((y + 0.5) / h * raster.dist.height));
+        const t = Math.min(1, Math.max(0, (raster.dist.data[dfy * raster.dist.width + dfx] / 255 * 85 - 1.5) / 9));
+        edge = t * t * (3 - 2 * t);
+      }
+      data[y * w + x] = Math.round(255 * edge * Math.min(1, e * (0.55 + 0.6 * n)));
     }
   }
   return r8(data, w, h, true);

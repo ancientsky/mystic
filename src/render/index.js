@@ -91,8 +91,9 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   const markers = createMarkers(kit);
   const arcs = createArcs(tier, kit, (tr) => { decals.spawnPulse({ lat: tr.lat, lon: tr.lon, kind: 'arrive', scale: 1 }); });
   const glows = createGlows(1536, { sun: earth.sun });
-  scene.add(sky.group, earth.group, countries.borders, glows.mesh, ...decals.meshes, ...arcs.meshes, markers.mesh);
-  const globe = { decals, markers, arcs, glows };
+  const handsets = createGlows(2048, { sun: earth.sun, handset: true });
+  scene.add(sky.group, earth.group, countries.borders, glows.mesh, handsets.mesh, ...decals.meshes, ...arcs.meshes, markers.mesh);
+  const globe = { decals, markers, arcs, glows, handsets };
   const globeSpace = createGlobeSpace();
   let theater = null, theaterJob = null;
   let addr = 'globe';            // which space the overlay API addresses ('globe' | 'theater')
@@ -109,15 +110,15 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   const res = new Vector2(1, 1);
   let post = null, time = 0, disposed = false, contextLost = false, firstFrame = true;
   let layerMix = 1, overlayGoal = 1;
-  let autoQuality = true, perfEma = 16, perfBad = 0, perfWarm = 0, lastStamp = 0, dynScale = 1;
+  let autoQuality = true, perfEma = 16, perfBad = 0, perfWarm = 0, perfSlow = 0, lastStamp = 0, dynScale = 1;
   let sunMode = 'camera';
   const sunTarget = new Vector3(1, 0.3, 0.5).normalize();
   const hoverLL = { lat: 0, lon: 0 }, pickLL = { lat: 0, lon: 0 };
   let hoverId = null, hoverOnGlobe = false, cursor = '';
-  const _v = new Vector3(), _r = new Vector3(), _u = new Vector3(), _ll = { lat: 0, lon: 0 };
+  const _v = new Vector3(), _r = new Vector3(), _u = new Vector3(), _n = new Vector3(), _ll = { lat: 0, lon: 0 };
   let fxOverride = {};
   const mood = { grade: 'neutral', amount: 0 };
-  let fxDof = 0, kick = 0;
+  let sunAssist = 0, fxDof = 0, kick = 0, passCount = 0, dofOk = true, sunLock = false, sunEase = 0, perfGood = 0;
   const _sun = new Vector3();
 
   const pickPayload = (x, y, ll) => {
@@ -144,6 +145,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       post.setSize(width, height, pr);
       post.setFx(fxOverride);
       post.setMoodTarget(mood.grade, mood.amount, true);
+      passCount = 2 + (tier.bloom ? 11 : 0) + (tier.flares ? 4 : 0);
       if (view === 'theater' && theater) post.setScene(theater.scene, theater.camera);
     } else {
       gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.0;
@@ -162,8 +164,10 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   applySize(); buildPost();
 
   // ---------- sun ----------
+  let pendingSun = null;
   function setSunTime(dayFloat) {
     if (typeof dayFloat !== 'number' || dayFloat !== dayFloat) return;
+    if (sunLock) { pendingSun = dayFloat; return; }
     sunMode = 'world';
     const frac = dayFloat - Math.floor(dayFloat);
     const decl = 23.44 * Math.sin(2 * Math.PI * ((dayFloat % 365.25) - 80) / 365.25);
@@ -176,8 +180,22 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       sunTarget.copy(_v).multiplyScalar(0.42).addScaledVector(_r, -0.82).addScaledVector(_u, 0.38).normalize();
     }
     const s = earth.sun;
-    const k = firstFrame ? 1 : damp(sunMode === 'camera' ? 2.5 : 5, dt);
-    s.lerp(sunTarget, k);
+    if (sunEase > 0) sunEase = Math.max(0, sunEase - dt);
+    let goal = sunTarget, slow = false;
+    if (sunAssist > 0 && sunMode === 'world' && view === 'globe') {
+      // key-light assist: when the framed region sits deep in the night, swing the sun just far enough that the
+      // terminator stays in frame (a cinematographer's cheat; 0 = strict astronomy)
+      _v.copy(camera.position).normalize();
+      const deep = clamp((-0.05 - _v.dot(sunTarget)) / 0.6, 0, 1) * sunAssist;
+      if (deep > 0) {
+        _r.setFromMatrixColumn(camera.matrixWorld, 0); _u.setFromMatrixColumn(camera.matrixWorld, 1);
+        const side = _r.dot(sunTarget) >= 0 ? 1 : -1;
+        _n.copy(_v).multiplyScalar(0.18).addScaledVector(_r, 0.95 * side).addScaledVector(_u, 0.25).normalize();
+        goal = _n.lerp(sunTarget, 1 - deep).normalize(); slow = true;
+      }
+    }
+    const k = firstFrame ? 1 : damp(sunEase > 0 ? 0.7 : slow ? 1.2 : sunMode === 'camera' ? 2.5 : 5, dt);
+    s.lerp(goal, k);
     if (s.lengthSq() < 1e-6) s.copy(sunTarget); s.normalize();
   }
 
@@ -232,19 +250,32 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   function monitor() {
     const now = performance.now();
     const gap = now - lastStamp; lastStamp = now;
-    if (!autoQuality || gap > 250 || gap <= 0) return;
+    if (!autoQuality || gap <= 0 || gap > 3000) { perfSlow = 0; return; }
+    if (gap > 250) {
+      // one long gap is a hitch or a tab switch; five in a row is a machine that cannot run this tier at all
+      if (++perfSlow >= 5) {
+        perfSlow = 0; perfBad = 0; perfWarm = 0; perfGood = 0; dofOk = false;
+        if (qName !== 'low') setQuality(gap > 420 ? 'low' : lowerTier(qName));
+        else if (dynScale > 0.5) { dynScale = Math.max(0.5, dynScale * 0.75); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
+      }
+      return;
+    }
+    perfSlow = 0;
     if (++perfWarm < 90) { perfEma = Math.min(gap, 34); return; }
     perfEma += (gap - perfEma) * 0.05;
     if (perfEma > 42) perfBad += gap; else perfBad = Math.max(0, perfBad - gap * 2);
+    dofOk = perfEma < (dofOk ? 48 : 36);              // blur is the first thing to go when the frame budget is blown
     if (perfBad > 2500) {
       const lower = lowerTier(qName);
-      perfBad = 0; perfWarm = 0;
-      if (lower) setQuality(lower);
-      else if (dynScale > 0.5) {                 // already at the lowest tier: shed resolution instead
-        dynScale = Math.max(0.5, dynScale * 0.8); applySize();
-        emit('quality', { quality: qName, scale: dynScale });
-      }
-    }
+      perfBad = 0; perfWarm = 0; perfGood = 0;
+      // shed resolution first (cheap, invisible in motion), then a tier, then more resolution at the lowest tier
+      if (dynScale > 0.76) { dynScale = Math.max(0.72, dynScale * 0.85); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
+      else if (lower) setQuality(lower);
+      else if (dynScale > 0.5) { dynScale = Math.max(0.5, dynScale * 0.8); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
+    } else if (dynScale < 1 && perfEma < 21) {
+      perfGood += gap;
+      if (perfGood > 8000) { perfGood = 0; perfWarm = 0; dynScale = Math.min(1, dynScale * 1.12); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
+    } else perfGood = 0;
   }
 
   // ---------- theatre ----------
@@ -352,7 +383,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       const zoom = 1 - clamp((camDist - 1.3) / 2.4, 0, 1);
       countries.update(dt, time, res, pr, zoom, camDist);
       markers.update(dt);
-      glows.update(dt, time);
+      glows.update(dt, time); handsets.update(dt, time);
       sky.update(time, camera, pr, width / height);
     }
     decals.update(dt, time, Math.min(1.9, Math.max(0.5, 0.57 + 0.3 * (camDist - 1))));
@@ -391,7 +422,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       }
       post.setSun(sx, sy, vis);
       if (kick > 0) { kick = Math.max(0, kick - dt * 1.4); post.setKick(kick); }
-      post.setDof(Math.max(fxDof, rig.live.dof));
+      post.setDof(dofOk || !autoQuality ? Math.max(fxDof, rig.live.dof) : 0, 1 - rig.live.focus);
       post.render(dt, time);
     } else {
       // no post chain: hard cut at the midpoint, hidden behind an exposure dip
@@ -427,7 +458,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       if (disposed) return;
       disposed = true;
       transitionId++; if (fade.active) { fade.active = false; fade.resolve?.(false); }
-      arcs.flush(); theater?.arcs.flush(); rig.dispose(); theater?.dispose(); glows.dispose();
+      arcs.flush(); theater?.arcs.flush(); rig.dispose(); theater?.dispose(); glows.dispose(); handsets.dispose();
       canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored);
       canvas.style.cursor = '';
       post?.dispose(); earth.dispose(); sky.dispose(); countries.dispose(); decals.dispose(); arcs.dispose(); markers.dispose(); kit.dispose();
@@ -460,6 +491,14 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     spawnTransit(t) { return sys().arcs.spawnTransit(t); },
     setMarkers(list) { sys().markers.setMarkers(list); },
     setCityGlows(list) { sys().glows.setCityGlows(list); },
+    /** Night-side "handset" points (cool, pixel-sharp, flickering): [{ lat, lon, intensity }], up to 2048, diffed by index. */
+    setHandsets(list) { sys().handsets.setCityGlows(list); },
+    /** Story channels per country: 'lights' (lockdown: city lights dim), 'belief' (amber haze), 'fog' (uncertainty). */
+    setCountryChannel(name, values) { return countries.setAux(name, values); },
+    setTheaterChannel(name, values) { withTheater(t => t.table.setAux(name, values)); return true; },
+    setTheaterLabels(lang) { withTheater(t => t.setLabels(lang)); },
+    /** Restrained integrity glitch: a few scan-line bands tear for ~0.12 s and the picture drains of colour. No-op at 'low'. */
+    glitch(amount = 1, seconds = 0.12) { post?.glitch(amount, seconds); },
     // --- Taiwan theatre ---
     preloadTheater(key = 'TWN') { return key === 'TWN' ? ensureTheater().then(() => true, () => false) : Promise.resolve(false); },
     enterTheater, exitTheater,
@@ -481,7 +520,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     },
     // --- environment / camera ---
     setSunTime,
-    setSunMode(m) { if (m === 'camera' || m === 'world') sunMode = m; },
+    setSunMode(m) { if (m === 'camera' || m === 'world') sunMode = m; },   // (a setSunDirection sun is 'fixed' until one of these is called)
     setAutoRotate(v) { rig.setAutoRotate(v); },
     setInteractive(v) { rig.setInteractive(v); updateCursor(); },
     flyTo(o) { return rig.flyTo(o || {}); },
@@ -492,11 +531,33 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     },
     playShots(shots, o) { return rig.playShots(shots, o); },
     stopShots() { rig.stopShots(false); },
-    getCameraPose() { const p = rig.pose; return { lat: p.lat, lon: p.lon, distance: p.dist, tilt: p.tilt, heading: p.heading, roll: p.roll, fov: p.fov, dof: p.dof }; },
+    getCameraPose() { const p = rig.pose; return { lat: p.lat, lon: p.lon, distance: p.dist, tilt: p.tilt, heading: p.heading, roll: p.roll, fov: p.fov, dof: p.dof, focus: p.focus }; },
     setHandheld(amount) { rig.setHandheld(amount); },
     shake(amount, seconds) { rig.shake(amount, seconds); },
     setCameraPose(p) { if (p) rig.setPose(p, true); },
     setViewOffset(x, y, instant = false) { rig.setShift(x, y, instant); },
+    /** Margins the UI covers (fractions of the viewport). The subject is centred — or placed at `anchor` — in what is left. */
+    setSafeArea(area, { instant = false } = {}) { rig.setSafeArea(area, instant); },
+    setFraming({ poleGuard, sunAssist: sa } = {}) {
+      if (typeof poleGuard === 'boolean') globeSpace.poleGuard = poleGuard;
+      if (typeof sa === 'number') sunAssist = clamp(sa, 0, 1);
+    },
+    /** Fixed astronomical sun by sub-solar point (degrees). */
+    setSunDirection(lat, lon) { if (sunLock) return; sunMode = 'fixed'; latLonToVec3(lat, lon, 1, sunTarget); },
+    /** Hero shot for a new game: the origin region rolls out of the night into low morning light while the camera pushes in. */
+    async playEstablishing({ lat = 20, lon = 0, distance = 2.5, seconds = 14 } = {}) {
+      if (rig.space !== globeSpace) return false;
+      // sun east of the subject = early morning there; the terminator lies ~30° to its west
+      sunLock = false; sunMode = 'fixed'; latLonToVec3(clamp(lat * 0.3, -18, 18), lon + 60, 1, sunTarget); earth.sun.copy(sunTarget);
+      sunLock = true; pendingSun = null;
+      const ok = await rig.playShots([
+        { from: { lat: lat * 0.4, lon: lon - 58, distance: 4.4, tilt: 0, roll: 5 }, lat: lat * 0.7, lon: lon - 24, distance: 3.5, roll: 2, seconds: seconds * 0.55, ease: 'inOutSine' },
+        { lat, lon: lon + 6, distance, tilt: 10, roll: 0, seconds: seconds * 0.45, ease: 'outCubic' },
+      ]);
+      sunLock = false; sunEase = 4;
+      if (pendingSun !== null) setSunTime(pendingSun);
+      return ok;
+    },
     // --- look ---
     setFx(o) {
       if (!o || typeof o !== 'object') return;
@@ -504,13 +565,14 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       if (typeof o.dof === 'number') fxDof = clamp(o.dof, 0, 1);
       if (typeof o.aurora === 'number') earth.setAurora(o.aurora);
       if (typeof o.atmosphere === 'number') earth.setAtmosphere(o.atmosphere);
+      if (typeof o.nightFill === 'number') earth.uniforms.uNightFill.value = clamp(o.nightFill, 0, 4);
       if (typeof o.pattern === 'number') earth.uniforms.uPattern.value = clamp(o.pattern, 0, 2);
       if (typeof o.haze === 'number') withTheater(t => t.setHaze(o.haze));
     },
     setMood(m = {}) {
       const grade = MOODS[m.grade] ? m.grade : 'neutral';
       mood.grade = grade; mood.amount = grade === 'neutral' ? 0 : clamp(typeof m.amount === 'number' ? m.amount : 1, 0, 1);
-      post?.setMoodTarget(mood.grade, mood.amount, !!m.instant);
+      post?.setMoodTarget(mood.grade, mood.amount, !!m.instant, +m.seconds || 0);
     },
     setPalette(p) { countries.setPalette(p === 'cvd' ? 'cvd' : 'default'); },
     setOverlayOpacity(v) { overlayGoal = clamp(+v, 0, 1); },
@@ -542,7 +604,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     pickAt(x, y) { return pickPayload(x, y, _ll); },
     countryAt: (lat, lon) => countries.pick(lat, lon),
     getCountryIds: () => countries.ids.slice(),
-    getStats() { const i = gl.info; return { quality: qName, pixelRatio: pr, frameMs: perfEma, drawCalls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries }; },
+    getStats() { const i = gl.info; return { passes: post ? passCount : 1, scale: dynScale, pixels: Math.round(res.x * res.y), quality: qName, pixelRatio: pr, frameMs: perfEma, drawCalls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries }; },
   };
   return api;
 }

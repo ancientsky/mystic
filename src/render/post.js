@@ -11,11 +11,24 @@ const PASS_VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Positio
 
 // ---------- mood grades (display-referred lift / gamma / gain, saturation, vignette & exposure offsets) ----------
 export const MOODS = {
-  neutral: { lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], sat: 1, vig: 0, exp: 0 },
-  cold: { lift: [0.0, 0.006, 0.022], gamma: [1.03, 1.0, 0.96], gain: [0.9, 0.98, 1.08], sat: 0.84, vig: 0.06, exp: -0.03 },
-  crisis: { lift: [0.022, 0.0, 0.0], gamma: [0.9, 0.98, 1.0], gain: [1.1, 0.93, 0.86], sat: 1.1, vig: 0.2, exp: -0.02 },
-  hope: { lift: [0.012, 0.01, 0.0], gamma: [1.06, 1.04, 1.0], gain: [1.07, 1.03, 0.94], sat: 1.1, vig: -0.12, exp: 0.06 },
-  elegy: { lift: [0.007, 0.008, 0.012], gamma: [1.07, 1.07, 1.08], gain: [0.94, 0.96, 1.0], sat: 0.38, vig: 0.22, exp: -0.05 },
+  neutral: { lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], sat: 1, vig: 0, exp: 0, grain: 0 },
+  // --- round 2 ---
+  cold: { lift: [0.0, 0.006, 0.022], gamma: [1.03, 1.0, 0.96], gain: [0.9, 0.98, 1.08], sat: 0.84, vig: 0.06, exp: -0.03, grain: 0 },
+  crisis: { lift: [0.012, 0.0, 0.0], gamma: [0.9, 0.98, 1.0], gain: [1.1, 0.93, 0.86], sat: 1.1, vig: 0.2, exp: -0.02, grain: 0.01 },
+  hope: { lift: [0.012, 0.01, 0.0], gamma: [1.06, 1.04, 1.0], gain: [1.07, 1.03, 0.94], sat: 1.1, vig: -0.12, exp: 0.06, grain: 0 },
+  elegy: { lift: [0.007, 0.008, 0.012], gamma: [1.07, 1.07, 1.08], gain: [0.94, 0.96, 1.0], sat: 0.38, vig: 0.22, exp: -0.05, grain: 0.015 },
+  // --- colour scripts (see the look bible in docs/RENDER_API.md) ---
+  calm: { lift: [0.0, 0.003, 0.008], gamma: [1.0, 1.01, 1.02], gain: [0.97, 1.0, 1.04], sat: 0.95, vig: 0.0, exp: 0.02, grain: 0 },
+  tension: { lift: [0.004, 0.0, 0.006], gamma: [0.95, 0.98, 1.0], gain: [1.03, 0.97, 0.94], sat: 0.9, vig: 0.13, exp: -0.03, grain: 0.008 },
+  grief: { lift: [0.006, 0.008, 0.014], gamma: [1.06, 1.07, 1.09], gain: [0.92, 0.95, 1.0], sat: 0.3, vig: 0.24, exp: -0.06, grain: 0.02 },
+  triumph: { lift: [0.014, 0.01, 0.0], gamma: [1.07, 1.04, 0.98], gain: [1.1, 1.04, 0.9], sat: 1.15, vig: -0.15, exp: 0.08, grain: 0 },
+  mystery: { lift: [0.0, 0.012, 0.02], gamma: [0.97, 1.0, 1.05], gain: [1.05, 0.97, 0.88], sat: 0.8, vig: 0.2, exp: -0.06, grain: 0.012 },
+  phantom: { lift: [0.004, 0.014, 0.01], gamma: [0.96, 1.04, 1.0], gain: [0.9, 1.02, 0.95], sat: 0.6, vig: 0.15, exp: -0.02, grain: 0.02 },
+  paper: { lift: [0.034, 0.027, 0.014], gamma: [1.08, 1.05, 1.0], gain: [0.96, 0.9, 0.78], sat: 0.5, vig: 0.06, exp: 0.0, grain: 0.02 },
+  archive: { lift: [0.028, 0.02, 0.008], gamma: [1.05, 1.02, 0.95], gain: [1.0, 0.9, 0.72], sat: 0.16, vig: 0.3, exp: -0.02, grain: 0.05 },
+  kodachrome: { lift: [0.008, 0.004, 0.0], gamma: [0.94, 0.97, 1.0], gain: [1.08, 1.0, 0.88], sat: 1.25, vig: 0.16, exp: 0.0, grain: 0.03 },
+  videotape: { lift: [0.014, 0.012, 0.018], gamma: [1.02, 1.0, 1.02], gain: [0.98, 0.99, 1.03], sat: 0.82, vig: 0.05, exp: 0.0, grain: 0.025 },
+  theatre: { lift: [0.0, 0.006, 0.012], gamma: [1.0, 1.01, 1.03], gain: [0.94, 1.0, 1.06], sat: 0.92, vig: 0.1, exp: 0.0, grain: 0 },
 };
 
 const MixShader = {
@@ -80,13 +93,13 @@ const FinalShader = {
     uVignette: { value: 0.6 }, uGrain: { value: 0.035 }, uCA: { value: 0 }, uDirt: { value: 0 }, uExposure: { value: 1.0 },
     uSharpen: { value: 0 }, uDof: { value: 0 }, uFocus: { value: new Vector2(0.5, 0.16) }, uStreak: { value: 0 }, uRays: { value: 0 },
     uLift: { value: new Vector3(0, 0, 0) }, uGamma: { value: new Vector3(1, 1, 1) }, uGain: { value: new Vector3(1, 1, 1) },
-    uSat: { value: 1 }, uFade: { value: 1 },
+    uSat: { value: 1 }, uFade: { value: 1 }, uHalation: { value: 0 }, uGlitch: { value: 0 }, uGlitchSeed: { value: 0 },
   },
   vertexShader: PASS_VERT,
   fragmentShader: /* glsl */`
 precision highp float;
 uniform sampler2D tDiffuse, tFlare, tRays; uniform vec2 uRes, uFocus;
-uniform float uTime, uVignette, uGrain, uCA, uDirt, uExposure, uSharpen, uDof, uStreak, uRays, uSat, uFade;
+uniform float uTime, uVignette, uGrain, uCA, uDirt, uExposure, uSharpen, uDof, uStreak, uRays, uSat, uFade, uHalation, uGlitch, uGlitchSeed;
 uniform vec3 uLift, uGamma, uGain;
 varying vec2 vUv;
 vec3 rrtOdt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
@@ -97,6 +110,7 @@ vec3 aces(vec3 c){
   return clamp(O * rrtOdt(I * c), 0.0, 1.0);
 }
 vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+float luma3(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float dirtMask(vec2 uv){
   float m = 0.0;
@@ -114,12 +128,12 @@ vec3 scene(vec2 uv){
     // tilt-shift: sharp band around uFocus.x (screen y), blur grows away from it
     float coc = uDof * smoothstep(uFocus.y, uFocus.y + 0.42, abs(uv.y - uFocus.x));
     if (coc > 0.004) {
-      vec2 r = coc * 9.0 / uRes;
+      vec2 r = coc * 0.0125 * vec2(uRes.y / uRes.x, 1.0);                  // resolution-independent blur radius
       float a = hash(gl_FragCoord.xy) * 6.2831853;
       mat2 rot = mat2(cos(a), -sin(a), sin(a), cos(a));
       vec3 acc = texture2D(tDiffuse, uv).rgb * 0.5; float w = 0.5;
-      for (int i = 0; i < 12; i++) {
-        float fi = float(i) + 0.5, rad = sqrt(fi / 12.0), th = fi * 2.3999632;
+      for (int i = 0; i < DOF_TAPS; i++) {
+        float fi = float(i) + 0.5, rad = sqrt(fi / float(DOF_TAPS)), th = fi * 2.3999632;
         vec3 s = texture2D(tDiffuse, uv + rot * vec2(cos(th), sin(th)) * rad * r).rgb;
         float lw = 1.0 + dot(s, vec3(0.33)) * 0.8;                          // highlights bloom into bokeh
         acc += s * lw; w += lw;
@@ -134,10 +148,17 @@ void main(){
   vec2 p = vUv - 0.5;
   float r2 = dot(p, p);
   vec3 col;
-  if (uCA > 0.0) {
+  vec2 uv = vUv;
+  if (uGlitch > 0.0) {
+    // integrity glitch: a few scan-line bands tear sideways for a couple of frames (no RGB-split hacker cliché)
+    float band = floor(vUv.y * 46.0 + uGlitchSeed * 3.7);
+    float pick = hash(vec2(band, uGlitchSeed));
+    if (pick > 1.0 - 0.16 * uGlitch) uv.x += (hash(vec2(band + 9.0, uGlitchSeed)) - 0.5) * 0.07 * uGlitch;
+  }
+  if (uCA > 0.0 && uDof < 0.001) {          // the fringe is a sharp-lens artefact; under blur it would triple the cost
     vec2 o = p * r2 * uCA * 0.02;
-    col = vec3(scene(vUv + o).r, scene(vUv).g, scene(vUv - o).b);
-  } else col = scene(vUv);
+    col = vec3(texture2D(tDiffuse, uv + o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - o).b);
+  } else col = scene(uv);
   if (uSharpen > 0.0 && uDof < 0.001) {
     vec2 t = 1.0 / uRes;
     vec3 blur = (texture2D(tDiffuse, vUv + vec2(t.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(t.x, 0.0)).rgb
@@ -152,6 +173,13 @@ void main(){
     col += vec3(0.42, 0.68, 1.0) * s * uStreak;
   }
   if (uRays > 0.0) col += texture2D(tRays, vUv).rgb * vec3(1.0, 0.9, 0.76) * uRays;
+  if (uHalation > 0.0) {
+    // film halation: highlights bleed a soft red-orange fringe into their surroundings
+    vec2 ht = 6.0 / uRes;
+    vec3 hb = (texture2D(tFlare, vUv + vec2(ht.x, ht.y)).rgb + texture2D(tFlare, vUv + vec2(-ht.x, ht.y)).rgb
+             + texture2D(tFlare, vUv + vec2(ht.x, -ht.y)).rgb + texture2D(tFlare, vUv - vec2(ht.x, ht.y)).rgb) * 0.25;
+    col += vec3(1.0, 0.26, 0.08) * min(luma3(hb), 4.0) * uHalation * 0.22;
+  }
 #endif
   if (uDirt > 0.0) {
     vec3 wide = (texture2D(tDiffuse, vUv + vec2(0.035, 0.02)).rgb + texture2D(tDiffuse, vUv - vec2(0.035, 0.02)).rgb
@@ -163,7 +191,7 @@ void main(){
   col = col * uGain + uLift * (1.0 - col);
   col = pow(max(col, 0.0), 1.0 / uGamma);
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(l), col, uSat);
+  col = mix(vec3(l), col, uSat * (1.0 - 0.75 * uGlitch));
   col *= 1.0 - uVignette * smoothstep(0.12, 0.62, r2);
   col = toSRGB(clamp(col, 0.0, 1.0)) * uFade;
   if (uGrain > 0.0) {
@@ -233,20 +261,23 @@ export function createPost(renderer, scene, camera, tier, w, h, pr) {
   }
   const flare = tier.flares ? createFlarePass() : null;
   if (flare) composer.addPass(flare);
-  const final = new ShaderPass({ ...FinalShader, defines: { ...(flare ? { USE_FLARE: 1 } : {}), ...(tier.dof ? { USE_DOF: 1 } : {}) } });
+  const final = new ShaderPass({ ...FinalShader, defines: { ...(flare ? { USE_FLARE: 1 } : {}), ...(tier.dof ? { USE_DOF: 1, DOF_TAPS: tier.dofTaps || 8 } : {}) } });
   if (flare) { final.uniforms.tFlare.value = flare.streakTexture; final.uniforms.tRays.value = flare.raysTexture; }
   composer.addPass(final);
 
   // second-scene target for cross-fades (allocated lazily)
   let sideRT = null;
-  const fx = { ...tier.fx, sharpen: tier.fx.sharpen || 0, streak: tier.fx.streak || 0, rays: tier.fx.rays || 0 };
+  const fx = { ...tier.fx, sharpen: tier.fx.sharpen || 0, streak: tier.fx.streak || 0, rays: tier.fx.rays || 0, halation: tier.fx.halation || 0 };
+  let glitchT = 0, glitchDur = 0, glitchAmp = 0;
   let exposure = 1, dof = 0, raysVis = 0;
-  const mood = { lift: new Vector3(), gamma: new Vector3(1, 1, 1), gain: new Vector3(1, 1, 1), sat: 1, vig: 0, exp: 0 };
-  const moodT = { lift: new Vector3(), gamma: new Vector3(1, 1, 1), gain: new Vector3(1, 1, 1), sat: 1, vig: 0, exp: 0 };
+  const mood = { lift: new Vector3(), gamma: new Vector3(1, 1, 1), gain: new Vector3(1, 1, 1), sat: 1, vig: 0, exp: 0, grain: 0 };
+  const moodT = { lift: new Vector3(), gamma: new Vector3(1, 1, 1), gain: new Vector3(1, 1, 1), sat: 1, vig: 0, exp: 0, grain: 0 };
+  let moodSpeed = 1.4;
   let moodSettled = true;
   const u = final.uniforms;
   const applyFx = () => {
-    u.uVignette.value = Math.max(0, fx.vignette + mood.vig); u.uGrain.value = fx.grain;
+    u.uVignette.value = Math.max(0, fx.vignette + mood.vig); u.uGrain.value = fx.grain > 0 || mood.grain > 0.001 ? fx.grain + mood.grain * (fx.grainMood ?? 1) : 0;
+    u.uHalation.value = flare ? fx.halation : 0;
     u.uCA.value = fx.ca; u.uDirt.value = fx.dirt; u.uSharpen.value = fx.sharpen;
     u.uStreak.value = flare ? fx.streak : 0;
     u.uExposure.value = exposure * (1 + mood.exp);
@@ -265,19 +296,20 @@ export function createPost(renderer, scene, camera, tier, w, h, pr) {
       if (sideRT) sideRT.setSize(Math.round(w2 * pr2), Math.round(h2 * pr2));
     },
     setFx(o) {
-      for (const k of ['vignette', 'grain', 'ca', 'dirt', 'sharpen', 'streak', 'rays']) if (typeof o[k] === 'number') fx[k] = Math.max(0, o[k]);
+      for (const k of ['vignette', 'grain', 'ca', 'dirt', 'sharpen', 'streak', 'rays', 'halation', 'grainMood']) if (typeof o[k] === 'number') fx[k] = Math.max(0, o[k]);
       if (bloom && typeof o.bloom === 'number') bloom.strength = Math.max(0, o.bloom);
       if (typeof o.exposure === 'number') exposure = o.exposure;
       applyFx();
     },
-    setMoodTarget(preset, amount, instant) {
+    setMoodTarget(preset, amount, instant, seconds) {
+      moodSpeed = seconds > 0 ? 3 / seconds : 1.4;
       const m = MOODS[preset] || MOODS.neutral, n = MOODS.neutral, a = Math.min(1, Math.max(0, amount));
       moodT.lift.set(...m.lift).multiplyScalar(a);
       moodT.gamma.set(...n.gamma).lerp(_v.set(...m.gamma), a);
       moodT.gain.set(...n.gain).lerp(_v.set(...m.gain), a);
-      moodT.sat = 1 + (m.sat - 1) * a; moodT.vig = m.vig * a; moodT.exp = m.exp * a;
+      moodT.sat = 1 + (m.sat - 1) * a; moodT.vig = m.vig * a; moodT.exp = m.exp * a; moodT.grain = (m.grain || 0) * a;
       moodSettled = false;
-      if (instant) { mood.lift.copy(moodT.lift); mood.gamma.copy(moodT.gamma); mood.gain.copy(moodT.gain); mood.sat = moodT.sat; mood.vig = moodT.vig; mood.exp = moodT.exp; applyFx(); }
+      if (instant) { mood.lift.copy(moodT.lift); mood.gamma.copy(moodT.gamma); mood.gain.copy(moodT.gain); mood.sat = moodT.sat; mood.vig = moodT.vig; mood.exp = moodT.exp; mood.grain = moodT.grain; applyFx(); }
     },
     setDof(amount, focusY, band) {
       dof = Math.min(1, Math.max(0, +amount || 0));
@@ -306,12 +338,18 @@ export function createPost(renderer, scene, camera, tier, w, h, pr) {
       return sideRT;
     },
     setFade(v) { u.uFade.value = v; },
+    glitch(amount, seconds) { glitchAmp = Math.min(1, Math.max(0, amount)); glitchDur = Math.max(0.03, seconds); glitchT = 0; },
     render(dt, time) {
       u.uTime.value = time;
+      if (glitchAmp > 0) {
+        glitchT += dt;
+        if (glitchT >= glitchDur) { glitchAmp = 0; u.uGlitch.value = 0; }
+        else { u.uGlitch.value = glitchAmp; u.uGlitchSeed.value = Math.floor(time * 24) % 97; }
+      }
       if (!moodSettled) {
-        const k = damp(1.4, dt);
+        const k = damp(moodSpeed, dt);
         mood.lift.lerp(moodT.lift, k); mood.gamma.lerp(moodT.gamma, k); mood.gain.lerp(moodT.gain, k);
-        mood.sat += (moodT.sat - mood.sat) * k; mood.vig += (moodT.vig - mood.vig) * k; mood.exp += (moodT.exp - mood.exp) * k;
+        mood.sat += (moodT.sat - mood.sat) * k; mood.vig += (moodT.vig - mood.vig) * k; mood.exp += (moodT.exp - mood.exp) * k; mood.grain += (moodT.grain - mood.grain) * k;
         if (mood.gain.distanceTo(moodT.gain) < 5e-4 && Math.abs(mood.sat - moodT.sat) < 5e-4 && mood.lift.distanceTo(moodT.lift) < 2e-4) moodSettled = true;
         applyFx();
       }
