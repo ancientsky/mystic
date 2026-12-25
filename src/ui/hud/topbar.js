@@ -21,7 +21,7 @@ export function TopBar(ctx) {
   // ---- date & speed
   const dateMain = h('div', { class: 'top-date-main num' }); const dateSub = h('div', { class: 'top-date-sub' });
   const pauseBtn = h('button', { type: 'button', class: 'spd spd-pause', dataset: { hud: 'speed-pause' }, 'aria-label': T('hud.speed.toggle'), on: { click: () => { uiSound('ui.click'); game.togglePause(); } } }, icon('pause'));
-  const speedBtns = SPEEDS.map((s) => h('button', { type: 'button', class: 'spd', dataset: { speed: String(s), hud: `speed-${s}` }, 'aria-label': T('hud.speed.n', { n: s }), on: { click: () => { uiSound('ui.click'); game.setSpeed(s); game.resume('user'); } } },
+  const speedBtns = SPEEDS.map((s) => h('button', { type: 'button', class: 'spd', dataset: { speed: String(s), hud: `speed-${s}` }, 'aria-label': T(() => `${s}× ${t('hud.speed.n', { n: s })}`), on: { click: () => { uiSound('ui.click'); game.setSpeed(s); game.resume('user'); } } },
     h('span', { class: 'num' }, `${s}×`)));
   const speed = h('div', { class: 'top-speed', role: 'group', 'aria-label': T('hud.speed.label'), dataset: { hud: 'speed' } }, pauseBtn, speedBtns);
   scope.add(tooltip(pauseBtn, () => h('span', null, t('hud.speed.toggle'), ' ', key(t('ui.key.space'))), { placement: 'bottom' }));
@@ -141,13 +141,21 @@ export function TopBar(ctx) {
     const lv = meta.threat; data(threat, 'level', String(lv)); txt(threatName, t(`hud.threat.${lv}`));
     threatSegs.forEach((s, i) => cls(s, 'is-on', i < lv));
     // saved
-    const ls = v.global.livesSaved;
-    cls(saved, 'is-pending', !ls); cls(saved, 'is-negative', !!ls && ls.est < 0);
-    if (ls) {
+    // Lives saved is credited only when the player's own orders can account for it and the estimate is clear of
+    // its own error; otherwise the plate says the run is level with the world where nobody acted. Never a minus sign.
+    const ls = v.global.livesSaved; const acted = meta.acted ?? 1;
+    const floor = ls ? Math.max(20, 0.02 * ((v.global.repDeaths || 0) + Math.abs(ls.est))) : 0;
+    const sign = !ls ? null : acted > 0 && ls.lo > 0 && ls.est >= floor ? 1 : acted > 0 && ls.hi < 0 && -ls.est >= floor ? -1 : 0;
+    cls(saved, 'is-pending', !ls); cls(saved, 'is-negative', sign === -1); cls(saved, 'is-level', sign === 0);
+    if (sign) {
+      const n = Math.abs(ls.est);
       if (savedShown === null) savedNum.jump(0);
-      if (savedShown !== ls.est) { savedShown = ls.est; savedNum.set(ls.est); }
-      txt(savedSub, t('hud.saved.range', { lo: fmtCompact(ls.lo, 1), hi: fmtCompact(ls.hi, 1) }));
-      txt(savedLabel, t(ls.est < 0 ? 'hud.saved.labelNeg' : 'hud.saved.label'));
+      if (savedShown !== n) { savedShown = n; savedNum.set(n); }
+      const a = Math.abs(sign > 0 ? ls.lo : ls.hi); const b = Math.abs(sign > 0 ? ls.hi : ls.lo);
+      txt(savedSub, t('hud.saved.range', { lo: fmtCompact(a, 1), hi: fmtCompact(b, 1) }));
+      txt(savedLabel, t(sign < 0 ? 'hud.saved.labelNeg' : 'hud.saved.label'));
+    } else if (ls) {
+      savedShown = null; txt(savedLabel, t('hud.saved.level')); txt(savedSub, t(acted > 0 ? 'hud.saved.levelNoise' : 'hud.saved.levelIdle'));
     } else { savedShown = null; txt(savedSub, t(v.global.detected ? 'hud.saved.early' : 'hud.saved.pending')); txt(savedLabel, t('hud.saved.label')); }
   }
 

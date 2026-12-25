@@ -41,7 +41,7 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
   let ctx = null; let destroyed = false; let offering = false;
 
   const origin = () => {
-    const w = ctx?.sim.world; const o = c.origin || {};
+    const w = ctx?.sim.world ?? world; const o = c.origin || {};
     const id = (national && o.node) || o.country || o.candidates?.[0]?.[0] || c.sim.scenario?.origins?.[0]?.[0];
     const n = w && id != null ? w.countries[w.byId[id]] : null;
     return n ? { lat: n.lat, lon: n.lon } : national ? { lat: 23.7, lon: 120.95 } : { lat: 25, lon: 10 };
@@ -124,6 +124,8 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
 
   const plugin = {
     id: 'history', ownsEnding: true, briefing: false,
+    // the opening film of a history scenario: the year and the place it began (docs/CINE_API.md)
+    opening() { let o = null; try { o = origin(); } catch { o = null; } return { id: 'opening:history', ctx: { year: c.era.year, lat: o?.lat ?? 23.7, lon: o?.lon ?? 120.95, title: c.title } }; },
     config: built.config, content: built.content,
     world: world ? () => world : undefined,
     model: null,

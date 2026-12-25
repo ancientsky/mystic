@@ -47,13 +47,13 @@ export function CampaignSelectScreen(app) {
     starting = true;
     const c = app.profile.get('commander', ''); const commander = typeof c === 'string' ? c : '';
     // the campaign's own pre-start step (a posting, a year…): its answer is merged into the options; null = backed out
-    if (def.setup) page.el.classList.add('is-setup');     // the poster steps back while the campaign asks its own questions
+    if (def.setup) { page.el.classList.add('is-setup'); page.el.inert = true; page.el.setAttribute('aria-hidden', 'true'); }     // the poster steps back while the campaign asks its own questions
     Promise.resolve(def.setup ? def.setup(app, { options: { ...(chosen[def.id] || {}) } }) : {})
       .then((picked) => {
         if (def.setup && (picked === null || picked === undefined || typeof picked !== 'object')) return null;
         return app.startGame({ config: { campaign: { id: def.id, options: { ...(chosen[def.id] || {}), ...(picked || {}) } }, seed: Date.now().toString(36), commander } });
       })
-      .catch((e) => console.error('[campaign] start', e)).finally(() => { starting = false; page.el.classList.remove('is-setup'); });
+      .catch((e) => console.error('[campaign] start', e)).finally(() => { starting = false; page.el.classList.remove('is-setup'); page.el.inert = false; page.el.removeAttribute('aria-hidden'); });
   }
 
   // ---- the stage: the focused campaign's title over its key art (the live globe, flown and graded)

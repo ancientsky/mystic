@@ -46,6 +46,7 @@ export function TitleScreen(app) {
     { key: 'campaigns', rank: 1, label: 'campaign.menu', icon: 'film', note: T('ui.title.campaignNote'), run: () => import('../campaign/select.js').then((m) => m.openCampaignSelect(app)) },
     app.meta && { key: 'daily', label: 'meta.title.daily', icon: 'calendar', run: go('daily'), note: app.meta.dailyNote() },
     app.meta && { key: 'career', label: 'meta.title.career', icon: 'award', run: go('career'), note: app.meta.careerNote() },
+    app.meta && app.cine && { key: 'theatre', label: 'hud.menu.theatre', icon: 'film', run: go('theatre') },
     { key: 'archive', label: 'codex.menu', icon: 'search', run: () => import('../../campaign/archive.js').then((m) => m.openStartingCases(app)).catch(() => {}).then(() => import('../../casefile/index.js')).then((m) => m.openArchive(app)) },
     { key: 'codex', icon: 'book', run: go('codex') },
     { key: 'load', icon: 'folder', run: go('saves', { mode: 'load' }) },
@@ -81,6 +82,8 @@ export function TitleScreen(app) {
       // The first launch opens with the film; every later visit opens with the hero shot.
       const intro = !introAsked && app.meta && app.cine && !app.meta.career().flags.intro; introAsked = true;
       if (intro) app.meta.firstLaunch().catch((e) => console.error('[title] intro', e)); else hero(app);
+      // small surprises of the front of house (optional; honours the 彩蛋 setting inside)
+      setTimeout(() => { import('../campaign/eggs.js').then((m) => m.startFrontEggs(app)).catch(() => {}); }, 3000);
     },
     destroy() { scope.destroy(); },
   };

@@ -2,6 +2,7 @@
 // real history behind the scenario. History: the verdict, "history and you" in three columns with the record's own
 // range, counting basis and fact-check status, your chapter decisions, and what the people of that year lacked.
 // Resolves 'title' | 'retry' | { campaign: { id, options } }.
+import { eggSvg, hasEggArt } from '../campaign/egg-props.js';
 import { CounterfactualBlock } from '../campaign/counterfactual.js';
 import { h, T, on, trapFocus, animate } from '../kit/dom.js';
 import { Button } from '../kit/controls.js';
@@ -12,6 +13,7 @@ import { tl, t, fmtNum, fmtPct, fmtCompact, hasKey } from '../../i18n/index.js';
 import { paragraphs } from '../campaign/present.js';
 
 const host = () => document.getElementById('ui-root') || document.body;
+const eggShelf = (m) => { const ids = (m.eggs || []).filter(hasEggArt); return ids.length ? h('div', { class: 'db-eggs', dataset: { debrief: 'eggs' } }, h('span', { class: 'db-eggs-label' }, T('taiwan.debrief.eggs')), ids.map((id) => h('span', { class: 'egg-item', dataset: { egg: id.slice(7) } }, eggSvg(id, 34)))) : null; };
 const txt = (v) => (v && typeof v === 'object' ? tl(v) : typeof v === 'string' && hasKey(v) ? t(v) : String(v ?? ''));
 const prose = (v, cls = 'db-prose') => (v && typeof v === 'object' ? paragraphs(v, cls) : h('div', { class: cls }, String(txt(v)).split(/\n{2,}/).filter(Boolean).map((p) => h('p', null, p))));
 const big = (n) => (n == null || !Number.isFinite(n) ? '–' : Math.abs(n) < 1e6 ? fmtNum(Math.round(n)) : fmtCompact(n, 2));
@@ -33,7 +35,7 @@ const caseRows = (cases) => (cases.length ? h('ul', { class: 'nd-rows' }, cases.
 
 // ------------------------------------------------------------------ Taiwan Command
 const TAIWAN = {
-  ending: (m) => h('div', { class: 'db-page db-ending' }, h('div', { class: 'db-kicker' }, T('taiwan.debrief.kicker', { day: m.days })), h('h1', { class: 'db-title' }, txt(m.title)), h('div', { class: 'db-rule', 'aria-hidden': 'true' }), prose(m.text),
+  ending: (m) => h('div', { class: 'db-page db-ending' }, h('div', { class: 'db-kicker' }, T('taiwan.debrief.kicker', { day: m.days })), m.meme ? h('div', { class: 'db-noncanon', dataset: { debrief: 'noncanon' } }, h('b', null, T('taiwan.meme.badge')), m.memeDesc ? h('span', null, txt(m.memeDesc)) : null) : null, h('h1', { class: 'db-title' }, txt(m.title)), h('div', { class: 'db-rule', 'aria-hidden': 'true' }), prose(m.text), eggShelf(m),
     h('p', { class: 'nd-sub' }, `${txt(m.scenarioTitle)} · ${m.postingName ? txt(m.postingName) : t('taiwan.posting.central')}`)),
   record: (m) => {
     const s = m.stats;

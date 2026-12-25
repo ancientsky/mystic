@@ -6,7 +6,7 @@ const ORBIT = [
   { lat: -10, lon: -84, distance: 2.75, tilt: 8, roll: -3, seconds: 28 }, { lat: 22, lon: -168, distance: 2.6, tilt: 12, roll: -5, seconds: 30 },
 ];
 // Screens that leave the camera to us. Archives, campaigns and cutscenes fly it themselves and must not be interrupted.
-const OURS = new Set(['title', 'newgame', 'saves', 'settings', 'codex', 'credits', 'calibrate', 'daily', 'career', 'missing']);
+const OURS = new Set(['title', 'newgame', 'saves', 'settings', 'codex', 'credits', 'calibrate', 'daily', 'career', 'theatre', 'missing']);
 const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 let holding = false; let heroDone = false;
 

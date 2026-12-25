@@ -94,6 +94,9 @@ html.in-game.has-modal .toast-root { right: var(--s-5); top: auto; bottom: 1.2re
 .saved-sub { color: var(--ink-3); font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-shadow: 0 1px .3rem #000; }
 .hud-saved.is-pending .saved-value { visibility: hidden; height: .2rem; }
 .hud-saved.is-pending .saved-label { color: var(--ink-3); }
+.hud-saved.is-level .saved-value { visibility: hidden; height: .2rem; }
+.hud-saved.is-level .saved-label { color: var(--ink-2); font-size: .82rem; }
+.hud-saved.is-level::before { background: linear-gradient(90deg, transparent, rgb(190 205 225 / .45), transparent); }
 .hud-saved.is-negative .saved-value { color: #ffd9dc; text-shadow: 0 0 1.4rem rgb(255 77 94 / .45), 0 2px .5rem rgb(0 0 0 / .8); }
 .hud-saved.is-negative::before { background: linear-gradient(90deg, transparent, rgb(255 77 94 / .7), transparent); }
 
@@ -343,3 +346,17 @@ html.in-game.has-modal .toast-root { right: var(--s-5); top: auto; bottom: 1.2re
 @media (max-width: 1100px) { .hud { --left-w: 17.5rem; --right-w: 18.5rem; } .top-meters .meter > .icon, .res-sub { display: none; } .dock-btn { min-width: 3.4rem; } .dock-btn .dock-label { display: none; } .dock-legend .legend-text { display: none; } }
 @media (max-width: 900px) { .hud-left { display: none; } .hud-sheet, .hud-advisor { left: var(--pad); } .hud-right { width: min(var(--right-w), 46vw); } .top-meters { display: none; } }
 html[data-motion='reduced'] .hud * { animation: none !important; transition: none !important; }
+
+/* Meme Mode: the run is outside the record, and says so for as long as it lasts */
+.hud-noncanon { position: absolute; left: 50%; top: calc(var(--top-h) + 7.2rem); transform: translateX(-50%); display: inline-flex; align-items: baseline; gap: .7rem; max-width: min(44rem, 70vw); padding: .22rem .9rem; border: 1px dashed rgb(242 193 78 / .75); border-radius: .4rem; background: rgb(7 12 23 / .82); color: #f2c14e; font-size: .82rem; pointer-events: auto; }
+.hud-noncanon b { letter-spacing: .3em; white-space: nowrap; }
+.hud-noncanon-desc { color: var(--ink-2); display: none; }
+.hud-noncanon:hover .hud-noncanon-desc, .hud-noncanon:focus .hud-noncanon-desc, .hud-noncanon.is-inline .hud-noncanon-desc, .hud-noncanon.is-fresh .hud-noncanon-desc { display: inline; }
+.hud-noncanon.is-inline { position: static; transform: none; margin: 0 0 .8rem; max-width: none; }
+.hud.is-quiet .hud-noncanon { opacity: 0; }
+
+/* Scrolling panes say so: the last lines fade out instead of being cut mid-row, and the end of the list clears the fade */
+.sit-pane, .ctx-pane, .obj-list { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.7rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 1.7rem), transparent); padding-bottom: 1.9rem; scrollbar-color: rgb(140 190 230 / .45) transparent; }
+.hud-saved.is-level .saved-sub { color: var(--ink-2); }
+.sr-paused { display: flex; align-items: center; gap: .45rem; margin: .9rem 0 0; color: var(--amber); font-size: .86rem; font-weight: 600; } .sr-paused .icon { width: .9rem; height: .9rem; }
+.sr-level { font-size: 1.05rem; line-height: 1.6; color: var(--ink-1); }

@@ -94,7 +94,10 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
     st.act = phase; st.acts.push({ phase, day: view.day });
     if (!announce) return;
     const p = PHASES[phase]; if (!p) return;
-    ctx.queue.titleCard({ kicker: T('taiwan.act.kicker', { n: st.acts.length }), title: p.name, sub: T(`taiwan.phase.${p.id}.sub`), seconds: 4.4 });
+    ctx.queue.titleCard({ kicker: T('taiwan.act.kicker', { n: st.acts.length }), title: p.name, sub: T(`taiwan.phase.${p.id}.sub`), seconds: 4.4,
+      cine: st.acts.length > 1 ? { id: `act:taiwan-${p.id}`, ctx: { n: Math.min(4, st.acts.length), title: p.name } } : null });
+    // the night the surge arrives, the posting's regional centre keeps its lights on
+    { const nm = (profile || REGION_PROFILES[0])?.name; if (phase === 3 && nm) ctx.queue.beat({ id: 'set:night-shift', ctx: { centre: { zh: nm.zh, en: nm.en, ja: nm.ja } } }); }
     ctx.queue.beat({ id: `tw-act-${p.id}`, lines: [`taiwan.phase.${p.id}.line`], shots: actShots(phase), music: { mood: phase >= 4 && phase < 6 ? 'crisis' : phase >= 2 && phase < 6 ? 'tension' : phase >= 6 ? 'hope' : 'briefing', intensity: 0.45 } });
     ctx.queue.enqueue(() => { ui?.stage?.overview?.(); });
     ctx.hud.log({ key: 'taiwan.log.act', params: { name: p.name }, sev: phase >= 3 && phase <= 4 ? 'warn' : 'info', type: 'milestone' });
@@ -171,12 +174,13 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       cases: st.cf.done.map((d) => ({ ...d, title: caseById.get(d.id)?.title || null })),
       cast, counterparts, series: seriesOf(summary), history: scenario.history || null,
       cf: counterfactualOf(summary, homePopM(ctx.sim.world, 'TWN')),
-      meme: !!built.meme, ranked: !built.meme,
+      meme: !!built.meme, ranked: !built.meme, memeDesc: built.meme ? built.memeDesc || null : null, eggs: Array.isArray(st.eggs) ? st.eggs.slice(-24) : [],
     };
   }
 
   const plugin = {
     id: 'taiwan', ownsEnding: true, briefing: false,
+    nonCanon: built.meme ? { desc: built.memeDesc || null } : null,
     config: built.config,
     content: built.content,
     world: world ? () => world : undefined,
@@ -211,7 +215,8 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       if (view.ended) { finishNow(view); return; }
       if (!n) return;
       const lv = n.alert?.level ?? 0;
-      if (lv !== st.alertLevel) { st.alertLevel = lv; st.alertDay = view.day; }
+      if (lv !== st.alertLevel) { if (lv > st.alertLevel && st.opened) c.queue.beat({ id: 'set:press-1400' }); st.alertLevel = lv; st.alertDay = view.day; }   // a raised alert is announced at 14:00
+      for (const ev of events || []) if (ev?.type === 'decision' && /typhoon/.test(`${ev.eventId ?? ''} ${ev.id ?? ''} ${ev.key ?? ''}`)) { c.queue.beat({ id: 'set:typhoon' }); break; }
       trackObjectives(view, events);
       paceLight(view);
       eggs?.onDay(view);

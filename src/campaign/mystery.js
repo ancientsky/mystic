@@ -99,6 +99,7 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
   }
 
   plugin = createRunnerCampaign(app, {
+    setBefore: (id) => (id === 'beat.reveal' ? { id: 'set:reveal' } : null),
     id: 'unknown', kind: 'mystery', runner, config: built.config, content: built.content, state,
     chapters: (id) => P.CHAPTER_BY_ID[id], beats: P.BEATS, acts: P.ACTS, titleKey: 'campaign.unknown.title',
     delegate: (id) => runner.skipChapter(id),

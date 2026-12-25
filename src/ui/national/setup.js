@@ -19,7 +19,9 @@ function Layer({ kind, onBack }) {
   const back = Button({ label: T('ui.back'), icon: 'chevronLeft', variant: 'ghost', onClick: () => onBack(), attrs: { 'data-setup': 'back' } });
   const body = h('div', { class: 'ns-body' });
   const el = h('div', { class: ['natsetup', `natsetup-${kind}`], role: 'dialog', 'aria-modal': 'true', dataset: { setup: kind } },
-    h('header', { class: 'ns-head' }, back, h('div', { class: 'ns-heading' }, kicker, title, lead)), body);
+    h('header', { class: 'ns-head' }, back, h('div', { class: 'ns-heading' }, kicker, title, lead),
+      // the seal of the posting order (three quick clicks: an easter egg of the front runner, nothing else)
+      kind === 'taiwan' ? h('button', { type: 'button', class: 'ns-seal', dataset: { eggTarget: 'announcement_seal' }, 'aria-label': T('taiwan.setup.seal') }, h('span', { 'aria-hidden': 'true' }, '令')) : null), body);
   host().append(el);
   let release = trapFocus(el);
   scope.add(on(el, 'keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); uiSound('ui.close'); onBack(); } }));

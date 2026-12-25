@@ -54,11 +54,17 @@ export function createRunnerCampaign(app, o) {
   function perform(cmds) { if (destroyed || !ctx) return; for (const c of cmds || []) { try { one(c); } catch (e) { console.error(`[campaign:${o.id}] command ${c?.type}`, e); } } syncEvidence(); changed(); }
   function one(c) {
     switch (c?.type) {
-      case 'beat': ctx.queue.beat(beatOf(c.id)); break;
+      case 'beat': {
+        const set = o.setBefore?.(c.id);                // a set piece that precedes this beat (docs/CINE_API.md)
+        if (set) ctx.queue.beat({ id: set.id, ctx: set.ctx || {} });
+        ctx.queue.beat(beatOf(c.id)); break;
+      }
       case 'act': {
         const a = actById.get(c.id);
         ctx.queue.enqueue(async () => { ctx.audio?.sfx('sub.drop', { gain: 0.7 }); });
-        ctx.queue.titleCard({ kicker: loc(o.titleKey), title: a ? loc(a.name) : '', sub: a?.premise ? loc(a.premise) : '', seconds: 4.6, tone: o.kind });
+        const title = a ? loc(a.name) : ''; const sub = a?.premise ? loc(a.premise) : '';
+        ctx.queue.titleCard({ kicker: loc(o.titleKey), title, sub, seconds: 4.6, tone: o.kind,
+          cine: (c.index ?? 0) > 1 ? { id: `act:${o.id}-${c.index ?? c.id}`, ctx: { n: c.index, title: a ? locNow(a.name) : '', sub: a?.premise ? locNow(a.premise) : '', route: app.cine?.routeSoFar?.() ?? [] } } : null });
         if (a) ctx.hud.log({ key: 'campaign.log.act', params: { name: locNow(a.name) }, sev: 'info', type: 'news' });
         break;
       }

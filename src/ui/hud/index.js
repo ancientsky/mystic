@@ -175,6 +175,13 @@ export function createHud(ctx) {
     sitrep: (dataObj, summary) => SitrepPanel(ctx, dataObj, summary).modal.closed,
     endingCard: (summary) => EndingCard(ctx, summary),
     afterAction: (summary) => AfterAction(ctx, summary),
+    /** Mark the run as outside the record (Meme Mode): a standing 非正史 plate, with the mode's own description under it. */
+    setNonCanon(label, desc) {
+      if (destroyed || el.querySelector('.hud-noncanon')) return;
+      el.dataset.noncanon = '1';
+      const plate = h('div', { class: 'hud-noncanon is-fresh', dataset: { hud: 'noncanon' }, role: 'note', tabindex: '0' }, h('b', null, label), desc ? h('span', { class: 'hud-noncanon-desc' }, desc) : null);
+      el.append(plate); setTimeout(() => plate.classList.remove('is-fresh'), 20000);   // the description shows for the first seconds, then on hover or focus
+    },
     /** A brief loss of signal across the instruments (Phantom skin; no effect elsewhere or in reduced motion). */
     flicker() { if (destroyed || el.classList.contains('is-signal-lost')) return; el.classList.add('is-signal-lost'); setTimeout(() => el.classList.remove('is-signal-lost'), 700); },
     destroy() {

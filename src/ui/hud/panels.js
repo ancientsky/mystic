@@ -80,11 +80,18 @@ export function SitrepPanel(ctx, data, summary) {
   const { game } = ctx; const v = game.view(); const d = data.delta;
   const tile = (k, value, delta, tone) => h('div', { class: 'sr-tile', dataset: { tone: tone || '' } }, h('span', { class: 'sr-k' }, T(`hud.sitrep.${k}`)), h('b', { class: 'num' }, value), h('span', { class: 'sr-d num' }, delta));
   const comp = summary ? Object.keys(summary.components || {}).map((k) => { const bar = Bar({ label: T(`sim.score.${k}`), tone: summary.components[k] > 0.66 ? 'green' : summary.components[k] > 0.4 ? 'cyan' : 'amber' }); bar.set(summary.components[k]); return h('div', { class: 'mrow' }, h('span', { class: 'mrow-k' }, T(`sim.score.${k}`)), bar, h('span', { class: 'mrow-v num' }, fmtPct(summary.components[k], 0))); }) : [];
+  // the same rule as the plate under the top bar: credit only what the player's orders and a clear estimate account for
+  const savedTile = () => {
+    const ls = v.global.livesSaved; const acted = summary?.stats ? summary.stats.actions : 1; const floor = ls ? Math.max(20, 0.02 * ((v.global.repDeaths || 0) + Math.abs(ls.est))) : 0;
+    const sign = !ls ? 0 : acted > 0 && ls.lo > 0 && ls.est >= floor ? 1 : acted > 0 && ls.hi < 0 && -ls.est >= floor ? -1 : 0;
+    if (!sign) return h('div', { class: 'sr-tile', dataset: { tone: '' } }, h('span', { class: 'sr-k' }, T('hud.sitrep.saved')), h('b', { class: 'sr-level' }, ls ? T('hud.saved.level') : '—'), h('span', { class: 'sr-d' }, T(!ls ? 'hud.saved.early' : acted > 0 ? 'hud.saved.levelNoise' : 'hud.saved.levelIdle')));
+    return h('div', { class: 'sr-tile', dataset: { tone: sign > 0 ? 'green' : 'red' } }, h('span', { class: 'sr-k' }, T(sign > 0 ? 'hud.sitrep.saved' : 'hud.saved.labelNeg')), h('b', { class: 'num' }, fmtCompact(Math.abs(ls.est), 1)), h('span', { class: 'sr-d num' }, signed(Math.abs(d.saved) * Math.sign(d.saved * sign || 1), (x) => fmtCompact(x, 1))));
+  };
   const body = h('div', { class: 'sitrep', dataset: { hud: 'sitrep' } },
     h('p', { class: 'sr-period' }, T('hud.sitrep.period', { from: dateOf(v, data.from), to: dateOf(v, data.to) })),
     h('div', { class: 'sr-tiles' },
       tile('cases', big(data.now.cases), signed(d.cases, big), 'cyan'), tile('deaths', big(data.now.deaths), signed(d.deaths, big), 'amber'),
-      tile('countries', fmtNum(data.now.countries), signed(d.countries), d.countries > 0 ? 'amber' : 'green'), tile('saved', fmtCompact(data.now.saved, 1), signed(d.saved, (x) => fmtCompact(x, 1)), data.now.saved >= 0 ? 'green' : 'red')),
+      tile('countries', fmtNum(data.now.countries), signed(d.countries), d.countries > 0 ? 'amber' : 'green'), savedTile()),
     h('blockquote', { class: 'sr-stat' }, icon('award'), h('p', null, T(data.stat.key, { ...data.stat.params, n: data.stat.params.n !== undefined ? fmtNum(data.stat.params.n) : undefined }))),
     h('div', { class: 'sr-cols' },
       h('section', null, h('h3', { class: 'ctx-h' }, T('hud.sitrep.period2')),
@@ -95,6 +102,7 @@ export function SitrepPanel(ctx, data, summary) {
           h('div', { class: 'kv' }, h('span', { class: 'kv-k' }, T('hud.sit.rt')), h('b', { class: 'num' }, v.global.rt ? fmtNum(v.global.rt.est, 2) : '—')))),
       summary ? h('section', null, h('h3', { class: 'ctx-h' }, T('hud.sitrep.assessment')), h('div', { class: 'sr-grade' }, h('span', { class: 'grade', dataset: { grade: summary.grade } }, summary.grade), h('div', null, h('b', { class: 'num' }, T('hud.sitrep.score', { n: Math.round(summary.score) })), h('span', null, T('hud.sitrep.provisional')))), h('div', { class: 'mrows' }, comp)) : null));
   const go = Button({ label: T('hud.sitrep.continue'), variant: 'primary', icon: 'play', onClick: () => modal.close(), attrs: { 'data-autofocus': '' } });
+  body.append(h('p', { class: 'sr-paused', dataset: { hud: 'sitrep-paused' } }, icon('pause'), T('hud.sitrep.paused')));
   const modal = Modal({ title: T('hud.sitrep.title', { n: v.day }), kicker: T('hud.sitrep.kicker'), size: 'lg', class: 'modal-hud modal-sitrep', body, actions: [go] });
   return { modal };
 }

@@ -34,7 +34,7 @@ async function create(app, { seed, options = {}, state }) {
       const pack = LT.twMemePack(); registerStrings(pack.locales);
       built.config = LT.withTaiwanMemeMode(built.config, pack);
       built.content = { ...built.content, extraEvents: [...(built.content.extraEvents || []), ...pack.defs] };
-      built.meme = true;
+      built.meme = true; built.memeDesc = LT.TW_MEME_MUTATOR?.desc || null;
     } catch (e) { console.warn('[taiwan] meme pack unavailable', e); }
   }
   if (state) await stage.preload();

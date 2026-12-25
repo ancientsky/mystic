@@ -112,7 +112,11 @@ export function createCampaignHost(deps) {
     },
     titleCard(card) {
       return enqueue(async () => {
-        hud.closePanel(); hud.setCine(true);
+        hud.closePanel();
+        // an act break may have a cutscene of its own: the card is what is shown when the scene is missing, seen or switched off
+        const c = card?.cine;
+        if (c?.id && deps.hasCine(c.id)) { const t0 = performance.now(); await deps.playCine(c.id, { beat: { id: c.id, ctx: c.ctx } }); if (performance.now() - t0 > 1500) return; }
+        hud.setCine(true);
         try { await (await ui()).titleCard(app, card || {}); } catch (e) { warn('titleCard', e); }
         finally { await restoreAfterPresentation(); }
       });
@@ -228,6 +232,10 @@ export function createCampaignHost(deps) {
     ctx, hook,
     start(restored) {
       lastHour = Math.floor(hour());
+      if (!restored) {                                  // the campaign's opening film, before its first beat (once per career)
+        let op = null; try { op = typeof plugin.opening === 'function' ? plugin.opening() : { id: `opening:${plugin.id}` }; } catch { op = null; }
+        if (op?.id && deps.hasCine(op.id)) queue.beat({ id: op.id, ctx: op.ctx || {} });
+      }
       const r0 = hook('onStart', ctx, { restored: !!restored });
       // an hour-paced story resumes at the hour it was saved, not at midnight
       if (restored && Number.isFinite(marks['clock:frac']) && clock.secondsPerDay?.() > 6) { clock.setFraction?.(marks['clock:frac']); lastHour = Math.floor(hour()); }

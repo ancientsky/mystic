@@ -10,6 +10,9 @@ import { Typewriter } from '../kit/display.js';
 import { hasKey } from '../../i18n/index.js';
 
 const TONE_GRADE = { triumphant: 'hope', hopeful: 'hope', bittersweet: 'neutral', pyrrhic: 'cold', grim: 'elegy', catastrophic: 'elegy' };
+/** True when the run cannot be told apart from the world where nobody acted: no orders given, or a difference inside the noise. */
+const levelWith = (s) => (s?.stats && !s.stats.actions) || s?.counterfactual?.verdict === 'identical' || s?.counterfactual?.verdict === 'noise';
+
 export const toneGrade = (tone) => TONE_GRADE[tone] || 'neutral';
 
 /** Full-screen ending card. Resolves when the player continues. */
@@ -23,7 +26,7 @@ export function EndingCard(ctx, summary) {
       tw,
       summary.coda && hasKey(summary.coda.key) ? h('p', { class: 'end-coda' }, T(summary.coda.key)) : null,
       h('div', { class: 'end-figures' },
-        h('div', null, h('b', { class: 'num' }, T(() => big(Math.round(summary.livesSaved)))), h('span', null, T(summary.livesSaved < 0 ? 'hud.end.livesLost' : 'hud.end.livesSaved'))),
+        levelWith(summary) ? h('div', null, h('b', { class: 'num end-level' }, '≈'), h('span', null, T('hud.saved.level'))) : h('div', null, h('b', { class: 'num' }, T(() => big(Math.abs(Math.round(summary.livesSaved))))), h('span', null, T(summary.livesSaved < 0 ? 'hud.end.livesLost' : 'hud.end.livesSaved'))),
         h('div', null, h('b', { class: 'num' }, T(() => big(Math.round(summary.deaths.actual)))), h('span', null, T('hud.end.deaths'))),
         h('div', null, h('b', { class: 'num' }, T(() => fmtNum(summary.days))), h('span', null, T('hud.end.days')))),
       CounterfactualBlock(counterfactualOf(summary), { compact: true }));
@@ -63,8 +66,10 @@ export function AfterAction(ctx, summary) {
       h('header', { class: 'aar-top' },
         h('div', { class: 'aar-grade' }, h('span', { class: 'grade grade-xl', dataset: { grade: summary.grade } }, summary.grade), h('div', null, h('b', { class: 'num' }, T('hud.sitrep.score', { n: Math.round(summary.score) })), h('span', null, T(`sim.tone.${summary.tone}`)))),
         h('div', { class: 'aar-ending' }, h('div', { class: 'kicker' }, T('hud.aar.ending')), h('h3', null, T(summary.titleKey)), h('p', null, T('hud.end.day', { n: fmtNum(summary.days), date: fmtDate(summary.days, summary.config?.startISO) })))),
+      summary.meme ? h('div', { class: 'hud-noncanon is-inline', dataset: { hud: 'noncanon' } }, h('b', null, T('events.meme.label')), h('span', { class: 'hud-noncanon-desc' }, T('events.meme.desc'))) : null,
       h('div', { class: 'aar-figs' },
-        fig(summary.livesSaved < 0 ? 'hud.end.livesLost' : 'hud.end.livesSaved', big(Math.abs(Math.round(summary.livesSaved))), fmtPct(Math.abs(summary.savedFrac || 0), 0), summary.livesSaved < 0 ? 'red' : 'green'),
+        levelWith(summary) ? fig('hud.saved.level', '≈', t(summary.stats?.actions ? 'hud.saved.levelNoise' : 'hud.saved.levelIdle'), null)
+          : fig(summary.livesSaved < 0 ? 'hud.end.livesLost' : 'hud.end.livesSaved', big(Math.abs(Math.round(summary.livesSaved))), fmtPct(Math.abs(summary.savedFrac || 0), 0), summary.livesSaved < 0 ? 'red' : 'green'),
         fig('hud.aar.deathsTrue', big(Math.round(summary.deaths.actual)), t('hud.aar.reportedN', { n: big(Math.round(summary.deaths.reported)) }), 'amber'),
         fig('hud.aar.deathsShadow', big(Math.round(summary.deaths.counterfactual)), null),
         fig('hud.aar.infTrue', big(Math.round(summary.infections.actual)), t('hud.aar.reportedN', { n: big(Math.round(summary.infections.reported)) }), 'cyan')),

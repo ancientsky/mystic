@@ -33,6 +33,8 @@ async function boot() {
   await page.goto(`http://localhost:${PORT}/`); await page.waitForSelector('.boot-begin', { timeout: 120000 });
   await page.evaluate((l) => { mystic.settings.set('calibrated', true); mystic.settings.set('lang', l); mystic.settings.set('muted', true); mystic.settings.set('voiceEnabled', false); mystic.settings.set('quality', 'low'); }, LANG);
   await page.click('.boot-begin'); await sleep(2500);
+  // which cutscenes the campaign asks for (ids only; kept across the reload in sessionStorage)
+  await page.evaluate(() => { const c = mystic.cine; if (!c?.play) return; const p = c.play; c.play = function (id, ctx) { try { const l = JSON.parse(sessionStorage.getItem('e2e.cines') || '[]'); l.push(String(id)); sessionStorage.setItem('e2e.cines', JSON.stringify(l)); } catch { /* optional */ } return p.apply(this, arguments); }; }).catch(() => {});
   for (let i = 0; i < 14; i++) { const playing = await page.evaluate(() => { const p = mystic.cine?.isPlaying?.(); mystic.cine?.skip?.(); return p; }); if (!playing && i > 2) break; await sleep(400); }
 }
 
@@ -193,7 +195,8 @@ async function debrief(truth) {
   const info = await page.evaluate(() => ({ title: document.title, seen: mystic.profile.get('campaigns'), replay: [...document.querySelectorAll('.db-replay')].length }));
   note(`${TAG}: profile ${JSON.stringify(info.seen)} replay buttons ${info.replay}`);
   await page.evaluate(() => document.querySelector('[data-campaign-action="debrief-title"]')?.click());
-  await sleep(2500);
+  // the post-credits scene (once per career) plays between the debrief and the title
+  for (let i = 0; i < 40; i++) { await sleep(500); const st = await page.evaluate(() => { const p = !!mystic.cine?.isPlaying?.(); if (p) mystic.cine.skip?.(); return { p, mode: document.documentElement.dataset.mode }; }); if (!st.p && st.mode === 'menu') break; }
   const back = await page.evaluate(() => ({ mode: document.documentElement.dataset.mode, session: !!mystic.session }));
   if (back.mode !== 'menu') errors.push(`after the debrief the game did not return to the title (${JSON.stringify(back)})`);
 }
@@ -281,6 +284,7 @@ for (let i = 0; i < 6000 && !done; i++) {
 }
 if (!done && !errors.length) errors.push('did not reach the debrief');
 const csp = errors.filter((e) => /Content Security Policy|Refused to/i.test(e)).length;
-console.log(JSON.stringify({ tag: TAG, campaign: CAMPAIGN, lang: LANG, style: STYLE, truth: truth.id, reachedDebrief: done, minutes: +((Date.now() - t0) / 60000).toFixed(1), counters, errors: errors.length, csp, firstErrors: errors.slice(0, 5) }, null, 1));
+const cines = await page.evaluate(() => { try { return JSON.parse(sessionStorage.getItem('e2e.cines') || '[]'); } catch { return []; } }).catch(() => []);
+console.log(JSON.stringify({ tag: TAG, campaign: CAMPAIGN, lang: LANG, style: STYLE, truth: truth.id, reachedDebrief: done, minutes: +((Date.now() - t0) / 60000).toFixed(1), counters, cines, errors: errors.length, csp, firstErrors: errors.slice(0, 5) }, null, 1));
 await browser.close();
 process.exit(done && !errors.length ? 0 : 1);

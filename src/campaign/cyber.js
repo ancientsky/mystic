@@ -208,6 +208,8 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
   };
 
   plugin = createRunnerCampaign(app, {
+    // the hijacked page is the first thing the player meets; the real cases are found on foot (act III)
+    setBefore: (id) => { const o = (() => { try { const w = app.game?.world; const i = w?.countryIndex?.TWN ?? w?.countries?.findIndex((x) => x.id === 'TWN'); return i >= 0 && i != null ? { ci: i } : { lat: 25.04, lon: 121.52 }; } catch { return { lat: 25.04, lon: 121.52 }; } })(); return id === 'beat.two-curves' ? { id: 'set:hijacked-site', ctx: o } : id === 'beat.on-foot' ? { id: 'set:real-cases', ctx: o } : null; },
     id: 'phantom', kind: 'cyber', runner, config: built.config, content: built.content, state,
     chapters: (id) => (typeof P.chapterFor === 'function' ? P.chapterFor(id, runner.state.campaign.variant) : null) || P.CHAPTER_BY_ID[id], beats: P.BEATS, acts: P.ACTS, titleKey: 'campaign.phantom.title',
     delegate: (id) => runner.delegateChapter(id),

@@ -7,6 +7,8 @@ export const TAIWAN_CARD = tables({
   'taiwan.opt.meme': ['梗模式：台灣特調（非正史）', 'Meme Mode: Taiwan blend (not canon)', 'ミームモード：台湾ブレンド（正史外）'],
   'taiwan.opt.meme.off': ['正史', 'Canon', '正史'],
   'taiwan.opt.meme.on': ['非正史', 'Not canon', '正史外'],
+  'taiwan.setup.seal': ['派令關防', 'Seal of the posting order', '辞令の公印'],
+  'taiwan.debrief.eggs': ['這一局，桌上多了這些', 'What turned up on the desk this time', '今回、机の上に増えたもの'],
   'taiwan.meme.badge': ['非正史', 'NOT CANON', '正史外'],
   'taiwan.card.meta': ['11 個情境 · 7 個職位 · 內含疫調檔案', '11 scenarios · 7 postings · frontline case files', 'シナリオ11 · ポスト7 · 現場の調査ファイル収録'],
 });

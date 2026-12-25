@@ -350,3 +350,26 @@ start (`ARCHIVE.fromStart`); the driver unlocks the rest on completion.
 4. Tests: `startGame` is DOM-bound; use `tests/campaign/headless.mjs` for the plugin against the real simulation,
    and add a Playwright pass that plays from campaign select to the ending (`tests/campaign/e2e-campaign.mjs`).
 5. Never render hidden truths before your epilogue; never put them in strings the HUD shows or in `hud.log` keys.
+
+### Cutscene wiring (phase 3d)
+
+The controller does this for every story campaign (`ownsEnding`), so a plugin needs no code for the common cases:
+
+- **Opening**: before `onStart` of a fresh run the host queues `opening:<plugin.id>`. A plugin may give its own with
+  `plugin.opening() → { id, ctx }` (history: `opening:history { year, lat, lon, title }`). Restored runs skip it; the
+  cinematics module shows an opening once per career.
+- **Director**: `app.cine.cueForEvent(ev, view)` is asked for every event that passes `filterEvent`, and
+  `cueForDay(day, view)` once a day; the cue is queued behind the campaign's own beats. Endings, act breaks, openings
+  and post-credit scenes from the director are dropped (the campaign owns them), and so are `identified` / `variant`
+  scenes in `kind: 'mystery' | 'cyber'` (they would name what the campaign hides). `plugin.cineFilter(cue) → false`
+  drops any other cue.
+- **Act breaks**: `ctx.queue.titleCard({ …, cine: { id: 'act:<key>', ctx: { n, title, sub } } })` plays the act
+  cutscene and falls back to the card when the scene is missing, already seen in this run, or switched off. The runner
+  driver does this for every `act` command after the first (`act:<plugin.id>-<index>`).
+- **Set pieces**: `ctx.queue.beat({ id: 'set:…', ctx })`. The runner driver asks `o.setBefore(beatId) → { id, ctx } | null`
+  before each pack beat (UNKNOWN: `set:reveal` before `beat.reveal`; Phantom: `set:hijacked-site`, `set:real-cases`).
+- **Coda**: after `onEnd` resolves `{ handled: true }` the controller stores the run's trailer
+  (`app.meta.addReel(reelOf(summary, { camp: plugin.id, route }))`, national-mode runs; meta keeps global-mode ones
+  itself) and plays `postcredits:<plugin.id>` once per career, then leaves.
+- **Meme Mode**: a run with `state.flags.meme` gets the standing 非正史 plate (`plugin.nonCanon = { desc: {zh,en,ja} }`
+  supplies the description), and its summary goes to meta with `meme: true, ranked: false` and a `MEME-` seed.

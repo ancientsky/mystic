@@ -5,7 +5,7 @@ import { T } from '../ui/kit/dom.js';
 import { Modal } from '../ui/kit/overlay.js';
 import { Button } from '../ui/kit/controls.js';
 import { h, icon } from '../ui/hud/util.js';
-import { getLang, t, fmtDate, hasKey } from '../i18n/index.js';
+import { getLang, t, tl, fmtDate, hasKey } from '../i18n/index.js';
 import { createClock, SPEEDS } from './clock.js';
 import { tensionOf, threatLevel, isReceding } from './threat.js';
 import { createLog } from './log.js';
@@ -115,6 +115,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
     hud: null,
   };
   const hud = createHud({ app, sim, world, game, ext: plugin?.hud || null, campaignCtx: () => host?.ctx || null });
+  // Meme Mode is never passed off as the record: the plate stays on screen for the whole run
+  if (state.flags?.meme) { try { hud.setNonCanon(T('events.meme.label'), plugin?.nonCanon?.desc ? T(() => tl(plugin.nonCanon.desc)) : T('events.meme.desc')); } catch (e) { console.warn('[game] non-canon plate', e); } }
   game.hud = { highlight: hud.highlight, openPanel: hud.openPanel, closePanel: hud.closePanel, clearHighlight: hud.clearHighlight };
   hud.advisor.setMuted(!pref('advisors'));
   offs.push(app.settings.onChange?.((k, v) => { if (k === 'advisors') hud.advisor.setMuted(!v); }) || (() => {}));
@@ -198,7 +200,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
       render.syncDay(view, tension, !dayPassed);
       audio.flushDay(); audio.syncDay(view, tension, { ticking: dayPassed && !view.blocked, speed: clock.getSpeed(), base: scoreBase() });
       t0 = performance.now(); if (dayPassed) bindMsSum += t0 - tb;
-      hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) });
+      hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view), acted: state.stats?.actions ?? 0 });
       hudErrors = 0;
     } catch (e) { console.error('[game] presentation', e); if (++hudErrors >= 3) simFailure(e); }
     lastHudMs = performance.now() - t0; if (dayPassed) { hudTicks++; hudMsSum += lastHudMs; if (lastHudMs > maxHudMs) maxHudMs = lastHudMs; }
@@ -206,7 +208,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (view.pendingDecisions.length && !decisionsQueued) { decisionsQueued = true; enqueue(runDecisions); }
     if (view.ended && !endStarted && !plugin?.ownsEnding) { ended = true; endStarted = true; clock.pause('ended'); enqueue(() => endFlow(false)); return; }
     if (dayPassed) {
-      const cue = story ? null : safe(() => cine?.cueForDay?.(view.day, view)); if (cue) enqueue(() => playCine(cue.id, cue.ctx));
+      const cue = storyCue(safe(() => cine?.cueForDay?.(view.day, view))); if (cue) enqueue(() => playCine(cue.id, cue.ctx));
       if (!story && !ff && sitrepDue(view, ui.lastSitrep)) enqueue(runSitrep);
       if (!story) coach();
       autosaver.onDay(view.day);
@@ -226,9 +228,10 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (ev.type === 'objective' && (ev.status === 'done' || ev.status === 'failed')) {
       app.ui.toasts.show({ tone: ev.status === 'done' ? 'success' : 'warning', icon: 'target', title: T(ev.key, ev.params), timeout: 6000 });
     }
-    if (story) return;                                  // a story campaign directs its own beats
-    const cue = safe(() => cine?.cueForEvent?.(ev, view));
+    // a story campaign directs its own beats and acts; the director still gives it the set pieces (docs/CINE_API.md)
+    const cue = storyCue(safe(() => cine?.cueForEvent?.(ev, view)));
     if (cue) { enqueue(() => playCine(cue.id, cue.ctx)); return; }
+    if (story) return;
     if (!cine) beatFor(ev);
   }
 
@@ -236,7 +239,18 @@ export async function startGame(app, { config, save, campaign } = {}) {
   function refresh() {
     if (destroyed) return;
     view = sim.getView(state, world);
-    safe(() => { render.syncDay(view, tension, true); audio.syncDay(view, tension, { base: scoreBase() }); hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) }); });
+    safe(() => { render.syncDay(view, tension, true); audio.syncDay(view, tension, { base: scoreBase() }); hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view), acted: state.stats?.actions ?? 0 }); });
+  }
+  /**
+   * The director's cue as a story campaign may show it: never an ending or an act break (the campaign owns those),
+   * and never the scene that names the pathogen in a campaign that hides it.
+   */
+  function storyCue(cue) {
+    if (!cue || !story) return cue || null;
+    const id = String(cue.id || '');
+    if (/^(ending|act|opening|postcredits):/.test(id) || id === 'briefing' || id === 'recap') return null;
+    if ((plugin.kind === 'mystery' || plugin.kind === 'cyber') && /identified|variant/.test(id)) return null;
+    return typeof plugin.cineFilter === 'function' ? (safe(() => plugin.cineFilter(cue)) === false ? null : cue) : cue;
   }
   /** A campaign's own musical colour and place for the day (plugin.score), or null. */
   function scoreBase() { return plugin?.score ? safe(() => plugin.score(view)) || null : null; }
@@ -422,20 +436,38 @@ export async function startGame(app, { config, save, campaign } = {}) {
     else if (next && typeof next === 'object' && next.campaign?.id) setTimeout(() => app.startGame({ config: { difficulty: cfg.difficulty, commander: cfg.commander, seed: `${Date.now().toString(36)}`, ...next } }), 0);
     else if (next !== 'stay') setTimeout(() => app.quitToTitle(), 0);
   };
+  /** After a campaign's debrief: keep its trailer for the theatre, then the post-credits scene (once per career). */
+  async function campaignCoda(summary) {
+    const camp = plugin?.id; if (!camp) return;
+    try {
+      if ((summary.config?.mode ?? 'global') !== 'global') {   // meta keeps the trailer of a global-mode run itself
+        const { reelOf } = await import('../cine/reel.js');
+        app.meta?.addReel?.(reelOf(summary, { camp, route: app.cine?.routeSoFar?.() ?? [], app }));
+      }
+    } catch (e) { console.warn('[game] reel', e); }
+    const id = `postcredits:${camp}`;
+    if (cine?.has?.(id) && !destroyed) { try { hud.setCine(true); await cine.play(id, { once: true, view }); } catch (e) { console.warn('[game] postcredits', e); } }
+  }
   async function endFlow(replay, campaignResult) {
     let summary = sim.summarize(state, world);
+    // a Meme Mode run is not ranked: the career reads that from the seed, so the summary carries the mark there too
+    if (state.flags?.meme) summary = { ...summary, meme: true, ranked: false, config: { ...summary.config, seed: /^MEME-/.test(String(summary.config?.seed ?? '')) ? summary.config.seed : `MEME-${summary.config?.seed ?? ''}` } };
     hud.closePanel(); cancelTarget(); hud.clearHighlight(); hud.advisor.dismiss();
     render.setInteractive(false); render.select(null); audio.lock(true);
     if (host) {
       if (!replay) safe(() => writeSave(app.storage.AUTOSAVE_SLOT));
-      summary = { ...summary, campaign: campaignResult ?? null };
+      summary = { ...summary, campaign: campaignResult ?? null, config: { ...summary.config, campaign: summary.config?.campaign ?? (cfg.campaign ? { id: cfg.campaign.id } : undefined) } };
       hud.setCine(true);
       const over = await Promise.resolve(host.end(summary)).catch((e) => { console.error('[game] campaign end', e); return null; });
       if (destroyed) return;
       if (over && typeof over === 'object') {
         if (over.endingId) summary = { ...summary, endingId: String(over.endingId), tone: over.tone || summary.tone, override: over };
         if (over.handled) {
-          if (!replay) { app.bus.emit('game:end', { summary }); await Promise.resolve(metaCall('onRunEnd', summary)).catch(() => {}); }
+          if (!replay) {
+            app.bus.emit('game:end', { summary }); await Promise.resolve(metaCall('onRunEnd', summary)).catch(() => {});
+            await campaignCoda(summary);
+          }
+          if (destroyed) return;
           leave(over.next || 'title');
           return;
         }
@@ -556,7 +588,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
   try {
     render.start(view, { camera: ui.camera });
     audio.start(view);
-    hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) });
+    hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view), acted: state.stats?.actions ?? 0 });
     hud.setClock(clock.snapshot());
     for (const e of log.list('all', 4).reverse()) hud.ticker.push(e);
     hud.ticker.idle('hud.ticker.idle');
