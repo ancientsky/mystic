@@ -253,3 +253,49 @@ success. Display: Orbitron (titles, sparingly) / Rajdhani (HUD labels, numerals)
 stack (`"PingFang TC","Noto Sans TC","Microsoft JhengHei","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif`).
 Motion is purposeful (150–350 ms UI, long eased camera moves). Numbers are tabular. Every screen must look like a
 frame from a film: composition, depth, restraint. No emoji as icons — use inline SVG icon set.
+
+## 7. Phase 2 contract (game layer)
+
+Read first: `docs/SIM_API.md`, `docs/SHELL_API.md`, `docs/RENDER_API.md`, `docs/AUDIO_API.md`, `docs/CASEFILE_SCHEMA.md`.
+Product-owner directives added after phase 1: **cinematic-epic quality with no time pressure**; **many endings, not all
+happy** (sim has 15+; cinematics must honour every tone); a **Taiwan CECC national campaign** with rich local events and
+**frontline field-investigator** episodes; **historical cases** (Taiwan + world classics) and a **mystery campaign**
+with a hidden truth. Content drafts live in `src/data/{taiwan,history,mystery}/**` (owned by content agents).
+
+Ownership
+```
+src/game/**, src/ui/hud/**, locales/*/hud.js          game controller + HUD agent
+src/data/events/**, locales/*/events.js               global decision-event content agent
+src/cine/**, src/meta/**, locales/*/{cine,meta}.js    cinematics, tutorial, AAR, progression agent
+src/casefile/**, src/ui/casefile/**, locales/*/codex.js   Case File player agent (keys `codex.cf.*`)
+```
+Cross-module interfaces (import dynamically with try/catch and degrade gracefully if a module is missing):
+```js
+// src/game/index.js  (per SHELL_API)
+export async function startGame(app, { config?, save? }) → GameSession   // { getSaveData(), pause(), resume(), destroy() }
+// The session publishes on app.bus: 'game:start' {config}, 'game:day' {view}, 'game:sim' {ev} (every SimEvent),
+//   'game:decision' {decision}, 'game:end' {summary}, 'game:speed' {speed}, 'game:select' {id}
+// and exposes app.game = { state, world, view(), act(action), setSpeed(n), pause(reason), resume(reason), session }.
+
+// src/cine/index.js
+export function createCine(app) → { play(id, ctx?) → Promise<void>, skip(), isPlaying(), has(id) }
+//   ids: 'intro' (first launch), 'briefing' {scenarioId, doctrine, config}, 'first-case', 'spread-intl', 'pheic',
+//   'variant', 'vaccine-approved', 'milestone:<key>', 'ending:<endingId>' {summary}, 'credits'.
+//   A cutscene letterboxes, takes camera control (renderer.playShots / setMood), drives audio mood, narrates via
+//   app.say (subtitles always available), is skippable (Esc / click-hold), and restores state afterwards.
+
+// src/meta/index.js
+export function createMeta(app) → {
+//   isUnlocked(kind, id) · onRunStart(config) · onSimEvent(ev, view) · onRunEnd(summary) → { xp, rank, unlocks[], achievements[] }
+//   showAAR(summary, truth) → Promise<'title'|'retry'|'next'>     // full after-action review screen
+//   tutorial: { shouldRun(config) , start(app.game) , stop() }    // contextual, skippable, never blocks experts
+//   daily: { seedFor(dateISO), record(result), board() } }
+
+// src/casefile/index.js
+export function playCaseFile(app, caseFile, { vars?, embedded? }) → Promise<{ endingId, tone, score, maxScore, effects, vars, seconds }>
+export function openArchive(app) → Promise<void>      // browsable library of case files (historical / frontline / mystery), progress in profile
+```
+The game controller calls `cine.play('briefing')` before day 0, forwards SimEvents to `meta.onSimEvent`, maps sim
+milestones to cutscenes, and on end runs `cine.play('ending:<id>')` → `meta.onRunEnd` → `meta.showAAR`.
+Voice must never speak player-typed text (commander name). Colour grading / music mood follow story state
+(threat level, tone) — see RENDER_API `setMood` and AUDIO_API mood guidance (use hysteresis for crisis).
