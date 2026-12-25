@@ -18,12 +18,18 @@ export function Dock(ctx) {
   const { game, world, sim } = ctx; const scope = createScope();
   let open = null; let view = null; let release = null; let layersOpen = false;
 
-  // ---- desks
-  const deskBtns = DESKS.map((desk, i) => {
+  // ---- desks: the built-in ones (minus those a campaign hides) and the campaign's own
+  const ext = ctx.ext || {};
+  const hiddenDesks = new Set(Array.isArray(ext.hiddenDesks) ? ext.hiddenDesks : []);
+  const desks = [...DESKS.filter((d) => !hiddenDesks.has(d.id)),
+    ...(Array.isArray(ext.dockDesks) ? ext.dockDesks : []).filter((d) => d && typeof d.id === 'string' && typeof d.create === 'function').slice(0, 3).map((d) => ({ id: d.id, cats: [], custom: d, labelKey: d.labelKey, icon: d.icon }))];
+  const deskById = (id) => desks.find((x) => x.id === id);
+  let customPart = null;
+  const deskBtns = desks.map((desk, i) => {
     const badge = h('span', { class: 'dock-badge num', hidden: true });
     const el = h('button', { type: 'button', class: 'dock-btn', dataset: { hud: `dock-${desk.id}`, desk: desk.id }, 'aria-expanded': 'false', 'aria-haspopup': 'dialog',
       on: { click: () => { uiSound('ui.click'); toggle(desk.id); } } },
-    h('span', { class: 'dock-ico' }, icon(CAT_ICON[desk.cats[0]] || 'target'), badge), h('span', { class: 'dock-label' }, T(`hud.dock.${desk.id}`)), key(String(i + 1)));
+    h('span', { class: 'dock-ico' }, icon(desk.icon || CAT_ICON[desk.cats[0]] || 'target'), badge), h('span', { class: 'dock-label' }, T(desk.labelKey || `hud.dock.${desk.id}`)), key(String(i + 1)));
     return { desk, el, badge };
   });
 
@@ -34,6 +40,14 @@ export function Dock(ctx) {
     return { el, badge };
   };
   const utils = { tech: util('tech', 'flask', 'T'), teams: util('teams', 'users', 'F'), intel: util('intel', 'eye', 'I'), log: util('log', 'newspaper', 'G'), layers: util('layers', 'layers', 'L') };
+  // campaign panels get their own utility buttons, in front of the built-in ones
+  const extUtils = (Array.isArray(ext.panels) ? ext.panels : []).filter((p) => p && typeof p.id === 'string' && typeof p.create === 'function').slice(0, 4).map((p) => {
+    const badge = h('span', { class: 'dock-badge num', hidden: true });
+    const el = h('button', { type: 'button', class: 'dock-util dock-util-ext', dataset: { hud: `btn-${p.id}` }, 'aria-label': T(p.labelKey), on: { click: () => { uiSound('ui.click'); game.hud.openPanel(p.id); } } },
+      h('span', { class: 'dock-ico' }, icon(p.icon || 'target'), badge), h('span', { class: 'dock-util-label' }, T(p.labelKey)), typeof p.key === 'string' ? key(p.key) : null);
+    return { def: p, el, badge };
+  });
+  for (const id of Array.isArray(ext.hiddenPanels) ? ext.hiddenPanels : []) if (utils[id] && id !== 'layers' && id !== 'log') utils[id].el.hidden = true;
 
   // ---- layer legend + popover
   const legendName = h('span', { class: 'legend-name' }); const legendBar = h('span', { class: 'legend-bar' });
@@ -63,11 +77,12 @@ export function Dock(ctx) {
 
   // ---- sheet
   const sheetTitle = h('h3', { class: 'sheet-title' }); const sheetIcon = h('span', { class: 'sheet-icon' }); const sheetScope = h('div', { class: 'sheet-scope' }); const sheetExtra = h('div', { class: 'sheet-extra' });
-  const list = scope.use(ActionList(ctx, { scope: () => game.scope(), filter: (d) => (open ? deskFilter(DESKS.find((x) => x.id === open))(d) : false) }));
+  const list = scope.use(ActionList(ctx, { scope: () => game.scope(), filter: (d) => { const dk = open ? deskById(open) : null; return dk && !dk.custom ? deskFilter(dk)(d) : false; } }));
+  const customBox = h('div', { class: 'sheet-custom', hidden: true });
   const sheet = h('section', { class: 'hud-sheet panel', hidden: true, role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'hud-sheet-title', dataset: { hud: 'sheet' } },
     h('header', { class: 'sheet-head' }, sheetIcon, h('div', { class: 'sheet-heading' }, h('div', { class: 'kicker' }, T('hud.dock.kicker')), sheetTitle), sheetScope,
       h('button', { type: 'button', class: 'icon-btn icon-btn-sm btn-ghost', 'aria-label': T('ui.close'), on: { click: () => { uiSound('ui.close'); closeSheet(); } } }, icon('close'))),
-    sheetExtra, h('div', { class: 'sheet-body' }, list));
+    sheetExtra, h('div', { class: 'sheet-body' }, list, customBox));
   sheetTitle.id = 'hud-sheet-title';
   let scopeSig = '';
   function drawScope() {
@@ -84,16 +99,21 @@ export function Dock(ctx) {
   }
   function drawSheet() {
     if (!open) return;
-    const desk = DESKS.find((x) => x.id === open);
-    setKids(sheetIcon, icon(CAT_ICON[desk.cats[0]] || 'target')); setKids(sheetTitle, document.createTextNode(t(`hud.dock.${desk.id}`)));
+    const desk = deskById(open);
+    setKids(sheetIcon, icon(desk.icon || CAT_ICON[desk.cats[0]] || 'target')); setKids(sheetTitle, document.createTextNode(t(desk.labelKey || `hud.dock.${desk.id}`)));
+    if (desk.custom) { setKids(sheetExtra); setKids(sheetScope); scopeSig = ''; try { customPart?.update?.(view); } catch (e) { console.error('[hud] desk', e); } return; }
     setKids(sheetExtra, ...(desk.id === 'research' ? [h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); game.hud.openPanel('tech'); } } }, icon('flask'), h('span', null, T('hud.tech.openHint')), key('T'))]
       : desk.id === 'field' ? [h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); game.hud.openPanel('teams'); } } }, icon('users'), h('span', null, T('hud.teams.openHint')), key('F'))] : []));
     drawScope(); list.update();
   }
   function openSheet(id) {
-    if (!DESKS.some((x) => x.id === id)) return false;
+    const desk = deskById(id);
+    if (!desk) return false;
     toggleLayers(false);
+    dropCustom();
     const was = open; open = id; scopeSig = ''; list.reset(); sheet.hidden = false;
+    list.el ? (list.el.hidden = !!desk.custom) : null; customBox.hidden = !desk.custom; data(sheet, 'desk', id);
+    if (desk.custom) { try { customPart = desk.custom.create(ctx.campaignCtx?.()) || null; if (customPart?.el) setKids(customBox, customPart.el); } catch (e) { console.error('[hud] desk', e); customPart = null; } }
     for (const b of deskBtns) { const on = b.desk.id === id; b.el.setAttribute('aria-expanded', String(on)); cls(b.el, 'is-open', on); }
     drawSheet();
     if (!was) { release?.(); release = null; }
@@ -103,15 +123,16 @@ export function Dock(ctx) {
   }
   function closeSheet() {
     if (!open) return;
-    const id = open; open = null; sheet.hidden = true;
+    const id = open; open = null; sheet.hidden = true; dropCustom();
     for (const b of deskBtns) { b.el.setAttribute('aria-expanded', 'false'); cls(b.el, 'is-open', false); if (b.desk.id === id && sheet.contains(document.activeElement)) b.el.focus({ preventScroll: true }); }
     game.onPanel?.(`dock:${id}`, false);
   }
+  function dropCustom() { const p = customPart; customPart = null; if (p) { try { p.destroy?.(); } catch (e) { console.error(e); } setKids(customBox); } }
   function toggle(id) { if (open === id) closeSheet(); else openSheet(id); }
 
   const el = h('footer', { class: 'hud-dock', dataset: { hud: 'dock' } }, legend,
     h('nav', { class: 'dock-desks', 'aria-label': T('hud.dock.kicker') }, deskBtns.map((b) => b.el)),
-    h('div', { class: 'dock-utils' }, Object.values(utils).map((u) => u.el)));
+    h('div', { class: 'dock-utils' }, extUtils.map((u) => u.el), Object.values(utils).map((u) => u.el)));
   scope.add(tooltip(legend, T('hud.layer.tip'), { placement: 'top' }));
 
   const setBadge = (b, n, tone) => { const s = n > 0 ? String(n) : ''; if (b.badge.__s !== s) { b.badge.__s = s; b.badge.hidden = !s; b.badge.textContent = s; } data(b.badge, 'tone', tone || null); };
@@ -123,16 +144,17 @@ export function Dock(ctx) {
     setBadge(utils.intel, byDesk.surveillance, 'amber');
     let stalled = 0; for (const k of Object.keys(v.tech)) if (v.tech[k].status === 'stalled') stalled++;
     setBadge(utils.tech, stalled || byDesk.research, stalled ? 'amber' : 'cyan');
+    for (const u of extUtils) if (typeof u.def.badge === 'function') { let n = 0; try { n = Number(u.def.badge(v)) || 0; } catch { n = 0; } setBadge(u, n, 'amber'); }
     if (open) drawSheet();
     drawLayers();
   }
 
   return {
     el, sheet, layerPop, update, openSheet, closeSheet, toggle, toggleLayers, drawLayers,
-    isOpen: () => open, layersOpen: () => layersOpen,
+    isOpen: () => open, layersOpen: () => layersOpen, desks: () => desks,
     setLogBadge(n) { setBadge(utils.log, n, 'amber'); },
     refreshScope() { scopeSig = ''; if (open) drawSheet(); },
-    destroy() { release?.(); scope.destroy(); },
+    destroy() { dropCustom(); release?.(); scope.destroy(); },
   };
 }
 export { scopeLabel, trapFocus };

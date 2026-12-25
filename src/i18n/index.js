@@ -40,6 +40,26 @@ export function setLang(code) {
 export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export function hasKey(key) { return key in DICTS[lang] || key in DICTS.en; }
 
+// Keys shipped in the locale files; packs registered at run time may add keys but never replace these.
+const STATIC_KEYS = new Set(Object.keys(DICTS.en));
+/**
+ * Lazy string registration for content packs whose text ships with the pack (story campaigns, case files).
+ * `map` is a flat key → string table for one locale. Keys that exist in the shipped locale files are refused, so a
+ * pack cannot overwrite shell strings; a pack may re-register its own keys. opts.notify re-renders live text.
+ * → { added, refused }
+ */
+export function addStrings(locale, map, opts = {}) {
+  const dict = DICTS[locale]; let added = 0; let refused = 0;
+  if (!dict || !map || typeof map !== 'object') return { added, refused };
+  for (const key of Object.keys(map)) {
+    const v = map[key];
+    if (typeof v !== 'string' || STATIC_KEYS.has(key) || key === '__proto__' || key.length > 160) { refused++; continue; }
+    dict[key] = v; added++;
+  }
+  if (opts.notify && added) for (const fn of [...listeners]) { try { fn(lang); } catch (e) { console.error(e); } }
+  return { added, refused };
+}
+
 /** Translate. Params may themselves be i18n keys when prefixed with "@" (e.g. {country: '@sim.x'}) or {zh,en,ja} objects. */
 export function t(key, params) {
   let s = DICTS[lang][key];

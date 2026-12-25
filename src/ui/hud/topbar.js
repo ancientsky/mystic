@@ -56,7 +56,16 @@ export function TopBar(ctx) {
     scope.add(tooltip(el, tipLines(`hud.meter.${m.id}.tip`), { placement: 'bottom' }));
     return { ...m, el, value, arrow, fill, hist: [], lastDay: -1 };
   });
-  const meterBox = h('div', { class: 'top-meters', dataset: { hud: 'meters' } }, meters.map((m) => m.el));
+  // a campaign may replace the four engine meters with its own (read(view) → { value 0..1, text?, tone?, trend? })
+  const extMeters = (Array.isArray(ctx.ext?.topbarMeters) ? ctx.ext.topbarMeters : []).filter((m) => m && typeof m.id === 'string' && typeof m.read === 'function').slice(0, 5).map((m) => {
+    const value = h('span', { class: 'meter-value num' }); const arrow = h('span', { class: 'meter-arrow', 'aria-hidden': 'true' }); const fill = h('span', { class: 'meter-fill' });
+    const el = h('div', { class: 'meter', tabIndex: 0, dataset: { hud: `meter-${m.id}` } }, icon(m.icon || 'chart'), h('div', { class: 'meter-text' }, h('span', { class: 'meter-label' }, T(m.labelKey)), h('div', { class: 'meter-line' }, value, arrow)), h('span', { class: 'meter-bar' }, fill));
+    if (m.tipKey) scope.add(tooltip(el, T(m.tipKey), { placement: 'bottom' }));
+    return { def: m, el, value, arrow, fill };
+  });
+  const useExt = extMeters.length > 0;
+  const meterBox = h('div', { class: 'top-meters', dataset: { hud: 'meters' } }, (useExt ? extMeters : meters).map((m) => m.el));
+  if (ctx.ext?.resources === false) resources.hidden = true;
 
   // ---- threat badge
   const threatName = h('span', { class: 'threat-name' }); const threatSegs = Array.from({ length: 5 }, () => h('i'));
@@ -90,7 +99,14 @@ export function TopBar(ctx) {
     txt(res.labs.value, fmtNum(r.researchActive)); txt(res.labs.sub, `/${fmtNum(r.researchSlots)}`);
     res.funds.flash(r.funds, Math.max(4, Math.abs(r.income) * 2.5)); res.pc.flash(r.pc, 1.5); res.teams.flash(r.teamsTotal, 1);
     // meters
-    for (const m of meters) {
+    for (const m of extMeters) {
+      let r = null; try { r = m.def.read(v); } catch { r = null; }
+      const val = clamp01(Number(r?.value) || 0);
+      txt(m.value, r?.text != null ? String(r.text) : fmtPct(val, 0)); data(m.arrow, 'dir', r?.trend === 'up' || r?.trend === 'down' ? r.trend : 'flat'); data(m.arrow, 'good', r?.good == null ? null : r.good ? '1' : '0');
+      data(m.el, 'tone', r?.tone || 'cyan');
+      const p = Math.round(val * 100); if (m.__p !== p) { m.__p = p; m.fill.style.transform = `scaleX(${p / 100})`; }
+    }
+    if (!useExt) for (const m of meters) {
       const val = v.meters[m.id] ?? 0;
       if (m.lastDay !== v.day) { if (v.day < m.lastDay) m.hist.length = 0; m.lastDay = v.day; m.hist.push(val); if (m.hist.length > 8) m.hist.shift(); }
       const d = val - m.hist[0]; const dir = d > 0.012 ? 'up' : d < -0.012 ? 'down' : 'flat';

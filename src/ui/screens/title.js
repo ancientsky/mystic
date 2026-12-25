@@ -1,4 +1,5 @@
 // Title screen over the live globe.
+import '../../campaign/strings.js';
 import { h, T, text, arrowNav, createScope } from '../kit/dom.js';
 import { icon } from '../kit/icons.js';
 import { uiSound } from '../kit/sound.js';
@@ -30,6 +31,7 @@ export function TitleScreen(app) {
     { key: 'load', icon: 'folder', run: go('saves', { mode: 'load' }) },
     app.meta && { key: 'daily', label: 'meta.title.daily', icon: 'calendar', run: go('daily'), note: app.meta.dailyNote() },
     app.meta && { key: 'career', label: 'meta.title.career', icon: 'award', run: go('career'), note: app.meta.careerNote() },
+    { key: 'campaigns', label: 'campaign.menu', icon: 'film', run: () => import('../campaign/select.js').then((m) => m.openCampaignSelect(app)) },
     { key: 'archive', label: 'codex.menu', icon: 'search', run: () => import('../../casefile/index.js').then((m) => m.openArchive(app)) },
     { key: 'codex', icon: 'book', run: go('codex') },
     { key: 'settings', icon: 'settings', run: go('settings') },

@@ -56,8 +56,10 @@ export function cleanUi(ui, nodeCount = 100000) {
 }
 
 /** Wrap the sim state and UI state into the payload handed to the shell's storage. */
-export function packSave({ simText, config = {}, ui, log, playSeconds = 0 }) {
+export function packSave({ simText, config = {}, ui, log, playSeconds = 0, campaign = null }) {
+  const camp = cleanCampaign(campaign);
   return {
+    ...(camp ? { campaign: camp } : {}),
     format: GAME_SAVE_FORMAT, v: GAME_SAVE_VERSION, sim: simText,
     config: { commander: cleanCommander(config.commander), daily: !!config.daily },
     ui: cleanUi(ui), log: sanitizeLog(log), playSeconds: Math.max(0, Math.round(playSeconds)),
@@ -80,7 +82,39 @@ export function unpackSave(payload) {
   return {
     simText: payload.sim, config: { commander: cleanCommander(cfg.commander), daily: cfg.daily === true },
     ui: cleanUi(payload.ui), log: sanitizeLog(payload.log), playSeconds: num(payload.playSeconds, 0, 1e9, 0),
+    campaign: payload.campaign === undefined ? null : (cleanCampaign(payload.campaign) || (() => { throw bad(); })()),
   };
+}
+
+export const MAX_CAMPAIGN_CHARS = 400_000;
+const CAMPAIGN_ID = /^[a-z0-9-]{2,24}$/;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+/** Deep copy of plain JSON data; throws on forbidden keys, functions, cycles (depth) or non-finite numbers. */
+export function plainJson(v, depth = 0) {
+  if (depth > 40) throw new Error('too deep');
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+  if (typeof v === 'number') { if (!Number.isFinite(v)) throw new Error('bad number'); return v; }
+  if (Array.isArray(v)) return v.map((x) => plainJson(x === undefined ? null : x, depth + 1));
+  if (typeof v === 'object') {
+    const proto = Object.getPrototypeOf(v);
+    if (proto !== Object.prototype && proto !== null) throw new Error('not plain');
+    const out = {};
+    for (const k of Object.keys(v)) { if (FORBIDDEN_KEYS.has(k)) throw new Error('forbidden key'); if (v[k] !== undefined) out[k] = plainJson(v[k], depth + 1); }
+    return out;
+  }
+  throw new Error('not json');
+}
+/**
+ * The campaign block of a save: { id, options, state, marks, hourOffset }. Returns null when there is none or it is
+ * invalid (wrong id, not plain JSON, forbidden keys, too large). Nothing inside is ever executed or rendered.
+ */
+export function cleanCampaign(c) {
+  if (!isObj(c) || typeof c.id !== 'string' || !CAMPAIGN_ID.test(c.id)) return null;
+  try {
+    const out = { id: c.id, options: plainJson(isObj(c.options) ? c.options : {}), state: plainJson(c.state ?? null), marks: plainJson(isObj(c.marks) ? c.marks : {}), hourOffset: num(c.hourOffset, -48, 48, 0) };
+    if (JSON.stringify(out).length > MAX_CAMPAIGN_CHARS) return null;
+    return out;
+  } catch { return null; }
 }
 
 /**

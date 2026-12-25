@@ -14,6 +14,7 @@ import { TeamsPanel } from './teams.js';
 import { presentDecision } from './decision.js';
 import { EndingCard, AfterAction } from './ending.js';
 import { onLangChange } from '../../i18n/index.js';
+import { Modal } from '../kit/overlay.js';
 
 export { DESKS };
 export const PANEL_IDS = Object.freeze(['tech', 'teams', 'intel', 'log', 'layers', ...DESKS.map((d) => d.id)]);
@@ -27,8 +28,26 @@ export function createHud(ctx) {
   const stateChip = h('div', { class: 'hud-state', hidden: true, role: 'status' });
   const hint = h('div', { class: 'hud-coach', hidden: true, role: 'status' });
   const rightCol = h('div', { class: 'hud-right' }, objectives, right);
-  const el = h('div', { class: 'hud', dataset: { hud: 'root' } }, top, top.saved, left, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, h('div', { class: 'hud-bottom' }, dock, ticker), hover);
+  // ---- campaign contributions (docs/CAMPAIGN_API.md §3): widgets in fixed slots, panels as modals
+  const ext = ctx.ext || {};
+  const slots = { 'left-top': h('div', { class: 'hud-slot hud-slot-lt' }), 'left-bottom': h('div', { class: 'hud-slot hud-slot-lb' }), 'center-top': h('div', { class: 'hud-slot hud-slot-ct' }), 'right-top': h('div', { class: 'hud-slot hud-slot-rt' }) };
+  const widgets = [];
+  const extPanels = new Map((Array.isArray(ext.panels) ? ext.panels : []).filter((p) => p && typeof p.id === 'string' && typeof p.create === 'function').map((p) => [p.id, p]));
+  // the ordinary game keeps its original structure; a campaign gets a left column that can hold widgets
+  const leftCol = ctx.ext ? h('div', { class: 'hud-leftcol' }, slots['left-top'], left, slots['left-bottom']) : left;
+  if (ext.situation === false) left.el.hidden = true;
+  if (ext.objectives === false) objectives.el.hidden = true;
+  if (ext.context === false) right.el.hidden = true;
+  if (ctx.ext) rightCol.prepend(slots['right-top']);
+  const el = h('div', { class: 'hud', dataset: { hud: 'root', campaign: ctx.ext ? '1' : null } }, top, top.saved, leftCol, ctx.ext ? slots['center-top'] : null, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, h('div', { class: 'hud-bottom' }, dock, ticker), hover);
+  if (ext.saved === false) top.saved.hidden = true;
   setKids(root, el);
+  function mountWidgets() {
+    for (const w of Array.isArray(ext.widgets) ? ext.widgets : []) {
+      if (!w || typeof w.create !== 'function' || !slots[w.slot]) continue;
+      try { const part = w.create(ctx.campaignCtx?.()); if (part?.el) { part.el.dataset.widget = String(w.id || ''); slots[w.slot].append(part.el); widgets.push(part); } } catch (e) { console.error('[hud] widget', w.id, e); }
+    }
+  }
 
   let view = null; let meta = { threat: 0 }; let modalPanel = null; let modalId = null; let destroyed = false; let unread = 0;
   let hinted = null; let hintTimer = 0;
@@ -39,6 +58,20 @@ export function createHud(ctx) {
   function openPanel(id, arg) {
     if (destroyed || !id) return false;
     if (id.startsWith('dock:')) id = id.slice(5);
+    if (extPanels.has(id)) {
+      if (modalId === id) return true;
+      const def = extPanels.get(id);
+      closeModalPanel(); dock.closeSheet(); dock.toggleLayers(false);
+      let part = null;
+      try { part = def.create(ctx.campaignCtx?.(), arg); } catch (e) { console.error('[hud] panel', id, e); }
+      if (!part?.el) return false;
+      const modal = Modal({ title: T(def.labelKey), kicker: def.kickerKey ? T(def.kickerKey) : undefined, size: ['sm', 'md', 'lg', 'xl'].includes(def.size) ? def.size : 'lg', class: `modal-hud modal-campaign modal-c-${id}`, body: part.el });
+      const p = { modal, update: () => { try { part.update?.(view); } catch (e) { console.error('[hud] panel', id, e); } } };
+      modalPanel = p; modalId = id; p.update();
+      game.onPanel?.(id, true);
+      modal.closed.then(() => { try { part.destroy?.(); } catch (e) { console.error(e); } if (modalPanel === p) { modalPanel = null; modalId = null; } game.onPanel?.(id, false); });
+      return true;
+    }
     if (MODALS[id]) {
       if (modalId === id) return true;
       closeModalPanel(); dock.closeSheet(); dock.toggleLayers(false);
@@ -92,7 +125,8 @@ export function createHud(ctx) {
   function update(v, m) {
     if (destroyed) return;
     view = v; meta = m || meta;
-    top.update(v, meta); left.update(v); objectives.update(v); right.update(v); dock.update(v);
+    top.update(v, meta); if (ext.situation !== false) left.update(v); if (ext.objectives !== false) objectives.update(v); if (ext.context !== false) right.update(v); dock.update(v);
+    for (const w of widgets) { try { w.update?.(v); } catch (e) { console.error('[hud] widget', e); } }
     if (modalPanel?.update) modalPanel.update();
     data(el, 'threat', String(meta.threat)); data(el, 'phase', v.phase);
   }
@@ -106,11 +140,13 @@ export function createHud(ctx) {
   }
 
   const offLang = onLangChange(() => { if (view && !destroyed) { update(view, meta); dock.refreshScope(); dock.drawLayers(); } });
-  const offResize = app.bus.on('ui:resize', () => left.redraw());
+  const offResize = app.bus.on('ui:resize', () => { if (ext.situation !== false) left.redraw(); });
 
   return {
     el, update, feed, setClock, openPanel, closePanel, openPanelId, highlight, clearHighlight,
-    receipt: (r) => receipt.show(r),
+    receipt: (r) => receipt.show(r), mountWidgets,
+    /** Small status chip for controller states that are not a pause ('ff' = fast-forward). */
+    setState(kind) { data(el, 'state', kind || null); },
     actionReceipt({ ok, descriptor, cost, reason, detail }) {
       receipt.show({ ok, title: T(descriptor?.nameKey || 'hud.act.order'), detail: ok ? detail || T('hud.act.done') : T(reason || 'hud.reason.unavailable'), chips: ok ? costChips(cost, { showFree: false }) : [] });
     },
@@ -127,6 +163,7 @@ export function createHud(ctx) {
       document.documentElement.classList.remove('hud-cine', 'hud-quiet');
       if (destroyed) return; destroyed = true;
       clearHighlight(); offLang(); offResize(); closeModalPanel();
+      for (const w of widgets) { try { w.destroy?.(); } catch (e) { console.error(e); } }
       for (const c of [top, left, right, objectives, dock, ticker, advisor, receipt, hover]) c.destroy?.();
       setKids(root);
     },

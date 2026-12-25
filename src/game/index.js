@@ -16,6 +16,7 @@ import { createAudioBinding } from './bindings/audio.js';
 import { createHud, DESKS } from '../ui/hud/index.js';
 import { toneGrade } from '../ui/hud/ending.js';
 import { deployTeam } from '../ui/hud/teams.js';
+import { resolveCampaign, createCampaignHost, simConfigOf } from './campaign.js';
 
 const IRREVERSIBLE = new Set(['gov.pheic', 'gov.endpheic', 'rd.cancel', 'gov.resign']);
 const COACH_TARGET = { intel: 'btn-intel', tech: 'btn-tech', teams: 'btn-teams', log: 'btn-log' };
@@ -33,30 +34,38 @@ function loadOptional() {
   return optional;
 }
 
-export async function startGame(app, { config, save } = {}) {
-  const sim = app.sim; const world = app.world;
+export async function startGame(app, { config, save, campaign } = {}) {
+  const sim = app.sim; let world = app.world;
   if (!sim || !world) throw new Error('sim.error.bad_world');
   const mods = await loadOptional();
 
+  // ------------------------------------------------------------------ campaign plugin (docs/CAMPAIGN_API.md)
+  let restored = null;
+  if (save) restored = unpackSave(save.payload);
+  const wanted = restored ? restored.campaign : (config?.campaign && typeof config.campaign === 'object' ? { id: config.campaign.id, options: config.campaign.options || {} } : null);
+  const { plugin, desc: campDesc, def: campDef } = await resolveCampaign(app, { given: campaign, desc: wanted, seed: config?.seed });
+  if (plugin && typeof plugin.world === 'function') world = (await plugin.world(app)) || world;
+
   // ------------------------------------------------------------------ state
-  let state; let cfg; let restored = null;
+  let state; let cfg;
   if (save) {
-    restored = unpackSave(save.payload);
-    state = sim.deserialize(restored.simText, world);
+    state = plugin?.content ? sim.deserialize(restored.simText, plugin.content) : sim.deserialize(restored.simText, world);
     cfg = { ...state.config, commander: restored.config.commander || cleanCommander(save.meta?.commander), daily: restored.config.daily };
   } else {
-    const c = config || {};
-    const extra = Array.isArray(c.extraEvents) ? c.extraEvents : Array.isArray(mods.events?.GLOBAL_EVENTS) ? mods.events.GLOBAL_EVENTS : undefined;
-    state = sim.createGame(world, { ...c, extraEvents: extra });
-    cfg = { ...state.config, commander: cleanCommander(c.commander), daily: !!c.daily };
+    const c = simConfigOf(config);
+    const extra = Array.isArray(c.extraEvents) ? c.extraEvents : !plugin && Array.isArray(mods.events?.GLOBAL_EVENTS) ? mods.events.GLOBAL_EVENTS : undefined;
+    state = sim.createGame(world, { ...c, ...(extra ? { extraEvents: extra } : {}), ...(plugin?.config || {}) });
+    cfg = { ...state.config, commander: cleanCommander(config?.commander), daily: !!config?.daily };
   }
+  if (campDesc) cfg.campaign = { id: campDesc.id, options: campDesc.options };
   let view = sim.getView(state, world);
   const ui = restored?.ui || { speed: 1, layer: 'infection', selected: null, originCi: -1, lastSitrep: -1, seenCine: [], beats: [], sitrepBase: null, camera: null };
   const seen = new Set(ui.beats);
   const log = createLog(restored?.log);
   let playSeconds = restored?.playSeconds || 0;
 
-  let destroyed = false; let ended = !!view.ended; let endStarted = false; let failed = false;
+  let destroyed = false; let ended = !!view.ended && !plugin?.ownsEnding; let endStarted = false; let failed = false; let ff = false;
+  const carry = []; let host = null;
   let tension = tensionOf(view); let selected = null; let scope = { kind: 'global' };
   let targeting = null; let flowDepth = 0; let chain = Promise.resolve(); let decisionsQueued = false;
   let collect = null; let hudErrors = 0; let lastHudMs = 0; let maxHudMs = 0; let hudTicks = 0; let hudMsSum = 0; let bindMsSum = 0;
@@ -91,10 +100,14 @@ export async function startGame(app, { config, save } = {}) {
     highlight: (ids) => render.highlight(ids),
     log, dateOf: (day) => fmtDate(day, view.startISO),
     pref, setPref,
-    onPanel: (id, open) => { app.bus.emit('game:panel', { id, open }); },
+    onPanel: (id, open) => {
+      // a campaign's own panels are reading and thinking surfaces: the clock waits while one is open (pause: false opts out)
+      if (plugin?.hud?.panels?.some?.((p) => p.id === id && p.pause !== false)) { if (open) clock.pause('panel'); else clock.resume('panel'); }
+      app.bus.emit('game:panel', { id, open });
+    },
     hud: null,
   };
-  const hud = createHud({ app, sim, world, game });
+  const hud = createHud({ app, sim, world, game, ext: plugin?.hud || null, campaignCtx: () => host?.ctx || null });
   game.hud = { highlight: hud.highlight, openPanel: hud.openPanel, closePanel: hud.closePanel, clearHighlight: hud.clearHighlight };
   hud.advisor.setMuted(!pref('advisors'));
 
@@ -104,11 +117,12 @@ export async function startGame(app, { config, save } = {}) {
   function getSaveData() {
     ui.speed = clock.getSpeed(); ui.layer = render.getLayer(); ui.selected = selected; ui.originCi = render.getOrigin(); ui.camera = render.camera(); ui.beats = [...seen].slice(-64);
     const summary = view.ended ? safe(() => sim.summarize(state, world)) : null;
-    const label = hasKey(view.scenario.nameKey) ? t(view.scenario.nameKey) : '';
-    return {
-      meta: buildSaveMeta({ view, config: cfg, summary, playSeconds, lang: getLang(), version: app.version, label }),
-      payload: packSave({ simText: sim.serialize(state), config: cfg, ui, log: log.toJSON(), playSeconds }),
-    };
+    const label = campDef && hasKey(campDef.titleKey) ? t(campDef.titleKey) : hasKey(view.scenario.nameKey) ? t(view.scenario.nameKey) : '';
+    let block = null;
+    if (host) { block = host.saveBlock(); if (!block) throw Object.assign(new Error('hud.error.campaignSave'), { code: 'hud.error.campaignSave' }); }
+    const meta = buildSaveMeta({ view, config: cfg, summary: plugin?.ownsEnding ? null : summary, playSeconds, lang: getLang(), version: app.version, label });
+    if (plugin?.ownsEnding) delete meta.outcome;       // the engine's own ending is never shown in a story campaign
+    return { meta, payload: packSave({ simText: sim.serialize(state), config: cfg, ui, log: log.toJSON(), playSeconds, campaign: block }) };
   }
   function writeSave(slot) { const d = getSaveData(); app.storage.writeSave(slot, d); return d; }
   const safe = (fn) => { try { return fn(); } catch (e) { console.warn('[game]', e); return null; } };
@@ -125,21 +139,52 @@ export async function startGame(app, { config, save } = {}) {
   // ------------------------------------------------------------------ per-day pipeline
   function dayStep() {
     if (destroyed || ended || failed || flowDepth) return false;
+    return stepOnce();
+  }
+  function stepOnce() {
+    // a story campaign outlives the engine's ending: it is ticked (no sim step) until it calls ctx.finish()
+    if (view.ended && plugin?.ownsEnding) { host.hours(); if (host.day(carry.splice(0))) afterChange(false); return flowDepth === (ff ? 1 : 0) && !ended; }
     let ok;
     try { ok = sim.step(state, world); } catch (e) { simFailure(e); return false; }
     if (!ok) { afterChange(false); return false; }
     afterChange(true);
-    return flowDepth === 0 && !ended;
+    return flowDepth === (ff ? 1 : 0) && !ended;
+  }
+  /** Step days without presentation pacing (campaign interludes). Called from inside a queue job. */
+  async function fastForward(toDay, { until } = {}) {
+    if (ff || destroyed) return view.day;
+    ff = true; hud.setState?.('ff');
+    try {
+      let n = 0;
+      while (!destroyed && !ended && !failed && view.day < toDay && flowDepth === 1 && !view.pendingDecisions.length && !(view.ended && !plugin?.ownsEnding)) {
+        const before = view.day;
+        stepOnce();
+        if (view.day === before && !view.ended) break;
+        if (view.ended && plugin?.ownsEnding) break;
+        if (until && safe(() => until(view))) break;
+        if (++n % 3 === 0) await new Promise((ok) => requestAnimationFrame(ok));
+      }
+    } finally { ff = false; hud.setState?.(null); }
+    return view.day;
   }
 
   /** Drain the outbox and bring every consumer up to date. `dayPassed` is false after a player action. */
   function afterChange(dayPassed) {
-    const events = sim.drainOutbox(state);
+    let events = sim.drainOutbox(state);
     view = sim.getView(state, world);
     tension = tensionOf(view);
     for (let i = 0; i < events.length; i++) handleEvent(events[i]);
+    if (host) {
+      for (let i = 0; i < events.length; i++) carry.push(events[i]);
+      if (dayPassed) {
+        host.hours();
+        // the plugin may act on the sim inside onDay: bring the view up to date before anything is shown
+        if (host.day(carry.splice(0))) { events = sim.drainOutbox(state); view = sim.getView(state, world); for (let i = 0; i < events.length; i++) { handleEvent(events[i]); carry.push(events[i]); } }
+      }
+    }
     let t0 = performance.now(); const tb = t0;
     try {
+      if (plugin?.look) render.setLook(safe(() => plugin.look(view)));
       render.syncDay(view, tension, !dayPassed);
       audio.flushDay(); audio.syncDay(view, tension, { ticking: dayPassed && !view.blocked, speed: clock.getSpeed() });
       t0 = performance.now(); if (dayPassed) bindMsSum += t0 - tb;
@@ -149,16 +194,18 @@ export async function startGame(app, { config, save } = {}) {
     lastHudMs = performance.now() - t0; if (dayPassed) { hudTicks++; hudMsSum += lastHudMs; if (lastHudMs > maxHudMs) maxHudMs = lastHudMs; }
     app.bus.emit('game:day', { view });
     if (view.pendingDecisions.length && !decisionsQueued) { decisionsQueued = true; enqueue(runDecisions); }
-    if (view.ended && !endStarted) { ended = true; endStarted = true; clock.pause('ended'); enqueue(() => endFlow(false)); return; }
+    if (view.ended && !endStarted && !plugin?.ownsEnding) { ended = true; endStarted = true; clock.pause('ended'); enqueue(() => endFlow(false)); return; }
     if (dayPassed) {
-      const cue = safe(() => cine?.cueForDay?.(view.day, view)); if (cue) enqueue(() => playCine(cue.id, cue.ctx));
-      if (sitrepDue(view, ui.lastSitrep)) enqueue(runSitrep);
-      coach();
+      const cue = story ? null : safe(() => cine?.cueForDay?.(view.day, view)); if (cue) enqueue(() => playCine(cue.id, cue.ctx));
+      if (!story && !ff && sitrepDue(view, ui.lastSitrep)) enqueue(runSitrep);
+      if (!story) coach();
       autosaver.onDay(view.day);
     } else autosaver.touch();
   }
 
   function handleEvent(ev) {
+    if (host && !host.filter(ev)) { app.bus.emit('game:sim', { ev, hidden: true }); return; }
+    if (story && ev.type === 'end') return;
     const entry = log.add(ev);
     if (collect && entry) collect.push(entry);
     app.bus.emit('game:sim', { ev });
@@ -169,6 +216,7 @@ export async function startGame(app, { config, save } = {}) {
     if (ev.type === 'objective' && (ev.status === 'done' || ev.status === 'failed')) {
       app.ui.toasts.show({ tone: ev.status === 'done' ? 'success' : 'warning', icon: 'target', title: T(ev.key, ev.params), timeout: 6000 });
     }
+    if (story) return;                                  // a story campaign directs its own beats
     const cue = safe(() => cine?.cueForEvent?.(ev, view));
     if (cue) { enqueue(() => playCine(cue.id, cue.ctx)); return; }
     if (!cine) beatFor(ev);
@@ -212,7 +260,7 @@ export async function startGame(app, { config, save } = {}) {
       while (!destroyed && view.pendingDecisions.length) {
         const d = view.pendingDecisions[0]; const total = view.pendingDecisions.length + n; n++;
         hud.closePanel(); cancelTarget(); app.ui.letterbox(true); hud.setQuiet(true);
-        render.setOffset(-0.16, 0.02);
+        render.frameFor({ right: 0.46, top: 0.11, bottom: 0.11 });   // the decision card and the letterbox bars
         if (Number.isInteger(d.ci) && world.countries[d.ci]) render.focus(d.ci, { distance: 2.7, seconds: 1.8 });
         audio.sfx(d.urgent ? 'alert.critical' : 'decision.open');
         app.bus.emit('game:decision', { decision: d });
@@ -220,7 +268,7 @@ export async function startGame(app, { config, save } = {}) {
           collect = [];
           let r;
           try { r = sim.resolveDecision(state, world, d.id, choiceId); } catch (e) { collect = null; simFailure(e); return { ok: false, reason: 'hud.error.generic' }; }
-          if (r.ok) afterChange(false);
+          if (r.ok) { afterChange(false); host?.decision(d.eventId, choiceId, d); }
           const events = collect; collect = null;
           for (const e of events) if (e.t === 'decisionResult' && typeof d.titleKey === 'string') { e.tk = d.titleKey; if (d.params) e.tp = d.params; }
           return { ...r, events };
@@ -229,7 +277,7 @@ export async function startGame(app, { config, save } = {}) {
       }
     } finally {
       decisionsQueued = false;
-      app.ui.letterbox(false); hud.setQuiet(false); render.setOffset(0, 0.02);
+      app.ui.letterbox(false); hud.setQuiet(false); render.frameFor(null);
       autosaver.touch();
     }
   }
@@ -280,6 +328,7 @@ export async function startGame(app, { config, save } = {}) {
     const ci = action.country != null ? world.byId[action.country] : undefined;
     if (ci !== undefined) render.pulse(ci, 'response', 0.9);
     afterChange(false);
+    host?.action(action, r);
     return r;
   }
 
@@ -346,10 +395,36 @@ export async function startGame(app, { config, save } = {}) {
   }
 
   // ------------------------------------------------------------------ end of run
-  async function endFlow(replay) {
-    const summary = sim.summarize(state, world);
+  /** ctx.finish(result): a campaign that owns its ending closes the run. */
+  function finishCampaign(result) {
+    if (endStarted || destroyed) return;
+    ended = true; endStarted = true; clock.pause('ended');
+    enqueue(() => endFlow(false, result ?? null));
+  }
+  const leave = (next) => {
+    if (next === 'retry') setTimeout(() => app.startGame({ config: plugin ? { campaign: cfg.campaign, difficulty: cfg.difficulty, commander: cfg.commander, seed: `${Date.now().toString(36)}` } : { ...state.config, commander: cfg.commander, daily: cfg.daily, extraEvents: undefined } }), 0);
+    else if (next && typeof next === 'object' && next.campaign?.id) setTimeout(() => app.startGame({ config: { difficulty: cfg.difficulty, commander: cfg.commander, seed: `${Date.now().toString(36)}`, ...next } }), 0);
+    else if (next !== 'stay') setTimeout(() => app.quitToTitle(), 0);
+  };
+  async function endFlow(replay, campaignResult) {
+    let summary = sim.summarize(state, world);
     hud.closePanel(); cancelTarget(); hud.clearHighlight(); hud.advisor.dismiss();
     render.setInteractive(false); render.select(null); audio.lock(true);
+    if (host) {
+      if (!replay) safe(() => writeSave(app.storage.AUTOSAVE_SLOT));
+      summary = { ...summary, campaign: campaignResult ?? null };
+      hud.setCine(true);
+      const over = await Promise.resolve(host.end(summary)).catch((e) => { console.error('[game] campaign end', e); return null; });
+      if (destroyed) return;
+      if (over && typeof over === 'object') {
+        if (over.endingId) summary = { ...summary, endingId: String(over.endingId), tone: over.tone || summary.tone, override: over };
+        if (over.handled) {
+          if (!replay) { app.bus.emit('game:end', { summary }); await Promise.resolve(metaCall('onRunEnd', summary)).catch(() => {}); }
+          leave(over.next || 'title');
+          return;
+        }
+      } else if (plugin.ownsEnding) { leave('title'); return; }
+    }
     if (!replay) {
       safe(() => writeSave(app.storage.AUTOSAVE_SLOT));
       app.bus.emit('game:end', { summary });
@@ -372,8 +447,7 @@ export async function startGame(app, { config, save } = {}) {
     if (typeof meta?.showAAR === 'function') { try { next = await meta.showAAR(summary, sim.getTruth(state, world), result); } catch (e) { console.error('[game] AAR', e); next = await hud.afterAction(summary); } }
     else next = await hud.afterAction(summary);
     if (destroyed) return;
-    if (next === 'retry') setTimeout(() => app.startGame({ config: { ...state.config, commander: cfg.commander, daily: cfg.daily, extraEvents: undefined } }), 0);
-    else if (next !== 'stay') setTimeout(() => app.quitToTitle(), 0);
+    leave(next);
   }
 
   // ------------------------------------------------------------------ wiring
@@ -381,7 +455,7 @@ export async function startGame(app, { config, save } = {}) {
   offs.push(app.onFrame((dt) => {
     if (destroyed) return;
     playSeconds += dt;
-    try { clock.update(dt); render.frame(); } catch (e) { simFailure(e); }
+    try { clock.update(dt); if (host && !clock.isPaused()) host.hours(); render.frame(); } catch (e) { simFailure(e); }
   }));
   const onHide = () => { if (document.hidden && !destroyed) safe(() => autosaver.flush('hidden', view.day)); };
   const onLeave = () => { if (!destroyed) safe(() => autosaver.flush('unload', view.day)); };
@@ -394,10 +468,11 @@ export async function startGame(app, { config, save } = {}) {
   sc('Space', 'hud.keys.pause', () => game.togglePause());
   sc(['+', '=', ']'], 'hud.keys.faster', () => { clock.nudge(1); clock.resume('user'); });
   sc(['-', '_', '['], 'hud.keys.slower', () => clock.nudge(-1));
-  DESKS.forEach((d, i) => sc(String(i + 1), `hud.dock.${d.id}`, () => {
+  hud.dock.desks().slice(0, 9).forEach((d, i) => sc(String(i + 1), d.labelKey || `hud.dock.${d.id}`, () => {
     if (hud.dock.layersOpen()) { const id = render.LAYERS[i]; if (id) game.setLayer(id); return; }
     hud.dock.toggle(d.id);
   }));
+  for (const p of plugin?.hud?.panels || []) if (typeof p.key === 'string' && /^[A-Z]$/.test(p.key) && !'LTFIGHC'.includes(p.key)) sc(p.key, p.labelKey, () => hud.openPanel(p.id));
   sc('L', 'hud.panel.layers', () => hud.dock.toggleLayers());
   sc('T', 'hud.panel.tech', () => hud.openPanel('tech'));
   sc('F', 'hud.panel.teams', () => hud.openPanel('teams'));
@@ -423,8 +498,8 @@ export async function startGame(app, { config, save } = {}) {
     select, selected: () => selected, focus: (id, o) => render.focus(id, o), setLayer: game.setLayer, layer: game.layer,
     pickTarget, deployTeam: (teamId, country) => deployTeam({ app, sim, world, game }, teamId, country),
     /** Fast-forward `n` days synchronously (tests, tutorial). Stops at a decision, an interruption or the end. */
-    advance(n = 1) { let k = 0; while (k < n && !flowDepth && !ended && !failed) { let ok; try { ok = sim.step(state, world); } catch (e) { simFailure(e); break; } if (!ok) { afterChange(false); break; } afterChange(true); k++; } return k; },
-    busy: () => flowDepth > 0, ended: () => ended, config: () => ({ ...cfg }),
+    advance(n = 1) { let k = 0; while (k < n && !flowDepth && !ended && !failed) { const d0 = view.day; stepOnce(); if (view.day === d0) break; k++; } return k; },
+    busy: () => flowDepth > 0, ended: () => ended, config: () => ({ ...cfg }), campaign: () => host?.ctx || null,
     stats: () => ({ hudMs: lastHudMs, hudMsMax: maxHudMs, hudMsAvg: hudTicks ? hudMsSum / hudTicks : 0, bindMsAvg: hudTicks ? bindMsSum / hudTicks : 0, ticks: hudTicks, playSeconds, logSize: log.size() }),
   };
   app.game = api;
@@ -434,12 +509,26 @@ export async function startGame(app, { config, save } = {}) {
     safe(() => { if (!ended) autosaver.flush('quit', view.day); });
     destroyed = true;
     if (targeting) { const tg = targeting; targeting = null; tg.resolve(null); }
-    safe(() => meta?.tutorial?.stop?.()); safe(() => cine?.skip?.());
+    safe(() => meta?.tutorial?.stop?.()); safe(() => cine?.skip?.()); safe(() => host?.destroy());
     for (const off of offs.splice(0)) safe(() => off?.());
     safe(() => hud.destroy()); safe(() => audio.destroy()); safe(() => render.destroy()); log.destroy?.();
     safe(() => app.audio.setAmbience?.({ kind: 'none', level: 0 }));
     document.documentElement.classList.remove('in-game');
     if (app.game === api) app.game = undefined;
+  }
+
+  // ------------------------------------------------------------------ campaign host
+  const story = !!plugin?.ownsEnding;
+  let present = null;
+  if (plugin) {
+    host = createCampaignHost({
+      app, plugin, desc: campDesc, sim, world, clock, hud, render, audio, log, enqueue, config: cfg,
+      state: () => state, view: () => view, busy: () => flowDepth > 0,
+      flush: () => afterChange(false), refresh, touch: () => autosaver.touch(),
+      playCine, hasCine: (id) => !!cine?.has?.(id), runDecisions, fastForward, finish: finishCampaign,
+      autosave: () => safe(() => { writeSave(app.storage.AUTOSAVE_SLOT); autosaver.markSaved(view.day); }),
+      present: () => (present ||= import('../ui/campaign/present.js')),
+    });
   }
 
   // ------------------------------------------------------------------ first frame
@@ -460,15 +549,24 @@ export async function startGame(app, { config, save } = {}) {
   // The curtain lifts when this function returns; the opening runs right after.
   setTimeout(() => { if (!destroyed) opening(); }, 0);
   async function opening() {
-    if (view.ended) { endStarted = true; clock.pause('ended'); enqueue(() => endFlow(true)); clock.resume('intro'); return; }
-    if (!save) {
+    if (view.ended && !story) { endStarted = true; clock.pause('ended'); enqueue(() => endFlow(true)); clock.resume('intro'); return; }
+    if (!save && plugin?.briefing !== false) {
       enqueue(async () => {
         if (cine?.has?.('briefing')) await playCine('briefing', { scenarioId: cfg.scenarioId, doctrine: cfg.doctrine, config: { ...cfg } });
         else await briefingCard();
+        // the briefing leaves the camera wherever its last shot ended: come home before play begins
+        // hero shot on what the player knows at this point (headquarters; the origin is still hidden), skippable
+        if (view.hq && !destroyed) {
+          const skip = () => render.skipShots(); addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
+          try { app.ui.letterbox(true); await render.establishing({ lat: view.hq.lat, lon: view.hq.lon }, { seconds: 7 }); }
+          finally { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); app.ui.letterbox(false); }
+        }
+        if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 3.4, seconds: 1.6 });
         const tut = meta?.tutorial;
-        if (tut && safe(() => tut.shouldRun?.(cfg))) { tutorialRunning = true; safe(() => tut.start(api)); }
+        if (!plugin && tut && safe(() => tut.shouldRun?.(cfg))) { tutorialRunning = true; safe(() => tut.start(api)); }
       });
     } else if (view.pendingDecisions.length && !decisionsQueued) { decisionsQueued = true; enqueue(runDecisions); }
+    if (host) { hud.mountWidgets(); hud.update(view, { threat: threatLevel(view, tension) }); enqueue(() => host.start(!!save)); }
     clock.resume('intro');
     if (save) clock.pause('user');
   }

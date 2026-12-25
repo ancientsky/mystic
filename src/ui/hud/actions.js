@@ -45,7 +45,8 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
 
   function update(force = false) {
     const sc = scope();
-    const list = sim.listActions(game.state, game.world, sc).filter(filter);
+    const hiddenCats = ctx.ext?.hiddenActionCategories; const isHidden = (d) => !!hiddenCats && (hiddenCats.includes(d.cat) || (Array.isArray(d.tags) && d.tags.includes('hidden')));
+    const list = sim.listActions(game.state, game.world, sc).filter((d) => !isHidden(d) && filter(d));
     const s = sig(scopeSig(sc), describe(list));
     if (!force && s === lastSig) return;
     lastSig = s;
