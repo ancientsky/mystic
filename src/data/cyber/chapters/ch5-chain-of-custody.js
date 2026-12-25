@@ -1,0 +1,217 @@
+// 「幽靈疫情」 Chapter 5 — 監管鏈 / Chain of Custody (Act III).
+// The reference laboratory. A result exists in three layers: the paper worksheet, the instrument's own output and the
+// report in the laboratory information system. The gate is whether you pull all three. What they show depends on the
+// hidden truth: they agree (A B E F H), the report layer says positive where the instrument says negative (G), the
+// negative reports were issued before the specimens arrived (D), or a hand-carried box holds a real positive (C).
+import { T, ch, scene, fork, deduce, ending, doc, table, timeline, VARIANT_VARS } from '../helpers.js';
+
+const HUNG = T('洪郁婷', 'Hung Yu-ting', '洪郁婷');
+const TECH = T('資深醫檢師', 'Senior medical technologist', 'ベテラン臨床検査技師');
+
+export default {
+  id: 'cf.ph-05-chain-of-custody',
+  kind: 'mystery',
+  structure: 'gate',
+  era: { year: 2033, place: T('臺北昆陽', 'Kunyang, Taipei', '台北・昆陽'), lat: 25.05, lon: 121.59 },
+  title: T('監管鏈', 'Chain of Custody', '管理の連鎖'),
+  subtitle: T('幽靈疫情・第三幕', 'PHANTOM OUTBREAK: Act III', '幻影のアウトブレイク・第三幕'),
+  teaser: T('一份檢驗結果有三層：手寫的工作單、儀器自己吐出來的數字、系統裡的報告。平常沒有人分開看。今晚你得決定要不要分開看。',
+    'A laboratory result has three layers: the handwritten worksheet, the figures the instrument itself puts out, and the report in the system. Ordinarily nobody looks at them apart. Tonight you must decide whether to.',
+    '検査結果には三つの層がある。手書きのワークシート、機器自身が出す数値、システム上の報告。普段は誰も分けて見ない。今夜、分けて見るかどうかを決めねばならない。'),
+  pov: T('顏淑芬，昆陽實驗室主任', 'Yen Shu-fen, head of the national reference laboratory', '顔淑芬　国の基準検査室長'),
+  difficulty: 4, minutes: 13,
+  tags: ['laboratory', 'chain-of-custody', 'false-positive', 'provenance', 'verification'],
+  vars: { ...VARIANT_VARS, audit: 0 },
+  start: 'n.bench',
+  nodes: {
+    'n.bench': scene(
+      T('晚上八點十分，洪郁婷把一個藍色冰桶放在收件檯上。她開了三個小時的車，中間沒有停。\n\n「十二支。彰化的。」她從外套內袋拿出一張摺了兩摺的紙。「監管鏈在這裡。我沒有用系統開單。」\n\n你當了二十二年的實驗室主任。上一次有人用紙本監管鏈送檢體給你，是一件要上法院的案子。',
+        'At 20:10 Hung Yu-ting sets a blue cool box on the reception bench. She has driven three hours without a stop.\n\n"Twelve. From Changhua." From an inside pocket she takes a sheet folded twice. "The chain of custody is here. I did not raise the request in the system."\n\nYou have been head of this laboratory for twenty-two years. The last time anybody brought you specimens on a paper chain of custody, the case was going to court.',
+        '午後8時10分、洪郁婷が青いクーラーボックスを受付台に置いた。3時間、休みなしで運転してきたのだ。\n\n「12本。彰化のです」。彼女は上着の内ポケットから、二つ折りを重ねた紙を取り出した。「管理の連鎖は、ここにあります。システムでは依頼を出していません」\n\nあなたは22年、この検査室の長を務めてきた。前回、紙の管理記録とともに検体が持ち込まれたのは、裁判になる案件だった。'),
+      'n.d-coc', { mood: 'tension', speaker: HUNG, show: ['x.coc'] }),
+    'n.d-coc': deduce(
+      T('一條監管鏈要「站得住」，最根本的條件是什麼？',
+        'For a chain of custody to hold, what is the most fundamental condition?',
+        '管理の連鎖が「成り立つ」ための、最も根本的な条件は何か。'),
+      'single',
+      [['a', T('檢體全程冷藏', 'The specimens stayed cold throughout', '検体が終始冷蔵されていた')],
+        ['b', T('從採檢到上機，每一次換手都有時間、有交出與接收雙方的簽名，中間沒有無人負責的空檔', 'From collection to the instrument, every change of hands has a time and the signatures of both giver and receiver, with no interval for which nobody answers', '採取から機器にかけるまで、受け渡しのたびに時刻と、渡す側・受ける側双方の署名があり、誰も責任を負わない空白がない')],
+        ['c', T('由最高階的主管親自運送', 'Carried in person by the most senior officer', '最上位の管理職が自ら運ぶ')],
+        ['d', T('檢體管上貼有條碼', 'The tubes carry barcodes', '検体管にバーコードが貼ってある')]],
+      ['b'],
+      T('冷藏保的是檢體的品質；監管鏈保的是另一件事：你能不能說「這一管裡的東西，就是那個人身上採下來的那一管，中間沒有人動過」。它靠的不是技術，是每一次換手都有兩個具名的人。條碼很方便，但條碼對應到誰，是系統告訴你的。',
+        'Cold keeps the specimen fit to test. A chain of custody secures something else: whether you can say "what is in this tube is what was taken from that person, and nobody has touched it in between". It rests on no technology but on two named people at every change of hands. A barcode is convenient, but it is the system that tells you whose it is.',
+        '冷蔵が守るのは検体の品質だ。管理の連鎖が守るのは別のものである。「この管の中身は、あの人から採取したまさにその検体で、途中で誰も手を加えていない」と言えるかどうか。それを支えるのは技術ではなく、受け渡しのたびに名前の分かる二人がいることだ。バーコードは便利だが、それが誰のものかを教えてくれるのは、システムである。'),
+      'n.private'),
+    'n.private': scene(
+      T('檢體上機要四個小時。這四個小時裡，你得處理另一件事。\n\n今天下午，一家民間檢驗所開了記者會：他們用「境外購入的專用試劑」，驗出六例「HV-33陽性」。部長室問你：這算不算確認？\n\n你請人調來那份試劑的說明書。只有兩頁。',
+        'The run will take four hours. In those four hours there is another matter to deal with.\n\nThis afternoon a private laboratory held a press conference: using "a dedicated reagent purchased abroad" it has found six "HV-33 positives". The minister\'s office asks you: does that count as confirmation?\n\nYou send for the reagent\'s package insert. It is two pages long.',
+        '機器にかけてから結果が出るまで、4時間かかる。その4時間のうちに、片づけねばならない別件がある。\n\n今日の午後、ある民間検査所が記者会見を開いた。「海外から購入した専用試薬」で「HV-33陽性」を6例検出したという。部長室があなたに尋ねてきた。これは、確認と言えるのか。\n\nあなたは、その試薬の添付文書を取り寄せた。2ページしかなかった。'),
+      'n.d-kit', { mood: 'calm', show: ['x.kit'] }),
+    'n.d-kit': deduce(
+      T('這六例「陽性」目前無法被當成證據。原因是哪些？（可複選）',
+        'These six "positives" cannot at present be treated as evidence. For which reasons? (Select all that apply.)',
+        'この6例の「陽性」は、現時点では証拠として扱えない。その理由はどれか。（複数選択可）'),
+      'multi',
+      [['a', T('「HV-33」沒有任何公開的參考序列或標準品，無從得知試劑測的是什麼', 'No reference sequence or reference material for "HV-33" has been published, so there is no knowing what the reagent detects', '「HV-33」には公開された参照配列も標準物質もなく、試薬が何を検出しているのか知りようがない')],
+        ['b', T('說明書沒有任何確效資料：靈敏度、特異度、交叉反應都沒有', 'The insert gives no validation data: no sensitivity, no specificity, no cross-reactivity', '添付文書に妥当性確認のデータが一切ない。感度も、特異度も、交差反応も')],
+        ['c', T('六名「陽性者」均無符合的臨床表現', 'None of the six "positives" has a matching clinical picture', '「陽性者」6人のいずれにも、合致する臨床像がない')],
+        ['d', T('那是一家民間檢驗所', 'It is a private laboratory', '民間の検査所だから')],
+        ['e', T('試劑是境外製造的', 'The reagent was made abroad', '試薬が海外製だから')]],
+      ['a', 'b', 'c'],
+      T('一個檢驗有沒有意義，看的是它測什麼、測得多準、結果與病人對不對得上。誰做的、哪裡製造的，都不是理由：民間實驗室和境外試劑每天都在產出可靠的結果。這份試劑的問題是，它宣稱能偵測一個沒有人定義過的東西，而且沒有任何資料說明它在沒病的人身上會不會也亮起來。',
+        'Whether a test means anything depends on what it measures, how well, and whether the result fits the patient. Who ran it and where it was made are not reasons: private laboratories and reagents from abroad produce reliable results every day. The trouble with this reagent is that it claims to detect something nobody has defined, and offers no data on whether it also lights up in people who are well.',
+        '検査に意味があるかどうかは、何を測るのか、どれほど正確か、結果が患者と符合するかで決まる。誰が行ったか、どこで作られたかは、理由にならない。民間の検査所も海外製の試薬も、毎日、信頼できる結果を出している。この試薬の問題は、誰も定義していないものを検出できると称し、しかも健康な人でも反応するのかどうかを示すデータが何もないことだ。'),
+      'n.three'),
+    'n.three': scene(
+      T('午夜十二點二十分，十二支檢體跑完了。\n\n資深醫檢師把椅子轉過來：「主任，系統裡的報告已經自動產生了。要直接審核發出嗎？」\n\n你看著螢幕。平常你會直接按。報告是系統從儀器接過來的，中間沒有人手，所以不會抄錯。這是當初花了兩年導入它的理由。\n\n今晚，「中間沒有人手」這句話，聽起來不太一樣。',
+        'At 00:20 the twelve specimens have finished their run.\n\nThe senior technologist swings her chair round. "The reports have generated automatically in the system. Shall I authorise and release them?"\n\nYou look at the screen. Ordinarily you would simply click. The report is taken by the system from the instrument with no human hand between, and so cannot be miscopied. That was the reason for spending two years bringing the system in.\n\nTonight the words "no human hand between" sound somewhat different.',
+        '午前0時20分、12本の検体の測定が終わった。\n\nベテランの検査技師が椅子を回して言う。「室長、システム上の報告はもう自動で作成されています。このまま承認して出しますか」\n\nあなたは画面を見つめた。普段なら、そのまま押す。報告はシステムが機器から受け取るもので、間に人の手が入らないから、写し間違いは起きない。2年かけてこれを導入した理由が、それだった。\n\n今夜は、「間に人の手が入らない」という言葉が、少し違って聞こえる。'),
+      [
+        ch('pull', 'n.layers', T('先不發。把三層都調出來：手寫工作單、儀器原始輸出、系統報告，逐支對', 'Hold the release. Bring out all three layers, handwritten worksheet, instrument output and system report, and compare tube by tube', 'まだ出さない。3層をすべて出す。手書きのワークシート、機器の生の出力、システムの報告を、1本ずつ照合する'), { points: 6, set: { audit: 1 }, hint: T('多兩個小時。兩個人。', 'Two more hours. Two people.', 'さらに2時間。人手は二人。') }),
+        ch('release', 'n.screen', T('照平常：系統報告就是正式結果', 'As usual: the system report is the result of record', '普段どおり。システムの報告が正式な結果である')),
+      ], { mood: 'tension', speaker: TECH }),
+    'n.screen': scene(
+      T('你按了審核。十二份報告在三秒內送出：送到通報系統，送到送驗單位，送到指揮中心的看板。\n\n醫檢師開始收拾檯面。儀器旁邊的印表機上，還夾著今晚的原始輸出紙帶。沒有人去看它。照規定，它會保存三十天，然後銷毀。',
+        'You authorise. Twelve reports go out in three seconds: to the notification system, to the requesting units, to the command centre\'s board.\n\nThe technologist begins clearing the bench. On the printer beside the instrument tonight\'s raw output strip is still clipped in place. Nobody looks at it. By the rules it will be kept for thirty days and then destroyed.',
+        'あなたは承認を押した。12件の報告は3秒で送られた。届出システムへ、依頼元へ、指揮センターの表示板へ。\n\n検査技師が作業台を片づけ始める。機器の横のプリンターには、今夜の生の出力の紙片が挟まったままだ。誰もそれを見ない。規定では30日間保存され、その後、廃棄される。'),
+      'n.e-screen', { mood: 'calm' }),
+    'n.layers': scene(
+      T('兩個小時。兩個人、一支尺、三疊紙。\n\n你們把每一支檢體的三層結果排成一列：工作單上醫檢師手寫的判讀、儀器印出來的原始數值、系統報告上的那一行字。',
+        'Two hours. Two people, a ruler, three piles of paper.\n\nFor each specimen you set the three layers in a row: the technologist\'s handwritten reading on the worksheet, the raw figures printed by the instrument, and the line in the system report.',
+        '2時間。二人、定規が一本、紙の束が三つ。\n\n検体1本ごとに、3層の結果を一列に並べた。ワークシートに検査技師が手書きした判定、機器が印字した生の数値、システムの報告にある一行。'),
+      fork({ 'n.l-clean': 'abefh', 'n.l-g': 'g', 'n.l-d': 'd', 'n.l-c': 'c' }), { mood: 'tension' }),
+    'n.l-clean': scene(
+      T('三層完全一致。\n\n十二支檢體，呼吸道病原全套：兩支鼻病毒，一支季節性流感，其餘陰性。手寫的、儀器印的、系統裡的，一字不差。\n\n醫檢師伸了個懶腰：「所以白對了。」\n\n「沒有白對。」你說。「兩個小時前，我只能說『系統說是陰性』。現在我可以說『是陰性』。這兩句話不一樣。」',
+        'The three layers agree entirely.\n\nTwelve specimens on the full respiratory panel: two rhinovirus, one seasonal influenza, the rest negative. Handwritten, instrument-printed and in the system, identical to the letter.\n\nThe technologist stretches. "So that was a waste."\n\n"It was not," you say. "Two hours ago I could say only that the system said negative. Now I can say that they are negative. Those are not the same sentence."',
+        '3層は完全に一致した。\n\n検体12本、呼吸器病原体のパネル一式。ライノウイルスが2本、季節性インフルエンザが1本、残りは陰性。手書きも、機器の印字も、システム上の記載も、一字一句同じだった。\n\n検査技師が伸びをした。「じゃあ、無駄骨でしたね」\n\n「無駄ではない」とあなたは言った。「2時間前の私に言えたのは、『システムは陰性だと言っている』だけだった。今は『陰性だ』と言える。この二つは、違う文だ」'),
+      'n.d-report', { mood: 'hope', show: ['x.layers-clean'] }),
+    'n.l-g': scene(
+      T('前十一支，三層一致。第十二支不一樣。然後你們回頭去看這三天系統發出的另外十三份「陽性」報告。\n\n十四份報告，系統上寫的都是「不明病原篩檢：陽性」。\n十四張工作單，醫檢師手寫的都是「陰性」。\n十四條儀器紙帶，印的都是陰性。\n\n還有一件事。系統報告上那十四個Ct值，到小數第二位，是同一個數字。檢體來自五家醫院。\n\n醫檢師的臉色白了：「主任，前面那十三份，已經發出去三天了。」',
+        'For the first eleven the three layers agree. The twelfth does not. Then you go back to the thirteen other "positive" reports the system has issued in the past three days.\n\nFourteen reports: in the system each reads "unknown-agent screen: positive".\nFourteen worksheets: on each the technologist wrote "negative" by hand.\nFourteen instrument strips: each prints negative.\n\nOne thing more. The fourteen Ct values in the system reports are, to the second decimal place, one and the same figure. The specimens came from five hospitals.\n\nThe technologist has gone pale. "Those first thirteen went out three days ago."',
+        '最初の11本は、3層が一致した。12本目は違った。そこであなたたちは、この3日間にシステムが出した残り13件の「陽性」報告を、さかのぼって調べた。\n\n報告14件。システム上はどれも「不明病原体スクリーニング：陽性」。\nワークシート14枚。検査技師の手書きは、どれも「陰性」。\n機器の紙片14本。印字は、どれも陰性。\n\nもう一つある。システムの報告にある14個のCt値は、小数第2位まで、同じ数字だった。検体は5つの病院から来ている。\n\n検査技師の顔が白くなった。「室長、前の13件は、3日前にもう出てしまっています」'),
+      'n.d-report', { mood: 'crisis', show: ['x.layers-g'] }),
+    'n.l-d': scene(
+      T('今晚這十二支，三層一致：陰性。\n\n但你既然已經把紙都搬出來了，就順手對了上週彰化送來的那一批。那一批走的是平常的流程。\n\n紙本簽收表：十二支檢體，下午四點十分簽收。\n系統報告：十二份陰性，核發時間下午三點四十八分。\n\n報告比檢體早到二十二分鐘。\n\n你請醫檢師把那一批的留存檢體從冰箱拿出來，今晚用手工重做，不接系統。凌晨四點，結果寫在工作單上：十二支裡，九支在泛冠狀病毒的反應有訊號。',
+        'Tonight\'s twelve agree in all three layers: negative.\n\nBut with the paper already out, you also check the batch that came from Changhua last week by the ordinary route.\n\nPaper receipt log: twelve specimens, signed in at 16:10.\nSystem reports: twelve negatives, issued at 15:48.\n\nThe reports arrived twenty-two minutes before the specimens.\n\nYou have the technologist take that batch\'s retained specimens from the freezer and repeat the work tonight by hand, with nothing connected to the system. At four in the morning the result is written on a worksheet: in nine of the twelve the pan-coronavirus reaction shows a signal.',
+        '今夜の12本は、3層とも一致した。陰性だ。\n\nだが、紙をすべて出したついでに、先週、彰化から通常の経路で届いた一群も照合してみた。\n\n紙の受領記録：検体12本、午後4時10分に署名のうえ受領。\nシステムの報告：陰性12件、発行時刻は午後3時48分。\n\n報告の方が、検体より22分早く届いている。\n\nあなたは検査技師に、その一群の保存検体を冷凍庫から出させ、今夜、システムにつながずに手作業でやり直させた。午前4時、結果がワークシートに書き込まれた。12本中9本で、汎コロナウイルスの反応にシグナルがある。'),
+      'n.d-report', { mood: 'crisis', show: ['x.layers-d'] }),
+    'n.l-c': scene(
+      T('三層一致。但結果不是你預期的。\n\n十二支裡，八支陰性。四支：A型流感陽性，亞型H5。\n\n你請醫檢師換一臺儀器、換一批試劑，重做那四支。一樣。\n\n你拿起市話，打給指揮中心的值班專線，把結果一個字一個字唸出來，請對方複誦兩次。然後你把洪郁婷叫醒。她在會客室的沙發上睡著了，外套都沒脫。\n\n「那四支是哪裡採的？」\n\n她看了一眼編號。「海邊那一戶。和電宰場的兩個同事。」',
+        'The three layers agree. But the result is not what you expected.\n\nOf the twelve, eight are negative. Four: influenza A positive, subtype H5.\n\nYou have the technologist repeat those four on another instrument with another lot of reagent. The same.\n\nYou take up the landline, ring the command centre\'s duty number, read the result out word by word and have it read back twice. Then you wake Hung Yu-ting. She has fallen asleep on the sofa in the visitors\' room with her coat still on.\n\n"Where were those four taken?"\n\nShe glances at the numbers. "The household on the coast. And two of his workmates from the poultry plant."',
+        '3層は一致した。だが結果は、あなたの予想していたものではなかった。\n\n12本のうち、8本は陰性。4本は、A型インフルエンザ陽性、亜型はH5。\n\nあなたは検査技師に、機器を替え、試薬のロットを替えて、その4本をやり直させた。同じだった。\n\nあなたは固定電話を取り、指揮センターの当直回線にかけ、結果を一語ずつ読み上げ、相手に2度復唱させた。それから洪郁婷を起こした。彼女は応接室のソファで、上着も脱がずに眠り込んでいた。\n\n「この4本は、どこで採ったもの？」\n\n彼女は番号を一目見た。「海辺のあの家です。それと、食鳥処理場の同僚が二人」'),
+      'n.d-report', { mood: 'crisis', show: ['x.layers-c'] }),
+    'n.d-report': deduce(
+      T('今晚要把結果交給指揮官。下列哪一種交付方式最妥當？',
+        'The result must go to the commander tonight. Which way of delivering it is soundest?',
+        '今夜、結果を指揮官に渡さねばならない。次のうち、最も適切な伝え方はどれか。'),
+      'single',
+      [['a', T('在系統按下審核，讓看板自動更新', 'Authorise in the system and let the board update itself', 'システムで承認を押し、表示板を自動更新させる')],
+        ['b', T('拍下螢幕畫面，用通訊軟體傳過去', 'Photograph the screen and send it by messaging app', '画面を撮影し、メッセージアプリで送る')],
+        ['c', T('用市話打給具名的值班人員，逐字唸出、請對方複誦，並說明這個結果出自哪一層；紙本隨後專人送達', 'Ring a named duty officer on a landline, read it out word for word, have it read back, and say which layer the result comes from; paper follows by hand', '固定電話で名前の分かる当直者にかけ、一語ずつ読み上げて復唱させ、その結果がどの層に基づくのかを説明する。紙は追って人の手で届ける')],
+        ['d', T('等明天上班時間再正式行文', 'Wait for office hours and send a formal memorandum', '明日の勤務時間を待って、正式な文書で送る')]],
+      ['c'],
+      T('今晚你學到的是：一個結果的可信度，取決於它經過了哪些手。所以交付的時候，也要選一條你知道經過哪些手的路：一個你認得的聲音、逐字複誦、以及「這是儀器層的結果，不是報告層的」這句話。螢幕截圖只是把報告層又複製了一次。',
+        'What tonight has taught is that a result is as credible as the hands it has passed through. So in delivering it, choose a road whose hands you know: a voice you recognise, a word-for-word read-back, and the sentence "this is the instrument layer, not the report layer". A photograph of the screen merely copies the report layer once more.',
+        '今夜あなたが学んだのは、結果の信頼性は、それがどの手を経てきたかで決まる、ということだ。だから伝える時にも、どの手を経るのかが分かっている道を選ぶ。聞き覚えのある声、一語ずつの復唱、そして「これは機器の層の結果であって、報告の層のものではない」という一言。画面の写真は、報告の層をもう一度複製するだけだ。'),
+      'n.say'),
+    'n.say': scene(
+      T('凌晨四點半。指揮官親自接的電話。聽完之後，問了一個很實際的問題：\n\n「顏主任，下午兩點我要站在鏡頭前面。檢驗這一塊，我可以怎麼說？」',
+        'Half past four in the morning. The commander takes the call in person, hears you out, and asks a thoroughly practical question.\n\n"At two this afternoon I stand in front of the cameras. As to the laboratory, what may I say?"',
+        '午前4時半。指揮官が自ら電話に出た。話を聞き終えると、きわめて実際的な質問をした。\n\n「顔室長、午後2時に私はカメラの前に立ちます。検査については、どう言えばいいですか」'),
+      [
+        ch('layers', 'n.e-layers', T('「請照三層講：哪些是我們用手、用紙確認過的；哪些只是系統顯示的；哪些還在等獨立確認。」', '"Give it in three layers: what we have confirmed by hand and on paper; what is merely shown by the system; what still awaits independent confirmation."', '「三つの層に分けてお話しください。手と紙で確認したもの。システムに表示されているだけのもの。独立した確認をまだ待っているもの」'), { points: 6 }),
+        ch('line', 'n.e-line', T('「講結論就好。細節會讓人更亂。」', '"Give the conclusion only. The detail will merely confuse people."', '「結論だけで結構です。細部は、かえって混乱を招きます」')),
+        ch('borrow', 'n.e-borrowed', T('「民間那六例，可以說『不排除，確認中』。這樣比較保險。」', '"As for the private laboratory\'s six, you can say \'not excluded, being confirmed\'. That is the safer course."', '「民間のあの6例は、『否定できない、確認中』と言えます。その方が無難です」')),
+      ], { mood: 'tension' }),
+    'n.e-layers': ending('e.ph5-layers', 'triumphant',
+      T('三層', 'Three Layers', '三つの層'),
+      T('指揮官把你說的話一句一句抄下來，然後唸回給你聽。\n\n下午兩點，全國第一次聽到一位官員在記者會上這樣講檢驗結果：「以下這幾項，是實驗室人員以紙本與儀器原始輸出逐一核對過的。以下這幾項，目前只有資訊系統的顯示，我們還沒有核對，所以我不把它們當成結果。」\n\n有記者問：「你的意思是，你們不相信自己的系統？」\n\n「我的意思是，」指揮官說，「我只對核對過的東西負責。」\n\n你在實驗室的電視前面站著看完。醫檢師把今晚的紙帶收進一個牛皮紙袋，在封口簽了名。',
+        'The commander writes down what you say sentence by sentence and reads it back to you.\n\nAt two in the afternoon the country hears for the first time an official speak of laboratory results in this way: "The following items have been checked one by one by laboratory staff against paper and the instrument\'s own output. The following items are at present shown only by the information system; we have not checked them, and so I do not treat them as results."\n\nA reporter asks: "Do you mean that you do not trust your own system?"\n\n"I mean," says the commander, "that I answer only for what has been checked."\n\nYou watch it through, standing before the laboratory television. The technologist puts tonight\'s strips into a brown envelope and signs across the seal.',
+        '指揮官は、あなたの言葉を一文ずつ書き取り、それをあなたに読み返した。\n\n午後2時、当局者が記者会見で検査結果をこのように語るのを、全国が初めて耳にした。「次の項目は、検査室の職員が紙と機器の生の出力に照らして、一つずつ照合したものです。次の項目は、現時点では情報システムに表示されているだけで、まだ照合していません。したがって、私はこれを結果としては扱いません」\n\n記者が尋ねた。「つまり、ご自身のシステムを信用していない、ということですか」\n\n「つまり」と指揮官は言った。「私が責任を負うのは、照合したものだけだ、ということです」\n\nあなたは検査室のテレビの前で、立ったまま最後まで見た。検査技師は今夜の紙片を茶封筒に入れ、封の上に署名した。'),
+      [['ev.s.07', 1], ['ev.g.01', 1], ['ev.g.02', 1], ['ev.d.01', 1], ['ev.c.02', 1], ['cyb.cred', 5], ['cyb.fog', -10], ['cyb.proof', 1], ['say.verifying', 0.5], ['sys.lis.verify', 1], ['flag.three_layers', 1], ['flag.provenance_checked', 1], ['flag.hand_carried', 1]]),
+    'n.e-line': ending('e.ph5-line', 'bittersweet',
+      T('只講結論', 'The Conclusion Only', '結論だけ'),
+      T('你把三層併成一句話給了指揮官。那句話是對的。\n\n下午兩點，指揮官照著講了。聽起來清楚、果斷、專業。\n\n三天後，另一份系統報告和那句話對不上。記者問：「上次說的和這次說的，哪一個才是對的？」指揮官沒有辦法回答「上次那個是我們用手對過的，這次這個只是螢幕上的」，因為上次沒有人這樣說過。\n\n你給了一個正確的答案，卻沒有給出它之所以正確的理由。而只有理由，才能在下一次派上用場。',
+        'You folded the three layers into one sentence for the commander. The sentence was right.\n\nAt two the commander delivered it. It sounded clear, decisive and professional.\n\nThree days later another system report fails to match that sentence. A reporter asks: "What you said last time and what you say now: which is right?" The commander cannot answer "last time was checked by hand, and this is only on a screen", because last time nobody said so.\n\nYou gave a correct answer without the reason for its being correct. And only the reason is of use the next time.',
+        'あなたは三つの層を一文にまとめて指揮官に渡した。その一文は、正しかった。\n\n午後2時、指揮官はそのとおりに述べた。明快で、決然としていて、専門的に聞こえた。\n\n3日後、別のシステム報告が、その一文と食い違った。記者が尋ねる。「前回の説明と今回の説明、どちらが正しいのですか」。指揮官は、「前回のは手で照合したもの、今回のは画面上のものにすぎない」とは答えられない。前回、誰もそう言わなかったからだ。\n\nあなたは正しい答えを渡したが、それが正しい理由を渡さなかった。次に役立つのは、理由の方だけである。'),
+      [['ev.s.07', 1], ['ev.g.01', 1], ['ev.d.01', 1], ['ev.c.02', 1], ['cyb.cred', 2], ['cyb.fog', -5], ['cyb.proof', 1], ['sys.lis.verify', 1], ['flag.provenance_checked', 1]]),
+    'n.e-borrowed': ending('e.ph5-borrowed', 'pyrrhic',
+      T('不排除', 'Not Excluded', '否定できない'),
+      T('「不排除」是科學家最安全的三個字。你這輩子說過很多次。\n\n下午兩點零四分，標題出來了：〈指揮中心：民間驗出六例，不排除〉。兩點三十分，那家檢驗所的門口開始排隊。四點，它宣布自費篩檢，一次三千八。\n\n你說的話沒有錯：你確實無法排除一個沒有定義的東西。但你把國家實驗室的名字，借給了一份兩頁的說明書。\n\n那天晚上，洪郁婷傳了一則訊息給你，只有一行：「主任，我開三個小時的車，不是為了這個。」',
+        '"Not excluded" are the safest words a scientist has. You have said them many times in your life.\n\nAt 14:04 the headline appears: "Command centre: six private positives not excluded". By 14:30 a queue is forming at that laboratory\'s door. At four it announces private screening at 3,800 a test.\n\nWhat you said was not wrong: you cannot indeed exclude a thing that has no definition. But you lent the name of the national laboratory to a two-page insert.\n\nThat evening Hung Yu-ting sends you one line: "I did not drive three hours for this."',
+        '「否定できない」は、科学者にとって最も安全な言葉だ。あなたは生涯に何度も口にしてきた。\n\n午後2時4分、見出しが出た。「指揮センター：民間で6例検出、否定できず」。2時30分、その検査所の前に行列ができ始めた。4時、同所は自費検査を発表した。1回3800元。\n\nあなたの言葉に誤りはなかった。定義のないものを否定することは、確かにできない。だがあなたは、国の検査室の名を、2ページの添付文書に貸したのだ。\n\nその夜、洪郁婷から一行だけのメッセージが届いた。「室長、私が3時間運転したのは、こんなことのためではありません」'),
+      [['ev.s.07', 1], ['cyb.cred', -4], ['cyb.panic', 8], ['cyb.harm', 3], ['cyb.fog', 3], ['say.confirm', 0.5], ['flag.private_lab_endorsed', 1]]),
+    'n.e-screen': ending('e.ph5-screen', 'grim',
+      T('系統說的', 'What the System Says', 'システムが言うこと'),
+      T('指揮官在下午兩點，照著看板上的檢驗結果講了。\n\n那些結果也許是對的。大多數日子裡，系統說的就是實際發生的。你花了兩年導入它，就是為了這個。\n\n但今晚之後，你沒有辦法回答一個問題：如果有人問你「你怎麼知道」，你唯一的答案是「系統上這樣寫」。\n\n儀器旁邊那條紙帶，在第三十一天被例行銷毀。沒有人看過它。',
+        'At two in the afternoon the commander speaks from the laboratory results on the board.\n\nThose results may be right. On most days what the system says is what happened. That is why you spent two years bringing it in.\n\nBut after tonight there is one question you cannot answer. Should anybody ask "how do you know", your sole reply is "it says so in the system".\n\nThe strip beside the instrument is destroyed as a matter of routine on the thirty-first day. Nobody ever looked at it.',
+        '午後2時、指揮官は、表示板の検査結果に基づいて語った。\n\nその結果は、正しいのかもしれない。ほとんどの日、システムの言うことは、実際に起きたことと同じだ。あなたが2年かけて導入したのは、そのためだった。\n\nだが今夜を境に、あなたには答えられない問いが一つできた。「どうして分かるのか」と問われた時、唯一の答えは「システムにそう書いてある」だ。\n\n機器の横のあの紙片は、31日目に、規定どおり廃棄された。誰も、それを見なかった。'),
+      [['ev.s.07', 1], ['cyb.fog', 4], ['cyb.cred', -1], ['sys.lis.assume', 1], ['flag.lis_assumed', 1]]),
+  },
+  exhibits: {
+    'x.coc': table(
+      T('紙本監管鏈：彰化十二支檢體', 'Paper chain of custody: twelve specimens from Changhua', '紙の管理記録：彰化の検体12本'),
+      [T('步驟', 'Step', '段階'), T('時間', 'Time', '時刻'), T('交出', 'Released by', '渡した者'), T('接收', 'Received by', '受けた者'), T('封條號', 'Seal no.', '封印番号')],
+      [
+        [T('採檢', 'Collection', '採取'), '14:05-15:40', T('衛生所護理師', 'Health-station nurse', '衛生所看護師'), T('洪郁婷', 'Hung Yu-ting', '洪郁婷'), 'A-0417'],
+        [T('裝箱封緘', 'Boxed and sealed', '箱詰め・封緘'), '15:55', T('洪郁婷', 'Hung Yu-ting', '洪郁婷'), T('洪郁婷（衛生局長見證）', 'Hung Yu-ting (witnessed by bureau director)', '洪郁婷（保健局長が立会い）'), 'A-0417'],
+        [T('運送', 'Transport', '輸送'), '16:50-20:05', T('洪郁婷', 'Hung Yu-ting', '洪郁婷'), T('洪郁婷', 'Hung Yu-ting', '洪郁婷'), 'A-0417'],
+        [T('收件', 'Receipt', '受領'), '20:10', T('洪郁婷', 'Hung Yu-ting', '洪郁婷'), T('顏淑芬', 'Yen Shu-fen', '顔淑芬'), T('A-0417（完整）', 'A-0417 (intact)', 'A-0417（破損なし）')],
+        [T('上機', 'Loaded', '機器にセット'), '20:25', T('顏淑芬', 'Yen Shu-fen', '顔淑芬'), T('資深醫檢師', 'Senior technologist', 'ベテラン検査技師'), '-'],
+      ],
+      T('全程未使用系統開單、條碼或物流追蹤。', 'No system request, barcode or courier tracking was used at any stage.', '全行程で、システムでの依頼、バーコード、物流追跡は使っていない。')),
+    'x.kit': doc(
+      T('民間檢驗所使用之試劑說明書（摘要）', 'Package insert of the reagent used by the private laboratory (summary)', '民間検査所が使用した試薬の添付文書（要約）'),
+      T('品名：HV-33 快速核酸檢測組\n用途：「偵測白霧熱病毒（HV-33）」\n標的序列：未載明。\n陽性對照：「合成片段」，來源未載明。\n確效資料：無。\n靈敏度、特異度：無。\n交叉反應：無資料。\n核准字號：無。標示「僅供研究用途」。\n\n實驗室主任手寫註記：文獻與公開序列資料庫中，查無任何名為「HV-33」的病原。這個代號第一次出現，是在十一月七日的貼文裡。',
+        'Product: HV-33 rapid nucleic-acid detection kit.\nIntended use: "detection of Whitefog fever virus (HV-33)".\nTarget sequence: not stated.\nPositive control: "synthetic fragment", source not stated.\nValidation data: none.\nSensitivity, specificity: none.\nCross-reactivity: no data.\nRegulatory approval: none. Marked "for research use only".\n\nHandwritten note by the head of laboratory: no agent called "HV-33" is to be found in the literature or in public sequence databases. The designation first appears in posts of 7 November.',
+        '品名：HV-33迅速核酸検出キット\n用途：「白霧熱ウイルス（HV-33）の検出」\n標的配列：記載なし。\n陽性対照：「合成断片」、由来の記載なし。\n妥当性確認データ：なし。\n感度・特異度：なし。\n交差反応：データなし。\n承認番号：なし。「研究用途限定」と表示。\n\n検査室長の手書きメモ：文献にも公開配列データベースにも、「HV-33」という名の病原体は見当たらない。この呼称が初めて現れるのは、11月7日の投稿である。')),
+    'x.layers-clean': table(
+      T('三層核對：十二支檢體', 'Three-layer check: twelve specimens', '3層の照合：検体12本'),
+      [T('結果', 'Result', '結果'), T('手寫工作單', 'Handwritten worksheet', '手書きワークシート'), T('儀器原始輸出', 'Instrument output', '機器の生の出力'), T('系統報告', 'System report', 'システムの報告')],
+      [[T('鼻病毒', 'Rhinovirus', 'ライノウイルス'), 2, 2, 2], [T('季節性流感', 'Seasonal influenza', '季節性インフルエンザ'), 1, 1, 1], [T('陰性', 'Negative', '陰性'), 9, 9, 9], [T('三層不一致', 'Layers disagree', '3層の不一致'), 0, 0, 0]],
+      T('另抽核過去七日之系統報告四十份：三層均一致。', 'A further forty system reports from the past seven days were sampled: all three layers agree in each.', '過去7日間のシステム報告40件も抜き取りで照合：いずれも3層が一致。')),
+    'x.layers-g': table(
+      T('三層核對：系統標示「陽性」之十四份報告', 'Three-layer check: the fourteen reports marked "positive" by the system', '3層の照合：システムが「陽性」とした報告14件'),
+      [T('層', 'Layer', '層'), T('陽性', 'Positive', '陽性'), T('陰性', 'Negative', '陰性'), T('Ct 值', 'Ct value', 'Ct値')],
+      [
+        [T('手寫工作單', 'Handwritten worksheet', '手書きワークシート'), 0, 14, T('無擴增', 'No amplification', '増幅なし')],
+        [T('儀器原始輸出', 'Instrument output', '機器の生の出力'), 0, 14, T('無擴增', 'No amplification', '増幅なし')],
+        [T('系統報告', 'System report', 'システムの報告'), 14, 0, T('十四份皆為 27.31', '27.31 in all fourteen', '14件すべて27.31')],
+      ],
+      T('檢體來自五家醫院，採檢日橫跨三天。真實檢體的Ct值不會到小數第二位完全相同。', 'The specimens came from five hospitals over three days of collection. Real specimens do not share a Ct value to the second decimal place.', '検体は5病院から、採取日は3日間にわたる。実際の検体で、Ct値が小数第2位まで完全に一致することはない。')),
+    'x.layers-d': timeline(
+      T('上週彰化批次：紙本與系統的時間', 'Last week\'s Changhua batch: times on paper and in the system', '先週の彰化の一群：紙とシステムの時刻'),
+      [
+        [T('15:48', '15:48', '15時48分'), T('系統：十二份報告核發，結果均為陰性。核發人欄位：自動。', 'System: twelve reports issued, all negative. Issued by: automatic.', 'システム：報告12件を発行、結果はすべて陰性。発行者欄：自動。')],
+        [T('16:10', '16:10', '16時10分'), T('紙本簽收表：十二支檢體送達收件檯，收件人簽名。', 'Paper receipt log: twelve specimens reach the reception bench; receiver\'s signature.', '紙の受領記録：検体12本が受付台に到着、受領者の署名あり。')],
+        [T('16:35', '16:35', '16時35分'), T('手寫工作單：檢體上機。', 'Handwritten worksheet: specimens loaded.', '手書きワークシート：検体を機器にセット。')],
+        [T('20:40', '20:40', '20時40分'), T('儀器紙帶：該批次之原始輸出。當時無人與系統報告核對。', 'Instrument strip: raw output for the batch. Nobody compared it with the system reports at the time.', '機器の紙片：当該群の生の出力。当時、システムの報告と照合した者はいない。')],
+        [T('今晚 04:00', 'Tonight 04:00', '今夜 4時'), T('留存檢體手工重做，未連接系統：十二支中九支，泛冠狀病毒反應有訊號。需獨立實驗室確認。', 'Retained specimens repeated by hand, unconnected to the system: in nine of twelve the pan-coronavirus reaction shows a signal. Independent laboratory confirmation needed.', '保存検体をシステムにつながず手作業で再検査：12本中9本で、汎コロナウイルス反応にシグナル。独立した検査室による確認が必要。')],
+      ]),
+    'x.layers-c': table(
+      T('三層核對：十二支檢體', 'Three-layer check: twelve specimens', '3層の照合：検体12本'),
+      [T('結果', 'Result', '結果'), T('手寫工作單', 'Handwritten worksheet', '手書きワークシート'), T('儀器原始輸出', 'Instrument output', '機器の生の出力'), T('系統報告', 'System report', 'システムの報告')],
+      [[T('A型流感，亞型H5', 'Influenza A, subtype H5', 'A型インフルエンザ、亜型H5'), 4, 4, 4], [T('陰性', 'Negative', '陰性'), 8, 8, 8], [T('三層不一致', 'Layers disagree', '3層の不一致'), 0, 0, 0]],
+      T('四支陽性檢體已更換儀器與試劑批號重做，結果相同。四支均來自同一鄉鎮：同一住戶二人、家禽電宰場同事二人。四人均無「視野起白霧」。', 'The four positives were repeated on another instrument with another reagent lot, with the same result. All four come from one township: two of one household and two workmates at a poultry plant. None of the four has had "a white fog across the field of vision".', '陽性の4本は、機器と試薬ロットを替えて再検査し、同じ結果を得た。4本はすべて同じ町から。同一世帯の2人と、食鳥処理場の同僚2人。4人とも、「視界に白い霧がかかる」症状はない。')),
+  },
+  debrief: {
+    history: T(
+      '本章為虛構，但「檢驗結果製造出一場不存在的疫情」有真實案例。美國疾病管制與預防中心二〇〇七年在《發病率與死亡率週報》發表一份報告：二〇〇四至二〇〇六年間，新罕布夏、麻薩諸塞與田納西三州的醫院各自發生「百日咳群聚」，主要依據單一的聚合酶連鎖反應檢驗；其中一家醫院有一百多名員工被判定為病例，數千人接受預防性投藥或疫苗。事後以培養等方法複驗，沒有任何一例獲得確認。報告的結論是：單靠一種檢驗、缺乏臨床與流行病學的對照，就可能出現「偽疫情」。',
+      'This chapter is fiction, but there are real cases of laboratory results manufacturing an outbreak that did not exist. In 2007 the US Centers for Disease Control and Prevention reported in the Morbidity and Mortality Weekly Report that between 2004 and 2006 hospitals in New Hampshire, Massachusetts and Tennessee each experienced a "pertussis outbreak" identified chiefly by a single polymerase chain reaction test. At one hospital more than a hundred staff were classed as cases and thousands received prophylactic antibiotics or vaccine. On retesting by culture and other methods, not one case was confirmed. The report concluded that reliance on a single test, without clinical and epidemiological correlation, can produce a pseudo-outbreak.',
+      '本章は創作だが、「検査結果が、存在しない流行を作り出した」実例はある。米国疾病対策センターは2007年、『疾病・死亡週報』に次の報告を掲載した。2004年から2006年にかけて、ニューハンプシャー、マサチューセッツ、テネシーの3州の病院で、それぞれ「百日咳の集団発生」が起きた。主な根拠は、単一のポリメラーゼ連鎖反応検査だった。うち1病院では100人を超える職員が症例と判定され、数千人が予防投薬やワクチン接種を受けた。その後、培養などの方法で再検査したところ、確定例は1例もなかった。報告は、臨床的・疫学的な照合を欠いたまま単一の検査に頼ると、「偽の流行」が生じ得ると結論している。'),
+    lessons: [
+      T('監管鏈靠的是每一次換手都有兩個具名的人，而不是技術。', 'A chain of custody rests on two named people at every change of hands, not on technology.', '管理の連鎖を支えるのは、受け渡しのたびに名前の分かる二人がいることであり、技術ではない。'),
+      T('一份結果有三層：手寫紀錄、儀器原始輸出、系統報告。有疑慮時，分開核對。', 'A result has three layers: the handwritten record, the instrument\'s own output and the system report. When in doubt, check them apart.', '結果には三つの層がある。手書きの記録、機器の生の出力、システムの報告。疑いがある時は、分けて照合する。'),
+      T('檢驗是否有意義，取決於它測什麼、測得多準、與臨床是否相符；與誰做的無關。', 'Whether a test means anything depends on what it measures, how well, and whether it fits the clinical picture; not on who ran it.', '検査に意味があるかどうかは、何を測るか、どれほど正確か、臨床像と合うかで決まる。誰が行ったかは関係ない。'),
+      T('交付結果時，同時交付它的來歷：這是哪一層、經過誰的手。', 'When handing over a result, hand over its provenance with it: which layer, and through whose hands.', '結果を渡す時は、その来歴も一緒に渡す。どの層のもので、誰の手を経たのか。'),
+    ],
+    sources: [
+      'US CDC. Outbreaks of respiratory illness mistakenly attributed to pertussis: New Hampshire, Massachusetts, and Tennessee, 2004-2006. MMWR 2007;56(33):837-842',
+      'WHO. Laboratory quality management system: handbook. 2011. Chapters on sample management and documents and records',
+      'ISO 15189:2022. Medical laboratories: requirements for quality and competence',
+      'WHO. Guidance on regulations for the transport of infectious substances 2021-2022',
+    ],
+    dramatized: T('實驗室人員、檢體、試劑、病原代號與所有結果均為虛構。本章不描述任何竄改系統的方法，只描述實驗室如何以紙本與儀器輸出核對。', 'Laboratory staff, specimens, the reagent, the agent\'s designation and every result are invented. The chapter describes no method of altering a system, only how a laboratory checks against paper and instrument output.', '検査室の職員、検体、試薬、病原体の呼称、すべての結果は創作である。本章はシステムを改ざんする方法を一切描かず、検査室が紙と機器の出力に照らして照合する様子のみを描いている。'),
+  },
+};

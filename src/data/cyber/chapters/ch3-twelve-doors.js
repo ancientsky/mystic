@@ -1,0 +1,216 @@
+// 「幽靈疫情」 Chapter 3 — 十二扇門 / Twelve Doors (Act II). A FRONTLINE chapter.
+// A regional-centre investigator and a health-station nurse spend one day physically verifying notified "cases" that
+// may not exist. One day is not enough for every door: what you did not see must be reported as not seen.
+import { T, ch, scene, fork, deduce, ending, doc, table, map, VARIANT_VARS } from '../helpers.js';
+
+const HSIA = T('林美霞（衛生所護理師）', 'Lin Mei-hsia (health-station nurse)', '林美霞（衛生所看護師）');
+const YEH = T('葉明哲', 'Yeh Ming-che', '葉明哲');
+const not = (v) => [{ var: v, op: '==', value: 0 }];
+
+export default {
+  id: 'cf.ph-03-twelve-doors',
+  kind: 'frontline',
+  structure: 'nonlinear',
+  era: { year: 2033, place: T('彰化', 'Changhua', '彰化'), lat: 24.05, lon: 120.52 },
+  title: T('十二扇門', 'Twelve Doors', '十二の扉'),
+  subtitle: T('幽靈疫情・第二幕', 'PHANTOM OUTBREAK: Act II', '幻影のアウトブレイク・第二幕'),
+  teaser: T('系統說彰化有十二個病人。系統現在說的話，沒有人敢全信。只剩一個辦法：一扇門一扇門去敲。你有一天。',
+    'The system says there are twelve patients in Changhua. Nobody now dares believe all the system says. One way remains: knock on the doors, one by one. You have a day.',
+    'システムによれば、彰化に患者が12人いる。今、システムの言うことをすべて信じられる者はいない。残る方法は一つ。扉を一つずつ叩くことだ。与えられたのは、一日。'),
+  pov: T('洪郁婷，疾管署中區管制中心防疫醫師', 'Hung Yu-ting, medical officer, Central Regional Center, Taiwan CDC', '洪郁婷　疾病管制署中区管制センター防疫医師'),
+  difficulty: 3, minutes: 14,
+  tags: ['field-investigation', 'verification', 'regional-centre', 'health-bureau', 'shoe-leather'],
+  clock: { unit: 'hour', budget: 8, label: T('天黑前的時數', 'Hours of daylight left', '日没までの時間') },
+  vars: { ...VARIANT_VARS, v1: 0, v2: 0, v3: 0, phoned: 0 },
+  start: 'n.bureau',
+  nodes: {
+    'n.bureau': scene(
+      T('早上七點，彰化縣衛生局。葉明哲局長親自在門口等，手上一個牛皮紙袋。\n\n「系統裡，我們縣有十二筆。」他把紙袋給你。「這是我們自己留的紙本通報單影本。我對過了，系統有十二筆，紙本我只找到九張。另外三筆是哪裡來的，我不知道。」\n\n他指了指旁邊一位戴袖套的護理師。「美霞在衛生所二十六年。這十二個地址，沒有她不認得的路。」',
+        'Seven in the morning, Changhua County Public Health Bureau. The director, Yeh Ming-che, is waiting at the door himself with a brown envelope.\n\n"The system has twelve records for our county." He hands you the envelope. "These are the paper copies we keep ourselves. I have compared them. Twelve in the system; on paper I can find nine. Where the other three came from I do not know."\n\nHe indicates a nurse in sleeve covers beside him. "Mei-hsia has twenty-six years at the health station. There is no road to these twelve addresses that she does not know."',
+        '午前7時、彰化県保健局。葉明哲局長が自ら玄関で待っていた。手には茶封筒が一つ。\n\n「システム上、うちの県は12件です」。彼は封筒を差し出した。「これは、うちで独自に残している紙の届出票の写しです。突き合わせました。システムは12件、紙は9枚しか見つかりません。残りの3件がどこから来たのか、私には分かりません」\n\n彼は隣の、腕カバーをした看護師を指した。「美霞は衛生所に26年います。この12の住所へ行く道で、彼女の知らない道はありません」'),
+      'n.d-plan', { mood: 'calm', speaker: YEH, show: ['x.list'] }),
+    'n.d-plan': deduce(
+      T('出發之前先講好：在每一扇門前，要確認哪些事，才能算「查證過」？（可複選）',
+        'Agree before setting out: at each door, what must be established for a case to count as "verified"? (Select all that apply.)',
+        '出発前に決めておく。それぞれの扉の前で何を確かめれば、「確認済み」と言えるのか。（複数選択可）'),
+      'multi',
+      [['a', T('這個人存在，而且你親眼見到本人或同住家人', 'The person exists, and you have seen them or a member of the household yourself', 'その人が実在し、本人か同居家族に自分の目で会った')],
+        ['b', T('症狀與發病日，是對方用自己的話說出來的，不是你照通報單唸給他確認', 'Symptoms and date of onset in their own words, not read out from the form for them to agree to', '症状と発症日を、届出票を読み上げて同意させるのではなく、相手が自分の言葉で語った')],
+        ['c', T('是誰通報的，通報的人有沒有親自看過病人', 'Who notified, and whether that person examined the patient', '誰が届け出たのか、その人が患者を直接診たのか')],
+        ['d', T('對方對網路貼文的看法', 'What the person thinks of the posts online', 'ネット上の投稿についての相手の意見')],
+        ['e', T('拍一張可以給媒體的現場照片', 'A photograph of the scene that can be given to the press', '報道機関に渡せる現場写真')]],
+      ['a', 'b', 'c'],
+      T('查證一筆通報，是查三件事：人在不在、病是什麼樣子、通報是怎麼來的。問症狀要用開放式問句；照著通報單唸，對方多半會點頭，你只是把系統裡的字又抄了一遍。對方的看法和現場照片，都不是證據。',
+        'To verify a notification is to check three things: whether the person exists, what the illness looks like, and how the notification arose. Ask about symptoms with open questions; read from the form and most people will nod, and you have merely copied the system\'s words once more. Opinions and photographs are not evidence.',
+        '届出一件を確認するとは、三つのことを確かめることだ。人がいるか。病気はどのようなものか。届出はどう生じたか。症状は開かれた質問で尋ねる。届出票を読み上げれば、たいていの相手はうなずく。それではシステム内の文字をもう一度写しただけになる。相手の意見も現場写真も、証拠ではない。'),
+      'n.hub'),
+    'n.hub': scene(
+      T('美霞姐把十二個地址在地圖上圈成三堆。\n\n「員林這邊五筆，都是同一家診所報的，騎車二十分鐘。溪湖市場旁邊三筆，就是局長說沒有紙本的那三筆。海邊那個村四筆，最遠，來回要一個多小時，而且那邊的人下午才在家。」\n\n她看了一下天色。「這個季節天黑得早。三個地方都親自走，我看是走不完。市場那三筆我可以先打電話問鄰居，快，但是只是電話。」',
+        'Mei-hsia rings the twelve addresses on the map in three groups.\n\n"Five here in Yuanlin, all notified by one clinic, twenty minutes by scooter. Three beside the market in Xihu: those are the three the director has no paper for. Four in the village on the coast, the farthest, more than an hour there and back, and people there are home only in the afternoon."\n\nShe glances at the sky. "It gets dark early this time of year. All three places in person, I doubt we can do it. The three by the market I could ask the neighbours about by telephone first. Quick, but only a telephone call."',
+        '美霞さんは、地図上の12の住所を三つのまとまりに丸で囲んだ。\n\n「員林のこっちが5件、全部同じ診療所からの届出で、バイクで20分。渓湖の市場の横が3件、局長が紙がないって言ってた3件ね。海辺の村が4件、いちばん遠くて往復1時間以上、しかもあそこの人は午後にならないと家にいないの」\n\n彼女は空模様を見た。「この季節は日が暮れるのが早いからね。三か所とも自分で回るのは、無理だと思う。市場の3件は、先に近所の人に電話で聞いてあげられるよ。早いけど、電話は電話だからね」'),
+      [
+        ch('clinic', 'n.clinic', T('員林：通報五筆的那家診所', 'Yuanlin: the clinic that notified five', '員林：5件を届け出た診療所'), { cost: { time: 2 }, requires: not('v1'), set: { v1: 1 } }),
+        ch('market', 'n.market', T('溪湖：親自去市場旁的三個地址', 'Xihu: go in person to the three addresses by the market', '渓湖：市場の横の3つの住所へ自分で行く'), { cost: { time: 3 }, requires: [...not('v2'), ...not('phoned')], set: { v2: 1 } }),
+        ch('phone', 'n.phone', T('溪湖：請美霞姐先打電話問', 'Xihu: have Mei-hsia ask by telephone', '渓湖：美霞さんに電話で聞いてもらう'), { cost: { time: 1 }, requires: [...not('v2'), ...not('phoned')], set: { phoned: 1 } }),
+        ch('coast', 'n.coast', T('海邊的村子：四筆', 'The village on the coast: four', '海辺の村：4件'), { cost: { time: 4 }, requires: not('v3'), set: { v3: 1 } }),
+        ch('report', 'n.d-count', T('到此為止，回報', 'Stop here and report', 'ここまでにして、報告する')),
+      ], { mood: 'tension', speaker: HSIA, show: ['x.map'] }),
+    'n.clinic': scene(
+      T('診所很小，候診區坐滿了人，一半戴著兩層口罩。\n\n醫師五十多歲，看完手上的病人才出來。他有點不好意思。\n\n「五個都是我報的。那天早上新聞一出來，電話就一直響。有三個是打電話來說眼睛霧霧的、會喘，我請他們來，他們不敢出門。我想說，寧可多報。」他停了一下。「我沒有看到那三個人。另外兩個我看了，就是感冒。」\n\n你問他症狀欄的「視野起白霧」是誰寫的。他說：「病人自己講的。現在每個人都這樣講。」',
+        'The clinic is small and its waiting area full, half the patients in two masks apiece.\n\nThe doctor, in his fifties, finishes with a patient before coming out. He is a little embarrassed.\n\n"All five are mine. The telephone never stopped that morning once the news was out. Three rang to say their eyes were misty and they were short of breath. I asked them to come in; they dared not leave the house. Better to over-report, I thought." A pause. "I never saw those three. The other two I examined. Colds."\n\nYou ask who wrote "a white fog across the field of vision" in the symptom field. "The patients\' own words," he says. "Everybody says it now."',
+        '診療所は小さく、待合は満員で、半数はマスクを二重にしている。\n\n医師は50代。診察中の患者を終えてから出てきた。少しばつが悪そうだ。\n\n「5件とも、私が届け出ました。あの朝、ニュースが出た途端に電話が鳴りっぱなしで。3人は電話で、目がかすむ、息が苦しいと言ってきた。来てくださいと言ったら、外に出るのが怖いと。それなら多めに届け出ておこう、と思いまして」。少し間があった。「その3人には会っていません。残りの2人は診ました。風邪です」\n\n症状欄の「視界に白い霧がかかる」を誰が書いたのか、あなたは尋ねた。「患者さん本人の言葉です」と彼は言った。「今は、誰もがそう言うんです」'),
+      'n.hub', { mood: 'calm' }),
+    'n.phone': scene(
+      T('美霞姐在機車旁邊打了三通電話。她認識市場賣菜的、隔壁里的里長、還有其中一個地址對面的西藥房。\n\n她掛上電話，表情有點怪。',
+        'Mei-hsia makes three calls standing by her scooter. She knows a vegetable seller at the market, the chief of the neighbouring ward, and the chemist opposite one of the addresses.\n\nShe rings off with an odd look on her face.',
+        '美霞さんはバイクの横で、電話を3本かけた。市場の八百屋、隣の地区の区長、そして住所の一つの向かいにある薬局と、彼女は顔なじみだ。\n\n電話を切った彼女は、少し妙な顔をしていた。'),
+      fork({ 'n.phone-real': 'adefh', 'n.phone-ghost': 'bcg' }), { mood: 'tension' }),
+    'n.phone-real': scene(
+      T('「三個都有這個人。賣菜的說其中一個今天早上還在市場買魚。藥房說另一個前幾天來買過口罩，人好好的。第三個，里長說是他小學同學，他等一下去按門鈴。」\n\n她把手機收起來。「聽起來都沒事。可是我沒有看到人喔。這個你要寫清楚。」',
+        '"All three people exist. The vegetable seller says one of them was buying fish at the market this very morning. The chemist says another came in for masks a few days ago, right as rain. The third, the ward chief says, was at primary school with him, and he will go and ring the bell presently."\n\nShe puts the telephone away. "It all sounds fine. But I have not seen anybody, mind. Write that down plainly."',
+        '「3人とも、実在する人だよ。八百屋さんの話だと、一人は今朝も市場で魚を買ってたって。薬局は、もう一人が何日か前にマスクを買いに来て、元気だったって。三人目は、区長さんの小学校の同級生で、あとで呼び鈴を押しに行ってくれるそうよ」\n\n彼女は携帯をしまった。「聞いた限りは、何ともなさそう。でも私、本人には会ってないからね。そこはちゃんと書いといてよ」'),
+      'n.hub', { mood: 'calm', speaker: HSIA }),
+    'n.phone-ghost': scene(
+      T('「怪怪的。」她說。「賣菜的說，那個門牌是市場的冷凍庫，沒有住人。藥房說對面那一戶去年就搬去臺中了。第三個名字，里長說他們里沒有這個人。」\n\n她看著你。「電話裡是這樣講。可是郁婷，這種事情我不敢只靠電話。要不要過去看？」',
+        '"Something is off," she says. "The vegetable seller says that house number is the market\'s cold store. Nobody lives there. The chemist says the household opposite moved to Taichung last year. As for the third name, the ward chief says there is no such person in his ward."\n\nShe looks at you. "That is what they say on the telephone. But Yu-ting, this sort of thing I would not rest on a telephone call. Shall we go and look?"',
+        '「なんか変よ」と彼女は言った。「八百屋さんの話だと、あの番地は市場の冷凍倉庫で、人は住んでないって。薬局は、向かいの家は去年、台中に引っ越したって。三つ目の名前は、区長さんが、うちの地区にそんな人はいないって」\n\n彼女はあなたを見た。「電話ではそういう話。でも郁婷、こういうことは電話だけじゃ怖いわ。行って見てみる？」'),
+      'n.hub', { mood: 'crisis', speaker: HSIA }),
+    'n.market': scene(
+      T('市場旁的巷子很窄，機車要用牽的。你們照著系統上的地址，一戶一戶找。',
+        'The lane beside the market is narrow and the scooters must be wheeled. You follow the addresses in the system from door to door.',
+        '市場の横の路地は狭く、バイクは押して歩くしかない。あなたたちはシステム上の住所を頼りに、一軒ずつ探した。'),
+      fork({ 'n.market-real': 'adefh', 'n.market-ghost': 'bcg' }), { mood: 'tension' }),
+    'n.market-real': scene(
+      T('三戶都有人應門。\n\n第一位在看電視，請你們進去坐。第二位正要出門去接孫子。第三位隔著鐵門說，她那天是頭暈，看到新聞很害怕，才打電話給診所。\n\n你用開放式問句問了三次同樣的問題。沒有人發燒，沒有人咳血，沒有人住院。有一位問你：「所以我沒有被傳染齁？」\n\n你說，就你今天看到的，沒有。',
+        'At all three somebody answers.\n\nThe first is watching television and asks you in. The second is on the way out to fetch a grandchild. The third says through the iron gate that she felt dizzy that day, took fright at the news, and so rang the clinic.\n\nThree times you put the same question openly. Nobody has had a fever, nobody has coughed blood, nobody has been in hospital. One asks: "So I have not caught it, then?"\n\nFrom what you have seen today, you say, no.',
+        '3軒とも、人が出てきた。\n\n一人目はテレビを見ていて、上がっていけと言う。二人目は孫を迎えに出るところだった。三人目は鉄の門越しに、あの日はめまいがして、ニュースを見て怖くなり、それで診療所に電話したのだと言った。\n\nあなたは開かれた質問で、同じことを3度尋ねた。熱が出た人も、血を吐いた人も、入院した人もいない。一人があなたに尋ねた。「じゃあ、私はうつってないのね」\n\n今日見た限りでは、ありません、とあなたは答えた。'),
+      'n.hub', { mood: 'calm' }),
+    'n.market-ghost': scene(
+      T('第一個地址是市場的冷凍庫。鐵捲門上貼著水電行的廣告。\n\n第二個地址有門牌，沒有人住；信箱塞滿了傳單，最上面一張是去年的選舉文宣。\n\n第三個地址住著一對老夫妻。他們不認得通報單上的名字。老先生戴上眼鏡，把那張紙看了很久：「這個身分證字號的開頭，不是我們彰化的。」\n\n你打給通報單上蓋章的那家院所。對方查了十分鐘：「我們沒有報過這三筆。那個章是我們的沒錯，但我們的流水號沒有跳號。」',
+        'The first address is the market\'s cold store. On the shutter is an advertisement for a plumber.\n\nThe second has a house number and no occupant; the letter box is stuffed with leaflets, the topmost from last year\'s election.\n\nAt the third lives an elderly couple. They do not know the name on the form. The old man puts on his spectacles and studies the sheet for a long time. "This identity number does not begin the way ours do in Changhua."\n\nYou ring the facility whose stamp is on the notifications. They check for ten minutes. "We never filed these three. The stamp is ours, true, but our serial numbers have no gap."',
+        '一つ目の住所は、市場の冷凍倉庫だった。シャッターには水道工事店の広告が貼ってある。\n\n二つ目の住所には表札こそあるが、人は住んでいない。郵便受けはチラシであふれ、いちばん上は去年の選挙の宣伝だった。\n\n三つ目の住所には老夫婦が住んでいた。届出票の名前に覚えはないという。老人は眼鏡をかけ、その紙を長いこと眺めた。「この身分証番号の頭の文字は、うちら彰化のじゃないね」\n\nあなたは、届出票に押印のある医療機関に電話した。先方は10分かけて調べた。「この3件は、うちからは届け出ていません。印は確かにうちのものですが、うちの通し番号に欠番はありません」'),
+      'n.hub', { mood: 'crisis', show: ['x.forms'] }),
+    'n.coast': scene(
+      T('往海邊的路兩旁是魚塭和蚵殼堆。東北季風把機車吹得一直偏。\n\n村長在廟口等你們。他已經先去四戶人家打過招呼了。',
+        'The road to the coast runs between fish ponds and heaps of oyster shell. The north-east monsoon keeps pushing the scooters sideways.\n\nThe village chief is waiting at the temple gate. He has already been round the four households to say you are coming.',
+        '海辺へ向かう道の両側には、養魚池と牡蠣殻の山が続く。北東の季節風にあおられ、バイクは何度も横に流された。\n\n村長が廟の前で待っていた。4軒の家には、すでに声をかけておいてくれたという。'),
+      fork({ 'n.coast-zero': 'abefgh', 'n.coast-c': 'c', 'n.coast-d': 'd' }), { mood: 'tension' }),
+    'n.coast-zero': scene(
+      T('四戶都在。\n\n一位阿公堅持要泡茶。一位養蚵的太太說，她是手機上看到「海邊的村子已經淪陷」，嚇到去衛生所量體溫，護理師就幫她報了。另外兩位是她的鄰居，跟著去的。\n\n沒有人生病。村長送你們到廟口，很認真地問：「醫師，啊所以我們村到底有沒有？」\n\n你說：「我今天看了四戶，四戶都沒有。」他點點頭，拿出手機：「這句話我可以用廣播放送嗎？」',
+        'All four households are in.\n\nOne grandfather insists on making tea. An oyster farmer\'s wife says she read on her telephone that "the villages on the coast have fallen", took fright, went to the health station to have her temperature taken, and the nurse notified her. The other two are her neighbours, who went along.\n\nNobody is ill. The chief walks you back to the temple gate and asks in earnest: "Doctor, so is it in our village or is it not?"\n\n"I have seen four households today," you say, "and it is in none of them." He nods and takes out his telephone. "May I put that sentence out on the loudspeakers?"',
+        '4軒とも在宅だった。\n\nあるおじいさんは、どうしてもお茶を淹れると言って聞かない。牡蠣養殖をしている奥さんは、携帯で「海辺の村はもう陥落した」と読んで怖くなり、衛生所へ体温を測りに行ったら、看護師が届け出てくれたのだと言った。残る二人は彼女の近所の人で、一緒について行ったのだった。\n\n病気の人はいない。村長は廟の前まで見送ってくれ、真剣な顔で尋ねた。「先生、それで結局、うちの村にはあるんかね、ないんかね」\n\n「今日、4軒を見ました。4軒とも、ありません」とあなたは答えた。彼はうなずき、携帯を取り出した。「その言葉、村の放送で流してもええかね」'),
+      'n.hub', { mood: 'hope', show: ['x.notes-zero'] }),
+    'n.coast-c': scene(
+      T('四戶裡有三戶沒事。第四戶不一樣。\n\n先生躺在裡面的房間，燒了五天，咳得很深。太太四天前也開始燒。你問他們有沒有看到網路上的消息，太太說：「我們哪有時間看手機，他在電宰場上夜班。」\n\n這一戶不在系統的十二筆裡。是村長帶你繞過來的。\n\n離開的時候，村長順口說：「電宰場那邊這兩個禮拜好幾個請病假。」你把紙本通報單翻出來重看。九張裡有四張，職業欄手寫著同一家家禽電宰場。系統裡沒有職業這一欄。',
+        'Three of the four households are well. The fourth is different.\n\nThe husband lies in the inner room, five days into a fever, with a deep cough. His wife began running a temperature four days ago. You ask whether they have seen the news online. "When would we look at a telephone?" she says. "He works nights at the poultry plant."\n\nThis household is not among the system\'s twelve. The chief brought you round to it.\n\nAs you leave he remarks: "Several at the plant have been off sick this fortnight." You take out the paper forms and look again. On four of the nine, the occupation field names the same poultry plant, by hand. The system has no field for occupation.',
+        '4軒のうち3軒は無事だった。4軒目は違った。\n\n夫は奥の部屋で横になっていた。熱が出て5日、深い咳をしている。妻も4日前から熱がある。ネットの情報を見たかと尋ねると、妻は言った。「携帯なんか見てる暇、ありませんよ。この人、食鳥処理場の夜勤なんですから」\n\nこの家は、システムの12件には入っていない。村長が案内して回ってくれたのだ。\n\n帰り際、村長がついでのように言った。「処理場の方じゃ、この2週間に何人も病欠しとるよ」。あなたは紙の届出票を取り出し、見直した。9枚のうち4枚の職業欄に、同じ食鳥処理場の名が手書きされている。システムに、職業という項目はない。'),
+      'n.hub', { mood: 'crisis', show: ['x.notes-real'] }),
+    'n.coast-d': scene(
+      T('四戶裡有三戶沒事。第四戶不一樣。\n\n阿嬤上週三開始發燒，現在躺在藤椅上喘。阿公四天後也病了。他沒有手機，不識字，沒看過任何貼文。\n\n媳婦拿出一張檢驗報告，是衛生所三天前幫忙採檢的：陰性。「報告說沒有。可是醫師，你看他們這樣，像沒有嗎？」\n\n美霞姐小聲說：「這兩支檢體是我採的。阿嬤那支，我採的時候就覺得不對。」',
+        'Three of the four households are well. The fourth is different.\n\nThe grandmother took a fever last Wednesday and now lies in a rattan chair, short of breath. The grandfather fell ill four days after her. He has no telephone and cannot read; he has seen no post of any kind.\n\nThe daughter-in-law produces a laboratory report on specimens the health station took three days ago: negative. "The report says there is nothing. But Doctor, look at them. Does that look like nothing?"\n\nMei-hsia says under her breath: "I took those two specimens. With the grandmother\'s, I thought at the time that something was wrong."',
+        '4軒のうち3軒は無事だった。4軒目は違った。\n\nおばあさんは先週の水曜に熱を出し、今は籐椅子に横たわって息を切らしている。おじいさんも4日後に発病した。携帯を持たず、字も読めず、投稿など一つも見ていない。\n\n嫁が検査報告書を出してきた。3日前に衛生所が採取した検体のものだ。陰性。「報告では、何もないって。でも先生、この様子を見て、何もないように見えますか」\n\n美霞さんが小声で言った。「この2本、私が採ったの。おばあちゃんの分は、採った時から、おかしいと思ってた」'),
+      'n.hub', { mood: 'crisis', show: ['x.notes-real'] }),
+    'n.timeout': scene(
+      T('天黑了。\n\n美霞姐把機車停在路邊：「這個時間再過去，人家要吃飯了，問不到什麼。而且我們這樣騎海線，局長會罵。」\n\n還有門沒有敲到。你看著清單上沒打勾的那幾行。',
+        'It is dark.\n\nMei-hsia pulls up at the roadside. "Go on at this hour and people will be at supper; we shall learn nothing. And if we ride the coast road like this the director will have words."\n\nThere are doors still unknocked. You look at the lines on the list with no tick against them.',
+        '日が暮れた。\n\n美霞さんがバイクを路肩に止めた。「今から行っても、ちょうど夕飯時で、何も聞けないよ。それに、こんな時間に海沿いを走ったら、局長に叱られる」\n\nまだ叩いていない扉がある。あなたは、一覧表の印の付いていない行を見つめた。'),
+      'n.d-count', { mood: 'tension', speaker: HSIA }),
+    'n.d-count': deduce(
+      T('回報指揮中心時，哪一種說法最符合你今天實際做到的事？',
+        'When you report to the command centre, which form of words best fits what you actually did today?',
+        '指揮センターへの報告で、今日実際に行ったことに最も即した言い方はどれか。'),
+      'single',
+      [['a', T('「彰化的通報都是假的。」', '"The Changhua notifications are all false."', '「彰化の届出は、すべて偽物です」')],
+        ['b', T('「十二筆中：親自見到幾筆、結果如何；電話問到幾筆；還沒查到幾筆。」', '"Of the twelve: so many seen in person, with these findings; so many reached by telephone; so many not yet checked."', '「12件のうち、直接会えたのが何件で結果はこう、電話で聞けたのが何件、未確認が何件」')],
+        ['c', T('「目前沒有發現確診病例。」', '"No confirmed case has been found so far."', '「現時点で確定症例は見つかっていません」')],
+        ['d', T('「一切正常，請長官放心。」', '"All is normal; please rest assured."', '「すべて正常です。ご安心ください」')]],
+      ['b'],
+      T('你今天產出的不是一個結論，而是一張分類帳：看到的、聽到的、沒查到的，各有幾筆。「都是假的」把你沒看過的也算進去了；「沒有確診」聽起來謹慎，卻把「沒去看」和「看了沒有」混成同一句話。指揮官需要知道每一個數字是用眼睛、用耳朵，還是用猜的。',
+        'What you produced today is not a conclusion but a ledger: so many seen, so many heard about, so many not checked. "All false" counts in what you never saw. "No confirmed case" sounds prudent, yet runs "did not look" and "looked and found nothing" into one sentence. The commander needs to know of each figure whether it came by eye, by ear, or by guesswork.',
+        '今日あなたが生み出したのは、結論ではなく台帳だ。見たもの、聞いたもの、確かめられなかったものが、それぞれ何件か。「すべて偽物」は、見ていないものまで数に入れている。「確定症例なし」は慎重に聞こえるが、「見に行かなかった」と「見たがなかった」を一つの文に混ぜてしまう。指揮官は、数字の一つ一つが、目で得たものか、耳で得たものか、推測なのかを知る必要がある。'),
+      'n.call'),
+    'n.call': scene(
+      T('你站在衛生所門口，用自己的手機打給指揮中心。風很大，你把領子拉起來。\n\n電話那頭說：「郁婷，部長在旁邊。一句話：彰化有沒有？」',
+        'You stand at the health-station door and ring the command centre on your own telephone. The wind is strong and you turn your collar up.\n\nThe voice at the other end says: "Yu-ting, the minister is beside me. In one sentence: is it in Changhua or not?"',
+        'あなたは衛生所の入口に立ち、自分の携帯で指揮センターに電話した。風が強く、襟を立てる。\n\n電話の向こうが言う。「郁婷、部長が隣にいます。一言で。彰化には、あるのか、ないのか」'),
+      [
+        ch('ledger', 'n.e-counted', T('「一句話講不完。我唸三個數字給你。」', '"One sentence will not do it. I shall read you three figures."', '「一言では言えません。数字を三つ、読み上げます」'), { requires: [{ var: 'v3', op: '==', value: 1 }], points: 6 }),
+        ch('ledger2', 'n.e-partial', T('「一句話講不完。我唸三個數字給你，其中一個是『還沒去』。」', '"One sentence will not do it. I shall read you three figures, and one of them is \'not yet visited\'."', '「一言では言えません。数字を三つ読み上げます。そのうち一つは『まだ行っていない』です」'), { requires: not('v3'), points: 4 }),
+        ch('stay', 'n.e-stayed', T('「有一戶不對勁。我今晚不回臺中。」', '"One household is not right. I am not going back to Taichung tonight."', '「一軒、様子のおかしい家があります。今夜は台中に戻りません」'), { requires: [{ var: 'v3', op: '==', value: 1 }, { var: 'tg.real', op: '==', value: 1 }], points: 8 }),
+        ch('none', 'n.e-desk', T('「沒有。都是假的。」', '"No. They are all false."', '「ありません。すべて偽物です」')),
+      ], { mood: 'tension' }),
+    'n.e-counted': ending('e.ph3-counted', 'triumphant',
+      T('三個數字', 'Three Figures', '三つの数字'),
+      T('你唸了：親眼見到的幾筆、結果是什麼；電話問到的幾筆；找不到人、或根本沒有這個地址的幾筆。每一個數字後面，你都說了是怎麼知道的。\n\n部長在旁邊說了一句你聽不清楚的話。然後電話那頭說：「好。明天兩點的記者會，就照這三個數字講。」\n\n美霞姐在旁邊發動機車。「走，請你吃肉圓。你今天講的話，比我二十六年聽過的長官講的都清楚。」',
+        'You read them out: so many seen with your own eyes, and what you found; so many reached by telephone; so many where nobody could be found or the address did not exist. After each figure you say how you know.\n\nThe minister says something beside the telephone that you cannot catch. Then the voice says: "Good. At tomorrow\'s two o\'clock press conference we give exactly those three figures."\n\nMei-hsia is starting her scooter. "Come along, I am buying you meatballs. That was plainer than anything I have heard from the top in twenty-six years."',
+        'あなたは読み上げた。自分の目で会えたのが何件で、結果はどうだったか。電話で聞けたのが何件か。人が見つからない、あるいは住所そのものが存在しなかったのが何件か。数字の一つ一つについて、どうやって知ったのかを添えた。\n\n部長が電話のそばで何か言ったが、聞き取れなかった。それから電話の向こうが言った。「分かりました。明日2時の記者会見は、その三つの数字のとおりに話します」\n\n隣で美霞さんがバイクのエンジンをかけた。「行こ。肉圓、おごるから。今日のあんたの話、私が26年間に聞いた偉い人の話のどれより、分かりやすかったよ」'),
+      [['ev.z.01', 1], ['ev.q.01', 1], ['ev.r.01', 1], ['ev.c.01', 1], ['cyb.cred', 4], ['cyb.fog', -10], ['cyb.proof', 1], ['cyb.staff', -4], ['flag.doors_knocked', 1], ['flag.paper_ledger', 1]]),
+    'n.e-stayed': ending('e.ph3-stayed', 'triumphant',
+      T('今晚不回去', 'Not Going Back Tonight', '今夜は戻らない'),
+      T('你把那一戶的事講完，電話那頭安靜了幾秒。\n\n「系統上那一戶是什麼狀態？」\n\n「我現在不管系統上是什麼狀態。」你說。「我看到兩個人，同一個屋簷下，相隔四天。後面那個沒看過任何貼文。我要重新採檢，我自己送。」\n\n美霞姐已經在打電話借衛生所的採檢箱了。她摀著話筒對你說：「你今晚住我家。我女兒的房間空著。」',
+        'You finish telling them about that household, and the line is quiet for some seconds.\n\n"What status does the system give that household?"\n\n"Just now I do not care what status the system gives it," you say. "I have seen two people under one roof, four days apart. The second has never seen a post. I want fresh specimens, and I shall carry them myself."\n\nMei-hsia is already on the telephone borrowing the health station\'s sampling kit. Hand over the mouthpiece, she tells you: "You are staying with us tonight. My daughter\'s room is empty."',
+        'その家のことを話し終えると、電話の向こうは数秒、黙った。\n\n「システム上、その家はどういう状態になっていますか」\n\n「今は、システム上の状態はどうでもいいんです」とあなたは言った。「二人、見ました。同じ屋根の下で、4日違い。後の方は、投稿など一つも見ていません。検体を採り直します。自分で運びます」\n\n美霞さんはもう、衛生所の採取キットを借りる電話をかけていた。受話器を手で押さえて、あなたに言う。「今夜はうちに泊まりな。娘の部屋が空いてるから」'),
+      [['ev.r.01', 1], ['ev.c.01', 1], ['ev.z.01', 1], ['ev.q.01', 1], ['cyb.cred', 5], ['cyb.fog', -12], ['cyb.proof', 1], ['cyb.staff', -6], ['flag.doors_knocked', 1], ['flag.paper_ledger', 1], ['flag.stayed_the_night', 1], ['flag.hand_carried', 1]]),
+    'n.e-partial': ending('e.ph3-partial', 'bittersweet',
+      T('還沒去的那幾筆', 'The Ones Not Yet Visited', 'まだ行っていない数件'),
+      T('你唸了三個數字。第三個是：「海邊四筆，還沒去。」\n\n電話那頭說：「那四筆，可以先當作跟其他的一樣嗎？」\n\n「不可以。」你說。「我不知道。我明天一早去。」\n\n你聽得出來，那頭很想要一個比較整齊的答案。你沒有給。回臺中的路上，你一直在想海邊那四個地址。也許什麼都沒有。也許。',
+        'You read three figures. The third is: "Four on the coast, not yet visited."\n\nThe voice says: "Those four: may we take them, for now, to be like the rest?"\n\n"No," you say. "I do not know. I go first thing tomorrow."\n\nYou can hear how much they want a tidier answer. You do not give one. On the road back to Taichung you keep thinking of those four addresses on the coast. Perhaps there is nothing there. Perhaps.',
+        'あなたは三つの数字を読み上げた。三つ目は、「海辺の4件、まだ行っていません」。\n\n電話の向こうが言う。「その4件は、ひとまず他と同じと見なしていいですか」\n\n「いけません」とあなたは言った。「分かりません。明日、朝一番で行きます」\n\n向こうがもっと整った答えを欲しがっているのが、声で分かった。あなたは与えなかった。台中へ戻る道すがら、海辺のあの四つの住所のことを考え続けた。何もないのかもしれない。かもしれない、だ。'),
+      [['ev.z.01', 1], ['ev.q.01', 1], ['cyb.cred', 3], ['cyb.fog', -5], ['cyb.staff', -3], ['flag.doors_partial', 1], ['flag.paper_ledger', 1]]),
+    'n.e-desk': ending('e.ph3-desk', 'grim',
+      T('都是假的', 'All False', 'すべて偽物'),
+      T('「沒有。都是假的。」\n\n電話那頭鬆了一口氣，你聽得出來。「好。辛苦了。」\n\n隔天的記者會說：「經疾管署區管中心實地查訪，彰化通報個案均查無實據。」\n\n「均」這個字，是你給的。你今天沒有敲完十二扇門。你把看過的那幾扇，借給了沒看過的那幾扇。美霞姐什麼都沒說，只是把清單摺起來，放回她的袖套裡。',
+        '"No. They are all false."\n\nYou can hear the relief at the other end. "Good. Thank you for your trouble."\n\nNext day\'s press conference says: "Following field visits by the regional centre of Taiwan CDC, the cases notified in Changhua were all found to be without basis."\n\nThe word "all" was your gift. You did not knock on twelve doors today. You lent the doors you saw to the doors you did not. Mei-hsia says nothing. She folds the list and puts it back inside her sleeve cover.',
+        '「ありません。すべて偽物です」\n\n電話の向こうが安堵の息をつくのが聞こえた。「分かりました。お疲れさまでした」\n\n翌日の記者会見はこう述べた。「疾病管制署区管制センターによる現地訪問の結果、彰化で届け出られた症例はいずれも根拠が確認されませんでした」\n\n「いずれも」という言葉を与えたのは、あなただ。今日、あなたは12の扉を叩き終えてはいない。見た扉を、見ていない扉に貸したのだ。美霞さんは何も言わず、一覧表を畳んで、腕カバーの中にしまった。'),
+      [['cyb.fog', -2], ['cyb.trust', 2], ['say.deny', 0.9], ['nar.counter', 0.3], ['flag.doors_extrapolated', 1]]),
+  },
+  exhibits: {
+    'x.list': table(
+      T('彰化縣十二筆通報：系統與紙本對照', 'Twelve notifications in Changhua County: system against paper', '彰化県の届出12件：システムと紙の照合'),
+      [T('地區', 'Area', '地区'), T('系統筆數', 'In the system', 'システム上の件数'), T('衛生局紙本影本', 'Paper copies at the bureau', '保健局の紙の写し'), T('通報院所', 'Notified by', '届出元')],
+      [
+        [T('員林', 'Yuanlin', '員林'), 5, 5, T('同一家診所', 'One clinic', '同一の診療所')],
+        [T('溪湖（市場旁）', 'Xihu (by the market)', '渓湖（市場の横）'), 3, 0, T('系統顯示為某地區醫院', 'Shown in the system as a district hospital', 'システム上は某地区病院')],
+        [T('沿海某村', 'A village on the coast', '沿岸部のある村'), 4, 4, T('衛生所', 'Health station', '衛生所')],
+      ],
+      T('紙本通報單有職業、通報者簽章與院所流水號；系統畫面不顯示這三欄。', 'Paper forms carry occupation, the notifier\'s signature and the facility\'s serial number; the system screen shows none of the three.', '紙の届出票には、職業、届出者の署名、医療機関の通し番号がある。システムの画面には、この3項目は表示されない。')),
+    'x.map': map(
+      T('三個地點（示意）', 'The three places (schematic)', '3つの地点（概略図）'),
+      [24.0, 120.5], 22,
+      [[23.96, 120.57, 'site', T('員林：診所', 'Yuanlin: the clinic', '員林：診療所'), 5], [23.96, 120.48, 'site', T('溪湖：市場', 'Xihu: the market', '渓湖：市場'), 3], [23.93, 120.34, 'site', T('沿海某村', 'The village on the coast', '沿岸部の村'), 4], [24.08, 120.54, 'control', T('縣衛生局', 'County health bureau', '県保健局')]]),
+    'x.forms': doc(
+      T('溪湖三筆：查訪紀錄', 'The three Xihu records: visit notes', '渓湖の3件：訪問記録'),
+      T('一、門牌為市場冷凍庫，無住戶。\n二、空屋。鄰居稱原住戶去年遷出。\n三、現住戶為一對老夫妻，不識通報單所載姓名。\n\n系統所載通報院所以電話回覆（使用衛生局通訊錄之總機號碼）：未曾通報該三筆；院內通報流水號連續，無缺號。\n\n衛生局無此三筆之紙本。\n\n查訪者註：此三筆「存在於系統，不存在於紙本，也不存在於地址」。是誰、如何寫入，非本次查訪所能判定。',
+        '1. The house number is the market\'s cold store. No resident.\n2. Empty house. Neighbours say the former household moved away last year.\n3. Present occupants are an elderly couple who do not know the name on the notification.\n\nThe notifying facility named in the system replied by telephone (switchboard number taken from the bureau\'s own directory): it never filed these three; its internal serial numbers run without a gap.\n\nThe bureau holds no paper for the three.\n\nInvestigator\'s note: these three records "exist in the system, do not exist on paper, and do not exist at the address". Who wrote them in, and how, this visit cannot determine.',
+        '1．番地は市場の冷凍倉庫。居住者なし。\n2．空き家。近隣によれば、元の世帯は昨年転出。\n3．現在の居住者は老夫婦で、届出票に記載の氏名を知らない。\n\nシステムに記載の届出医療機関は、電話で回答した（保健局の連絡簿にある代表番号を使用）。当該3件を届け出たことはなく、院内の届出通し番号は連続しており、欠番はない。\n\n保健局に、この3件の紙はない。\n\n訪問者注：この3件は「システムには存在し、紙には存在せず、住所にも存在しない」。誰が、どのように書き込んだのかは、今回の訪問では判定できない。')),
+    'x.notes-zero': doc(
+      T('沿海某村四筆：查訪紀錄', 'The four coastal records: visit notes', '沿岸部の村の4件：訪問記録'),
+      T('四戶均親見本人。\n\n主訴（本人原話）：「看到手機很害怕」「頭暈」「想說量一下比較安心」「鄰居說要去我就跟著去」。\n體溫：四人均正常。無咳血、無呼吸困難、無就醫或住院。\n共同暴露：無。四人之共同點為同一個通訊軟體群組。\n通報來源：衛生所護理師依本人到所要求量體溫時之自述通報。\n\n判定：四筆均不符合任何病例定義。',
+        'All four seen in person.\n\nChief complaint (own words): "Frightened by what I saw on my telephone"; "Dizzy"; "Thought I would feel easier with my temperature taken"; "My neighbour was going so I went along".\nTemperature: normal in all four. No coughing of blood, no breathlessness, no medical attendance or admission.\nCommon exposure: none. What the four share is one messaging group.\nSource of notification: the health-station nurse, on what each said when asking to have a temperature taken.\n\nAssessment: none of the four meets any case definition.',
+        '4軒とも、本人に直接面会。\n\n主訴（本人の言葉）：「携帯を見て怖くなった」「めまいがした」「測ってもらえば安心だと思った」「近所の人が行くと言うので付いて行った」。\n体温：4人とも正常。喀血なし、呼吸困難なし、受診・入院なし。\n共通の曝露：なし。4人の共通点は、同じメッセージアプリのグループである。\n届出の経緯：検温を求めて来所した際の本人の申告に基づき、衛生所の看護師が届出。\n\n判定：4件とも、いかなる症例定義にも該当しない。')),
+    'x.notes-real': doc(
+      T('沿海某村：第四戶查訪紀錄', 'The coastal village: notes on the fourth household', '沿岸部の村：4軒目の訪問記録'),
+      T('同住二人先後發病，發病日相隔四天。\n\n先發病者：發燒第五日以上，深咳，活動即喘。\n後發病者：發燒，咳嗽。未使用智慧型手機，自述未接觸任何相關訊息。\n\n兩人皆未出現「視野起白霧」。問及時，兩人均不解其意。\n\n此戶之所以被查訪，是因為村長帶路，不是因為系統清單。\n\n查訪者註：這一戶的病程有先後、有間隔、有同住關係。這是我今天唯一看到「像傳染病」的東西。它與網路上描述的那個病，沒有一處相同。',
+        'Two members of one household fell ill in turn, four days apart.\n\nFirst: fever for five days or more, deep cough, breathless on exertion.\nSecond: fever and cough. Uses no smartphone; says they have come across no message on the subject.\n\nNeither has had "a white fog across the field of vision". Asked about it, neither understood the phrase.\n\nThis household was visited because the village chief led the way, not because of the system\'s list.\n\nInvestigator\'s note: the illness in this household has an order, an interval and a shared roof. It is the only thing I have seen today that looks like an infectious disease. In no respect does it resemble the disease described online.',
+        '同居の二人が相次いで発病。発症日の間隔は4日。\n\n先に発病した者：発熱5日以上、深い咳、動くと息切れ。\n後に発病した者：発熱、咳。スマートフォンは使っておらず、関連する情報には一切触れていないと話す。\n\n二人とも、「視界に白い霧がかかる」症状はない。尋ねても、二人ともその言葉の意味が分からなかった。\n\nこの家を訪問したのは、村長が案内してくれたからで、システムの一覧にあったからではない。\n\n訪問者注：この家の病気には、順序があり、間隔があり、同じ屋根がある。今日見た中で「感染症らしい」ものは、これだけだ。そしてそれは、ネットで語られているあの病気と、何一つ似ていない。')),
+  },
+  debrief: {
+    history: T(
+      '本章為虛構。它描寫的工作是真實的：疾管署設有六個區管制中心，與二十二個縣市衛生局及其下的衛生所，共同負責疫情調查與查證；這套「人的網路」不依賴任何單一資訊系統。事件查證也是國際制度的一部分：《國際衛生條例（2005）》第十條規定，世界衛生組織就非官方來源的事件報告向締約國查證時，締約國應於二十四小時內先行答覆。查證的基本動作一百多年來沒有變過：到現場，見到人，用開放式問句問，並把「看到的」與「聽說的」分開記錄。',
+      'This chapter is fiction. The work it describes is real. Taiwan CDC has six regional centres which, with the twenty-two county and city health bureaus and the health stations under them, carry out outbreak investigation and verification; that human network depends on no single information system. Verification is also part of the international order: Article 10 of the International Health Regulations (2005) provides that when WHO seeks verification from a State Party of reports from unofficial sources, the State shall give an initial reply within twenty-four hours. The basic act of verification has not changed in more than a century: go to the place, see the person, ask open questions, and record what was seen apart from what was heard.',
+      '本章は創作である。描かれている仕事は、現実のものだ。台湾の疾病管制署には6つの区管制センターがあり、22の県市保健局とその下の衛生所とともに、流行の調査と確認を担っている。この「人のネットワーク」は、いかなる単一の情報システムにも依存しない。事象の確認は、国際制度の一部でもある。国際保健規則（2005）第10条は、WHOが非公式の情報源による事象の報告について締約国に確認を求めた場合、締約国は24時間以内に最初の回答を行うものと定めている。確認の基本動作は、100年以上変わっていない。現場へ行き、人に会い、開かれた質問をし、「見たこと」と「聞いたこと」を分けて記録する。'),
+    lessons: [
+      T('查證一筆通報要查三件事：人在不在、病是什麼樣子、通報是怎麼來的。', 'Verifying a notification means checking three things: whether the person exists, what the illness looks like, and how the notification arose.', '届出の確認とは三つを確かめることだ。人がいるか、病気はどのようなものか、届出はどう生じたか。'),
+      T('用開放式問句。照著表單唸，只會把系統裡的字再抄一遍。', 'Ask open questions. Reading from the form merely copies the system\'s words again.', '開かれた質問をする。様式を読み上げれば、システム内の文字をもう一度写すだけになる。'),
+      T('回報分類帳，不要回報形容詞：親見幾筆、電話幾筆、未查幾筆。', 'Report a ledger, not an adjective: so many seen, so many by telephone, so many unchecked.', '形容詞ではなく台帳を報告する。直接確認が何件、電話が何件、未確認が何件。'),
+      T('不要把看過的借給沒看過的。真正的訊號，常常不在清單上。', 'Do not lend what you saw to what you did not. The real signal is often not on the list.', '見たものを、見ていないものに貸してはならない。本当のシグナルは、しばしば一覧表に載っていない。'),
+    ],
+    sources: [
+      'WHO. International Health Regulations (2005), third edition. Article 10: Verification',
+      'Taiwan Centers for Disease Control. Organisation: Regional Centers (Taipei, Northern, Central, Southern, Kaohsiung-Pingtung, Eastern)',
+      'US CDC. Field Epidemiology Manual. Chapter: Initiating Operations; Chapter: Conducting a Field Investigation',
+      'WHO. Early detection, assessment and response to acute public health events: implementation of early warning and response with a focus on event-based surveillance. 2014',
+    ],
+    dramatized: T('人物、地址、診所、個案與所有對話均為虛構；地名僅作為場景。', 'People, addresses, clinics, cases and all dialogue are invented; place names serve only as settings.', '人物、住所、診療所、症例、すべての会話は創作であり、地名は舞台としてのみ用いている。'),
+  },
+};
