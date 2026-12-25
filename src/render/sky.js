@@ -12,7 +12,7 @@ uniform sampler2D uMap; uniform float uGain;
 varying vec2 vUv;
 void main(){
   vec3 c = texture2D(uMap, vUv).rgb;
-  c = c * c * uGain + c * 0.35 * uGain;
+  c = (c * c * 2.2 + c * 0.5) * uGain;               // lift the Milky Way's faint band without washing the black
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -59,7 +59,7 @@ precision highp float;
 varying vec2 vP;
 void main(){
   float r = length(vP);
-  float core = smoothstep(0.055, 0.035, r) * 30.0;
+  float core = (1.0 - smoothstep(0.035, 0.055, r)) * 30.0;
   float halo = exp(-r * 9.0) * 2.2 + exp(-r * 3.2) * 0.22;
   float ang = atan(vP.y, vP.x);
   float streak = (pow(abs(cos(ang * 3.0)), 60.0) + pow(abs(sin(ang * 2.0 + 0.4)), 90.0) * 0.6) * exp(-r * 3.5) * 0.9;

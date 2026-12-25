@@ -1,6 +1,6 @@
 // Asset loading with weighted progress. Same-origin fetch only (CSP: connect-src 'self', img-src 'self' blob:).
 import { Texture, CanvasTexture, SRGBColorSpace, NoColorSpace, RepeatWrapping, ClampToEdgeWrapping,
-  LinearMipmapLinearFilter, LinearFilter } from '../../vendor/three.bundle.js';
+  LinearMipmapLinearFilter, LinearFilter, RedFormat } from '../../vendor/three.bundle.js';
 
 async function fetchBlob(url, signal) {
   const res = await fetch(url, { signal, credentials: 'same-origin' });
@@ -31,9 +31,10 @@ export async function loadImage(url, maxWidth = 0, signal) {
   } finally { URL.revokeObjectURL(objUrl); }
 }
 
-export function makeTexture(image, { srgb = false, repeatX = true, aniso = 1, mipmaps = true } = {}) {
+export function makeTexture(image, { srgb = false, repeatX = true, aniso = 1, mipmaps = true, red = false } = {}) {
   const tex = image instanceof HTMLCanvasElement ? new CanvasTexture(image) : new Texture(image);
   tex.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
+  if (red) tex.format = RedFormat;                 // single-channel maps upload as R8: a quarter of the GPU memory
   tex.wrapS = repeatX ? RepeatWrapping : ClampToEdgeWrapping;
   tex.wrapT = ClampToEdgeWrapping;
   tex.generateMipmaps = mipmaps;

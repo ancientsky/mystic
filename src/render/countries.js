@@ -82,7 +82,7 @@ void main(){
   float pulse = 0.82 + 0.18 * sin(uTime * 3.2);
   float sel = smoothstep(0.75, 1.0, vFlag);
   vec3 col = mix(uColor * mix(0.75, 1.0, uZoom), uColorHot * (0.85 + 0.5 * sel * pulse), smoothstep(0.02, 0.6, vFlag));
-  float alpha = a * vis * uLod * mix(mix(0.2, 0.42, uZoom) * uOpacity, 1.0, smoothstep(0.02, 0.5, vFlag));
+  float alpha = a * vis * uLod * mix(mix(0.07, 0.26, uZoom) * uOpacity, 1.0, smoothstep(0.02, 0.5, vFlag));
   if (alpha < 0.004) discard;
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
@@ -153,7 +153,7 @@ export function createCountries(countriesJson, tier) {
   const shared = {
     uData: { value: table.texture }, uRes: { value: new Vector2(1, 1) }, uPx: { value: 1 }, uTime: { value: 0 },
     uZoom: { value: 0 }, uOpacity: { value: 1 },
-    uColor: { value: new Color(0x4fd8ff) }, uColorHot: { value: new Color(0xbff2ff) },
+    uColor: { value: new Color(0x9cc4d8) }, uColorHot: { value: new Color(0xbff2ff) },
   };
   const mkBorders = (seg, order) => {
     const geo = new InstancedBufferGeometry();
@@ -200,6 +200,7 @@ export function createCountries(countriesJson, tier) {
     },
     setValues: (layer, values) => table.setValues(layer, values),
     setAux: (name, values) => table.setAux(name, values),
+    auxActive: (name) => table.auxActive(name),
     setSelected: (id) => table.setSelected(id),
     setHighlighted: (list) => table.setHighlighted(list),
     setHover: (id) => table.setHover(id),

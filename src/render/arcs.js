@@ -63,14 +63,14 @@ void main(){
   float dpx = abs(vSide) * vHalf;
   float across = 1.0 - smoothstep(vHalf - 1.6, vHalf - 0.1, dpx);
   float core = 1.0 - smoothstep(0.0, max(vHalf - 1.2, 0.6), dpx);
-  float ends = smoothstep(0.0, 0.05, vT) * smoothstep(1.0, 0.95, vT);
+  float ends = smoothstep(0.0, 0.05, vT) * (1.0 - smoothstep(0.95, 1.0, vT));
 #ifdef TRANSIT
   vec3 col = TCOL[int(vP.w + 0.5)];
   float d = vP.z - vT;
   float trail = d > 0.0 ? exp(-d * 7.0) : 0.0;
   float ahead = d < 0.0 ? (0.5 + 0.5 * step(0.5, fract(vT * 60.0 - uTime * 0.8))) * 0.22 : 0.07;
   vec3 c = col * (ahead + trail * 1.3) + vec3(1.0) * trail * trail * core * 1.3;
-  gl_FragColor = vec4(c * across * vQ.y * smoothstep(0.0, 0.02, vT) * smoothstep(1.0, 0.98, vT), 1.0);
+  gl_FragColor = vec4(c * across * vQ.y * smoothstep(0.0, 0.02, vT) * (1.0 - smoothstep(0.98, 1.0, vT)), 1.0);
 #else
   // layer 1: faint base network (thins out as the scene gets busy); layer 2: bright travelling packets
   float load = vP.z, inf = vP.w;

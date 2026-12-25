@@ -7,7 +7,7 @@
 import { Vector3 } from '../../vendor/three.bundle.js';
 import { latLonToVec3, vec3ToLatLon, slerpUnit, clamp, damp, angDiff, wrapLon, easeFn, catmull, smoothstep, DEG, RAD } from './geo.js';
 
-export const CAM = { minDist: 1.16, maxDist: 7.5, baseFov: 36, defaultDist: 3.5, maxLat: 85 };
+export const CAM = { minDist: 1.16, maxDist: 7.5, baseFov: 36, defaultDist: 2.6, maxLat: 85 };
 
 const _s = new Vector3(), _n = new Vector3(), _e = new Vector3(), _u = new Vector3(), _a = new Vector3(), _b = new Vector3();
 const _hit = new Vector3();
@@ -32,7 +32,7 @@ export function createGlobeSpace() {
       const over = a - (m - 8);                          // soft knee: asymptotically approaches m
       return Math.sign(lat) * (m - 8 + 8 * (1 - Math.exp(-over / 8)));
     },
-    autoTilt: (dist) => 24 * (1 - smoothstep(1.3, 2.7, dist)),
+    autoTilt: (dist) => 30 * (1 - smoothstep(1.3, 3.0, dist)),            // closer = lower: the horizon and the limb come into frame
     place(p, camera) {
       latLonToVec3(this.frameLat(p.lat, p.dist), p.lon, 1, _s);
       _n.set(0, 1, 0).addScaledVector(_s, -_s.y);
@@ -453,7 +453,7 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     setSafeArea(a, instant) {
       if (!a) { safe = null; shift.gx = shift.gy = 0; shift.gzoom = 1; }
       else safe = { l: clamp(+a.left || 0, 0, 0.8), r: clamp(+a.right || 0, 0, 0.8), t: clamp(+a.top || 0, 0, 0.8), b: clamp(+a.bottom || 0, 0, 0.8),
-        ax: clamp(a.anchor ? +a.anchor[0] : 0.5, 0, 1), ay: clamp(a.anchor ? +a.anchor[1] : 0.5, 0, 1), fit: a.fit !== false };
+        ax: clamp(a.anchor ? +a.anchor[0] : 0.5, 0, 1), ay: clamp(a.anchor ? +a.anchor[1] : 0.5, 0, 1), fit: a.fit === true };
       if (instant) { update(0); shift.x = shift.gx; shift.y = shift.gy; shift.zoom = shift.gzoom; apply(); }
     },
     get shift() { return shift; },

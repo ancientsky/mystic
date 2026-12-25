@@ -82,7 +82,7 @@ precision highp float;
 uniform float uTime;
 varying vec2 vQ; varying vec4 vP; varying float vVis; varying float vAge;
 const vec3 COL[5] = vec3[5](vec3(1.0, 0.68, 0.25), vec3(1.0, 0.16, 0.24), vec3(0.3, 1.0, 0.71), vec3(1.0, 0.36, 0.14), vec3(0.31, 0.85, 1.0));
-float ring(float r, float rr, float w){ return smoothstep(w, 0.0, abs(r - rr)); }
+float ring(float r, float rr, float w){ return (1.0 - smoothstep(0.0, w, abs(r - rr))); }
 float eo(float a){ a = clamp(a, 0.0, 1.0); return 1.0 - (1.0 - a) * (1.0 - a) * (1.0 - a); }
 void main(){
   float r = length(vQ);

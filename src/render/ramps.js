@@ -4,7 +4,8 @@ export const LAYER_INDEX = Object.freeze(Object.fromEntries(LAYERS.map((l, i) =>
 
 // stops: [position 0..1, '#rrggbb', alpha, (reserved)]. HDR glow for high values is added in the earth shader.
 const DEFAULT = {
-  infection: [[0, '#3a0614', 0.0, 1], [0.04, '#6b0a22', 0.55, 1], [0.3, '#c2143a', 0.8, 1], [0.6, '#ff3352', 0.9, 1.25], [0.88, '#ff2d6f', 0.95, 1.7], [1, '#ff5fae', 1.0, 2.3]],
+  // cold cyan (watch) → amber (spreading) → deep red (crisis) → white-hot (collapse)
+  infection: [[0, '#1fb8d6', 0.0, 1], [0.04, '#22c3e0', 0.5, 1], [0.2, '#38d0c8', 0.62, 1], [0.4, '#ffb21e', 0.8, 1], [0.62, '#ff5a12', 0.92, 1.25], [0.82, '#ff1c1c', 1.0, 1.7], [1, '#ff3a2a', 1.0, 2.3]],
   reported: [[0, '#2e1a00', 0.0, 1], [0.04, '#7a4a00', 0.55, 1], [0.35, '#d9860f', 0.8, 1], [0.7, '#ffb347', 0.9, 1.3], [1, '#ffd98a', 1.0, 2.1]],
   deaths: [[0, '#1a1430', 0.0, 1], [0.04, '#2f2558', 0.55, 1], [0.4, '#6f5bb8', 0.8, 1], [0.75, '#b9a6ff', 0.9, 1.3], [1, '#d9ccff', 1.0, 2.0]],
   immunity: [[0, '#02221d', 0.0, 1], [0.04, '#064a3f', 0.5, 1], [0.4, '#0f9d7c', 0.78, 1], [0.75, '#4dffb5', 0.88, 1.2], [1, '#8dffe0', 0.98, 1.8]],
@@ -14,7 +15,7 @@ const DEFAULT = {
 };
 // Colour-vision-deficiency-safe alternates (sequential ramps vary strongly in lightness; diverging = blue↔orange).
 const CVD = {
-  infection: [[0, '#000004', 0.0, 1], [0.04, '#2c105c', 0.6, 1], [0.35, '#8c2981', 0.8, 1], [0.6, '#de4968', 0.9, 1.2], [0.85, '#fe9f6d', 0.95, 1.6], [1, '#fcfdbf', 1.0, 2.2]],
+  infection: [[0, '#2a3fd0', 0.0, 1], [0.04, '#3550e0', 0.6, 1], [0.35, '#9a2fb0', 0.8, 1], [0.6, '#e0457a', 0.9, 1.2], [0.85, '#ff8a1e', 0.95, 1.6], [1, '#ffc400', 1.0, 2.2]],
   immunity: [[0, '#00204c', 0.0, 1], [0.04, '#00306f', 0.5, 1], [0.4, '#575c6e', 0.75, 1], [0.75, '#a69d75', 0.88, 1.2], [1, '#ffe945', 0.98, 1.8]],
   trust: [[0, '#e66101', 0.9, 1.3], [0.25, '#c98a4b', 0.75, 1], [0.5, '#555555', 0.5, 1], [0.75, '#5e7fc4', 0.75, 1], [1, '#7fb2ff', 0.9, 1.3]],
   alert: [[0, '#ffe945', 0.0, 1], [0.05, '#ffe945', 0.6, 1.1], [0.5, '#ffb000', 0.85, 1.4], [1, '#ffffff', 1.0, 2.2]],

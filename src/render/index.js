@@ -23,14 +23,14 @@ export const LOAD_KEYS = Object.freeze({
   shaders: 'ui.loading.shaders', ready: 'ui.loading.ready',
 });
 
-const TEX = [ // key, file, srgb, weight (≈ MB), downscale with tier.texMax?
-  ['day', 'earth-blue-marble.jpg', true, 1.5, true],
-  ['night', 'earth-night.jpg', true, 0.7, true],
-  ['normal', 'earth_normal_2048.jpg', false, 0.35, false],
-  ['spec', 'earth_specular_2048.jpg', false, 0.25, false],
-  ['clouds', 'earth_clouds_1024.png', false, 0.25, false],
-  ['topo', 'earth-topology.png', false, 0.35, false],
-  ['sky', 'night-sky.png', true, 0.9, true],
+const TEX = [ // key, 4K file, srgb, weight (≈ MB), 8K file (high / ultra, loaded lazily after the first frame), single channel
+  ['day', 'earth-day-4k.jpg', true, 1.5, 'earth-day-8k.jpg', false],
+  ['lights', 'earth-lights-4k.jpg', false, 0.4, 'earth-lights-8k.jpg', true],
+  ['clouds', 'earth-clouds-4k.jpg', false, 2.3, 'earth-clouds-8k.jpg', true],
+  ['topo', 'earth-topo-4k.jpg', false, 0.3, 'earth-topo-8k.jpg', true],
+  ['normal', 'earth_normal_2048.jpg', false, 0.35, null, false],
+  ['spec', 'earth_specular_2048.jpg', false, 0.25, null, false],
+  ['sky', 'starmap-4k.jpg', true, 2.1, null, false],
 ];
 
 export async function createRenderer(canvas, { quality = 'high', assetsBase = './assets/', onProgress } = {}) {
@@ -53,12 +53,12 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   if (tier.hiGeo) progress.add(1.5);
   progress.label(LOAD_KEYS.geo);
   const textures = {};
-  const loadedWidth = {};
-  const loadTex = async ([key, file, srgb, , scalable], t) => {
-    const cap = Math.min(maxTex, scalable ? t.texMax : 4096);
-    const img = await loadImage(base + 'textures/' + file, cap);
-    loadedWidth[key] = img.width || img.naturalWidth;
-    return makeTexture(img, { srgb, aniso: Math.min(maxAniso, t.aniso), repeatX: true });
+  const loadedWidth = {}, loadedFull = {};
+  const loadTex = async ([key, file, srgb, , hd, red], t, wantHd = false) => {
+    const cap = Math.min(maxTex, t.texMax);
+    const img = await loadImage(base + 'textures/' + (wantHd && hd ? hd : file), cap);
+    loadedWidth[key] = img.width || img.naturalWidth; loadedFull[key] = !(img instanceof HTMLCanvasElement);
+    return makeTexture(img, { srgb, red, aniso: Math.min(maxAniso, t.aniso), repeatX: true });
   };
   let countriesJson, hiJson = null;
   try {
@@ -139,7 +139,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
 
   function buildPost() {
     post?.dispose(); post = null;
-    if (tier.post) {
+    if (tier.post && (tier.bloom || gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float'))) {
       gl.toneMapping = NoToneMapping;
       post = createPost(gl, scene, camera, tier, width, height, pr);
       post.setSize(width, height, pr);
@@ -200,22 +200,37 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   }
 
   // ---------- quality ----------
-  async function upgradeTextures(t) {
-    for (const def of TEX) {
-      if (!def[4]) continue;
+  const bindTex = (key, tex) => {
+    if (key === 'day') earth.uniforms.uDay.value = tex;
+    else if (key === 'lights') earth.uniforms.uLights.value = tex;
+    else if (key === 'clouds') earth.uniforms.uClouds.value = tex;
+    else if (key === 'topo') earth.uniforms.uTopo.value = tex;
+    else if (key === 'sky') sky.setMap(tex);
+  };
+  let upgrading = null;
+  /** Lazy texture streaming: 4K when moving up from 'low', then the 8K set on tiers that ask for it — one at a time. */
+  function upgradeTextures(t) {
+    if (upgrading) return upgrading;
+    upgrading = (async () => {
       const want = Math.min(maxTex, t.texMax);
-      if ((loadedWidth[def[0]] || 0) >= Math.min(want, 4096)) continue;
-      try {
-        const tex = await loadTex(def, t);
-        if (disposed) { tex.dispose(); return; }
-        const old = textures[def[0]]; textures[def[0]] = tex;
-        if (def[0] === 'day') earth.uniforms.uDay.value = tex;
-        else if (def[0] === 'night') earth.uniforms.uNight.value = tex;
-        else if (def[0] === 'sky') sky.setMap(tex);
-        old.dispose();
-      } catch (e) { console.warn('render: texture upgrade failed', e); }
-    }
+      for (const def of TEX) {
+        if (disposed || tier !== t) break;
+        const have = loadedWidth[def[0]] || 0, hd = !!def[4] && want >= 8192 && !hdFailed.has(def[0]);
+        if (hd ? have >= 8192 : (loadedFull[def[0]] || have >= Math.min(want, 4096))) continue;
+        try {
+          const tex = await loadTex(def, t, hd);
+          if (disposed) { tex.dispose(); return; }
+          const old = textures[def[0]]; textures[def[0]] = tex;
+          bindTex(def[0], tex);
+          old.dispose();
+          await new Promise(r => setTimeout(r, 250));          // spread the uploads: one hitch at a time
+        } catch (e) { hdFailed.add(def[0]); console.warn('render: texture upgrade failed', e); }
+      }
+    })().finally(() => { upgrading = null; if (!disposed && hdPending()) upgradeTextures(tier); });
+    return upgrading;
   }
+  const hdFailed = new Set();
+  const hdPending = () => TEX.some(d => d[4] && !hdFailed.has(d[0]) && Math.min(maxTex, tier.texMax) >= 8192 && (loadedWidth[d[0]] || 0) < 8192);
   function syncIds() {
     countries.rebuildIds(idWidthFor(tier), !!tier.hiGeo);
     earth.uniforms.uIdSize.value.set(countries.idWidth, countries.idHeight);
@@ -282,10 +297,12 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   function ensureTheater() {
     if (theater) return Promise.resolve(theater);
     if (!theaterJob) {
+      const demJob = loadImage(base + 'geo/taiwan-dem.png').catch((e) => { console.warn('render: Taiwan DEM unavailable', e); return null; });
       theaterJob = loadJSON(base + 'geo/taiwan.json').then(async (counties) => {
+        const dem = await demJob;
         if (disposed) return null;
         const ctx = (hiJson || countriesJson).find(c => c.id === 'CHN');
-        theater = createTheater({ counties, contextEntry: ctx, tier, kit, shared: { ...earth.uniforms, uRamp: earth.uniforms.uRamp }, sun: earth.sun });
+        theater = createTheater({ counties, contextEntry: ctx, tier, kit, shared: { ...earth.uniforms, uRamp: earth.uniforms.uRamp }, sun: earth.sun, dem });
         theater.camera.aspect = width / height; theater.setViewport(res, pr);
         if (pendingAliases) theater.setAliases(pendingAliases);
         for (const fn of pendingTheater.splice(0)) fn(theater);
@@ -431,7 +448,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       const sc = useTo ? (fade.to === 'theater' ? theater.scene : scene) : mainScene, cm = useTo ? (fade.to === 'theater' ? theater.camera : camera) : mainCam;
       gl.render(sc, cm);
     }
-    if (firstFrame) { firstFrame = false; queueMicrotask(() => emit('ready', { quality: qName })); }
+    if (firstFrame) { firstFrame = false; queueMicrotask(() => emit('ready', { quality: qName })); if (hdPending()) setTimeout(() => { if (!disposed) upgradeTextures(tier); }, 600); }
     monitor();
   }
 
@@ -527,7 +544,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     flyToCountry(id, o = {}) {
       const c = countries.info(id);
       if (!c) return Promise.resolve(false);
-      return rig.flyTo({ lat: c.lat, lon: c.lon, distance: clamp(1.28 + c.span * 0.034, 1.4, 3.2), ...o });
+      return rig.flyTo({ lat: c.lat, lon: c.lon, distance: clamp(1.26 + c.span * 0.03, 1.36, 2.6), ...o });       // the country fills the frame; the limb cuts it
     },
     playShots(shots, o) { return rig.playShots(shots, o); },
     stopShots() { rig.stopShots(false); },
@@ -545,14 +562,16 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     /** Fixed astronomical sun by sub-solar point (degrees). */
     setSunDirection(lat, lon) { if (sunLock) return; sunMode = 'fixed'; latLonToVec3(lat, lon, 1, sunTarget); },
     /** Hero shot for a new game: the origin region rolls out of the night into low morning light while the camera pushes in. */
-    async playEstablishing({ lat = 20, lon = 0, distance = 2.5, seconds = 14 } = {}) {
+    async playEstablishing({ lat = 20, lon = 0, distance = 2.2, seconds = 14 } = {}) {
       if (rig.space !== globeSpace) return false;
       // sun east of the subject = early morning there; the terminator lies ~30° to its west
       sunLock = false; sunMode = 'fixed'; latLonToVec3(clamp(lat * 0.3, -18, 18), lon + 60, 1, sunTarget); earth.sun.copy(sunTarget);
       sunLock = true; pendingSun = null;
       const ok = await rig.playShots([
-        { from: { lat: lat * 0.4, lon: lon - 58, distance: 4.4, tilt: 0, roll: 5 }, lat: lat * 0.7, lon: lon - 24, distance: 3.5, roll: 2, seconds: seconds * 0.55, ease: 'inOutSine' },
-        { lat, lon: lon + 6, distance, tilt: 10, roll: 0, seconds: seconds * 0.45, ease: 'outCubic' },
+        // a low orbital pass over the night side, limb across the frame, flying east into the dawn…
+        { from: { lat: lat * 0.5, lon: lon - 52, distance: 1.5, tilt: 62, roll: 5 }, lat: lat * 0.8, lon: lon - 20, distance: 1.85, tilt: 44, roll: 2, seconds: seconds * 0.55, ease: 'inOutSine' },
+        // …then the camera lifts and settles over the subject
+        { lat, lon: lon + 4, distance, tilt: 14, roll: 0, seconds: seconds * 0.45, ease: 'outCubic' },
       ]);
       sunLock = false; sunEase = 4;
       if (pendingSun !== null) setSunTime(pendingSun);
@@ -566,6 +585,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       if (typeof o.aurora === 'number') earth.setAurora(o.aurora);
       if (typeof o.atmosphere === 'number') earth.setAtmosphere(o.atmosphere);
       if (typeof o.nightFill === 'number') earth.uniforms.uNightFill.value = clamp(o.nightFill, 0, 4);
+      if (typeof o.grid === 'number') earth.uniforms.uGrid.value = clamp(o.grid, 0, 1);
       if (typeof o.pattern === 'number') earth.uniforms.uPattern.value = clamp(o.pattern, 0, 2);
       if (typeof o.haze === 'number') withTheater(t => t.setHaze(o.haze));
     },
@@ -574,7 +594,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       mood.grade = grade; mood.amount = grade === 'neutral' ? 0 : clamp(typeof m.amount === 'number' ? m.amount : 1, 0, 1);
       post?.setMoodTarget(mood.grade, mood.amount, !!m.instant, +m.seconds || 0);
     },
-    setPalette(p) { countries.setPalette(p === 'cvd' ? 'cvd' : 'default'); },
+    setPalette(p) { const cvd = p === 'cvd'; countries.setPalette(cvd ? 'cvd' : 'default'); earth.uniforms.uWashGain.value = cvd ? 3.4 : 1; },
     setOverlayOpacity(v) { overlayGoal = clamp(+v, 0, 1); },
     setGrid(v) { earth.uniforms.uGrid.value = clamp(+v, 0, 1); },
     setBorderOpacity(v) { countries.shared.uOpacity.value = clamp(+v, 0, 3); },

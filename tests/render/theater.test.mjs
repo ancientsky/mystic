@@ -104,3 +104,69 @@ test('pole guard: wide shots never centre on a pole, close shots are free', asyn
   let prev = -1; for (let la = 0; la <= 85; la += 1) { const f = g.frameLat(la, 3.0); assert.ok(f >= prev, 'monotonic'); prev = f; }
   g.poleGuard = false; assert.equal(g.frameLat(80, 5), 80);
 });
+
+// ---------- round 4: real terrain, aux-channel activity, ramps ----------
+import { buildRelief, reliefFromDem, gridPatches, DEM_MAX_M } from '../../src/render/theater-geo.js';
+import { bakeRamps } from '../../src/render/ramps.js';
+
+test('the Taiwan DEM asset is a PNG of the documented size', () => {
+  const b = readFileSync(new URL('../../assets/geo/taiwan-dem.png', import.meta.url));
+  assert.equal(b.toString('latin1', 1, 4), 'PNG');
+  assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [768, 890]);
+  assert.ok(b.length < 600 * 1024, 'DEM stays small');
+});
+
+test('reliefFromDem decodes metres×16, masks the sea and context land, and normalises to the highest summit', () => {
+  const taiwan = JSON.parse(readFileSync(new URL('../../assets/geo/taiwan.json', import.meta.url)));
+  const raster = buildRaster(taiwan, null, 512);
+  const w = 64, h = 74, data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) { const v = 2000 * 16; data[i * 4] = v >> 8; data[i * 4 + 1] = v & 255; data[i * 4 + 3] = 255; }   // 2000 m everywhere
+  const r = reliefFromDem(raster, { width: w, height: h, data });
+  assert.equal(r.real, true);
+  assert.equal(r.data.length, w * h);
+  let land = 0, sea = 0;
+  for (const v of r.data) { if (v === 0) sea++; else { land++; assert.ok(Math.abs(v - 2000 / DEM_MAX_M) < 1e-6); } }
+  assert.ok(land > 20 && sea > land, 'most of the view is sea; the island is not');
+  assert.equal(r.texture.image.width, w);
+});
+
+test('the analytic relief fallback has the same shape as the DEM relief', () => {
+  const taiwan = JSON.parse(readFileSync(new URL('../../assets/geo/taiwan.json', import.meta.url)));
+  const r = buildRelief(buildRaster(taiwan, null, 512), 96);
+  assert.equal(r.real, false);
+  assert.equal(r.data.length, r.width * r.height);
+  let max = 0; for (const v of r.data) { assert.ok(v >= 0 && v <= 1); if (v > max) max = v; }
+  assert.ok(max > 0.3, 'the central range rises');
+});
+
+test('gridPatches builds indexed grids in table space', () => {
+  const g = gridPatches([[120, 122, 22, 25, 4, 6], [119, 119.5, 23, 23.5, 2, 2]]);
+  assert.equal(g.getAttribute('position').count, 5 * 7 + 3 * 3);
+  assert.equal(g.getIndex().count, (4 * 6 + 2 * 2) * 6);
+  const p = g.getAttribute('position').array, v = project(25, 120, new Vector3(), 0);
+  assert.ok(Math.abs(p[0] - v.x) < 1e-6 && Math.abs(p[2] - v.z) < 1e-6 && p[1] === 0);   // first vertex = north-west corner
+});
+
+test('aux story channels report activity only while a value is non-zero', () => {
+  const t = createDataTable(['AAA', 'BBB']);
+  t.update(0.016);
+  assert.equal(t.auxActive('belief'), false);
+  t.setAux('belief', { AAA: 1 });
+  for (let i = 0; i < 400; i++) t.update(0.05);
+  assert.equal(t.auxActive('belief'), true);
+  assert.equal(t.auxActive('fog'), false);
+  t.setAux('belief', {});
+  for (let i = 0; i < 400; i++) t.update(0.05);
+  assert.equal(t.auxActive('belief'), false);
+});
+
+test('infection ramp runs cold → hot: blue-dominant when low, red-dominant when high, in both palettes', () => {
+  for (const pal of ['default', 'cvd']) {
+    const b = bakeRamps(new Uint8Array(256 * 8 * 4), pal);
+    const at = (v) => { const o = Math.round(v * 255) * 4; return [b[o], b[o + 1], b[o + 2], b[o + 3]]; };
+    const lo = at(0.1), hi = at(0.9);
+    assert.ok(lo[2] > lo[0], `${pal}: low end is cold`);
+    assert.ok(hi[0] > hi[2] * 1.5, `${pal}: high end is hot`);
+    assert.ok(hi[3] >= lo[3], `${pal}: presence grows with value`);
+  }
+});

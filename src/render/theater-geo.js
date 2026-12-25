@@ -3,7 +3,7 @@
 // Offshore counties (Kinmen, Lienchiang/Matsu, Penghu) sit at their true positions; the Fujian coast is drawn as
 // non-interactive context so they do not float in a void.
 import { BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute, DataTexture, RedFormat, RGFormat,
-  UnsignedByteType, NearestFilter, LinearFilter, ClampToEdgeWrapping } from '../../vendor/three.bundle.js';
+  UnsignedByteType, NearestFilter, LinearFilter, ClampToEdgeWrapping, HalfFloatType, DataUtils } from '../../vendor/three.bundle.js';
 import { triangulate, signedArea } from './triangulate.js';
 import { fillPolys, makeScratch, distanceField } from './raster.js';
 
@@ -81,8 +81,58 @@ function vnoise(x, y) {
   const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
+export const DEM_MAX_M = 3952;          // Yushan: relief value 1.0
+/** Relief object shared by shaders (R16F, linear) and CPU height queries: values 0..1 = 0..DEM_MAX_M metres. */
+function packRelief(data, width, height, real) {
+  const half = new Uint16Array(data.length);
+  for (let i = 0; i < data.length; i++) half[i] = DataUtils.toHalfFloat(data[i]);
+  const texture = new DataTexture(half, width, height, RedFormat, HalfFloatType);
+  texture.minFilter = texture.magFilter = LinearFilter; texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+  texture.generateMipmaps = false; texture.unpackAlignment = 1; texture.needsUpdate = true;
+  return { texture, data, width, height, real };
+}
+/**
+ * Real terrain: `img` is the RGBA pixel data of assets/geo/taiwan-dem.png (equirect over TW.view, elevation in
+ * metres × 16 stored big-endian in R,G). Sea and context land are flattened so only the counties rise.
+ */
+export function reliefFromDem(raster, img) {
+  const { width: w, height: h, data: px } = img, data = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const ry = Math.min(raster.H - 1, Math.floor((y + 0.5) / h * raster.H)) * raster.W;
+    for (let x = 0; x < w; x++) {
+      const id = raster.ids[ry + Math.min(raster.W - 1, Math.floor((x + 0.5) / w * raster.W))];
+      if (!id || id === TW.CONTEXT_ID) continue;
+      const o = (y * w + x) * 4;
+      data[y * w + x] = Math.min(1, (px[o] * 256 + px[o + 1]) / 16 / DEM_MAX_M);
+    }
+  }
+  return packRelief(data, w, h, true);
+}
+/** Flat grids (x, 0, z) over lon/lat boxes: [[lon0, lon1, latS, latN, nx, nz], …] merged into one geometry. */
+export function gridPatches(patches) {
+  let nv = 0, ni = 0;
+  for (const p of patches) { nv += (p[4] + 1) * (p[5] + 1); ni += p[4] * p[5] * 6; }
+  const pos = new Float32Array(nv * 3), index = new Uint32Array(ni);
+  let v = 0, k = 0;
+  for (const [lon0, lon1, latS, latN, nx, nz] of patches) {
+    const base = v;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      pos[v * 3] = tx(lon0 + (lon1 - lon0) * i / nx); pos[v * 3 + 2] = tz(latN + (latS - latN) * j / nz); v++;
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const a = base + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+      index[k++] = a; index[k++] = c; index[k++] = b; index[k++] = b; index[k++] = c; index[k++] = d;
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.setIndex(new BufferAttribute(index, 1));
+  return g;
+}
+
+/** Analytic stand-in (ridge lines + noise) used only when the DEM asset cannot be loaded. */
 export function buildRelief(raster, w = 384) {
-  const h = Math.round(w * RECT.d / RECT.w), data = new Uint8Array(w * h);
+  const h = Math.round(w * RECT.d / RECT.w), data = new Float32Array(w * h);
   const v = TW.view;
   for (let y = 0; y < h; y++) {
     const lat = v.latTop - (y + 0.5) / h * (v.latTop - v.latBottom);
@@ -108,10 +158,10 @@ export function buildRelief(raster, w = 384) {
         const t = Math.min(1, Math.max(0, (raster.dist.data[dfy * raster.dist.width + dfx] / 255 * 85 - 1.5) / 9));
         edge = t * t * (3 - 2 * t);
       }
-      data[y * w + x] = Math.round(255 * edge * Math.min(1, e * (0.55 + 0.6 * n)));
+      data[y * w + x] = edge * Math.min(1, e * (0.55 + 0.6 * n));
     }
   }
-  return r8(data, w, h, true);
+  return packRelief(data, w, h, false);
 }
 
 /** Extruded county prisms: position = (x, 0|1, z) where y is a "top" flag scaled by the animated height in the shader. */

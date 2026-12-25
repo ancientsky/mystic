@@ -22,10 +22,10 @@ is projected onto it. Nothing glows unless it means something.
 | Role | Colour | Rule |
 | --- | --- | --- |
 | Space / blacks | `#03050a`, never pure black | Lifted cold blacks; the night side carries earthshine (`nightFill`) so continents stay readable as silhouettes. |
-| Earth | photographic blue / ochre / green, slightly desaturated | Terrain always shows through data (choropleth multiplies, never paints over). |
+| Earth | NASA Blue Marble, 8K on high/ultra | The Earth keeps its own colour and light under data. Outbreaks are *energy, not paint*: nothing is filled. |
 | Instrument cyan | `#4fd8ff` | Borders, graticule, selection, theatre hologram. The only "UI" colour inside the picture. |
-| Infection | deep red → hot orange-white | Reserved for the pathogen. Heat breathes (±15 %, ≈ 0.27 Hz). |
-| Belief / narrative | amber `#ff8c1a` | Never used for infection. May exist with no infection beneath it. |
+| Infection | cold cyan `#22c3e0` (watch) → amber `#ffb21e` → red `#ff1c1c` → white-hot cores | Emitted where people live (city-light mask × value): embers by night, smoulder + light scorch by day; an inner glow falls off inward from the border; slow fronts travel out of the dense places. Heat breathes. Colour-blind-safe palette: blue → magenta → orange → yellow, with extra tonal wash by day. |
+| Belief / narrative | amber `#ff8c1a` | Its own shell above the surface: wind-drawn streaks gathering in plumes, flickering motes — a rumour, not a fire. Never used for infection; exists with no infection beneath it. |
 | Handsets | cool white `#b8dbff`, pixel-sharp | Night side only; square, flickering — a screen, not a fire. |
 | City lights | warm sodium `#ffbd6b` | Dim to sparse cold points under lockdown (`lights` channel). |
 | Sun / highlights | warm white, red-orange halation | The only source of flares. |
@@ -93,7 +93,7 @@ by CSS; the drawing buffer is managed through `resize()`.
 ## Conventions
 
 - Latitude/longitude in degrees (north / east positive). Globe radius = 1; camera `distance` is measured from the globe
-  centre (1 = surface; default view 3.5; user zoom range 1.16 – 7.5).
+  centre (1 = surface; default view 2.6 — the limb cuts the frame; user zoom range 1.16 – 7.5).
 - Country ids are the `id` field of `assets/geo/countries.json` (e.g. `'TWN'`, `'USA'`).
 - Every list setter (`setHotspots`, `setFlights`, `setMarkers`) is **declarative**: pass the full list each time; items
   are diffed by `id`, new ones fade in, missing ones fade out, existing ones animate to their new values.
@@ -124,13 +124,13 @@ is unavailable or an asset fails to load (everything already created is released
 | | low | medium | high | ultra |
 | --- | --- | --- | --- | --- |
 | DPR cap | 1 | 1.25 | 1.5 | 2 |
-| Day/night/sky texture width | 2048 | 4096 | 4096 | 4096 |
+| Earth texture set (day, lights, clouds, topography) | 2048 (4K files, downsampled) | 4096 | 4096 first, 8192 streamed in after the first frame | same as high |
 | Country-ID map / borders | 2048, 1:110m | 4096, 1:50m | 8192, 1:50m | 8192, 1:50m |
 | Sphere segments | 64 | 96 | 160 | 256 |
-| Post chain | none (per-material ACES) | bloom + mood grade + sharpen + tilt-shift (6 taps) | + MSAA×4, grain, anamorphic streaks, sun shafts, halation, 9-tap DoF | + chromatic aberration, lens dirt, 12-tap DoF |
-| Full-screen passes | 1 (scene only) | ≈ 13 | ≈ 17 | ≈ 17 |
+| Post chain | lite: scene → one final pass (ACES, mood grade, vignette; no bloom) — falls back to none without float render targets | bloom + mood grade + sharpen + tilt-shift (6 taps) | + MSAA×4, grain, anamorphic streaks, sun shafts, halation, 9-tap DoF | + chromatic aberration, lens dirt, 12-tap DoF |
+| Full-screen passes | 2 | ≈ 13 | ≈ 17 | ≈ 17 |
 | Surface detail | no normal map / cloud shadows / grid, 1-tap fill, no star map, no isolines | + aurora, topography shading | + cirrus layer, terrain shadows, close-range detail | same as high |
-| Theatre | 1024 px county map, no haze / contours / relief mesh | 2048 px, haze, contours, relief mesh 150×250 | relief mesh 260×440 | same |
+| Theatre | 1024 px county map, DEM mesh ×0.38, no haze / contours / projector beam | 2048 px, haze, contours, beam, DEM mesh ×0.6 | DEM mesh 270×450 on the main island + offshore patches | same |
 | Star points | 1200 | 2200 | 4500 | 9000 |
 | Max flights / arc segments | 160 / 24 | 320 / 40 | 640 / 56 | 1024 / 72 |
 | Max hotspots | 96 | 192 | 256 | 384 |
@@ -264,7 +264,7 @@ r.playShots([{ from: { lat: 15, lon: 0, distance: 3.2, tilt: 8 }, lat: 15, lon: 
   subject 18 % of the canvas width to the right, `y` positive = up) without distortion; picking and
   `getScreenPosition` stay correct. (Earlier versions of this document said "half-viewport"; the implementation has
   always been full-viewport and is unchanged.) Calling it clears any safe area.
-- **(ext, r3)** `setSafeArea({ left, right, top, bottom, anchor = [0.5, 0.5], fit = true } | null, { instant }?)` —
+- **(ext, r3)** `setSafeArea({ left, right, top, bottom, anchor = [0.5, 0.5], fit = false (r4) } | null, { instant }?)` —
   the preferred way to frame around UI: margins are the fractions of the viewport covered by panels / letterbox; the
   subject (the `flyTo` target) is placed at `anchor` inside the remaining rectangle (`[0.5, 0.45]` ≈ upper-third
   bias). With `fit`, a globe much larger than the free rectangle is optically shrunk (never below 60 %) so that its limb
@@ -406,6 +406,47 @@ county behind it). Verified for all 22 counties including the 台北市 enclave 
 offshore islands; sea clicks within ~8 texels of an islet resolve to it. Islets rise less than their county's value
 suggests (height damped by polygon area) so that 1 km² rocks do not become needles.
 
+## Round 4 additions (all additive)
+
+- **Composition.** Default globe distance 2.6 (was 3.5); auto-tilt is stronger when close (up to 30° at 1.3) so the
+  horizon and limb enter the frame; `flyToCountry` frames at 1.36–2.6. `setSafeArea(..., { fit })` now defaults to
+  `fit: false` (re-centre into the free area without shrinking the planet); pass `fit: true` for the old behaviour.
+  `playEstablishing` is a low orbital pass over the night side into the dawn, then a lift onto the subject (default
+  end distance 2.2). Wide shots (≥ 3.4) are punctuation only.
+- **Graticule.** Default `0.01` (all but invisible). Raise it for command moments with `setGrid(v)` or
+  `setFx({ grid: v })` (0–1).
+- **`setPalette('cvd')`** also raises the daytime tonal wash so the ramp reads by lightness, not hue.
+- **Texture streaming.** 4K set first; on `high`/`ultra` the 8K day / lights / clouds / topography maps load one at a
+  time after the first frame (and after `setQuality` up). A failed 8K file is skipped and the 4K one stays.
+- **Theatre.** Terrain is the real DEM (`assets/geo/taiwan-dem.png`, falls back to the analytic ridges if it fails to
+  load); `theater.reliefInfo` = `{ real, maxMetres, exaggeration }`. County value is carried by light (settlement
+  embers from the city-light mask, inner border glow, same ramp as the globe) with only a gentle plinth offset
+  (`base 0.012 + 0.032·value`). Labels are decluttered on the CPU every frame: six municipalities first, then
+  counties by size, then places; the selected county jumps the queue; displaced cards keep a leader line and an
+  anchor pip; cards shrink as the camera pulls out. Default theatre pose: distance 2.35, tilt 54°, heading −10°.
+  The table is a chamfered glass slab on a pedestal over a reflective floor with contact shadow, a dusty projector
+  beam (`setFx({ haze })` scales it) and out-of-focus desk lights on the room wall.
+- **Belief** (`setCountryChannel('belief')`, `setTheaterChannel('belief')`) is drawn by its own shell / pass and no
+  longer tints the surface.
+
+## Assets and licences
+
+Added in round 4 (≈ 20 MB; the renderer fetches only what the tier needs). All Earth imagery is NASA-produced and in
+the public domain (NASA media usage guidelines; credit requested, no endorsement implied). Files were fetched from
+public GitHub mirrors, resampled and re-encoded with Pillow.
+
+| File (`assets/…`) | Size | Source | Licence / credit |
+| --- | --- | --- | --- |
+| `textures/earth-day-8k.jpg`, `earth-day-4k.jpg` | 4.7 / 1.5 MB | NASA Blue Marble Next Generation, `world.topo.bathy.200412` | Public domain. Credit: NASA Earth Observatory (R. Stöckli). |
+| `textures/earth-lights-8k.jpg`, `earth-lights-4k.jpg` | 1.3 / 0.4 MB | NASA Black Marble 2016 (`BlackMarble_2016_3km`); reduced to a single-channel light mask `(0.6R+0.4G) − 0.62B`, normalised, γ 0.6 | Public domain. Credit: NASA Earth Observatory / NOAA NGDC (Suomi NPP VIIRS). |
+| `textures/earth-clouds-8k.jpg`, `earth-clouds-4k.jpg` | 6.2 / 2.3 MB | NASA Visible Earth Blue Marble clouds (`cloud_combined_8192`) | Public domain. Credit: NASA Visible Earth. |
+| `textures/earth-topo-8k.jpg`, `earth-topo-4k.jpg` | 0.7 / 0.3 MB | NASA Blue Marble topography (`gebco_08_rev_elev`), derived from GEBCO_08 | NASA imagery, public domain; underlying grid: GEBCO_08 Grid, © GEBCO (free use with attribution). |
+| `textures/starmap-4k.jpg` | 2.1 MB | NASA SVS Deep Star Maps 2020 (`starmap_4k`) | Public domain. Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio; Gaia DR2: ESA/Gaia/DPAC. |
+| `geo/taiwan-dem.png` | 0.4 MB | Terrarium elevation tiles, zoom 9 (Mapzen / AWS Open Data Terrain Tiles; SRTM and other open sources), mosaicked and resampled to 768×890 over the theatre view; elevation in metres × 16, big-endian in R,G | Terrain Tiles attribution: data courtesy of USGS (SRTM, public domain) and the other Mapzen Terrain Tiles sources (ETOPO1, GMTED). Tiles were taken from an MIT-licensed GitHub repository that redistributes them. |
+
+The previous files (`earth-blue-marble.jpg`, `earth-night.jpg`, `earth_clouds_1024.png`, `earth-topology.png`,
+`night-sky.png`) are no longer loaded by the renderer; `styles/screens.css` still uses two of them as a fallback.
+
 ## Performance notes
 
 - No per-frame allocations in the render path; list setters allocate only for new ids.
@@ -419,6 +460,8 @@ suggests (height damped by polygon area) so that 1 km² rocks do not become need
   ≈ 0.4 s once (county raster, distance fields, triangulation).
 - Memory: the 8192×4096 R8 id map is 32 MB on the GPU (plus a 4096×2048 distance field); `medium` halves each side.
 - Budget: designed for 60 fps at `high` on a mid-range laptop GPU (fill-rate bound: one HDR MSAA target + 5-mip bloom).
-  Measured only under headless SwiftShader (software, 4 cores, 1280×720): globe `low` ≈ 79 ms/frame at full
-  resolution, ≈ 47 ms after auto-scaling to ×0.51; theatre `low` ≈ 80 ms; `medium` ≈ 230 ms; `high` ≈ 450 ms globe /
-  ≈ 280 ms theatre (auto-quality steps down to `low` within a few seconds). No real-GPU measurement was possible.
+  Measured only under headless SwiftShader (software, 1280×720, on a machine shared with other jobs, so treat as
+  relative): round 4 globe / theatre ms per frame — `low` 120 / 160 (2 passes), `medium` 412 / 298, `high` 873 / 649,
+  `ultra` 897 / 662; auto-quality steps `high` down to `low` within a few seconds and survives context loss in the
+  theatre. No real-GPU measurement was possible.
+- GPU memory for the Earth set: ≈ 90 MB with mips at 4K, ≈ 350 MB once the 8K set has streamed in (`high`/`ultra`).

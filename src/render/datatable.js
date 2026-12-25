@@ -15,6 +15,7 @@ export function createDataTable(ids, resolveKey = null) {
   const lookup = (key) => indexOf.get(resolveKey ? resolveKey(key) : key) || 0;
   const cur = new Float32Array(256 * ROWS), tgt = new Float32Array(256 * ROWS), has = new Uint8Array(256 * ROWS);
   const bytes = new Uint8Array(256 * ROWS);
+  const active = [false, false, false];
   const texture = new DataTexture(bytes, 256, ROWS, RedFormat, UnsignedByteType);
   texture.minFilter = texture.magFilter = NearestFilter;
   texture.generateMipmaps = false; texture.unpackAlignment = 1; texture.needsUpdate = true;
@@ -41,6 +42,7 @@ export function createDataTable(ids, resolveKey = null) {
       return true;
     },
     /** Auxiliary channel ('lights' | 'belief' | 'fog'): missing keys ease back to 0. */
+    auxActive(name) { const row = AUX_ROW[name]; return row !== undefined && active[row - 8]; },
     setAux(name, values) {
       const row = AUX_ROW[name];
       if (row === undefined) return false;
@@ -76,7 +78,7 @@ export function createDataTable(ids, resolveKey = null) {
         }
       }
       for (let row = 8; row <= 10; row++) {
-        const o = row * 256;
+        const o = row * 256; let any = false;
         for (let i = 1; i <= n; i++) {
           const j = o + i;
           let c = cur[j];
@@ -84,7 +86,9 @@ export function createDataTable(ids, resolveKey = null) {
           if (d !== 0) { if (Math.abs(d) < 0.002) c = tgt[j]; else { c += d * k * 0.5; moving = true; } cur[j] = c; }
           const b = Math.round(c * 255);
           if (bytes[j] !== b) { bytes[j] = b; dirty = true; }
+          if (b > 0) any = true;
         }
+        active[row - 8] = any;
       }
       const fo = FLAG_ROW * 256;
       for (let i = 1; i <= n; i++) {
