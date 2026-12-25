@@ -3,10 +3,11 @@
 import { CanvasTexture, InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, ShaderMaterial,
   NormalBlending, DynamicDrawUsage, LinearMipmapLinearFilter, LinearFilter, Vector2, Vector3, NoColorSpace } from '../../vendor/three.bundle.js';
 import { latLonToVec3, damp, hashStr } from './geo.js';
+import { SURFACE } from './shaders/surface.glsl.js';
 
-export const ICON = { hq: 0, team: 1, lab: 2, origin: 3, vaccine: 4, supply: 5, sample: 6, dot: 7 };
-const CELL = 256, CELLS = 8;
-const SIZE_PX = [34, 26, 26, 30, 24, 24, 24, 14];
+export const ICON = { hq: 0, team: 1, lab: 2, origin: 3, vaccine: 4, supply: 5, sample: 6, dot: 7, airport: 8, port: 9, hospital: 10, station: 11, checkpoint: 12 };
+const CELL = 128, CELLS = 16, DRAW = 0.5;     // 16 × 128 px cells (2048 px atlas); glyphs are authored on a 256 grid
+const SIZE_PX = [34, 26, 26, 30, 24, 24, 24, 14, 22, 22, 24, 16, 24, 14, 14, 14];
 
 function poly(g, pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }
 function ngon(g, n, r, rot = 0) { const p = []; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; p.push([Math.cos(a) * r, Math.sin(a) * r]); } poly(g, p); }
@@ -63,7 +64,31 @@ function drawAtlas() {
     },
     () => { g.fillStyle = R; g.beginPath(); g.arc(0, 0, 50, 0, 7); g.fill(); g.fillStyle = B; g.beginPath(); g.arc(0, 0, 80, 0, 7); g.fill(); },
   ];
-  glyphs.forEach((fn, i) => { g.save(); g.beginPath(); g.rect(i * CELL, 0, CELL, CELL); g.clip(); g.translate(i * CELL + CELL / 2, CELL / 2); fn(); g.restore(); });
+  glyphs.push(
+    () => { // airport: plane silhouette
+      frame('small'); g.fillStyle = R;
+      poly(g, [[0, -58], [9, -40], [9, -12], [56, 18], [56, 30], [9, 16], [7, 40], [22, 52], [22, 60], [0, 54], [-22, 60], [-22, 52], [-7, 40], [-9, 16], [-56, 30], [-56, 18], [-9, -12], [-9, -40]]); g.fill();
+    },
+    () => { // port: anchor
+      frame('small'); g.strokeStyle = R; g.lineWidth = 11;
+      g.beginPath(); g.arc(0, -40, 11, 0, 7); g.stroke();
+      g.beginPath(); g.moveTo(0, -29); g.lineTo(0, 50); g.moveTo(-24, -8); g.lineTo(24, -8); g.stroke();
+      g.beginPath(); g.arc(0, 10, 40, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+    },
+    () => { // hospital: cross
+      frame('circle'); g.fillStyle = R; g.fillRect(-16, -50, 32, 100); g.fillRect(-50, -16, 100, 32);
+    },
+    () => { // station: small square node
+      g.fillStyle = B; g.fillRect(-62, -62, 124, 124); g.strokeStyle = G; g.lineWidth = 12; g.strokeRect(-56, -56, 112, 112);
+      g.fillStyle = R; g.fillRect(-26, -26, 52, 52);
+    },
+    () => { // checkpoint: shield
+      frame('small'); g.strokeStyle = R; g.lineWidth = 11;
+      g.beginPath(); g.moveTo(-40, -44); g.lineTo(40, -44); g.lineTo(40, 2); g.quadraticCurveTo(36, 40, 0, 56); g.quadraticCurveTo(-36, 40, -40, 2); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(-18, 2); g.lineTo(-4, 18); g.lineTo(22, -16); g.stroke();
+    },
+  );
+  glyphs.forEach((fn, i) => { g.save(); g.beginPath(); g.rect(i * CELL, 0, CELL, CELL); g.clip(); g.translate(i * CELL + CELL / 2, CELL / 2); g.scale(DRAW, DRAW); fn(); g.restore(); });
   const tex = new CanvasTexture(c);
   tex.colorSpace = NoColorSpace; tex.generateMipmaps = true;
   tex.minFilter = LinearMipmapLinearFilter; tex.magFilter = LinearFilter; tex.anisotropy = 4;
@@ -72,9 +97,12 @@ function drawAtlas() {
 
 const vert = /* glsl */`
 precision highp float;
+precision highp int;
 attribute vec3 aPos; attribute vec4 aP;      // icon index, size px, alpha, seed
 uniform vec2 uRes; uniform float uPx, uTime;
 varying vec2 vUv; varying vec4 vP;
+${SURFACE}
+#ifndef PLANAR
 float occluded(vec3 P, vec3 C){
   vec3 d = P - C; float L = length(d); d /= L;
   float b = dot(C, d), c = dot(C, C) - 0.994;
@@ -83,10 +111,21 @@ float occluded(vec3 P, vec3 C){
   float t = -b - sqrt(disc);
   return (t > 0.0 && t < L - 0.002) ? 1.0 : 0.0;
 }
+#endif
 void main(){
   vP = aP; vUv = position.xy * 0.5 + 0.5;
-  if (aP.z < 0.004 || occluded(aPos, cameraPosition) > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  vec4 c = projectionMatrix * viewMatrix * vec4(aPos, 1.0);
+  if (aP.z < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+#ifdef PLANAR
+  #ifdef ABS_Y
+  vec3 P = aPos;
+  #else
+  vec3 P = surfPoint(aPos) + vec3(0.0, aPos.y, 0.0);
+  #endif
+#else
+  vec3 P = aPos;
+  if (occluded(P, cameraPosition) > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+#endif
+  vec4 c = projectionMatrix * viewMatrix * vec4(P, 1.0);
   float pop = 0.6 + 0.4 * smoothstep(0.0, 1.0, aP.z);
   c.xy += position.xy * aP.y * pop * uPx / uRes * c.w;
   gl_Position = c;
@@ -95,13 +134,16 @@ const frag = /* glsl */`
 precision highp float;
 uniform sampler2D uAtlas; uniform float uTime;
 varying vec2 vUv; varying vec4 vP;
-const vec3 COL[8] = vec3[8](vec3(0.31, 0.85, 1.0), vec3(0.31, 0.85, 1.0), vec3(0.72, 0.62, 1.0), vec3(1.0, 0.3, 0.37),
-                            vec3(0.3, 1.0, 0.71), vec3(1.0, 0.7, 0.28), vec3(0.78, 0.62, 1.0), vec3(1.0));
+const vec3 COL[16] = vec3[16](vec3(0.31, 0.85, 1.0), vec3(0.31, 0.85, 1.0), vec3(0.72, 0.62, 1.0), vec3(1.0, 0.3, 0.37),
+                              vec3(0.3, 1.0, 0.71), vec3(1.0, 0.7, 0.28), vec3(0.78, 0.62, 1.0), vec3(1.0),
+                              vec3(0.55, 0.8, 1.0), vec3(0.45, 0.9, 0.95), vec3(0.3, 1.0, 0.71), vec3(0.7, 0.9, 1.0),
+                              vec3(1.0, 0.7, 0.28), vec3(1.0), vec3(1.0), vec3(1.0));
 void main(){
   float k = floor(vP.x + 0.5);
-  vec3 m = texture2D(uAtlas, vec2((k + vUv.x) / ${CELLS}.0, vUv.y)).rgb;
+  vec3 m = texture2D(uAtlas, vec2((k + clamp(vUv.x, 0.004, 0.996)) / ${CELLS}.0, vUv.y)).rgb;
   vec3 col = COL[int(k)];
   float pulse = k == 3.0 ? 0.75 + 0.25 * sin(uTime * 4.0 + vP.w * 6.28) : 1.0;
+  if (k == 8.0 || k == 9.0) pulse = 0.7 + 0.3 * step(0.82, fract(uTime * 0.5 + vP.w));      // beacons blink
   vec3 c = vec3(0.012, 0.03, 0.06) * m.b;
   c = mix(c, col * 1.25 * pulse, m.g);
   c = mix(c, mix(col, vec3(1.0), 0.6) * 1.7, m.r);
@@ -116,18 +158,27 @@ void main(){
 export function createIconKit() {
   const atlas = drawAtlas();
   const uniforms = { uAtlas: { value: atlas }, uRes: { value: new Vector2(1, 1) }, uPx: { value: 1 }, uTime: { value: 0 } };
-  const material = new ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, transparent: true, depthTest: false, depthWrite: false, blending: NormalBlending });
-  return { atlas, uniforms, material, dispose() { atlas.dispose(); material.dispose(); } };
+  const made = [];
+  /** Material variant: globe (default), planar (rides the theatre ground) or planar with absolute y. */
+  const materialFor = (planar = null, absY = false) => {
+    const m = new ShaderMaterial({ uniforms: { ...uniforms, ...(planar || {}) }, vertexShader: vert, fragmentShader: frag,
+      defines: { ...(planar ? { PLANAR: 1 } : {}), ...(absY ? { ABS_Y: 1 } : {}) },
+      transparent: true, depthTest: false, depthWrite: false, blending: NormalBlending });
+    made.push(m);
+    return m;
+  };
+  const material = materialFor();
+  return { atlas, uniforms, material, materialFor, dispose() { atlas.dispose(); for (const m of made) m.dispose(); } };
 }
 
-export function createBillboards(kit, max, renderOrder) {
+export function createBillboards(kit, max, renderOrder, material = kit.material) {
   const g = new InstancedBufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3));
   g.setIndex([0, 1, 2, 2, 1, 3]);
   const pos = new InstancedBufferAttribute(new Float32Array(max * 3), 3); pos.setUsage(DynamicDrawUsage);
   const p = new InstancedBufferAttribute(new Float32Array(max * 4), 4); p.setUsage(DynamicDrawUsage);
   g.setAttribute('aPos', pos); g.setAttribute('aP', p); g.instanceCount = 0;
-  const mesh = new Mesh(g, kit.material);
+  const mesh = new Mesh(g, material);
   mesh.frustumCulled = false; mesh.renderOrder = renderOrder; mesh.matrixAutoUpdate = false;
   return {
     mesh, max,
@@ -144,8 +195,8 @@ export function createBillboards(kit, max, renderOrder) {
 }
 
 const MAX_MARKERS = 256;
-export function createMarkers(kit) {
-  const bb = createBillboards(kit, MAX_MARKERS, 20);
+export function createMarkers(kit, { planar = null, project = (lat, lon, out) => latLonToVec3(lat, lon, 1.012, out) } = {}) {
+  const bb = createBillboards(kit, MAX_MARKERS, 20, planar ? kit.materialFor(planar) : kit.material);
   const recs = new Map(), list = [];
   let unsettled = false;
   return {
@@ -157,7 +208,7 @@ export function createMarkers(kit) {
         const id = String(m.id ?? `${m.kind}:${m.lat},${m.lon}`);
         let r = recs.get(id);
         if (!r) { if (list.length >= MAX_MARKERS) continue; r = { id, pos: new Vector3(), alpha: 0, tAlpha: 1, icon: 0, seed: hashStr(id), lat: 0, lon: 0, kind: '', label: undefined }; recs.set(id, r); list.push(r); }
-        latLonToVec3(m.lat, m.lon, 1.012, r.pos);
+        project(m.lat, m.lon, r.pos);
         r.lat = m.lat; r.lon = m.lon; r.kind = m.kind; r.label = m.label;
         r.icon = ICON[m.kind] ?? ICON.dot; r.tAlpha = 1;
       }

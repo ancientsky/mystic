@@ -4,26 +4,43 @@ import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mes
   DynamicDrawUsage, Vector2, Vector3, DoubleSide } from '../../vendor/three.bundle.js';
 import { latLonToVec3, damp, hashStr, clamp } from './geo.js';
 import { createBillboards, ICON } from './markers.js';
+import { SURFACE } from './shaders/surface.glsl.js';
 
 const arcVert = /* glsl */`
 precision highp float;
+precision highp int;
 #define PI 3.141592653589793
 attribute vec3 aFrom; attribute vec3 aTo;
-attribute vec4 aP;       // omega, height, (flight: load | transit: progress), (flight: infected | transit: kind)
+attribute vec4 aP;       // omega (planar: length), height, (flight: load | transit: progress), (flight: infected | transit: kind)
 attribute vec2 aQ;       // seed, alpha
-uniform vec2 uRes; uniform float uPx;
+uniform vec2 uRes; uniform float uPx, uDensity;
 varying float vT; varying float vSide; varying float vHalf; varying vec4 vP; varying vec2 vQ; varying float vFace;
+${SURFACE}
+float hA, hB;
 vec3 arc(float t){
+#ifdef PLANAR
+  vec3 p = mix(aFrom, aTo, t);
+  p.y = mix(hA, hB, clamp(t, 0.0, 1.0)) + 0.012 + aP.y * sin(PI * clamp(t, 0.0, 1.0));
+  return p;
+#else
   float s = sin(aP.x);
   vec3 p = (sin((1.0 - t) * aP.x) * aFrom + sin(t * aP.x) * aTo) / s;
   return normalize(p) * (1.003 + aP.y * sin(PI * clamp(t, 0.0, 1.0)));
+#endif
 }
 void main(){
   vT = position.x; vSide = position.y; vP = aP; vQ = aQ;
   if (aQ.y < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+#ifdef PLANAR
+  hA = groundH(aFrom.xz); hB = groundH(aTo.xz);
+#endif
   mat4 vp = projectionMatrix * viewMatrix;
   vec3 w0 = arc(position.x);
+#ifdef PLANAR
+  vFace = 1.0;
+#else
   vFace = smoothstep(-0.02, 0.3, dot(normalize(w0), normalize(cameraPosition)));
+#endif
   vec4 c0 = vp * vec4(w0, 1.0), c1 = vp * vec4(arc(position.x + 0.015), 1.0);
   if (c0.w < 1e-4 || c1.w < 1e-4) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 d = (c1.xy / c1.w - c0.xy / c0.w) * uRes;
@@ -31,7 +48,7 @@ void main(){
 #ifdef TRANSIT
   float halfW = 2.1 * uPx + 1.0;
 #else
-  float halfW = (0.45 + 0.55 * aP.z + 0.4 * aP.w) * uPx + 1.0;
+  float halfW = (0.3 + 0.45 * aP.z + 0.35 * aP.w) * uPx * mix(0.7, 1.0, uDensity) + 1.0;
 #endif
   vHalf = halfW;
   c0.xy += vec2(-d.y, d.x) * position.y * halfW / uRes * 2.0 * c0.w;
@@ -39,7 +56,7 @@ void main(){
 }`;
 const arcFrag = /* glsl */`
 precision highp float;
-uniform float uTime;
+uniform float uTime, uDensity;
 varying float vT; varying float vSide; varying float vHalf; varying vec4 vP; varying vec2 vQ; varying float vFace;
 const vec3 TCOL[4] = vec3[4](vec3(0.31, 0.85, 1.0), vec3(0.3, 1.0, 0.71), vec3(1.0, 0.7, 0.28), vec3(0.78, 0.62, 1.0));
 void main(){
@@ -55,13 +72,17 @@ void main(){
   vec3 c = col * (ahead + trail * 1.3) + vec3(1.0) * trail * trail * core * 1.3;
   gl_FragColor = vec4(c * across * vQ.y * smoothstep(0.0, 0.02, vT) * smoothstep(1.0, 0.98, vT), 1.0);
 #else
+  // layer 1: faint base network (thins out as the scene gets busy); layer 2: bright travelling packets
   float load = vP.z, inf = vP.w;
-  float K = max(1.0, floor(vP.x * 1.7 + 0.5) + floor(load * 2.0));
-  float x = fract(vT * K - uTime * 0.2 - vQ.x * 7.0);
-  float head = pow(x, 16.0), tail = pow(x, 4.0) * 0.4;
+  float K = max(1.0, floor(vP.x * LEN_K + 0.5) + floor(load * 2.0));
+  float x = fract(vT * K - uTime * SPEED - vQ.x * 7.0);
+  float head = pow(x, 26.0), tail = pow(x, 5.0) * 0.32;
   vec3 col = mix(vec3(0.25, 0.75, 1.0), vec3(1.0, 0.2, 0.28), smoothstep(0.02, 0.6, inf));
-  float base = 0.03 + 0.06 * load + 0.1 * inf;
-  vec3 c = col * (base + tail * (0.5 + 0.6 * load + 0.6 * inf)) + mix(col, vec3(1.0), 0.65) * head * core * (1.6 + 1.6 * inf);
+  float base = (0.022 + 0.045 * load) * uDensity * uDensity + 0.11 * inf * mix(0.45, 1.0, uDensity);
+  // in a crowded sky only a share of the clean routes carries visible packets; infected routes always do
+  float show = max(step(fract(vQ.x * 7.31), 0.15 + 0.85 * uDensity), step(0.02, inf));
+  float pk = mix(0.4, 1.0, uDensity) * show;
+  vec3 c = col * (base + tail * pk * (0.4 + 0.5 * load + 0.7 * inf)) + mix(col, vec3(1.0), 0.7) * head * core * pk * (1.5 + 1.8 * inf);
   gl_FragColor = vec4(c * across * ends * vQ.y * vFace, 1.0);
 #endif
   #include <tonemapping_fragment>
@@ -84,7 +105,7 @@ function ribbonGeo(segments, max) {
   g.instanceCount = 0;
   return { g, at };
 }
-function arcParams(a, b) {
+function sphereArc(a, b) {
   const om = clamp(Math.acos(clamp(a.dot(b), -1, 1)), 0.004, Math.PI - 0.02);
   return { om, h: 0.008 + 0.058 * om };
 }
@@ -92,9 +113,13 @@ const TRANSIT_KIND = { team: 0, vaccine: 1, supply: 2, sample: 3 };
 const TRANSIT_ICON = [ICON.team, ICON.vaccine, ICON.supply, ICON.sample];
 const MAX_TRANSITS = 48;
 
-export function createArcs(tier, kit, onArrive) {
-  const uniforms = { uRes: { value: new Vector2(1, 1) }, uPx: { value: 1 }, uTime: { value: 0 } };
-  const mat = (defines) => new ShaderMaterial({ uniforms, vertexShader: arcVert, fragmentShader: arcFrag, defines,
+export function createArcs(tier, kit, onArrive, { planar = null, project = (lat, lon, out) => latLonToVec3(lat, lon, 1, out), groundAt = null } = {}) {
+  const uniforms = { uRes: { value: new Vector2(1, 1) }, uPx: { value: 1 }, uTime: { value: 0 }, uDensity: { value: 1 }, ...(planar || {}) };
+  const pdef = planar ? { PLANAR: 1, LEN_K: '3.0', SPEED: '0.32' } : { LEN_K: '1.7', SPEED: '0.2' };
+  const arcParams = planar
+    ? (a, b) => { const d = Math.max(0.004, Math.hypot(a.x - b.x, a.z - b.z)); return { om: d, h: 0.012 + 0.16 * d }; }
+    : sphereArc;
+  const mat = (defines) => new ShaderMaterial({ uniforms, vertexShader: arcVert, fragmentShader: arcFrag, defines: { ...defines, ...pdef },
     transparent: true, depthWrite: false, depthTest: true, blending: AdditiveBlending, side: DoubleSide });
   let maxF = tier.maxFlights;
   let fl = ribbonGeo(tier.arcSegments, maxF);
@@ -103,7 +128,7 @@ export function createArcs(tier, kit, onArrive) {
   const tr = ribbonGeo(64, MAX_TRANSITS);
   const transitMesh = new Mesh(tr.g, mat({ TRANSIT: 1 }));
   transitMesh.frustumCulled = false; transitMesh.renderOrder = 11; transitMesh.matrixAutoUpdate = false;
-  const heads = createBillboards(kit, MAX_TRANSITS, 21);
+  const heads = createBillboards(kit, MAX_TRANSITS, 21, planar ? kit.materialFor(planar, true) : kit.material);
 
   const recs = new Map(), list = [];
   let unsettled = false;
@@ -122,7 +147,7 @@ export function createArcs(tier, kit, onArrive) {
         recs.set(id, r); list.push(r);
         r.inf = clamp(+f.infected || 0, 0, 1); r.load = clamp(+f.load || 0, 0, 1);
       }
-      latLonToVec3(+f.from[0], +f.from[1], 1, r.a); latLonToVec3(+f.to[0], +f.to[1], 1, r.b);
+      project(+f.from[0], +f.from[1], r.a); project(+f.to[0], +f.to[1], r.b);
       const ap = arcParams(r.a, r.b); r.om = ap.om; r.h = ap.h;
       r.tLoad = clamp(+f.load || 0, 0, 1); r.tInf = clamp(+f.infected || 0, 0, 1); r.tAlpha = 1;
     }
@@ -149,6 +174,8 @@ export function createArcs(tier, kit, onArrive) {
       q.array[i * 2] = r.seed; q.array[i * 2 + 1] = r.alpha;
     }
     fl.g.instanceCount = n;
+    let live = 0; for (let i = 0; i < n; i++) live += list[i].tAlpha;
+    uniforms.uDensity.value = Math.min(1, Math.max(0.16, Math.sqrt(40 / Math.max(1, live))));
     from.needsUpdate = to.needsUpdate = p.needsUpdate = q.needsUpdate = true;
     unsettled = moving;
   }
@@ -157,14 +184,18 @@ export function createArcs(tier, kit, onArrive) {
     return new Promise((resolve) => {
       if (!Array.isArray(from) || !Array.isArray(to)) { resolve(); return; }
       if (transits.length >= MAX_TRANSITS) { const old = transits.shift(); if (!old.done) old.resolve(); }
-      const a = latLonToVec3(+from[0], +from[1], 1, new Vector3()), b = latLonToVec3(+to[0], +to[1], 1, new Vector3());
+      const a = project(+from[0], +from[1], new Vector3()), b = project(+to[0], +to[1], new Vector3());
       const ap = arcParams(a, b);
-      transits.push({ id: id ?? null, kind: TRANSIT_KIND[kind] ?? 0, a, b, om: ap.om, h: ap.h * 0.8, t: 0, seconds: Math.max(0.05, +seconds || 3),
+      transits.push({ id: id ?? null, kind: TRANSIT_KIND[kind] ?? 0, a, b, om: ap.om, h: ap.h * (planar ? 1.6 : 0.8), t: 0, seconds: Math.max(0.05, +seconds || 3),
         resolve, done: false, alpha: 0, lat: +to[0], lon: +to[1], seed: Math.random() });
     });
   }
 
   function arcPoint(r, t, out) {
+    if (planar) {
+      const hA = groundAt ? groundAt(r.a) : 0, hB = groundAt ? groundAt(r.b) : 0;
+      return out.set(r.a.x + (r.b.x - r.a.x) * t, hA + (hB - hA) * t + 0.012 + r.h * Math.sin(Math.PI * t), r.a.z + (r.b.z - r.a.z) * t);
+    }
     const s = Math.sin(r.om), k0 = Math.sin((1 - t) * r.om) / s, k1 = Math.sin(t * r.om) / s;
     out.set(r.a.x * k0 + r.b.x * k1, r.a.y * k0 + r.b.y * k1, r.a.z * k0 + r.b.z * k1).normalize();
     return out.multiplyScalar(1.003 + r.h * Math.sin(Math.PI * t));

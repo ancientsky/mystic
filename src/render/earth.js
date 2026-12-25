@@ -1,10 +1,12 @@
 // Earth surface + cloud shell + atmosphere limb.
 import { Mesh, SphereGeometry, ShaderMaterial, Vector2, Vector3, BackSide, AdditiveBlending, NormalBlending,
-  Group } from '../../vendor/three.bundle.js';
-import { earthVert, earthFrag, cloudVert, cloudFrag, atmoVert, atmoFrag } from './shaders/earth.glsl.js';
+  Group, Quaternion, DoubleSide } from '../../vendor/three.bundle.js';
+import { earthVert, earthFrag, cloudVert, cloudFrag, atmoVert, atmoFrag, auroraVert, auroraFrag } from './shaders/earth.glsl.js';
+import { latLonToVec3 } from './geo.js';
 
 export const CLOUD_RADIUS = 1.0075;
 export const ATMO_RADIUS = 1.14;
+const CIRRUS_RADIUS = 1.0135, AURORA_RADIUS = 1.017;
 
 export function createEarth({ textures, countries, tier }) {
   const group = new Group();
@@ -13,17 +15,19 @@ export function createEarth({ textures, countries, tier }) {
   const uniforms = {
     uDay: { value: textures.day }, uNight: { value: textures.night }, uNormal: { value: textures.normal },
     uSpec: { value: textures.spec }, uClouds: { value: textures.clouds },
-    uId: { value: countries.idTexture }, uData: { value: countries.dataTexture }, uRamp: { value: countries.rampTexture },
+    uId: { value: countries.idTexture }, uDist: { value: countries.distTexture }, uTopo: { value: textures.topo },
+    uData: { value: countries.dataTexture }, uRamp: { value: countries.rampTexture },
     uIdSize: { value: new Vector2(countries.idWidth, countries.idHeight) },
     uSun: { value: sun }, uTime: { value: 0 }, uCloudShift: { value: 0 }, uCloudOpacity: { value: 1 },
     uLayerA: { value: -1 }, uLayerB: { value: -1 }, uLayerMix: { value: 1 }, uOverlay: { value: 1 },
-    uGrid: { value: 0.045 }, uNightGain: { value: 2.0 }, uRelief: { value: 1.6 },
+    uGrid: { value: 0.045 }, uNightGain: { value: 2.0 }, uRelief: { value: 1.6 }, uClose: { value: 0 }, uPattern: { value: 1 },
   };
 
   const defines = (t) => {
     const d = { DETAIL: t.detail };
     if (t.cloudShadows) d.CLOUD_SHADOWS = 1;
     if (t.smoothFill) d.SMOOTH_FILL = 1;
+    if (countries.hiRes) d.HIRES_ID = 1;
     return d;
   };
 
@@ -56,13 +60,45 @@ export function createEarth({ textures, countries, tier }) {
   atmo.matrixAutoUpdate = false;
   group.add(atmo);
 
+  // high cirrus veil (parallax against the main deck) — high / ultra only
+  const cirrusMat = new ShaderMaterial({
+    uniforms: cloudMat.uniforms, vertexShader: cloudVert, fragmentShader: cloudFrag, defines: { DETAIL: 2, CIRRUS: 1 },
+    transparent: true, depthWrite: false, blending: NormalBlending,
+  });
+  const cirrus = new Mesh(new SphereGeometry(CIRRUS_RADIUS, 64, 32), cirrusMat);
+  cirrus.renderOrder = 2.5; cirrus.frustumCulled = false; cirrus.matrixAutoUpdate = false;
+  cirrus.visible = tier.detail > 1;
+  group.add(cirrus);
+
+  // aurora ovals around the geomagnetic poles (≈ 80.7°N 72.7°W and its antipode) — medium+
+  const auroraMat = new ShaderMaterial({
+    uniforms: { uSun: uniforms.uSun, uTime: uniforms.uTime, uStrength: { value: 1 } },
+    vertexShader: auroraVert, fragmentShader: auroraFrag,
+    side: DoubleSide, transparent: true, depthWrite: false, blending: AdditiveBlending,
+  });
+  const capGeo = new SphereGeometry(AURORA_RADIUS, 96, 10, 0, Math.PI * 2, 0.16, 0.42);     // 9°…33° from the magnetic pole
+  const axis = latLonToVec3(80.7, -72.7, 1, new Vector3());
+  const auroras = [1, -1].map((sgn) => {
+    const m = new Mesh(capGeo, auroraMat);
+    m.quaternion.copy(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis.clone().multiplyScalar(sgn)));
+    m.updateMatrix(); m.matrixAutoUpdate = false; m.updateMatrixWorld(true);
+    m.renderOrder = 3.5; m.frustumCulled = false; m.visible = tier.detail > 0;
+    group.add(m);
+    return m;
+  });
+
   let cloudDrift = 0;
 
   return {
     group, uniforms, sun,
+    setAurora(v) { auroraMat.uniforms.uStrength.value = Math.max(0, +v || 0); },
+    setAtmosphere(v) { atmoMat.uniforms.uStrength.value = Math.max(0, +v || 0); },
+    /** Re-evaluates shader defines (tier or id-map mode changed). */
+    refreshDefines(t) { earthMat.defines = defines(t); earthMat.needsUpdate = true; },
     setTier(t) {
       earthMat.defines = defines(t); earthMat.needsUpdate = true;
       cloudMat.defines = { DETAIL: t.detail }; cloudMat.needsUpdate = true;
+      cirrus.visible = t.detail > 1; for (const m of auroras) m.visible = t.detail > 0;
       earth.geometry.dispose();
       earth.geometry = new SphereGeometry(1, t.segments, t.segments >> 1);
       clouds.geometry.dispose();
@@ -75,10 +111,12 @@ export function createEarth({ textures, countries, tier }) {
       // thin the cloud deck when the camera is close so data stays readable
       const k = Math.min(1, Math.max(0, (camDist - 1.25) / 1.1));
       uniforms.uCloudOpacity.value = 0.25 + 0.75 * k * k * (3 - 2 * k);
+      const c = Math.min(1, Math.max(0, (2.0 - camDist) / 0.6));
+      uniforms.uClose.value = c * c * (3 - 2 * c);
     },
     dispose() {
       earth.geometry.dispose(); clouds.geometry.dispose(); atmo.geometry.dispose();
-      earthMat.dispose(); cloudMat.dispose(); atmoMat.dispose();
+      earthMat.dispose(); cloudMat.dispose(); atmoMat.dispose(); cirrus.geometry.dispose(); cirrusMat.dispose(); capGeo.dispose(); auroraMat.dispose();
     },
   };
 }

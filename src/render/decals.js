@@ -2,6 +2,7 @@
 import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, ShaderMaterial, AdditiveBlending,
   DynamicDrawUsage, Vector3 } from '../../vendor/three.bundle.js';
 import { latLonToVec3, damp, hashStr } from './geo.js';
+import { SURFACE } from './shaders/surface.glsl.js';
 
 const HOT_KIND = { outbreak: 0, cluster: 1, variant: 2, contained: 3 };
 const PULSE_KIND = { alert: 0, spillover: 1, success: 2, 'nuke-level-bad': 3, arrive: 4 };
@@ -12,14 +13,15 @@ const MAX_PULSES = 48;
 
 const decalVert = /* glsl */`
 precision highp float;
+precision highp int;
 attribute vec3 aPos; attribute vec4 aP;
 uniform float uScale, uTime;
 varying vec2 vQ; varying vec4 vP; varying float vVis; varying float vAge;
+${SURFACE}
 #ifdef PULSE
 const float SIZE[5] = float[5](${PULSE_DEF.map(d => d[1].toFixed(3)).join(', ')});
 #endif
 void main(){
-  vec3 P = aPos;
 #ifdef PULSE
   float age = (uTime - aP.x) / max(aP.y, 0.01);
   vAge = age;
@@ -30,10 +32,8 @@ void main(){
   if (aP.w < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float size = (0.03 + 0.062 * aP.x) * uScale;
 #endif
-  vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), P) + vec3(1e-5, 0.0, 0.0));
-  vec3 B = cross(P, T);
-  vec3 w = normalize(P + (T * position.x + B * position.y) * size) * 1.0018;     // hug the sphere
-  vVis = dot(w, cameraPosition) - 1.0;
+  vec3 w = surfDecal(surfPoint(aPos), position.xy, size);
+  vVis = surfVis(w);
   vQ = position.xy; vP = aP;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
@@ -129,14 +129,18 @@ void main(){
 
 const pillarVert = /* glsl */`
 precision highp float;
+precision highp int;
 attribute vec3 aPos; attribute vec4 aP;   // height, kind, seed, alpha
 uniform float uScale;
 varying vec2 vQ; varying vec4 vP;
+${SURFACE}
 void main(){
   vQ = position.xy; vP = aP;
   if (aP.w < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  vec3 side = normalize(cross(aPos, cameraPosition - aPos));
-  vec3 w = aPos * (1.001 + position.y * aP.x) + side * position.x * 0.0065 * uScale;
+  vec3 P = surfPoint(aPos);
+  vec3 T, B, N; surfFrame(P, T, B, N);
+  vec3 side = normalize(cross(N, cameraPosition - P));
+  vec3 w = surfLift(P, 0.001 + position.y * aP.x) + side * position.x * 0.0065 * uScale;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const pillarFrag = /* glsl */`
@@ -167,18 +171,19 @@ function quadGeo(max, yFrom0) {
   return { g, pos, p };
 }
 
-export function createDecals(tier) {
+export function createDecals(tier, { planar = null, project = (lat, lon, out) => latLonToVec3(lat, lon, 1, out) } = {}) {
   const uTime = { value: 0 }, uScale = { value: 1 };
+  const pdef = planar ? { PLANAR: 1 } : {};
   let maxHot = tier.maxHotspots;
   const mk = (geo, vs, fs, defines, depthTest, order) => {
-    const m = new Mesh(geo, new ShaderMaterial({ uniforms: { uTime, uScale }, vertexShader: vs, fragmentShader: fs, defines,
+    const m = new Mesh(geo, new ShaderMaterial({ uniforms: { uTime, uScale, ...(planar || {}) }, vertexShader: vs, fragmentShader: fs, defines: { ...defines, ...pdef },
       transparent: true, depthWrite: false, depthTest, blending: AdditiveBlending }));
     m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false;
     return m;
   };
   let hot = quadGeo(maxHot, false), pil = quadGeo(maxHot + 8, true);
   const pul = quadGeo(MAX_PULSES, false);
-  const hotMesh = mk(hot.g, decalVert, hotFrag, {}, false, 6);
+  const hotMesh = mk(hot.g, decalVert, hotFrag, {}, !!planar, 6);
   const pulseMesh = mk(pul.g, decalVert, pulseFrag, { PULSE: 1 }, false, 7);
   const pillarMesh = mk(pil.g, pillarVert, pillarFrag, {}, true, 8);
   pul.g.instanceCount = MAX_PULSES;
@@ -201,7 +206,7 @@ export function createDecals(tier) {
         r = { id, pos: new Vector3(), I: 0, tI: 0, alpha: 0, tAlpha: 1, kind: 0, seed: hashStr(id) };
         recs.set(id, r); list.push(r);
       }
-      latLonToVec3(h.lat, h.lon, 1, r.pos);
+      project(h.lat, h.lon, r.pos);
       r.tI = Math.min(1, Math.max(0, +h.intensity || 0));
       r.kind = HOT_KIND[h.kind] ?? 0;
       r.tAlpha = 1;
@@ -212,7 +217,7 @@ export function createDecals(tier) {
   function spawnPulse({ lat, lon, kind = 'alert', scale = 1 }) {
     const k = PULSE_KIND[kind] ?? 0;
     const i = pulseHead; pulseHead = (pulseHead + 1) % MAX_PULSES;
-    latLonToVec3(lat, lon, 1, _v);
+    project(lat, lon, _v);
     pul.pos.array[i * 3] = _v.x; pul.pos.array[i * 3 + 1] = _v.y; pul.pos.array[i * 3 + 2] = _v.z;
     const dur = PULSE_DEF[k][0];
     pul.p.array[i * 4] = now; pul.p.array[i * 4 + 1] = dur; pul.p.array[i * 4 + 2] = k; pul.p.array[i * 4 + 3] = Math.min(4, Math.max(0.2, +scale || 1));
@@ -223,9 +228,9 @@ export function createDecals(tier) {
     return dur;
   }
 
-  function update(dt, time, camDist) {
+  function update(dt, time, scale) {
     now = time; uTime.value = time;
-    uScale.value = Math.min(1.9, Math.max(0.5, 0.32 + 0.3 * (camDist - 1) + 0.25));
+    uScale.value = scale;
     if (!unsettled && flashes.length === 0) return;
     const k = damp(4, dt);
     let moving = false, n = 0, m = 0;
