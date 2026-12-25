@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { cleanName, dailyChallenge } from '../../src/ui/screens/newgame.js';
+import { buildCatalogs } from '../../src/ui/screens/catalog.js';
+import { artKindFor } from '../../src/ui/screens/pathogen-art.js';
+import { readingTime } from '../../src/ui/kit/overlay.js';
+import { codexEntries } from '../../src/ui/screens/codex.js';
+import en from '../../src/i18n/locales/en/ui.js';
+
+test('commander names are stripped of control characters and capped by code point', () => {
+  assert.equal(cleanName('  Dr.\u202e\u0000  Lin\n '), 'Dr. Lin');
+  assert.equal([...cleanName('𠮷'.repeat(40))].length, 24);
+  assert.equal(cleanName(null), '');
+});
+
+test('the daily challenge is identical for everyone on a UTC date and varies between dates', () => {
+  const cat = buildCatalogs(null);
+  const a = dailyChallenge(cat, new Date('2027-03-01T00:00:01Z'));
+  assert.deepEqual(a, dailyChallenge(cat, new Date('2027-03-01T23:59:59Z')));
+  assert.equal(a.seed, 'DAILY-20270301');
+  const picks = new Set(Array.from({ length: 30 }, (_, i) => dailyChallenge(cat, new Date(Date.UTC(2027, 0, 1 + i))).scenarioId));
+  assert.ok(picks.size > 1);
+});
+
+test('catalogs accept maps, arrays and a missing sim', () => {
+  assert.equal(buildCatalogs({ SCENARIOS: { a: { difficulty: 2 } } }).scenarios[0].id, 'a');
+  assert.equal(buildCatalogs({ SCENARIOS: [{ id: 'b' }] }).scenarios[0].id, 'b');
+  assert.equal(buildCatalogs(null).doctrines.length, 5);
+  assert.equal(artKindFor('mers'), 'corona');
+  assert.equal(artKindFor('diseasex'), 'unknown');
+});
+
+test('reading time accounts for CJK density', () => {
+  assert.ok(readingTime('疫情正在快速擴散，請立即啟動應變。') > readingTime('Outbreak now'));
+});
+
+test('codex entries all have text', () => {
+  const list = codexEntries();
+  assert.ok(list.length >= 12);
+  for (const e of list) { assert.ok(en[e.titleKey], e.titleKey); assert.ok(en[e.bodyKey], e.bodyKey); assert.ok(e.sources.length); }
+});
+
+test('every literal ui.* key used by the shell exists; index.html keeps the strict CSP', () => {
+  const root = new URL('../../', import.meta.url);
+  const files = ['src/main.js', ...['src/ui/kit/', 'src/ui/screens/'].flatMap((d) => readdirSync(new URL(d, root)).map((f) => d + f))];
+  const sounds = new Set(['ui.hover', 'ui.click', 'ui.open', 'ui.close', 'ui.error', 'ui.key']);
+  for (const f of files) {
+    const src = readFileSync(new URL(f, root), 'utf8');
+    for (const [, k] of src.matchAll(/'(ui\.[A-Za-z0-9_.]+)'/g)) assert.ok(k in en || sounds.has(k), `${f}: ${k}`);
+    assert.ok(!/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML\(|\beval\(|new Function/.test(src), `${f} must not inject markup or evaluate strings`);
+  }
+  const html = readFileSync(new URL('index.html', root), 'utf8');
+  assert.match(html, /default-src 'self'; script-src 'self'; style-src 'self';/);
+  assert.ok(!/\sstyle="|\son\w+="|(src|href)="\//.test(html));
+  assert.equal((html.match(/<script/g) || []).length, 1);
+});

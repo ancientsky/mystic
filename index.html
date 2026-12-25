@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>MYSTIC：疫戰指揮</title>
+<meta name="description" content="A cinematic 3D outbreak-response command simulation built on real epidemiology. 以真實流行病學為基礎的 3D 疫情指揮模擬遊戲。">
+<meta name="theme-color" content="#05080f">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ancientsky.github.io/mystic/">
+<meta property="og:title" content="MYSTIC: Outbreak Command">
+<meta property="og:description" content="A pathogen is emerging. The world is watching. You have command. 真實流行病學 × 電影級 3D 地球。">
+<meta property="og:image" content="https://ancientsky.github.io/mystic/assets/icons/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="preload" href="./assets/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/orbitron-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles/tokens.css">
+<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/components.css">
+<link rel="stylesheet" href="./styles/screens.css">
+</head>
+<body>
+<canvas id="globe" aria-hidden="true"></canvas>
+<div id="ui-root"></div>
+<div id="preboot">
+  <img src="./favicon.svg" alt="MYSTIC" width="96" height="96">
+  <noscript>
+    <p lang="zh-TW">這款遊戲需要 JavaScript 與 WebGL 2，請在瀏覽器中啟用後重新整理。</p>
+    <p lang="en">This game needs JavaScript and WebGL 2. Please enable them and reload.</p>
+    <p lang="ja">このゲームには JavaScript と WebGL 2 が必要です。有効にしてから再読み込みしてください。</p>
+  </noscript>
+  <div class="preboot-help">
+    <p lang="zh-TW">載入時間比預期久。請使用最新版 Chrome、Edge、Firefox 或 Safari，並重新整理頁面。</p>
+    <p lang="en">This is taking longer than expected. Use a current version of Chrome, Edge, Firefox or Safari, then reload.</p>
+    <p lang="ja">読み込みに時間がかかっています。最新の Chrome、Edge、Firefox、Safari で再読み込みしてください。</p>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

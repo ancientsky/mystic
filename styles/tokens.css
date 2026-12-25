@@ -1,0 +1,94 @@
+/* Design tokens. Everything visual derives from these custom properties. */
+@font-face { font-family: 'Rajdhani'; font-weight: 500; font-display: swap; src: url('../assets/fonts/rajdhani-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 700; font-display: swap; src: url('../assets/fonts/rajdhani-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 700; font-display: swap; src: url('../assets/fonts/orbitron-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('../assets/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-0: #05080f;
+  --bg-1: #080d18;
+  --surface-1: #0a1220;
+  --surface-2: #101b2e;
+  --surface-3: #16253d;
+  --glass: rgb(8 15 28 / .72);
+  --glass-strong: rgb(7 12 23 / .92);
+  --glass-hover: rgb(79 216 255 / .07);
+  --line: rgb(140 190 230 / .16);
+  --line-strong: rgb(140 200 240 / .32);
+  --scrim: rgb(2 5 11 / .72);
+
+  /* Ink */
+  --ink-1: #eaf4fc;
+  --ink-2: #b4c6d8;
+  --ink-3: #8397ab;
+  --ink-inverse: #03111a;
+
+  /* Signal colours */
+  --cyan: #4fd8ff;
+  --amber: #ffb347;
+  --red: #ff4d5e;
+  --green: #4dffb5;
+  --cyan-dim: rgb(79 216 255 / .16);
+  --amber-dim: rgb(255 179 71 / .15);
+  --red-dim: rgb(255 77 94 / .15);
+  --green-dim: rgb(77 255 181 / .13);
+  --accent: var(--cyan);
+  --glow: 0 0 1.4rem rgb(79 216 255 / .28);
+
+  /* Categorical chart colours, in fixed order (validated on --surface-1 for CVD separation) */
+  --chart-1: #1f9fcf;
+  --chart-2: #d9822b;
+  --chart-3: #17a673;
+  --chart-4: #8f7bf2;
+  --chart-5: #e0475b;
+  --chart-grid: rgb(140 190 230 / .1);
+
+  /* Type */
+  --cjk: 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  --font-ui: 'Rajdhani', var(--cjk);
+  --font-body: 'Rajdhani', var(--cjk);
+  --font-display: 'Orbitron', 'Rajdhani', var(--cjk);
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, var(--cjk);
+  --fs-xs: .9rem;
+  --fs-sm: 1.02rem;
+  --fs-md: 1.14rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.625rem;
+  --fs-2xl: 2.25rem;
+  --fs-3xl: 3.25rem;
+  --lh-tight: 1.2;
+  --lh-body: 1.5;
+  --track-label: .08em;
+
+  /* Space, shape, depth */
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 2px; --r-2: 4px; --r-3: 8px;
+  --shadow-1: 0 .5rem 1.5rem rgb(0 0 0 / .35);
+  --shadow-2: 0 1.5rem 4rem rgb(0 0 0 / .55);
+  --blur: blur(14px) saturate(130%);
+
+  /* Layers */
+  --z-globe: 0; --z-atmos: 1; --z-hud: 10; --z-screen: 20; --z-letterbox: 40; --z-subtitle: 50;
+  --z-modal: 60; --z-toast: 70; --z-tooltip: 80; --z-fatal: 100;
+
+  /* Motion */
+  --t-fast: 140ms; --t-med: 240ms; --t-slow: 420ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  --ui-scale: 1;
+}
+
+html[lang='ja-JP'] { --cjk: 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'Noto Sans CJK JP', 'Meiryo', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+html:is([lang='zh-TW'], [lang='ja-JP']) { --lh-tight: 1.35; --lh-body: 1.75; --track-label: .06em; --fs-xs: .8125rem; --fs-sm: .9375rem; --fs-md: 1.0625rem; }
+
+/* Colour-vision-safe alternate: vermilion / yellow / bluish green keep hue and lightness apart. */
+html[data-palette='cvd'] {
+  --red: #ff6a2b; --amber: #f7dc4a; --green: #35d0b0;
+  --red-dim: rgb(255 106 43 / .16); --amber-dim: rgb(247 220 74 / .14); --green-dim: rgb(53 208 176 / .14);
+  --chart-1: #2b8fd9; --chart-2: #d9822b; --chart-3: #0fa89a; --chart-4: #e0475b; --chart-5: #8f7bf2;
+}
+
+html[data-motion='reduced'] { --t-fast: 1ms; --t-med: 1ms; --t-slow: 1ms; }

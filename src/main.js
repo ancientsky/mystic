@@ -1,0 +1,245 @@
+// Bootstrap: core services → loading screen → live globe → title. Exposes the `app` object phase-2 code plugs into.
+import { bus } from './core/bus.js';
+import { settings } from './core/settings.js';
+import { storage } from './core/storage.js';
+import { profile } from './core/profile.js';
+import { createShortcuts } from './core/shortcuts.js';
+import { setLang, getLang, getLangInfo, detectLang, t, onLangChange } from './i18n/index.js';
+import { h, T, text, animate } from './ui/kit/dom.js';
+import { setUiSound } from './ui/kit/sound.js';
+import { createToasts, createSubtitles, readingTime, isModalOpen, Modal, confirmDialog } from './ui/kit/overlay.js';
+import { createRouter } from './ui/kit/router.js';
+import { buildCatalogs } from './ui/screens/catalog.js';
+import { createFallbackRenderer, createSilentAudio, hasWebGL2 } from './ui/screens/stage-fallback.js';
+import { startAttract, frame as frameGlobe } from './ui/screens/attract.js';
+import { BootScreen } from './ui/screens/boot.js';
+import { TitleScreen } from './ui/screens/title.js';
+import { NewGameScreen } from './ui/screens/newgame.js';
+import { SavesScreen, saveErrorKey } from './ui/screens/saves.js';
+import { SettingsScreen } from './ui/screens/settings.js';
+import { CodexScreen, registerCodexEntries } from './ui/screens/codex.js';
+import { CreditsScreen } from './ui/screens/credits.js';
+import { PauseMenu, HelpOverlay, MissingModuleScreen, openPanel, showFatal } from './ui/screens/pause.js';
+
+export const VERSION = '0.1.0';
+const FREE_SCENARIOS = 3;
+const $ = (id) => document.getElementById(id);
+const root = $('ui-root');
+const canvas = $('globe');
+const html = document.documentElement;
+
+const app = {
+  version: VERSION, bus, settings, storage, profile, audio: createSilentAudio(), renderer: null, world: null, sim: null,
+  catalogs: buildCatalogs(null), session: null, ui: null, shortcuts: createShortcuts(),
+  isUnlocked, startGame, saveGame, quitToTitle, onFrame, say,
+};
+
+/** Default gate: the first three scenarios, all doctrines, plus anything in profile `unlocked.<kind>`. Phase 2 may replace it. */
+function isUnlocked(id, kind = 'scenario') {
+  if (kind === 'scenario' && !app.catalogs.scenarios.slice(0, FREE_SCENARIOS).some((s) => s.id === id)) return profile.get(`unlocked.${kind}`, []).includes(id);
+  return true;
+}
+
+/* ---------- Frame loop ---------- */
+const frameFns = new Set();
+/** onFrame(dtSeconds => …) → off(). Runs before each render. */
+function onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); }
+let last = 0; let renderFailures = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (document.hidden || !app.renderer) return;
+  for (const fn of [...frameFns]) { try { fn(dt); } catch (e) { frameFns.delete(fn); showFatal(e, { app, recoverable: true }); } }
+  try { app.renderer.render(dt); renderFailures = 0; } catch (e) {
+    console.error('[render]', e);
+    if (++renderFailures >= 5) useFallbackStage();
+  }
+}
+function resize() { app.renderer?.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); bus.emit('ui:resize', { w: innerWidth, h: innerHeight }); }
+function useFallbackStage() {
+  try { app.renderer?.dispose?.(); } catch { /* already broken */ }
+  app.renderer = createFallbackRenderer(canvas); app.webgl = false; bus.emit('renderer:changed', app.renderer);
+}
+
+/* ---------- Settings → subsystems ---------- */
+function applySetting(key) {
+  const v = settings.get(key);
+  if (key === 'lang') setLang(v ?? detectLang());
+  else if (key === 'quality') app.renderer?.setQuality(v);
+  else if (key.startsWith('vol')) app.audio.setVolumes({ master: settings.get('volMaster'), music: settings.get('volMusic'), sfx: settings.get('volSfx'), voice: settings.get('volVoice') });
+  else if (key === 'muted') app.audio.setMuted(v);
+  else if (key === 'voices') for (const [lang, uri] of Object.entries(v)) app.audio.setVoice(lang, uri);
+  else if (key === 'voiceEnabled') { if (!v) app.audio.stopSpeech(); }
+  else if (key === 'subtitles') { if (!v) app.ui?.subtitles.hide(); }
+  else if (key === 'reducedMotion') { html.dataset.motion = settings.isReducedMotion() ? 'reduced' : 'full'; if (settings.isReducedMotion()) app.renderer?.setFx?.({ grain: 0, ca: 0 }); }
+  else if (key === 'colorblind') { html.dataset.palette = v ? 'cvd' : 'default'; app.renderer?.setPalette?.(html.dataset.palette); }
+  else if (key === 'uiScale') { html.style.setProperty('--ui-scale', String(v)); bus.emit('ui:resize', { w: innerWidth, h: innerHeight }); }
+}
+const applyAll = () => Object.keys(settings.all()).forEach(applySetting);
+
+/**
+ * Narration with subtitles: say(T('cine.x') | string, { role?, speaker?, interrupt?, priority? }) → Promise when the line is over.
+ * Subtitles follow the voice; when no voice is heard the line is shown for its reading time instead.
+ * Never pass player-typed text: some browser voices are rendered by the vendor's online service.
+ */
+async function say(line, { role = 'narrator', speaker, interrupt, priority } = {}) {
+  const s = text(line).trim(); if (!s) return;
+  const sub = app.ui.subtitles; let token;
+  const show = (part) => { token = sub.show({ speaker, text: part }); };
+  if (settings.get('voiceEnabled') && !app.audio.isFallback) {
+    let id = null; const subs = settings.get('subtitles');
+    const offs = [
+      app.audio.on('speechstart', (e) => { if (id === null && e?.text === s) { id = e.id; if (subs) show(s); } }),
+      app.audio.on('speechchunk', (e) => { if (id !== null && e?.id === id && subs) show(e.text); }),
+    ];
+    let status;
+    try { status = (await app.audio.speak(s, { lang: getLang(), role, interrupt, priority }))?.status; } catch { status = 'error'; }
+    offs.forEach((off) => off?.());
+    if (token !== undefined) sub.hide(token);
+    if (id !== null || ['done', 'interrupted', 'stopped', 'dropped'].includes(status)) return;
+  }
+  show(s);
+  await new Promise((r) => { setTimeout(r, readingTime(s)); });
+  sub.hide(token);
+}
+
+/* ---------- Game sessions ---------- */
+let starting = false;
+/** startGame({ config }) | startGame({ save }) | startGame('slot1') | startGame({ slotId }). Resolves to the session or null. */
+async function startGame(arg) {
+  if (starting) return null;
+  starting = true;
+  const { router, toasts } = app.ui;
+  try {
+    let request;
+    const slotId = typeof arg === 'string' ? arg : arg?.slotId;
+    if (slotId) {
+      try { request = { save: storage.readSave(slotId) }; } catch (e) { app.audio.sfx('ui.error'); toasts.show({ tone: 'critical', title: T(saveErrorKey(e)) }); return null; }
+    } else request = arg?.config || arg?.save ? { config: arg.config, save: arg.save } : { config: arg };
+    app.audio.sfx('whoosh');
+    await curtain(true);
+    await endSession();
+    let mod;
+    const url = new URL('./game/index.js', import.meta.url).href;
+    try { mod = await import('./game/index.js'); } catch (e) {
+      const res = await fetch(url, { cache: 'no-store' }).catch(() => null);
+      if (res && res.status !== 404) throw e; // present but broken: a real error
+      router.go('missing', {}, { replace: true });
+      return null;
+    }
+    attract(false); router.hide(); html.dataset.mode = 'game';
+    app.session = (await mod.startGame(app, request)) ?? null;
+    bus.emit('session:start', app.session);
+    return app.session;
+  } catch (e) {
+    showFatal(e, { app, recoverable: true }); await quitToTitle();
+    return null;
+  } finally { starting = false; curtain(false); }
+}
+async function endSession() {
+  const s = app.session; app.session = null;
+  if (!s) return;
+  try { await s.destroy?.(); } catch (e) { console.error(e); }
+  $('hud-root').replaceChildren(); app.ui.letterbox(false); app.ui.subtitles.hide(); app.audio.stopSpeech();
+  bus.emit('session:end');
+}
+/** Save the running session through its getSaveData() hook. Throws StorageError. */
+async function saveGame(slotId) {
+  const data = await app.session?.getSaveData?.();
+  if (!data) throw Object.assign(new Error('nothing to save'), { code: 'invalid' });
+  const out = storage.writeSave(slotId, data); app.audio.sfx('save'); return out;
+}
+async function quitToTitle() {
+  if (app.session) { await curtain(true); await endSession(); }
+  html.dataset.mode = 'menu'; attract(true); app.ui.router.reset('title'); curtain(false);
+}
+
+/* ---------- Shell UI ---------- */
+let stopAttract = null;
+function attract(on) { if (on && !stopAttract) stopAttract = startAttract(app); else if (!on && stopAttract) { stopAttract(); stopAttract = null; } }
+let curtainEl;
+/** Fade to black between modes. */
+async function curtain(on) {
+  if (on) { curtainEl ??= h('div', { class: 'curtain', 'aria-hidden': 'true' }); if (!curtainEl.isConnected) { root.append(curtainEl); await animate(curtainEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: 'forwards' }); } } else if (curtainEl?.isConnected) { const el = curtainEl; curtainEl = null; await animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' }); el.remove(); }
+}
+function buildUi() {
+  const screenRoot = h('div', { id: 'screen-root' }); const bars = h('div', { class: 'letterbox', 'aria-hidden': 'true' });
+  root.append(h('div', { class: 'atmos', 'aria-hidden': 'true' }), h('div', { id: 'hud-root' }), screenRoot, bars);
+  const router = createRouter(app, screenRoot);
+  let help = null;
+  app.ui = {
+    root, hudRoot: $('hud-root'), router, toasts: createToasts(), subtitles: createSubtitles(), Modal, confirm: confirmDialog, isModalOpen,
+    letterbox: (on) => bars.classList.toggle('is-on', !!on), curtain,
+    openPanel: (name, params) => openPanel(app, name, params), registerCodexEntries,
+    showPauseMenu: () => { if (app.session && !isModalOpen()) return PauseMenu(app); return null; },
+    showHelp: () => { if (help) return; help = HelpOverlay(app); help.closed.then(() => { help = null; }); },
+  };
+  for (const [name, f] of Object.entries({ title: TitleScreen, newgame: NewGameScreen, saves: SavesScreen, settings: SettingsScreen, codex: CodexScreen, credits: CreditsScreen, missing: MissingModuleScreen })) router.register(name, f);
+}
+function bindShortcuts() {
+  const s = app.shortcuts; s.setBlocked(isModalOpen); s.attach(window);
+  s.register({ combo: '?', descKey: 'ui.help.title', allowInModal: false, handler: () => app.ui.showHelp() });
+  s.register({ combo: 'M', descKey: 'ui.mute', handler: () => settings.set('muted', !settings.get('muted')) });
+  s.register({ combo: 'F', descKey: 'ui.help.fullscreen', handler: () => { if (document.fullscreenElement) document.exitFullscreen?.(); else html.requestFullscreen?.()?.catch?.(() => {}); } });
+  s.register({ combo: 'Escape', descKey: 'ui.back', enabled: () => !app.session && app.ui.router.current() !== 'title', handler: () => app.ui.router.back() });
+  s.register({ combo: 'Escape', descKey: 'ui.pause.title', enabled: () => !!app.session, handler: () => app.ui.showPauseMenu() });
+}
+const syncHead = () => { document.title = t('ui.gameTitle'); html.lang = getLangInfo().bcp47; };
+
+/* ---------- Boot ---------- */
+/** Import an optional module: null when it is missing, logged when it is broken. */
+async function optional(load, name) { try { return await load(); } catch (e) { console.warn(`[boot] ${name} unavailable:`, e?.message ?? e); return null; } }
+
+async function boot() {
+  applyAll(); syncHead(); onLangChange(syncHead);
+  html.dataset.mode = 'menu';
+  buildUi(); bindShortcuts();
+  settings.onChange(applySetting);
+  app.ui.router.onChange((name) => frameGlobe(app, name)); bus.on('ui:resize', () => { if (!app.session) frameGlobe(app, app.ui.router.current()); });
+  globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => applySetting('reducedMotion'));
+  const screen = BootScreen(app); const wrap = h('div', { class: 'screen-wrap' }, screen.el); $('screen-root').append(wrap);
+  $('preboot')?.remove();
+
+  // Weighted progress: catalogs 10 %, world data 15 %, audio 5 %, renderer assets 70 %.
+  const part = { sim: 0, world: 0, audio: 0, render: 0 }; const weight = { sim: 0.1, world: 0.15, audio: 0.05, render: 0.7 };
+  const step = (k, v, key) => { part[k] = Math.max(part[k], v); screen.setProgress(Object.keys(part).reduce((a, x) => a + part[x] * weight[x], 0), key); };
+  const jobs = [
+    optional(() => import('./sim/index.js'), 'sim').then((m) => { app.sim = m; app.catalogs = buildCatalogs(m); step('sim', 1, 'ui.boot.stage.world'); }),
+    optional(() => import('./data/world/index.js'), 'world').then(async (m) => { app.world = m ? await optional(() => m.loadWorld('./'), 'world data') : null; step('world', 1, 'ui.boot.stage.globe'); }),
+    optional(() => import('./audio/index.js'), 'audio').then((m) => { if (m) { try { app.audio = m.createAudio(); app.audio.prepare?.()?.catch?.(() => {}); } catch (e) { console.warn('[boot] audio', e); } } applyAudio(); step('audio', 1); }),
+    (async () => {
+      app.webgl = hasWebGL2();
+      const m = app.webgl ? await optional(() => import('./render/index.js'), 'renderer') : null;
+      if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: settings.get('quality'), assetsBase: './assets/', onProgress: (p) => step('render', Math.min(0.98, typeof p === 'number' ? p : (p?.progress ?? (p?.total ? p.loaded / p.total : 0))), 'ui.boot.stage.globe') }); } catch (e) { console.warn('[boot] renderer failed', e); } }
+      if (!app.renderer) app.renderer = createFallbackRenderer(canvas);
+      step('render', 1);
+    })(),
+  ];
+  await Promise.all(jobs);
+  screen.setProgress(1, 'ui.boot.ready');
+  app.renderer.on?.('contextlost', () => app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.lost') }));
+  window.addEventListener('resize', resize); resize(); applySetting('colorblind'); applySetting('reducedMotion');
+  last = performance.now(); requestAnimationFrame(frame); attract(true); html.classList.add('is-live');
+
+  await screen.ready();
+  app.audio.unlock()?.catch?.(() => {}); app.audio.sfx('impact');
+  screen.destroy(); wrap.inert = true;
+  animate(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).then(() => wrap.remove());
+  app.ui.router.reset('title');
+  if (!app.webgl) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.body'), timeout: 12000 });
+  if (innerWidth <= 760 && innerHeight > innerWidth) app.ui.toasts.show({ title: T('ui.portrait'), icon: 'refresh', timeout: 9000 });
+  bus.emit('app:ready', app);
+}
+function applyAudio() { setUiSound((name) => app.audio.sfx(name)); for (const k of ['volMaster', 'muted', 'voices', 'voiceEnabled']) applySetting(k); }
+
+/* ---------- Global error boundary & visibility ---------- */
+let booted = false;
+const onError = (err) => { if (!err || /ResizeObserver loop/.test(err.message ?? err)) return; showFatal(err, { app, recoverable: booted }); };
+window.addEventListener('error', (ev) => { if (ev.error) onError(ev.error); });
+window.addEventListener('unhandledrejection', (ev) => onError(ev.reason));
+document.addEventListener('visibilitychange', () => { if (document.hidden) app.audio.suspend(); else app.audio.resume(); });
+bus.once('app:ready', () => { booted = true; });
+globalThis.mystic = app; // console access for debugging; nothing sensitive lives here
+
+boot().catch((e) => showFatal(e));
+export { app };
