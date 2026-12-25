@@ -1,0 +1,429 @@
+// Declarative decision-event engine. Event content is pure JSON (conditions + effects DSL, no functions),
+// so it can be authored as data (see docs/SIM_API.md §Events). Built-ins live in events-core.js; more arrive
+// through config.extraEvents.
+import { rnd, rndInt, rndPick } from './rng.js';
+import { NPI_INDEX, NPI_COUNT, SURV_IDS, DIFFICULTIES } from './catalogs.js';
+import { TECH_BY_ID, grantTech } from './tech.js';
+import { wcache } from './worldcache.js';
+import { clamp, clamp01, emit, logT, countryParam } from './util.js';
+
+const OPS = ['==', '!=', '>', '>=', '<', '<='];
+export const EVENT_GLOBAL_VARS = ['day', 'daysSinceDetection', 'detected', 'identified', 'pheic', 'funds', 'pc', 'teams', 'teamsIdle', 'trust', 'economy',
+  'confidence', 'credibility', 'solidarity', 'infodemic', 'repCases', 'repDeaths', 'cases7', 'deaths7', 'countriesAffected', 'rt', 'variants',
+  'vaxReady', 'vaxCoverage', 'overloaded', 'stringency', 'difficulty', 'doctrine', 'scenario', 'mode', 'vaxPolicy', 'sc.r0', 'sc.ifr', 'sc.novel',
+  'surv.ebs', 'surv.sentinel', 'surv.labnet', 'surv.genomics', 'surv.wastewater', 'surv.border', 'surv.rumor', 'coercion', 'objectivesDone', 'objectivesFailed'];
+export const EVENT_TARGET_VARS = ['t.pop', 't.income', 't.gov', 't.transp', 't.trust', 't.compliance', 't.fatigue', 't.econ', 't.concealing', 't.repCases',
+  't.cases7', 't.deaths7', 't.incidence', 't.stringency', 't.alert', 't.infodemic', 't.hospLoad', 't.vaxCov', 't.hasTeam', 't.isOrigin', 't.tourism',
+  't.airPax', 't.wash', 't.region', 't.climate', 't.rel', 't.id', 't.hcw', 't.own', ...Object.keys(NPI_INDEX).map((k) => 't.npi.' + k)];
+export const EVENT_WRITE_GLOBAL = ['funds', 'pc', 'confidence', 'credibility', 'solidarity', 'trust', 'infodemic', 'fatigue'];
+export const EVENT_WRITE_TARGET = ['t.trust', 't.fatigue', 't.econ', 't.infodemic', 't.alert', 't.rel', 't.hcw'];
+export const EVENT_EFFECT_OPS = ['add', 'set', 'mul', 'flag', 'news', 'npi', 'posture', 'seed', 'tech', 'team', 'grant', 'income', 'vax', 'surv', 'chance', 'trigger', 'reveal', 'conceal'];
+const SCOPES = ['target', 'region', 'neighbors', 'all'];
+const GRANTS = ['asc', 'ppe', 'oxy', 'surge', 'tx', 'uptake', 'comms'];
+const MODES = ['global', 'national'];
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** Player authority over node ci: 'recommend' (global mode), 'direct' (own jurisdiction, national mode) or 'foreign'. */
+export function authority(state, world, ci) {
+  if ((state.config.mode || 'global') !== 'national') return 'recommend';
+  const c = world.countries[ci], home = state.config.home;
+  return home && (c.id === home || c.parent === home) ? 'direct' : 'foreign';
+}
+
+// ------------------------------------------------------------------------------------------------ variables
+function gvar(state, world, name) {
+  const m = state.main, me = state.meters;
+  switch (name) {
+    case 'day': return state.day;
+    case 'daysSinceDetection': return state.detect.detectDay < 0 ? -1 : state.day - state.detect.detectDay;
+    case 'detected': return state.detect.detectDay >= 0 ? 1 : 0;
+    case 'identified': return state.know.identified ? 1 : 0;
+    case 'pheic': return m.g.pheic ? 1 : 0;
+    case 'funds': return state.res.funds;
+    case 'pc': return state.res.pc;
+    case 'teams': return state.teams.length;
+    case 'teamsIdle': return state.teams.filter((t) => t.st === 'idle').length;
+    case 'trust': return m.trust;
+    case 'economy': return m.econ;
+    case 'confidence': return me.conf;
+    case 'credibility': return me.cred;
+    case 'solidarity': return me.sol;
+    case 'infodemic': return m.infodemic;
+    case 'repCases': return m.tot.rep;
+    case 'repDeaths': return m.tot.repD;
+    case 'cases7': return m.tot.r7 * 7;
+    case 'deaths7': return m.tot.d7 * 7;
+    case 'countriesAffected': return m.tot.affected;
+    case 'rt': return state.rtEst ?? 1;
+    case 'variants': return m.strains.filter((s) => s.id > 0 && s.det).length;
+    case 'vaxReady': return m.vax.ready ? 1 : 0;
+    case 'vaxCoverage': return m.tot.vaxed;
+    case 'overloaded': return m.tot.overload;
+    case 'stringency': return m.tot.str;
+    case 'difficulty': return DIFFICULTIES[state.config.difficulty].level;
+    case 'doctrine': return state.config.doctrine;
+    case 'scenario': return state.config.scenarioId;
+    case 'mode': return state.config.mode || 'global';
+    case 'vaxPolicy': return m.vax.policy;
+    case 'sc.r0': return state.path.r0;
+    case 'sc.ifr': return state.path.ifr;
+    case 'sc.novel': return state.path.novel ? 1 : 0;
+    case 'coercion': return state.stats.coercion;
+    case 'objectivesDone': return state.objectives.done;
+    case 'objectivesFailed': return state.objectives.failed;
+    default:
+      if (name.startsWith('surv.')) return state.surv[name.slice(5)] ?? 0;
+      return undefined;
+  }
+}
+function tvar(state, world, ci, name) {
+  if (ci < 0) return undefined;
+  const m = state.main, c = world.countries[ci], wc = wcache(world);
+  switch (name) {
+    case 't.id': return c.id;
+    case 't.pop': return wc.pop[ci];
+    case 't.income': return c.income;
+    case 't.gov': return c.gov;
+    case 't.transp': return c.transp;
+    case 't.trust': return m.tru[ci];
+    case 't.compliance': return m.comp[ci];
+    case 't.fatigue': return m.fat[ci];
+    case 't.econ': return m.eco[ci];
+    case 't.concealing': return m.con[ci];
+    case 't.repCases': return m.rc[ci];
+    case 't.cases7': return m.r7[ci] * 7;
+    case 't.deaths7': return m.d7[ci] * 7;
+    case 't.incidence': return m.r7[ci] * 7e5 / wc.pop[ci];
+    case 't.stringency': return m.str[ci];
+    case 't.alert': return m.alert[ci];
+    case 't.infodemic': return m.info[ci];
+    case 't.hospLoad': return m.occ[ci];
+    case 't.vaxCov': return m.vax.doses[ci] / Math.max(1, wc.pop[ci] - m.NS[ci]);
+    case 't.hasTeam': return state.teams.some((t) => t.st === 'active' && t.ci === ci) ? 1 : 0;
+    case 't.isOrigin': return ci === m.origin ? 1 : 0;
+    case 't.tourism': return c.tourism;
+    case 't.airPax': return c.airPax;
+    case 't.wash': return c.wash;
+    case 't.region': return c.region;
+    case 't.climate': return c.climate;
+    case 't.rel': return state.rel[ci] || 0;
+    case 't.hcw': return m.hcw[ci];
+    case 't.own': return authority(state, world, ci) === 'direct' ? 1 : 0;
+    default:
+      if (name.startsWith('t.npi.')) { const k = NPI_INDEX[name.slice(6)]; return k === undefined ? undefined : m.npi[ci * NPI_COUNT + k]; }
+      return undefined;
+  }
+}
+const readVar = (state, world, ci, name) => (name.startsWith('t.') ? tvar(state, world, ci, name) : gvar(state, world, name));
+
+function cmp(a, op, b) {
+  switch (op) { case '==': return a === b; case '!=': return a !== b; case '>': return a > b; case '>=': return a >= b; case '<': return a < b; case '<=': return a <= b; default: return false; }
+}
+
+/** Evaluate a condition tree. `ci` is the target country index or -1. Unknown / missing → false. */
+export function evalCondition(state, world, cond, ci = -1) {
+  if (cond == null) return true;
+  if (typeof cond !== 'object') return false;
+  if (Array.isArray(cond.all)) return cond.all.every((c) => evalCondition(state, world, c, ci));
+  if (Array.isArray(cond.any)) return cond.any.some((c) => evalCondition(state, world, c, ci));
+  if (cond.not !== undefined) return !evalCondition(state, world, cond.not, ci);
+  if (typeof cond.v === 'string') { const a = readVar(state, world, ci, cond.v); return a === undefined ? false : cmp(a, cond.op, cond.x); }
+  if (typeof cond.flag === 'string') { const f = Object.prototype.hasOwnProperty.call(state.flags, cond.flag) ? state.flags[cond.flag] : 0; return cond.op ? cmp(f, cond.op, cond.x) : !!f; }
+  if (typeof cond.tech === 'string') return state.tech[cond.tech]?.st === (cond.st || 'done');
+  if (typeof cond.tag === 'string') return state.path.tags.includes(cond.tag);
+  if (typeof cond.chance === 'number') return rnd(state.rng) < cond.chance;
+  if (typeof cond.event === 'string') return ((state.events.count[cond.event] || 0) > 0) === (cond.fired !== false);
+  if (typeof cond.choice === 'string') return state.events.choices[cond.choice] === cond.is;
+  return false;
+}
+
+// ------------------------------------------------------------------------------------------------ validation
+function vCond(c, errs, path, allowTarget, depth = 0) {
+  if (c == null) return;
+  if (typeof c !== 'object' || Array.isArray(c)) { errs.push(`${path}: condition must be an object`); return; }
+  if (depth > 6) { errs.push(`${path}: nesting too deep`); return; }
+  for (const k of Object.keys(c)) if (BAD_KEYS.has(k)) errs.push(`${path}: forbidden key ${k}`);
+  if (Array.isArray(c.all)) c.all.forEach((x, i) => vCond(x, errs, `${path}.all[${i}]`, allowTarget, depth + 1));
+  else if (Array.isArray(c.any)) c.any.forEach((x, i) => vCond(x, errs, `${path}.any[${i}]`, allowTarget, depth + 1));
+  else if (c.not !== undefined) vCond(c.not, errs, `${path}.not`, allowTarget, depth + 1);
+  else if (typeof c.v === 'string') {
+    const isT = c.v.startsWith('t.');
+    if (isT ? !EVENT_TARGET_VARS.includes(c.v) : !EVENT_GLOBAL_VARS.includes(c.v)) errs.push(`${path}: unknown variable "${c.v}"`);
+    if (isT && !allowTarget) errs.push(`${path}: target variable "${c.v}" used without a target`);
+    if (!OPS.includes(c.op)) errs.push(`${path}: bad op "${c.op}"`);
+    if (!['number', 'string', 'boolean'].includes(typeof c.x)) errs.push(`${path}: x must be number|string|boolean`);
+  } else if (typeof c.flag === 'string') { if (c.op !== undefined && !OPS.includes(c.op)) errs.push(`${path}: bad op`); }
+  else if (typeof c.tech === 'string') { if (!TECH_BY_ID[c.tech]) errs.push(`${path}: unknown tech "${c.tech}"`); }
+  else if (typeof c.tag === 'string' || typeof c.event === 'string') { /* ok */ }
+  else if (typeof c.choice === 'string') { if (typeof c.is !== 'string') errs.push(`${path}: choice condition needs "is"`); }
+  else if (typeof c.chance === 'number') { if (!(c.chance >= 0 && c.chance <= 1)) errs.push(`${path}: chance must be 0..1`); }
+  else errs.push(`${path}: unrecognised condition`);
+}
+function vEffects(list, errs, path, hasTarget, depth = 0) {
+  if (list === undefined) return;
+  if (!Array.isArray(list)) { errs.push(`${path}: effects must be an array`); return; }
+  if (depth > 3) { errs.push(`${path}: nesting too deep`); return; }
+  list.forEach((e, i) => {
+    const p = `${path}[${i}]`;
+    if (!e || typeof e !== 'object' || Array.isArray(e)) { errs.push(`${p}: effect must be an object`); return; }
+    for (const k of Object.keys(e)) if (BAD_KEYS.has(k)) errs.push(`${p}: forbidden key ${k}`);
+    if (!EVENT_EFFECT_OPS.includes(e.op)) { errs.push(`${p}: unknown op "${e.op}"`); return; }
+    if (e.scope !== undefined && !SCOPES.includes(e.scope)) errs.push(`${p}: bad scope "${e.scope}"`);
+    const needsT = e.scope !== 'all';
+    const num = (k) => { if (typeof e[k] !== 'number' || !Number.isFinite(e[k])) errs.push(`${p}: "${k}" must be a finite number`); };
+    switch (e.op) {
+      case 'add': case 'set': case 'mul':
+        if (typeof e.v !== 'string') { errs.push(`${p}: missing v`); break; }
+        if (e.v.startsWith('t.')) { if (!EVENT_WRITE_TARGET.includes(e.v)) errs.push(`${p}: "${e.v}" is not writable`); if (needsT && !hasTarget) errs.push(`${p}: needs a target`); }
+        else if (!EVENT_WRITE_GLOBAL.includes(e.v)) errs.push(`${p}: "${e.v}" is not writable`);
+        num('x'); break;
+      case 'flag': if (typeof e.name !== 'string' || BAD_KEYS.has(e.name)) errs.push(`${p}: flag needs a name`); if (e.x !== undefined) num('x'); break;
+      case 'news': if (typeof e.key !== 'string') errs.push(`${p}: news needs key`); break;
+      case 'npi': if (!Object.prototype.hasOwnProperty.call(NPI_INDEX, e.npi)) errs.push(`${p}: unknown npi`); num('level'); num('days'); if (needsT && !hasTarget) errs.push(`${p}: needs a target`); break;
+      case 'posture': num('floor'); num('days'); if (needsT && !hasTarget) errs.push(`${p}: needs a target`); break;
+      case 'seed': num('x'); if (!hasTarget || e.scope === 'all') errs.push(`${p}: seed needs a target scope`); break;
+      case 'tech': if (!TECH_BY_ID[e.id]) errs.push(`${p}: unknown tech`); if (!['grant', 'progress', 'setback'].includes(e.do)) errs.push(`${p}: tech.do must be grant|progress|setback`); break;
+      case 'team': num('x'); break;
+      case 'grant': if (!GRANTS.includes(e.k)) errs.push(`${p}: unknown grant kind`); num('days'); if (!hasTarget || e.scope === 'all') errs.push(`${p}: grant needs a target scope`); break;
+      case 'income': if (!['boost', 'cut'].includes(e.mode)) errs.push(`${p}: income.mode must be boost|cut`); num('days'); break;
+      case 'vax': break;
+      case 'surv': if (![...SURV_IDS, 'rumor'].includes(e.id)) errs.push(`${p}: unknown programme`); num('x'); break;
+      case 'chance': num('p'); vEffects(e.then || [], errs, `${p}.then`, hasTarget, depth + 1); vEffects(e.else || [], errs, `${p}.else`, hasTarget, depth + 1); break;
+      case 'trigger': if (typeof e.id !== 'string') errs.push(`${p}: trigger needs id`); if (e.delay !== undefined) num('delay'); break;
+      case 'reveal': case 'conceal': if (!hasTarget) errs.push(`${p}: needs a target`); break;
+      default: break;
+    }
+  });
+}
+
+/** Strict structural validation of an EventDef. Returns { ok, errors[] }. */
+export function validateEventDef(def) {
+  const errs = [];
+  if (!def || typeof def !== 'object' || Array.isArray(def)) return { ok: false, errors: ['event must be an object'] };
+  for (const k of Object.keys(def)) if (BAD_KEYS.has(k)) errs.push(`forbidden key ${k}`);
+  if (typeof def.id !== 'string' || !/^[a-z0-9_.-]{2,64}$/i.test(def.id)) errs.push('id must be a short string [a-z0-9_.-]');
+  else if (BAD_KEYS.has(def.id)) errs.push('forbidden id');
+  if (typeof def.titleKey !== 'string') errs.push('titleKey required');
+  if (typeof def.bodyKey !== 'string') errs.push('bodyKey required');
+  for (const k of ['weight', 'cooldown', 'minDay', 'maxDay']) if (def[k] !== undefined && !(typeof def[k] === 'number' && def[k] >= 0)) errs.push(`${k} must be a non-negative number`);
+  if (def.modes !== undefined && !(Array.isArray(def.modes) && def.modes.every((x) => MODES.includes(x)))) errs.push('modes must be an array of global|national');
+  const hasTarget = !!def.target;
+  if (def.target) {
+    if (typeof def.target !== 'object' || def.target.kind !== 'country') errs.push('target.kind must be "country"');
+    else {
+      vCond(def.target.where, errs, 'target.where', true);
+      if (def.target.pick !== undefined && !['random', 'max', 'min'].includes(def.target.pick)) errs.push('target.pick must be random|max|min');
+      if ((def.target.pick === 'max' || def.target.pick === 'min') && !EVENT_TARGET_VARS.includes(def.target.by)) errs.push('target.by must be a target variable');
+    }
+  }
+  vCond(def.when, errs, 'when', false);
+  vEffects(def.effects, errs, 'effects', hasTarget);
+  if (!Array.isArray(def.choices)) errs.push('choices must be an array (may be empty for automatic events)');
+  else {
+    if (def.choices.length > 4) errs.push('at most 4 choices');
+    const ids = new Set();
+    def.choices.forEach((c, i) => {
+      const p = `choices[${i}]`;
+      if (!c || typeof c !== 'object') { errs.push(`${p}: must be an object`); return; }
+      if (typeof c.id !== 'string' || ids.has(c.id)) errs.push(`${p}: unique string id required`); ids.add(c.id);
+      if (typeof c.labelKey !== 'string') errs.push(`${p}: labelKey required`);
+      vCond(c.requires, errs, `${p}.requires`, hasTarget);
+      if (c.cost !== undefined && (!c.cost || typeof c.cost !== 'object' || [c.cost.funds, c.cost.pc].some((x) => x !== undefined && !(typeof x === 'number' && x >= 0)))) errs.push(`${p}: cost must be {funds?, pc?}`);
+      vEffects(c.effects || [], errs, `${p}.effects`, hasTarget);
+      if (c.followUp !== undefined && (!c.followUp || typeof c.followUp !== 'object' || typeof c.followUp.id !== 'string')) errs.push(`${p}: followUp must be {id, delay?}`);
+    });
+    if (def.choices.length && !def.choices.some((c) => c && !c.requires && !c.cost)) errs.push('at least one choice must be unconditional (no requires / cost)');
+  }
+  return { ok: errs.length === 0, errors: errs };
+}
+
+// ------------------------------------------------------------------------------------------------ effects
+function scopeList(state, world, ci, scope) {
+  if (scope === 'all') return null;                                 // null = every country
+  if (ci < 0) return [];
+  if (scope === 'region') { const r = world.countries[ci].region; return world.regions?.[r]?.members || [ci]; }
+  if (scope === 'neighbors') return [ci, ...wcache(world).nbr[ci]];
+  return [ci];
+}
+const W_ARR = { 't.trust': ['tru', 0.05, 0.95], 't.fatigue': ['fat', 0, 1], 't.econ': ['eco', 0.2, 1], 't.infodemic': ['info', 0.01, 0.98], 't.alert': ['alert', 0, 1], 't.hcw': ['hcw', 0.3, 1] };
+function writeCountry(m, name, op, x, i) {
+  const d = W_ARR[name]; if (!d) return;
+  const arr = m[d[0]];
+  arr[i] = clamp(op === 'add' ? arr[i] + x : op === 'mul' ? arr[i] * x : x, d[1], d[2]);
+}
+const each = (list, n, fn) => { if (list) for (const i of list) fn(i); else for (let i = 0; i < n; i++) fn(i); };
+const GOOD_UP = { 't.trust': 1, 't.econ': 1, 't.hcw': 1, 't.rel': 1, funds: 1, pc: 1, confidence: 1, credibility: 1, solidarity: 1, trust: 1 };
+
+export function applyEffects(state, world, effects, ci = -1, depth = 0) {
+  if (!Array.isArray(effects) || depth > 4) return;
+  const m = state.main, n = m.tru.length, harsh = DIFFICULTIES[state.config.difficulty].eventHarsh;
+  // harsher difficulties amplify adverse additive effects only
+  const adj = (e) => (e.op === 'add' && ((GOOD_UP[e.v] ? e.x < 0 : e.x > 0)) ? e.x * harsh : e.x);
+  const num = (op, cur, x) => (op === 'add' ? cur + x : op === 'mul' ? cur * x : x);
+  for (const e of effects) {
+    if (!e || typeof e !== 'object') continue;
+    switch (e.op) {
+      case 'add': case 'set': case 'mul': {
+        const x = adj(e);
+        if (e.v.startsWith('t.')) {
+          const list = scopeList(state, world, ci, e.scope || 'target');
+          if (e.v === 't.rel') each(list, n, (i) => { state.rel[i] = clamp(num(e.op, state.rel[i] || 0, x), -0.6, 0.6); });
+          else each(list, n, (i) => writeCountry(m, e.v, e.op, x, i));
+        } else if (e.v === 'funds') state.res.funds = Math.max(-50, num(e.op, state.res.funds, x));
+        else if (e.v === 'pc') state.res.pc = clamp(num(e.op, state.res.pc, x), 0, 100);
+        else if (e.v === 'confidence') state.meters.conf = clamp01(num(e.op, state.meters.conf, x));
+        else if (e.v === 'credibility') state.meters.cred = clamp01(num(e.op, state.meters.cred, x));
+        else if (e.v === 'solidarity') state.meters.sol = clamp01(num(e.op, state.meters.sol, x));
+        else if (e.v === 'trust' || e.v === 'infodemic' || e.v === 'fatigue') each(null, n, (i) => writeCountry(m, 't.' + e.v, e.op, x, i));
+        break;
+      }
+      case 'flag': if (!BAD_KEYS.has(e.name)) state.flags[e.name] = e.add ? (state.flags[e.name] || 0) + (e.x ?? 1) : (e.x ?? 1); break;
+      case 'news': emit(state, { type: 'news', key: e.key, params: ci >= 0 ? { country: countryParam(world, ci) } : {}, sev: e.sev || 'info', ci: ci >= 0 ? ci : undefined }); break;
+      case 'npi': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { const idx = i * NPI_COUNT + NPI_INDEX[e.npi]; m.pinLv[idx] = clamp(Math.round(e.level), 0, 3); m.pinUntil[idx] = state.day + e.days; if (e.level === 0) m.npi[idx] = 0; }); break;
+      case 'posture': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { m.floor[i] = clamp01(e.floor); m.floorUntil[i] = state.day + e.days; if (e.floor === 0) m.ease[i] = state.day + e.days; }); break;
+      case 'seed': each(scopeList(state, world, ci, e.scope || 'target') || [], n, (i) => {
+        let k = 0; for (let q = 1; q < m.strains.length; q++) if (m.strains[q].tot > m.strains[k].tot) k = q;
+        const x = Math.min(Math.round(e.x * harsh), Math.max(0, m.S[i] - m.NS[i]));
+        if (x > 0) { m.S[i] -= x; m.E[k][i] += x; m.C[k][i] += x; m.cum[i] += x; }
+      }); break;
+      case 'tech': {
+        const rs = state.tech[e.id];
+        if (e.do === 'grant') grantTech(state, e.id, (ev) => emit(state, ev));
+        else if (rs && rs.st === 'active') rs.p = Math.max(0, rs.p + (e.do === 'progress' ? 1 : -1) * (e.x ?? 15));
+        break;
+      }
+      case 'team': {
+        if (e.x > 0) for (let k = 0; k < e.x && state.teams.length < 12; k++) state.teams.push({ id: state.nextTeam++, st: 'idle', ci: state.hqCi, task: null, eta: 0, from: state.hqCi, since: 0 });
+        else for (let k = 0; k < -e.x && state.teams.length > 1; k++) { const idx = Math.max(0, state.teams.findIndex((t) => t.st === 'active' && (ci < 0 || t.ci === ci))); state.teams.splice(idx, 1); state.stats.teamsLost++; }
+        break;
+      }
+      case 'grant': each(scopeList(state, world, ci, e.scope || 'target') || [], n, (i) => state.grants.push({ k: e.k, ci: i, until: state.day + e.days })); break;
+      case 'income': state.flags[e.mode === 'boost' ? 'incomeBoost' : 'incomeCut'] = state.day + e.days; break;
+      case 'vax': {
+        const vx = m.vax;
+        if (typeof e.stock === 'number') vx.stock = Math.max(0, vx.stock + e.stock);
+        if (typeof e.stockMul === 'number') vx.stock *= Math.max(0, e.stockMul);
+        if (typeof e.rateMul === 'number' && e.rateMul > 0) { vx.rate *= e.rateMul; state.vaxRateMul *= e.rateMul; }
+        break;
+      }
+      case 'surv': state.surv[e.id] = clamp(Math.round((state.surv[e.id] || 0) + e.x), 0, 3); break;
+      case 'chance': applyEffects(state, world, rnd(state.rng) < e.p ? e.then : e.else, ci, depth + 1); break;
+      case 'trigger': state.events.queue.push({ id: e.id, day: state.day + Math.max(1, Math.round(e.delay ?? 7)), ci }); break;
+      case 'reveal': if (ci >= 0 && m.con[ci]) { m.con[ci] = 0; m.conX[ci] = state.day; } break;
+      case 'conceal': if (ci >= 0) m.con[ci] = 1; break;
+      default: break;
+    }
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ engine
+function pickTarget(state, world, def) {
+  if (!def.target) return -1;
+  const n = world.countries.length, cand = [];
+  for (let i = 0; i < n; i++) if (evalCondition(state, world, def.target.where, i)) cand.push(i);
+  if (!cand.length) return -2;
+  if (def.target.pick === 'max' || def.target.pick === 'min') {
+    const sgn = def.target.pick === 'max' ? 1 : -1; let best = cand[0], bv = -Infinity;
+    for (const i of cand) { const v = sgn * (Number(tvar(state, world, i, def.target.by)) || 0); if (v > bv) { bv = v; best = i; } }
+    return best;
+  }
+  return rndPick(state.rng, cand);
+}
+
+function fire(state, world, def, ci) {
+  const ev = state.events;
+  ev.last[def.id] = state.day; ev.count[def.id] = (ev.count[def.id] || 0) + 1;
+  const params = ci >= 0 ? { country: countryParam(world, ci) } : {};
+  if (def.effects) applyEffects(state, world, def.effects, ci);
+  if (!def.choices || !def.choices.length) {
+    emit(state, { type: 'news', key: def.titleKey, bodyKey: def.bodyKey, params, sev: def.sev || 'warn', ci: ci >= 0 ? ci : undefined, event: def.id });
+    logT(state, 'event', { event: def.id, ci });
+    return;
+  }
+  const dec = { id: state.nextDecision++, eventId: def.id, day: state.day, ci, titleKey: def.titleKey, bodyKey: def.bodyKey, params, speaker: def.speaker || null, category: def.category || null, urgent: !!def.urgent };
+  state.pendingDecisions.push(dec);
+  emit(state, { type: 'decision', key: def.titleKey, params, sev: 'critical', decision: dec.id, event: def.id, ci: ci >= 0 ? ci : undefined });
+}
+
+export function getEventDef(state, id, coreDefs) {
+  return coreDefs.find((d) => d.id === id) || (state.xev || []).find((d) => d.id === id) || null;
+}
+
+function eligible(state, world, def, ignoreCooldown) {
+  const ev = state.events, d = state.day;
+  if (def.modes && !def.modes.includes(state.config.mode || 'global')) return false;
+  if (def.minDay !== undefined && d < def.minDay) return false;
+  if (def.maxDay !== undefined && d > def.maxDay) return false;
+  if (!ignoreCooldown) {
+    if (def.once && ev.count[def.id]) return false;
+    const last = ev.last[def.id];
+    if (last !== undefined && d - last < (def.cooldown ?? 90)) return false;
+  }
+  return evalCondition(state, world, def.when, -1);
+}
+
+/** Daily tick: follow-ups first, then at most one new event when the pacing timer allows. */
+export function stepEvents(state, world, coreDefs) {
+  const ev = state.events;
+  if (state.pendingDecisions.length) return;
+  for (let i = 0; i < ev.queue.length; i++) {
+    const q = ev.queue[i];
+    if (q.day > state.day) continue;
+    ev.queue.splice(i, 1);
+    const def = getEventDef(state, q.id, coreDefs);
+    if (def && eligible(state, world, def, true)) {
+      const ci = def.target ? (q.ci >= 0 ? q.ci : pickTarget(state, world, def)) : -1;
+      if (ci !== -2) { fire(state, world, def, ci); return; }
+    }
+    i--;
+  }
+  if (state.day < ev.nextAt) return;
+  const defs = state.xev && state.xev.length ? coreDefs.concat(state.xev) : coreDefs;
+  const pool = [], w = [], tg = []; let tot = 0;
+  for (const def of defs) {
+    if (def.weight === 0 || !eligible(state, world, def, false)) continue;
+    const ci = pickTarget(state, world, def);
+    if (ci === -2) continue;
+    pool.push(def); tg.push(ci); tot += def.weight ?? 1; w.push(def.weight ?? 1);
+  }
+  ev.nextAt = state.day + 3;
+  if (!pool.length) return;
+  let r = rnd(state.rng) * tot, k = 0;
+  for (; k < pool.length - 1; k++) { r -= w[k]; if (r < 0) break; }
+  fire(state, world, pool[k], tg[k]);
+  ev.nextAt = state.day + 11 + rndInt(state.rng, 12);
+}
+
+/** Decision as presented to the UI: choices with availability. */
+export function describeDecision(state, world, dec, coreDefs) {
+  const def = getEventDef(state, dec.eventId, coreDefs);
+  const choices = (def?.choices || []).map((c) => {
+    let reason;
+    if (c.requires && !evalCondition(state, world, c.requires, dec.ci)) reason = 'sim.reason.choice_locked';
+    else if (c.cost?.funds > state.res.funds) reason = 'sim.reason.no_funds';
+    else if (c.cost?.pc > state.res.pc) reason = 'sim.reason.no_pc';
+    return { id: c.id, labelKey: c.labelKey, hintKey: c.hintKey || null, cost: { funds: c.cost?.funds || 0, pc: c.cost?.pc || 0 }, available: !reason, reason };
+  });
+  return { ...dec, country: dec.ci >= 0 ? world.countries[dec.ci].id : null, choices };
+}
+
+export function resolveDecision(state, world, decisionId, choiceId, coreDefs) {
+  const idx = state.pendingDecisions.findIndex((d) => d.id === decisionId);
+  if (idx < 0) return { ok: false, reason: 'sim.reason.no_decision' };
+  const dec = state.pendingDecisions[idx], def = getEventDef(state, dec.eventId, coreDefs);
+  const ch = def?.choices.find((c) => c.id === choiceId);
+  if (!ch) return { ok: false, reason: 'sim.reason.bad_params' };
+  if (ch.requires && !evalCondition(state, world, ch.requires, dec.ci)) return { ok: false, reason: 'sim.reason.choice_locked' };
+  if ((ch.cost?.funds || 0) > state.res.funds) return { ok: false, reason: 'sim.reason.no_funds' };
+  if ((ch.cost?.pc || 0) > state.res.pc) return { ok: false, reason: 'sim.reason.no_pc' };
+  state.pendingDecisions.splice(idx, 1);
+  state.res.funds -= ch.cost?.funds || 0; state.res.pc -= ch.cost?.pc || 0;
+  applyEffects(state, world, ch.effects || [], dec.ci);
+  if (ch.followUp) state.events.queue.push({ id: ch.followUp.id, day: state.day + Math.max(1, Math.round(ch.followUp.delay ?? 10)), ci: dec.ci });
+  state.events.choices[dec.eventId] = choiceId;
+  state.stats.decisions++;
+  state.lastActionDay = state.day;
+  logT(state, 'decision', { event: dec.eventId, choice: choiceId, ci: dec.ci, titleKey: def.titleKey, labelKey: ch.labelKey, major: def.major ? 1 : 0 });
+  emit(state, { type: 'decisionResult', key: ch.resultKey || ch.labelKey, params: dec.params, event: dec.eventId, choice: choiceId, sev: 'info' });
+  return { ok: true };
+}
