@@ -127,9 +127,9 @@ export const MEDICAL_EVENTS = [
 
   E('funeral_capacity', '4', 'respiratory contact', { tags: 'surge dignity', c: 'NWT TPE TAO TXG KHH TNN', w: 2, by: 't.deaths7', speaker: 'local' },
     ['二十四小時火化', 'Cremated within twenty-four hours', '二十四時間以内の火葬'],
-    ['{country}殯儀館的冰櫃已經滿了，火化爐一天燒十八個小時。規定確診往生者應於二十四小時內火化，許多家屬最後一面是在手機螢幕上看見的。禮儀師說，有位先生請他把老花眼鏡放進去：「她沒戴會看不到路。」',
-      'The mortuary in {country} is full, and the cremators run eighteen hours a day. Rules require those who died of the infection to be cremated within twenty-four hours, so many families say goodbye through a phone screen. A funeral director tells you that one husband asked him to put in her reading glasses: "She can\'t see the way without them."',
-      '{country}の斎場は冷蔵設備が満杯で、火葬炉は一日十八時間動いています。感染して亡くなった方は二十四時間以内の火葬が定められ、多くの家族は携帯電話の画面越しに最期の別れをしました。葬祭担当者が、ある男性から眼鏡を入れてほしいと頼まれたと話します。「これがないと、妻は道が見えないんです」。'],
+    ['{country}殯儀館的冰櫃已經滿了，火化爐一天燒十八個小時。確診往生者以二十四小時內火化為原則，許多家屬最後一面是在手機螢幕上看見的。禮儀師說，有位先生請他把老花眼鏡放進去：「她沒戴會看不到路。」',
+      'The mortuary in {country} is full, and the cremators run eighteen hours a day. Those who died of the infection are, as a rule, cremated within twenty-four hours, so many families say goodbye through a phone screen. A funeral director tells you that one husband asked him to put in her reading glasses: "She can\'t see the way without them."',
+      '{country}の斎場は冷蔵設備が満杯で、火葬炉は一日十八時間動いています。感染して亡くなった方は二十四時間以内の火葬が原則とされ、多くの家族は携帯電話の画面越しに最期の別れをしました。葬祭担当者が、ある男性から眼鏡を入れてほしいと頼まれたと話します。「これがないと、妻は道が見えないんです」。'],
     [
       C('dignity', ['放寬時限，提供防護讓一位家屬道別', 'Relax the limit and let one relative say goodbye in protective gear', '期限を緩め、防護具を着けた家族一人の別れを認める'], ['科學允許，人心需要', 'The science allows it and people need it', '科学的に可能で、人には必要なことです'], 'trust+.04 burn+3', { cost: [5, 0], sets: 'farewell_allowed' }),
       C('mobile', ['跨縣市調度冷藏櫃與火化時段', 'Share cold storage and cremation slots across counties', '県市を越えて冷蔵設備と火葬枠を融通する'], ['有些縣市會問：為什麼是我們', 'Some counties will ask why it must be them', '「なぜ我々が」と問う県市も出ます'], 'local-3 trust+.01 burn-2', { cost: [9, 3] }),

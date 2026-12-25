@@ -110,7 +110,7 @@ test('cross-border commerce: text is trilingual, no 臺, and in the full event l
 });
 
 test('cross-border commerce case files: one per scenario, and valid', () => {
-  const ids = ECOMMERCE_SCENARIOS.flatMap((s) => s.caseFiles);
+  const ids = ECOMMERCE_SCENARIOS.map((s) => s.caseFiles[0]);          // the scenario's own chapter comes first
   assert.equal(ids.length, 3);
   const files = TAIWAN_CASEFILES.filter((cf) => ids.includes(cf.id));
   assert.equal(files.length, 3);

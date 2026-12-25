@@ -113,9 +113,9 @@ export const FRONTLINE_A = [
 
   E('f_refuse_isolation', '1-5', 'any', { pov: 'investigator', r: 'south', tags: 'legal empathy', w: 1.5 },
     ['果菜市場的早班', 'The early shift at the produce market', '青果市場の早番'],
-    ['電子圍籬顯示他今早四點離開住處，五點零三分回來。我站在門外，防護衣裡全是汗。他沒有躲：「兩百箱高麗菜，不去卸，今天就爛在車上。我戴了兩層口罩，一個人卸的，沒有跟人講話。」罰單最低二十萬，他的車貸還有三年。',
-      'The electronic fence shows that he left home at four this morning and returned at 5:03. I stand outside his door, soaked with sweat in my gown. He does not hide. "Two hundred crates of cabbage. If I hadn\'t unloaded them they\'d have rotted on the truck. Two masks, alone, spoke to nobody." The minimum fine is NT$200,000. He has three years left on the truck loan.',
-      '電子フェンスの記録では、彼は今朝四時に家を出て、五時三分に戻っています。防護服の中は汗だくで、私は戸口に立っていました。彼は隠しません。「キャベツ二百箱、降ろさなきゃ車の上で腐ってた。マスクは二重、一人でやった。誰とも話してない」。罰金は最低二十万元。トラックのローンは、まだ三年残っています。'],
+    ['電子圍籬顯示他今早四點離開住處，五點零三分回來。我站在門外，防護衣裡全是汗。他沒有躲：「兩百箱高麗菜，不去卸，今天就爛在車上。我戴了兩層口罩，一個人卸的，沒有跟人講話。」罰單最低六萬，他的車貸還有三年。',
+      'The electronic fence shows that he left home at four this morning and returned at 5:03. I stand outside his door, soaked with sweat in my gown. He does not hide. "Two hundred crates of cabbage. If I hadn\'t unloaded them they\'d have rotted on the truck. Two masks, alone, spoke to nobody." The minimum fine is NT$60,000. He has three years left on the truck loan.',
+      '電子フェンスの記録では、彼は今朝四時に家を出て、五時三分に戻っています。防護服の中は汗だくで、私は戸口に立っていました。彼は隠しません。「キャベツ二百箱、降ろさなきゃ車の上で腐ってた。マスクは二重、一人でやった。誰とも話してない」。過料は最低六万元。トラックのローンは、まだ三年残っています。'],
     [
       C('report', ['照實陳報，附上減輕情節與市場監視器佐證', 'Report it as it is, with mitigating facts and the market footage', '事実を報告し、酌量すべき事情と市場の映像を添える'], ['我不決定罰多少，但能決定寫下什麼', 'I do not set the fine, but I choose what gets written', '罰額は決められません。何を書くかは決められます'], 'data+3 trust+.01@t cred+.01', { sets: 'mitigation_noted' }),
       C('warn', ['口頭告誡，明早我找人替他卸貨', 'Warn him, and find someone to unload tomorrow', '口頭で注意し、明朝は代わりの人を探す'], ['如果被發現，該受罰的人會是我', 'If this comes out, the one punished will be me', '発覚すれば、罰せられるのは私です'], 'trust+.04@t burn+2 p(.25){cred-.03 ly-2}{local+1}'),

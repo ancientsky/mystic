@@ -338,9 +338,19 @@ checked daily. `tw.end.quiet_endemic` is the catch-all. **The engine must supply
 `trust`, `vaxCoverage`, `cases7`, `rt` and similar globals are worldwide in the engine. In national mode they should be computed
 over own nodes, which the endings assume.
 
-Scenario objectives carry a `when` string. It is a **specification for the implementer, not parsed data**: `f.x` is a story
-flag, `m.x` a meter, and `home.trust`, `home.repCases`, `home.deaths`, `home.hospLoad`, `home.infodemic`, `home.rt`,
-`home.cases60` are the national equivalents of existing variables.
+### Scenario rules
+
+`scenario-rules.js` holds what the engine needs; both scenario files are wrapped in `withRules()`.
+
+- `start.pc` and all other start values are on the engine's 0–100 scale. Do not multiply them.
+- `start.maxDays` ends every scenario (120–365 days). None is open-ended.
+- `objectives[].rule` is the goal in the engine's condition DSL. `objectiveDefs(scenario)` returns ready `ObjectiveDef`s for
+  `createGame({ extraObjectives })`, with ids `tw.ob.<scenario>.<objective>`. The short `when` string is kept for older readers only.
+- `caseFiles` lists two core Case Files; `caseFileOffers` adds the moment (`when`) for each, by slot: `core`, `posting` (the
+  chosen home centre), `joint`, `reserve`. `caseFileOffers(scenario, posting)` returns the list for one game. All 34 are offered somewhere.
+- `unnamed.route` tests `identified` only: "transmission routes confirmed" has no engine variable.
+
+National variables: `f.x` is a story flag, `m.x` a meter, `home.*` the national equivalents of world variables.
 
 | Ending | Tone | Condition in words |
 |---|---|---|
@@ -375,22 +385,41 @@ This is a simulation data set, **not a citable source**. Baseline: end of 2023, 
 | Links | Weights 0–1 are design estimates from geography, rail and flight patterns, not traffic counts |
 | Port arrivals | 2019-like, rounded |
 
-Text: codex and history entries were written from public knowledge and checked where possible with web search; official Taiwanese
-sites and Chinese Wikipedia could not be opened directly. **Have a person check these before release**: isolation hospital count,
-the notification deadlines (they change by announcement), mpox's current category, Nipah's 2026 listing date, and the dates in action notes.
+### Fact check (2026-12-25)
+
+The full table, with a source for each claim, is `src/data/taiwan/factcheck.js`: 84 claims: 52 verified, 21 secondary, 11 unverified.
+
+**How it was read:** through extracts from a web search service. The authoring environment cannot reach cdc.gov.tw or law.moj.gov.tw,
+so no page was opened in full. "Verified" means the authority's own page, or a peer-reviewed paper, states the claim in that extract.
+
+| Text corrected | Was | Now |
+|---|---|---|
+| Fine for leaving isolation (`f_refuse_isolation`) | NT$200,000 minimum (COVID-19 special act, expired) | NT$60,000 minimum (Communicable Disease Control Act) |
+| TB flight contacts (`f2_st_tb_flight`) | Flight four months ago | Ten weeks ago; guidance stops at three months |
+| False-positive TB cultures (`eleven-people-one-tube`) | 2–3% | About 1–3.5% |
+| Meningococcal disease (`nineteen-minutes-of-singing`) | One in ten die; 1–2 in ten survivors harmed | 10–15 in 100 die; one in five harmed |
+| Listeriosis incubation (`the-cold-dish`) | Usually 1–4 weeks | Often 2–3 weeks, up to about 70 days |
+| Neonatal tetanus onset (`the-seventh-day-without-a-name`) | 3–21 days | 3–14 days, about day 7 |
+| Pertussis vaccine in pregnancy (`quietest-cough`) | Weeks 28–36 | Weeks 27–36 |
+| Group A strep threshold (`the-fourth-operation`) | Two cases in a short period | Two of the same strain; one is often enough now |
+| 2018 measles cluster (`white_coat`) | One case with 852 contacts | More than 4,600 contacts in all |
+| Negative-pressure capacity (`codex.ward`) | About 1,100 rooms | About a thousand beds |
+| Cremation within 24 hours (`funeral_capacity`) | A rule | Usual practice |
+| African swine fever (`unknown_origin_meat`) | Stopped at 2018 | Adds the first domestic case, October 2025 |
+
+**Not found, so a practitioner should read the scene** (`PRACTITIONER_REVIEW` lists the content ids): antitoxin requests; priority when
+rabies immunoglobulin is short; return to food work after typhoid; Taiwan's own flight-contact practice; legionella action levels and mist
+equipment; Hib prophylaxis at home; travellers without a yellow fever certificate; extent of dengue spraying; who pays for HIV post-exposure
+treatment after assault, and current PrEP criteria; syphilis testing at delivery; contract disputes at the airport; hospital deposits
+without papers; island transfer and malaria drug stock; CJD and *Candida auris* procedures; county counts of hospitals and beds.
+
 Sources differ on 2015 dengue deaths (218–228), so the text says "more than two hundred". The FETP is dated 1984 in most sources, 1983 in one.
 
 **Coordination pack, for a person with field experience to check:** division of powers under the Communicable Disease Control Act and the fines, how
 cases are assigned when residence, workplace and place of infection differ, real system screens and hand-off states, contract and budget cycles, and
 the island transfer procedure. The scenes simplify all of these. In the Case Files: hepatitis A and pertussis prophylaxis, and maternal vaccination.
 
-**The second field pack (5.6), for a person with field experience to check.** Confirmed against public pages of the health
-authorities: typhoid release after three consecutive negative stools, AFP specimens (two, at least 24 hours apart, within 14 days),
-meningococcal contact definition and 10-day monitoring, HIV post-exposure treatment within 72 hours, anonymous HIV partner notification.
-**Not confirmed**: which rows of a flight count as tuberculosis contacts and after how many hours, how antitoxin is requested, criteria for
-rabies immunoglobulin when stock is short, the airport procedure when a worker disputes an early termination, whether an extra
-syphilis test at delivery is current policy, and rules for legionella in decorative mist equipment. Medical and legal
-details in the eight Case Files should be read by a specialist in each disease.
+The eight Case Files of the second field pack (5.6) should also be read by a specialist in each disease.
 
 **The regional pack also needs people to check it:**
 
@@ -414,9 +443,7 @@ details in the eight Case Files should be read by a specialist in each disease.
 - Pace: 492 events (672 KB of definitions, 1.5 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
-- Scenarios map to existing sim ids through `simScenario`. **Enterovirus has no sim profile**: `cholera` is only a stand-in for
-  `summer_classroom`, which should stay hidden until a profile exists. `measles` and `nipah` need small seeds, and
-  their duration should be capped at about 120 days.
+- Scenarios map to sim profiles through `simScenario`; `summer_classroom` uses `ev71`. Durations, goals and Case File offers: "Scenario rules" above.
 - `mystery` and `history` packs are separate; the Case File library already loads `casefiles/index.js`.
 
 ### Render
@@ -450,6 +477,8 @@ details in the eight Case Files should be read by a specialist in each disease.
 | `actions-draft.js`, `actions/*.js` | 64 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |
 | `scenarios-ecommerce.js` | 3 goods-of-unknown-origin scenario drafts (`ECOMMERCE_SCENARIOS`) |
+| `scenario-rules.js` | End day, engine objectives and Case File offers for all 11 scenarios |
+| `factcheck.js` | Claims, status, sources, `PRACTITIONER_REVIEW` |
 | `institutions.js` | 29 codex entries |
 | `casefiles/*.js` | 34 playable field investigations |
 | `dsl.js`, `adapter.js`, `field.js` | Notation, conversion to engine events, Case File outcome mapping |

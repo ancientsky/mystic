@@ -124,9 +124,9 @@ export default {
       '九名の方が、結核と告げられました。\n結核ではありませんでした。\n誤りは検査の過程で起きました。その日、一人が九十四件の検体を扱っていました。\n以下に、どう見つけ、どう伝え、何を改めたかを記します。')),
   },
   debrief: {
-    history: T('本案為虛構。結核菌培養的實驗室交叉污染在世界各國都有報告，回顧研究估計約百分之二至三的培養陽性可能是偽陽性。典型線索是：單次陽性、菌量少、塗片陰性、臨床不符，且與同批強陽性檢體基因型相同。基因分型讓這種錯誤第一次變得看得見。',
-      'This case is fictional. Laboratory cross-contamination of tuberculosis cultures has been reported in many countries, and reviews suggest that some two to three per cent of positive cultures may be false. The typical clues are a single positive, few colonies, a negative smear, a clinical picture that does not fit, and a genotype identical to a strongly positive specimen in the same batch. Genotyping made this kind of error visible for the first time.',
-      'この事例は架空です。結核菌培養の検査室での交差汚染は多くの国で報告され、総説では培養陽性の約二〜三％が偽陽性かもしれないと推定されています。手がかりは、一度だけの陽性、少ない菌量、塗抹陰性、合わない臨床像、そして同じ回の強陽性検体と同じ遺伝子型です。遺伝子型の検査によって、この種の誤りは初めて見えるようになりました。'),
+    history: T('本案為虛構。結核菌培養的實驗室交叉污染在世界各國都有報告，多數研究估計，培養陽性的病人中約有百分之一到三點五其實是偽陽性。典型線索是：單次陽性、菌量少、塗片陰性、臨床不符，且與同批強陽性檢體基因型相同。基因分型讓這種錯誤第一次變得看得見。',
+      'This case is fictional. Laboratory cross-contamination of tuberculosis cultures has been reported in many countries, and most studies put the share of culture-positive patients who are false positives at roughly one to three and a half per cent. The typical clues are a single positive, few colonies, a negative smear, a clinical picture that does not fit, and a genotype identical to a strongly positive specimen in the same batch. Genotyping made this kind of error visible for the first time.',
+      'この事例は架空です。結核菌培養の検査室での交差汚染は多くの国で報告され、多くの研究は、培養陽性の患者の約一〜三・五％が偽陽性だと推定しています。手がかりは、一度だけの陽性、少ない菌量、塗抹陰性、合わない臨床像、そして同じ回の強陽性検体と同じ遺伝子型です。遺伝子型の検査によって、この種の誤りは初めて見えるようになりました。'),
     lessons: [
       T('檢驗陽性但流病不合理時，先查檢體走過的路。', 'When the test is positive and the epidemiology makes no sense, trace the road the specimen took.', '検査が陽性でも疫学的に筋が通らないときは、検体の通った道をたどります。'),
       T('推翻一個診斷，和下一個診斷一樣需要證據。', 'Overturning a diagnosis takes as much evidence as making one.', '診断を覆すには、下すときと同じだけの証拠が要ります。'),

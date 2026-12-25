@@ -120,9 +120,9 @@ export default {
       '一、近くで長時間接した十一人の学生は、昨夜のうちに薬を使いました。\n二、ほかの学生に薬は要りません。教室や食堂でうつる病気ではありません。\n三、十日以内に、発熱に加えて激しい頭痛や首のこわばり、押しても消えない紫の斑点が出たら、すぐ救急へ行き、「髄膜炎菌の接触者」と伝えてください。')),
   },
   debrief: {
-    history: T('本案為虛構。侵襲性腦膜炎雙球菌感染症進展極快，即使治療，仍約有一成病人死亡，倖存者約一至兩成留下截肢、聽損等後遺症。密切接觸者的發病風險遠高於一般人，因此預防性抗生素應盡快給，最好在確認個案後二十四小時內；但是對象限於密切接觸者。',
-      'This case is fictional. Invasive meningococcal disease moves extremely fast. Even with treatment about one patient in ten dies, and between one and two in ten survivors are left with amputations, hearing loss or other lasting harm. Close contacts run a far higher risk than the general population, so preventive antibiotics should be given as soon as possible, ideally within twenty-four hours of identifying the case, but only to close contacts.',
-      'この事例は架空です。侵襲性髄膜炎菌感染症は極めて速く進みます。治療しても約一割が亡くなり、助かった人の一〜二割に切断や難聴などの後遺症が残ります。濃厚接触者の発病の危険は一般の人よりはるかに高いため、予防の抗菌薬はできるだけ早く、望ましくは患者の確認から二十四時間以内に使います。ただし対象は濃厚接触者に限られます。'),
+    history: T('本案為虛構。侵襲性腦膜炎雙球菌感染症進展極快，即使治療，仍約有一成到一成五的病人死亡，倖存者約有兩成留下截肢、聽損等後遺症。密切接觸者的發病風險遠高於一般人，因此預防性抗生素應盡快給，最好在確認個案後二十四小時內；但是對象限於密切接觸者。',
+      'This case is fictional. Invasive meningococcal disease moves extremely fast. Even with treatment ten to fifteen patients in a hundred die, and about one survivor in five is left with amputations, hearing loss or other lasting harm. Close contacts run a far higher risk than the general population, so preventive antibiotics should be given as soon as possible, ideally within twenty-four hours of identifying the case, but only to close contacts.',
+      'この事例は架空です。侵襲性髄膜炎菌感染症は極めて速く進みます。治療しても一割から一割五分が亡くなり、助かった人の約二割に切断や難聴などの後遺症が残ります。濃厚接触者の発病の危険は一般の人よりはるかに高いため、予防の抗菌薬はできるだけ早く、望ましくは患者の確認から二十四時間以内に使います。ただし対象は濃厚接触者に限られます。'),
     lessons: [
       T('「密切」是距離、時間和分泌物，不是同一個團體。', '"Close" means distance, time and secretions. It does not mean belonging to the same group.', '「濃厚」とは距離と時間と分泌物のことで、同じ団体という意味ではありません。'),
       T('聯絡不上的人，要先找。', 'Look first for the one you cannot reach.', '連絡のつかない人から、先に探します。'),

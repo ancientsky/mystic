@@ -116,9 +116,9 @@ export default {
     ]),
   },
   debrief: {
-    history: T('本案為虛構。術後與產後 A 群鏈球菌感染少見，但曾多次追溯到無症狀的帶菌醫護人員，帶菌部位包括喉嚨、皮膚、頭皮、肛門與陰道，有些事件延續數月到數年才找到來源。美國疾管中心建議，即使只有一例術後或產後侵襲性感染，也應加強監測；短期內出現兩例，就應展開流行病學調查。',
-      'This case is fictional. Post-operative and postpartum infection with group A streptococcus is uncommon, but it has repeatedly been traced to health workers who carried it without symptoms, in the throat, on the skin or scalp, or in the anus or vagina. Some outbreaks went on for months or even years before the source was found. The US CDC advises closer surveillance after even one invasive post-operative or postpartum case, and an epidemiological investigation once there are two in a short period.',
-      'この事例は架空です。術後や産後のA群溶血性レンサ球菌感染はまれですが、無症状の保菌者である医療従事者にたどり着いた例が繰り返し報告されています。部位はのど、皮膚、頭皮、肛門、膣など。感染源が見つかるまで数か月から数年かかった例もあります。米国CDCは、術後や産後の侵襲性感染が一例でもあれば監視を強め、短期間に二例あれば疫学調査を行うよう勧めています。'),
+    history: T('本案為虛構。術後與產後 A 群鏈球菌感染少見，但曾多次追溯到無症狀的帶菌醫護人員，帶菌部位包括喉嚨、皮膚、頭皮、肛門與陰道，有些事件延續數月到數年才找到來源。美國疾管中心自二〇〇二年起建議，即使只有一例術後或產後侵襲性感染，也應加強監測並保留菌株；同一菌株出現兩例以上，就應展開完整的流行病學調查。近年的指引更積極，一例就常常值得調查。',
+      'This case is fictional. Post-operative and postpartum infection with group A streptococcus is uncommon, but it has repeatedly been traced to health workers who carried it without symptoms, in the throat, on the skin or scalp, or in the anus or vagina. Some outbreaks went on for months or even years before the source was found. Since 2002 the US CDC has advised closer surveillance, and keeping the isolate, after even one invasive post-operative or postpartum case, and a full epidemiological investigation once two or more share a strain. More recent guidance goes further: a single case is often reason enough to investigate.',
+      'この事例は架空です。術後や産後のA群溶血性レンサ球菌感染はまれですが、無症状の保菌者である医療従事者にたどり着いた例が繰り返し報告されています。部位はのど、皮膚、頭皮、肛門、膣など。感染源が見つかるまで数か月から数年かかった例もあります。米国CDCは二〇〇二年以降、術後や産後の侵襲性感染が一例でもあれば監視を強めて菌株を保存し、同じ菌株が二例以上あれば本格的な疫学調査を行うよう勧めています。近年の指針はさらに積極的で、一例でも調査に値することが多いとしています。'),
     lessons: [
       T('罕見的菌，兩例就是警報。', 'With a rare organism, two cases are an alarm.', 'まれな菌では、二例がすでに警報です。'),
       T('採對部位，問出難開口的問題。', 'Swab the right place, and ask the question that is hard to ask.', '正しい部位を採り、聞きにくいことを聞きます。'),

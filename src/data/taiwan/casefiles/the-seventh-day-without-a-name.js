@@ -120,9 +120,9 @@ export default {
     ]),
   },
   debrief: {
-    history: T('本案為虛構。新生兒破傷風的致死率很高，未治療幾乎都會死亡，通常在出生後三到二十一天之間發病，常見的說法是「第七天病」。它可以由孕婦接種和乾淨接生完全預防。世界衛生組織推動消除孕產婦與新生兒破傷風多年，目前全球僅剩少數國家尚未達標；在已經消除的地方，它一旦出現，問的不是病菌從哪裡來，而是誰沒有走進門。',
-      'This case is fictional. Neonatal tetanus is highly lethal, and almost always fatal if untreated. It usually begins between three and twenty-one days after birth, and in many places is known as the seventh-day disease. It is entirely preventable by vaccination in pregnancy and clean delivery. WHO has worked for years to eliminate maternal and neonatal tetanus, and only a small number of countries have yet to reach the target. Where it has been eliminated and appears again, the question is not where the germ came from. It is who never came through the door.',
-      'この事例は架空です。新生児破傷風は致死率が非常に高く、治療しなければほとんどが亡くなります。通常は生後三〜二十一日に発症し、「七日目の病」とも呼ばれてきました。妊婦への接種と清潔な出産で、完全に防げます。世界保健機関は母体・新生児破傷風の排除に長年取り組み、未達成の国はわずかになりました。排除された土地で再び現れたとき、問うべきは菌がどこから来たかではなく、誰が扉の中へ入れなかったか、です。'),
+    history: T('本案為虛構。新生兒破傷風的致死率很高，未治療幾乎都會死亡，多在出生後三到十四天之間發病，平均約第七天，常見的說法是「第七天病」。它可以由孕婦接種和乾淨接生完全預防。世界衛生組織推動消除孕產婦與新生兒破傷風多年，目前全球僅剩少數國家尚未達標；在已經消除的地方，它一旦出現，問的不是病菌從哪裡來，而是誰沒有走進門。',
+      'This case is fictional. Neonatal tetanus is highly lethal, and almost always fatal if untreated. It usually begins between three and fourteen days after birth, around the seventh on average, and in many places is known as the seventh-day disease. It is entirely preventable by vaccination in pregnancy and clean delivery. WHO has worked for years to eliminate maternal and neonatal tetanus, and only a small number of countries have yet to reach the target. Where it has been eliminated and appears again, the question is not where the germ came from. It is who never came through the door.',
+      'この事例は架空です。新生児破傷風は致死率が非常に高く、治療しなければほとんどが亡くなります。多くは生後三〜十四日、平均して七日目ごろに発症し、「七日目の病」とも呼ばれてきました。妊婦への接種と清潔な出産で、完全に防げます。世界保健機関は母体・新生児破傷風の排除に長年取り組み、未達成の国はわずかになりました。排除された土地で再び現れたとき、問うべきは菌がどこから来たかではなく、誰が扉の中へ入れなかったか、です。'),
     lessons: [
       T('開始找人之前，先寫下為什麼找。', 'Before you start looking for someone, write down why.', '人を探し始める前に、なぜ探すのかを書きます。'),
       T('可以預防的病出現時，查的是兩道門，不是一個人。', 'When a preventable disease appears, investigate the doors, not the person.', '防げるはずの病気が出たら、調べるのは扉であって、一人の人ではありません。'),

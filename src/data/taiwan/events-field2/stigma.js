@@ -35,10 +35,10 @@ export const FIELD2_STIGMA = [
     ]),
 
   E('f2_st_tb_flight', '0-7', 'respiratory', { pov: 'investigator', tags: 'tuberculosis flight contacts delay', w: 1.2 },
-    ['四個月前，你坐在 34C', 'Four months ago you were in seat 34C', '四か月前、あなたは34Cに座っていました'],
-    ['某國衛生單位來信：一位旅客確診開放性肺結核，四個月前搭過十三小時的長途班機來台。同排和前後兩排，二十八個座位，我們分到十九個人。\n\n我打第一通電話。「您好，這裡是疾管署。請問您四個月前是不是坐過 34C？」對方沉默了五秒，然後說：「這是新的詐騙嗎？」',
-      'A letter from another country\'s health authority. A passenger has infectious tuberculosis, and four months ago took a thirteen-hour flight to Taiwan. The same row and two rows either side make twenty-eight seats, and nineteen of those people are ours.\n\nI make the first call. "Good morning, this is Taiwan CDC. Were you in seat 34C four months ago?" There are five seconds of silence. "Is this a new kind of scam?"',
-      'ある国の保健当局から文書が届きました。旅客の一人が感染性の肺結核と診断され、四か月前に十三時間の長距離便で台湾へ来ていました。同じ列と前後二列で二十八席、うち十九人が私たちの担当です。\n\n一本目の電話をかけます。「疾病管制署です。四か月前、34Cの席にお座りでしたか」。五秒の沈黙の後、相手は言いました。「新手の詐欺ですか」。'],
+    ['十週前，你坐在 34C', 'Ten weeks ago you were in seat 34C', '十週間前、あなたは34Cに座っていました'],
+    ['某國衛生單位來信：一位旅客確診開放性肺結核，十週前搭過十三小時的長途班機來台。同排和前後兩排，二十八個座位，我們分到十九個人。\n\n我打第一通電話。「您好，這裡是疾管署。請問您十週前是不是坐過 34C？」對方沉默了五秒，然後說：「這是新的詐騙嗎？」',
+      'A letter from another country\'s health authority. A passenger has infectious tuberculosis, and ten weeks ago took a thirteen-hour flight to Taiwan. The same row and two rows either side make twenty-eight seats, and nineteen of those people are ours.\n\nI make the first call. "Good morning, this is Taiwan CDC. Were you in seat 34C ten weeks ago?" There are five seconds of silence. "Is this a new kind of scam?"',
+      'ある国の保健当局から文書が届きました。旅客の一人が感染性の肺結核と診断され、十週間前に十三時間の長距離便で台湾へ来ていました。同じ列と前後二列で二十八席、うち十九人が私たちの担当です。\n\n一本目の電話をかけます。「疾病管制署です。十週間前、34Cの席にお座りでしたか」。五秒の沈黙の後、相手は言いました。「新手の詐欺ですか」。'],
     [
       C('back', ['「請您掛掉，自己查總機打回來，轉 412。」', '"Please hang up, look up our switchboard yourself, ring back, and ask for 412."', '「いったん切って、代表番号をご自分で調べ、内線412へおかけください」'], ['十九個人，十六個打回來。有一位說這是他今年接過最有禮貌的詐騙', 'Of nineteen, sixteen ring back. One says it was the politest scam he had had all year', '十九人のうち十六人がかけ直してくれました。「今年いちばん礼儀正しい詐欺だった」と言った人もいます'], 'data+4 trust+.03@h'),
       C('station', ['轉給各地衛生所，派人登門', 'Pass them to the local health stations for home visits', '各地の衛生所に回し、訪問してもらう'], ['制服比電話有用，也比電話慢三週', 'A uniform works better than a telephone, and three weeks slower', '制服は電話より効き、電話より三週間遅いのです'], 'data+3 burn+1'),

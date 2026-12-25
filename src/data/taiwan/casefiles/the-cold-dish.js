@@ -113,9 +113,9 @@ export default {
     ]),
   },
   debrief: {
-    history: T('本案為虛構。李斯特菌感染症少見但致死率高，約兩到三成；孕婦的症狀可能只像感冒，卻會造成流產、死產或新生兒感染。侵襲性感染的潛伏期多為一到四週，懷孕相關個案可長達約七十天。二〇一七至二〇一八年南非的疫情有一千多例，全基因體定序協助把來源指向一間加工肉品工廠。',
-      'This case is fictional. Listeriosis is uncommon but often deadly, killing roughly two to three in ten. In pregnancy it may feel like no more than a cold, and yet cause miscarriage, stillbirth or infection in the newborn. The incubation period of invasive disease is usually one to four weeks, but in pregnancy it can run to about seventy days. In the South African outbreak of 2017 and 2018 there were more than a thousand cases, and whole-genome sequencing helped to trace the source to a processed-meat factory.',
-      'この事例は架空です。リステリア感染症はまれですが致死率が高く、約二〜三割に上ります。妊娠中は風邪のような症状だけのこともありますが、流産、死産、新生児の感染を起こします。侵襲性感染の潜伏期は多くが一〜四週間、妊娠に関連する例では約七十日に及ぶことがあります。二〇一七〜一八年の南アフリカの流行では千人を超える患者が出て、全ゲノム解析が、感染源を食肉加工工場に絞り込む助けになりました。'),
+    history: T('本案為虛構。李斯特菌感染症少見但致死率高，約兩到三成；孕婦的症狀可能只像感冒，卻會造成流產、死產或新生兒感染。侵襲性感染的潛伏期差異很大，多在兩三週內，最長可達約七十天，懷孕相關個案通常較長。二〇一七至二〇一八年南非的疫情有一千多例，全基因體定序協助把來源指向一間加工肉品工廠。',
+      'This case is fictional. Listeriosis is uncommon but often deadly, killing roughly two to three in ten. In pregnancy it may feel like no more than a cold, and yet cause miscarriage, stillbirth or infection in the newborn. The incubation period of invasive disease varies widely: often within two or three weeks, at the longest about seventy days, and usually longer in pregnancy. In the South African outbreak of 2017 and 2018 there were more than a thousand cases, and whole-genome sequencing helped to trace the source to a processed-meat factory.',
+      'この事例は架空です。リステリア感染症はまれですが致死率が高く、約二〜三割に上ります。妊娠中は風邪のような症状だけのこともありますが、流産、死産、新生児の感染を起こします。侵襲性感染の潜伏期は幅が大きく、多くは二、三週間以内ですが、最長で約七十日に及び、妊娠に関連する例では長くなる傾向があります。二〇一七〜一八年の南アフリカの流行では千人を超える患者が出て、全ゲノム解析が、感染源を食肉加工工場に絞り込む助けになりました。'),
     lessons: [
       T('問不出來的時候，去看冰箱。', 'When asking gets you nowhere, look in the refrigerator.', '聞いてもわからないときは、冷蔵庫を見ます。'),
       T('對照組要像會變成個案的人。', 'Controls should be people who could have become cases.', '対照には、患者になり得た人を選びます。'),
