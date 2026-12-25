@@ -371,7 +371,7 @@ export const SIM_HOOKS = Object.freeze({
   theatre: 'Visible, costly measures with no epidemiological effect: economy and trust cost only.',
 });
 
-const SIM_GLOBAL = { cred: ['credibility', 0.01], trust: ['trust', 0.01], believed: ['confidence', 0.01], pc: ['pc', 1], funds: ['funds', 2] };
+const SIM_GLOBAL = { cred: ['credibility', 0.01], trust: ['trust', 0.01], believed: ['confidence', 0.01], pc: ['pc', 1], funds: ['funds', 1] };
 
 /** Campaign meters the engine has no global for; they become custom engine meters (config.meters, flag `mys.m.<id>`). */
 export const ENGINE_METERS = ['heat', 'morale'];
@@ -392,7 +392,8 @@ export function toSimEventDef(ev) {
     for (const e of effects) {
       if (e.op === 'add') {
         const m = flagName(e.v); const g = SIM_GLOBAL[m];
-        if (g) out.push({ op: 'add', v: g[0], x: e.x * g[1] });
+        // a story cost is never allowed to push the treasury below zero (a negative treasury blocks every later decision)
+        if (g) out.push({ op: 'add', v: g[0], x: e.x * g[1], ...(m === 'funds' && e.x < 0 ? { when: { v: 'funds', op: '>=', x: -e.x * g[1] } } : {}) });
         else if (ENGINE_METERS.includes(m)) out.push({ op: 'meter', id: m, x: e.x });
       } else if (e.op === 'flag') out.push({ op: 'flag', name: e.name, x: e.x ?? 1, add: true });
       else if (e.op === 'evidence') out.push({ op: 'evidence', id: e.id });

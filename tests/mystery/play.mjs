@@ -47,7 +47,7 @@ export const STRATEGIES = {
         if (day === 12) out.push(...runner.setAllocation(axis, chipsFor(axis, truth[axis], 5)).commands);
         if (day === 30) { out.push(...runner.setAllocation(axis, chipsFor(axis, truth[axis], 8)).commands); out.push(...runner.commit(axis, truth[axis]).commands); }
       }
-      if (day === 32 || day === 62 || day === 112) for (const a of runner.availableActions()) if ((PACKAGE_BY_ID[pkg].tools[a.tool] ?? 0) > 0) out.push(...runner.act(a.id).commands);
+      if (day === 32 || day === 62 || day === 112) { const left = runner.resNow; for (const a of runner.availableActions()) if ((PACKAGE_BY_ID[pkg].tools[a.tool] ?? 0) > 0) { const r = runner.act(a.id, left); if (r.ok) { left.funds -= a.cost.funds ?? 0; left.pc -= a.cost.pc ?? 0; out.push(...r.commands); } } }
       return out;
     },
   },
@@ -58,7 +58,7 @@ export const STRATEGIES = {
       const out = []; const truth = PACKAGE_BY_ID[pkg].truth; const opt = truth.route === 'p2p-resp' ? 'vehicle' : 'p2p-resp';
       if (day === 10) { out.push(...runner.setAllocation('route', chipsFor('route', opt, 9)).commands); out.push(...runner.commit('route', opt).commands); }
       if (day === 10) { const o = wrongOf(pkg, 'incubation'); out.push(...runner.setAllocation('incubation', chipsFor('incubation', o, 9)).commands); out.push(...runner.commit('incubation', o).commands); }
-      if (day === 12 || day === 40 || day === 70) { for (const a of runner.availableActions()) out.push(...runner.act(a.id).commands); out.push({ type: 'applyHook', hook: 'lockdown', strength: 2 }, { type: 'applyHook', hook: 'trace', strength: 2 }); }
+      if (day === 12 || day === 40 || day === 70) { { const left = runner.resNow; for (const a of runner.availableActions()) { const r = runner.act(a.id, left); if (r.ok) { left.funds -= a.cost.funds ?? 0; left.pc -= a.cost.pc ?? 0; out.push(...r.commands); } } } out.push({ type: 'applyHook', hook: 'lockdown', strength: 2 }, { type: 'applyHook', hook: 'trace', strength: 2 }); }
       return out;
     },
   },
@@ -69,11 +69,13 @@ export const STRATEGIES = {
       const out = []; const truth = PACKAGE_BY_ID[pkg].truth; const opt = truth.route === 'p2p-resp' ? 'vehicle' : 'p2p-resp';
       if (day === 10) { out.push(...runner.setAllocation('route', chipsFor('route', opt, 9)).commands); out.push(...runner.commit('route', opt).commands); }
       if (day === 10) { const o = wrongOf(pkg, 'incubation'); out.push(...runner.setAllocation('incubation', chipsFor('incubation', o, 9)).commands); out.push(...runner.commit('incubation', o).commands); }
-      if (day < 0) { for (const a of runner.availableActions()) out.push(...runner.act(a.id).commands); out.push({ type: 'applyHook', hook: 'lockdown', strength: 2 }, { type: 'applyHook', hook: 'trace', strength: 2 }); }
+      if (day < 0) { { const left = runner.resNow; for (const a of runner.availableActions()) { const r = runner.act(a.id, left); if (r.ok) { left.funds -= a.cost.funds ?? 0; left.pc -= a.cost.pc ?? 0; out.push(...r.commands); } } } out.push({ type: 'applyHook', hook: 'lockdown', strength: 2 }, { type: 'applyHook', hook: 'trace', strength: 2 }); }
       return out;
     },
   },
 };
+// the sound commander who commits correctly and then buys nothing: isolates what the targeted actions themselves do
+STRATEGIES['sound-no-tools'] = { ...STRATEGIES.sound, board(runner, day, pkg) { return [32, 62, 112].includes(day) ? [] : STRATEGIES.sound.board(runner, day, pkg); } };
 
 /** Play one whole campaign. Returns { game, runner, epilogue, log }. */
 export function playMystery(world, pkg, strategyName, seed = 'e2e') {
@@ -107,6 +109,7 @@ export function playMystery(world, pkg, strategyName, seed = 'e2e') {
       if (story) runner.onDecision(dec.eventId, pick);
     }
   };
+  Object.defineProperty(runner, 'resNow', { get: () => { const r = sim.getView(game, world).resources; return { funds: r.funds, pc: r.pc }; } });
   perform(runner.begin());
   let guard = 0;
   while (runner.phase === 'running' && guard++ < 600) {

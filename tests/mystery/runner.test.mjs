@@ -188,6 +188,27 @@ test('runner: the epilogue names the truth for the first time and accounts for e
   }
 });
 
+test('conclude().revealed is true whenever the truth was established in the story: decisive hit, replication, or proof at Confirmed', () => {
+  const end = (mut) => { const { r } = dryRun('a'); mut(r.state.campaign); return r.conclude({ deathsRatio: 0.5 }); };
+  assert.equal(end((c) => { c.flags = {}; c.meters.proof = 2; }).revealed, false);
+  assert.equal(end((c) => { c.flags = { decisive_hit: 1 }; c.meters.proof = 1; }).revealed, true);
+  assert.equal(end((c) => { c.flags = { decisive_replicated: 1 }; c.meters.proof = 1; }).revealed, true);
+  assert.equal(end((c) => { c.flags = {}; c.meters.proof = 4; }).revealed, true, 'proof at Confirmed without the decisive study');
+  assert.equal(end((c) => { c.flags = {}; c.meters.proof = 3; }).revealed, false, 'Compelling is not Confirmed');
+});
+
+test('targeted actions: the engine is the treasury; the campaign funds gauge never blocks a purchase', () => {
+  const r = createMysteryRunner({ seed: 'f', pkg: 'a' }); r.begin(); r.onChapterResult('cf.wm-01-bed-seven', { endingId: 'x', effects: [] });
+  r.state.campaign.meters.funds = -500;
+  r.setAllocation('source', { wildlife: 1, livestock: 7, human: 1, 'soil-climate': 1, cryosphere: 0, product: 0, facility: 0, 'human-act': 0, multiple: 0 }); r.commit('source', 'livestock');
+  assert.equal(r.act('ta.farm-standstill', { funds: 10 }).reason, 'funds', 'refused when the engine cannot pay');
+  assert.equal(r.act('ta.farm-standstill', { funds: 400 }).ok, true);
+  assert.equal(r.act('ta.cull').ok, true, 'without an observation the engine decides');
+  assert.equal(r.state.campaign.flags.cull_nocomp, 1);
+  // story costs are guarded in the engine event: never below zero
+  for (const ev of EVENTS) for (const c of L.toSimEventDef(ev).choices) for (const f of c.effects) if (f.op === 'add' && f.v === 'funds' && f.x < 0) assert.deepEqual(f.when, { v: 'funds', op: '>=', x: -f.x }, ev.id);
+});
+
 test('the engine bridge uses engine ops: hooks, evidence and cast pass natively; nothing is lost except proof and days', () => {
   const lost = new Set();
   for (const ev of EVENTS) {

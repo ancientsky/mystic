@@ -608,8 +608,8 @@ Scheduling rules:
   simply ends, the remaining spine chapters are still played (the questions outlast the curve), then the epilogue.
 
 Measured in the tests: in C, D, E and G mass quarantine plus lockdown leaves infections identical to the control arm
-and still costs the economy; in F the same measures cut infections by about two thirds; in D, F and H the right
-targeted tools cut infections by more than a fifth (in A, where spillover dominates, by about a tenth).
+and still costs the economy; in F the same measures cut infections by about two thirds; in A, C, D, F and H the
+right targeted tools cut infections by more than a fifth (in A, 160 against 292).
 
 ### 9.3 Text: `MYSTERY_TEXT`
 
@@ -629,8 +629,8 @@ the Case Files.
 2. *(Resolved in round 3.)* Verdicts are deferred (`board.deferVerdicts`) and given once, at `revealBoard`.
 3. *(Resolved in round 3.)* `view.board` no longer exposes evidence weights or a suggested reading.
 4. **`proof` and `days`** have no engine counterpart; they live only in the campaign state.
-5. **Funds scale.** One campaign funds point is written as two engine funds; targeted-action costs are charged by the
-   engine at face value. Good enough for play; not calibrated.
+5. **Funds.** The engine is the treasury: story costs are written one for one, guarded so they never push it below
+   zero, and targeted actions are charged by the engine. The campaign's own funds gauge gates nothing.
 6. **Second site.** The packages name Tomakomai; the world has Japan as one node. The text carries the place.
 7. **Anomalies are not yet evidence.** The engine emits `anomaly` events (no_secondary_cases, npi_no_effect, …). The
    runner ignores them; the engine's own evidence discovery already covers the same ground. They would make good

@@ -308,10 +308,13 @@ export function createMysteryRunner(opts = {}) {
      * Buy a targeted action. The engine decides what it does from the hidden truth (`board.act`): the right tool
      * bends the curve, the wrong one is paid for and does nothing, or harms.
      */
-    act(actionId) {
+    act(actionId, obs = {}) {
       const a = L.unlockedActions(C).find((x) => x.id === actionId);
       if (!a) return { ok: false, reason: 'locked', commands: [] };
-      if ((a.cost.funds ?? 0) > C.meters.funds) return { ok: false, reason: 'funds', commands: [] };
+      // The engine is the treasury: it charges the cost when `board.act` runs. Pass { funds, pc } (the engine's resources) to have
+      // the purchase refused here when it cannot be paid; the campaign's own funds meter is a story gauge, not a gate.
+      if (Number.isFinite(obs.funds) && (a.cost.funds ?? 0) > obs.funds) return { ok: false, reason: 'funds', commands: [] };
+      if (Number.isFinite(obs.pc) && (a.cost.pc ?? 0) > obs.pc) return { ok: false, reason: 'pc', commands: [] };
       L.applyEffects(C, [{ op: 'add', v: 'funds', x: -(a.cost.funds ?? 0) }, { op: 'add', v: 'pc', x: -(a.cost.pc ?? 0) },
         { op: 'add', v: 'days', x: a.cost.days ?? 0 }, { op: 'flag', name: `act_${a.id.replace(/^ta\./, '').replace(/-/g, '_')}` }]);
       C.actions = [...(C.actions ?? []), { id: a.id, day: st.day }];
@@ -344,7 +347,9 @@ export function createMysteryRunner(opts = {}) {
       return {
         ending: r.ending, tone: r.ending.tone,
         truth: { id: pkg.id, code: pkg.code, name: pkg.name, logline: pkg.logline, answers: { ...pkg.truth }, reveal: pkg.reveal, fingerprint: pkg.fingerprint },
-        revealed: (C.flags.decisive_hit ?? 0) > 0,
+        // the truth was established inside the story: by the decisive study, by its replication, or by proof built to
+        // "Confirmed" some other way. False means the commander never knew, and the review is the first telling.
+        revealed: (C.flags.decisive_hit ?? 0) > 0 || (C.flags.decisive_replicated ?? 0) > 0 || C.meters.proof >= BOARD_RULES.proofLevels.length - 1,
         board: { final: JSON.parse(JSON.stringify(C.board)), commits: JSON.parse(JSON.stringify(C.commits)), score: r.board, checkpoints: C.checkpoints, calibration: r.calibration, wrongCommits: C.wrongCommits },
         clues: found.filter((e) => e.roles[C.pkg] === 'clue').map((e) => ({ id: e.id, act: e.act, grade: e.grade, title: e.title })),
         herrings: found.filter((e) => e.roles[C.pkg] === 'herring').map((e) => ({ id: e.id, grade: e.grade, title: e.title, debunk: e.debunk ?? null })),

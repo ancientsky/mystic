@@ -89,12 +89,21 @@ test('quarantine and lockdown change nothing in the truths that do not pass betw
 });
 
 test('the right targeted tools bend the curve only in the truth they belong to', () => {
-  // re-baselined in round 3 (coreEvents off moved every seeded run): D, F and H by a fifth or more; A, where most
-  // infections are spillover that only standing source control reduces, by any margin
-  for (const [p, f] of [['a', 0.97], ['d', 0.8], ['f', 0.8], ['h', 0.8]]) {
+  // re-baselined after the treasury fix (the decisive actions are now affordable): a fifth or more everywhere
+  for (const [p, f] of [['a', 0.8], ['c', 0.8], ['d', 0.8], ['f', 0.8], ['h', 0.8]]) {
     const good = play(p, 'sound'), none = play(p, 'passive');
     assert.ok(cum(good) < f * cum(none), `package ${p}: source control / recall / split definition should reduce infections (${Math.round(cum(good))} vs ${Math.round(cum(none))})`);
   }
+});
+
+test('package A: the farm standstill is affordable, is bought, and is what bends the curve', () => {
+  const tools = play('a', 'sound'), none = play('a', 'sound-no-tools');
+  assert.ok(tools.runner.state.campaign.actions.some((x) => x.id === 'ta.farm-standstill'), 'the decisive action was bought');
+  assert.ok(tools.log.actions.includes('board.act:ta.farm-standstill'), 'and the engine accepted it');
+  assert.ok(cum(tools) < 0.75 * cum(none), `same commander, same commitments, with and without the tools: ${Math.round(cum(tools))} vs ${Math.round(cum(none))}`);
+  assert.ok(tools.summary.deaths.actual < none.summary.deaths.actual);
+  // the story never drives the treasury below zero, so no decision can be blocked for want of funds
+  for (const p of PKG_IDS) for (const s of ['passive', 'sound', 'quarantine']) assert.ok(sim.getView(play(p, s).game, world).resources.funds >= 0, `${p}/${s}: treasury below zero`);
 });
 
 test('a whole run is deterministic', () => {
