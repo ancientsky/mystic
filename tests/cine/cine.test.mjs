@@ -27,8 +27,8 @@ test('prose is split at sentence ends without losing text', () => {
 test('the director plays big moments once and spaces out small ones', () => {
   const d = createDirector(app); const cue = (ev) => d.cueForEvent(ev, { startISO: '2027-01-01' })?.id ?? null;
   assert.equal(cue({ cine: 'detection', ci: 0, day: 5 }), 'first-case'); assert.equal(cue({ cine: 'detection', ci: 0, day: 6 }), null);
-  assert.equal(cue({ cine: 'identified', day: 9 }), null); assert.equal(cue({ cine: 'identified', day: 30 }), 'milestone:identified');
-  assert.equal(cue({ cine: 'pheic', day: 31 }), 'pheic'); assert.equal(cue({ type: 'end', endingId: 'zzz', day: 40 }), 'ending:zzz'); assert.equal(cue(null), null);
+  assert.equal(cue({ cine: 'identified', day: 9 }), null); assert.equal(cue({ cine: 'identified', day: 34 }), 'milestone:identified');
+  assert.equal(cue({ cine: 'pheic', day: 35 }), 'pheic'); assert.equal(cue({ type: 'end', endingId: 'zzz', day: 40 }), 'ending:zzz'); assert.equal(cue(null), null);
   assert.equal(d.cueForDay(365, {}).id, 'milestone:anniversary'); assert.equal(d.cueForDay(365, {}), null); d.resetDirector(); assert.equal(cue({ cine: 'pheic', day: 2 }), 'pheic');
 });
 const lines = (script) => script.beats.flatMap((b) => b.lines ?? []);

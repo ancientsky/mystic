@@ -3,6 +3,7 @@ import { xpForRun, rankOf } from './progression.js';
 import { cleanRun, MAX_RUNS } from './schema.js';
 import { evaluate, ACHIEVEMENTS, TIER_XP } from './achievements.js';
 import { newlyOpen } from './unlocks.js';
+import { isMemeSeed } from './meme.js';
 import { challengeFor, dailyDateOf, mergeDaily, oathKept, streaks, isoOf } from './daily.js';
 
 const bump = (o, k, n = 1) => ({ ...o, [k]: (o[k] ?? 0) + n });
@@ -12,17 +13,30 @@ export function award(m, args) {
   for (let i = 0; i < 3; i++) { const ids = evaluate({ ...args, m: cur }); if (!ids.length) break; const ach = { ...cur.ach }; let add = 0; for (const id of ids) { ach[id] = args.now ?? 1; add += TIER_XP[ACHIEVEMENTS.find((a) => a.id === id).tier]; got.push(id); } xp += add; cur = { ...cur, ach, xp: cur.xp + add }; }
   return { m: cur, ids: got, xp };
 }
-export function applyRun(m0, s, { live = null, now = Date.now(), catalogs, today = isoOf(now), hour = new Date(now).getHours() } = {}) {
+export function applyRun(m0, s, { live = null, now = Date.now(), catalogs, today = isoOf(now), hour = new Date(now).getHours(), memeOn = false } = {}) {
   const c = s.config ?? {}; const iso = catalogs ? dailyDateOf(c, catalogs) : null; const oath = iso ? challengeFor(iso, catalogs).oath : null; const kept = !!oath && !!s.ended && oathKept(oath, s);
+  const meme = isMemeSeed(c.seed) && !!memeOn; if (meme) return applyMeme(m0, s, { live, now, iso, today });
   const firstEnding = !Object.hasOwn(m0.endings, s.endingId); const gain = xpForRun(s, { firstEnding, daily: !!iso && !m0.daily[iso], oathKept: kept && !m0.daily[iso]?.oath });
-  const before = m0.runs.filter((r) => r.seed === c.seed && r.sc === c.scenarioId && r.diff === c.difficulty); const improvedBy = before.length ? s.score - Math.max(...before.map((r) => r.score)) : 0;
+  const before = m0.runs.filter((r) => !r.meme && r.seed === c.seed && r.sc === c.scenarioId && r.diff === c.difficulty); const improvedBy = before.length ? s.score - Math.max(...before.map((r) => r.score)) : 0;
   const run = cleanRun({ t: now, seed: c.seed, sc: c.scenarioId ?? 'unknown', diff: c.difficulty, doc: c.doctrine, mode: c.mode, end: s.endingId, tone: s.tone, won: s.won, grade: s.grade, score: s.score, days: s.days, dead: s.deaths.actual, saved: s.livesSaved, det: s.sevenOneSeven?.detectDays ?? null, xp: gain.total, daily: !!iso });
   const T = m0.totals; const det = s.sevenOneSeven?.detectDays;
   let m = { ...m0, xp: m0.xp + gain.total, runs: [...m0.runs, run].filter(Boolean).slice(-MAX_RUNS), endings: { ...m0.endings, [s.endingId]: { n: (m0.endings[s.endingId]?.n ?? 0) + 1, t: m0.endings[s.endingId]?.t || now } },
     codas: s.coda?.id ? bump(m0.codas, s.coda.id) : m0.codas, wins: s.won ? bump(m0.wins, c.scenarioId) : m0.wins, docWins: s.won && c.doctrine ? bump(m0.docWins, c.doctrine) : m0.docWins, legendWins: s.won && c.difficulty === 'legend' ? bump(m0.legendWins, c.scenarioId) : m0.legendWins,
     medals: (s.medals ?? []).reduce((o, k) => bump(o, k), m0.medals), daily: iso ? mergeDaily(m0.daily, iso, { ...s, oath: kept }) : m0.daily,
-    totals: { runs: T.runs + 1, wins: T.wins + (s.won ? 1 : 0), saved: T.saved + Math.max(0, s.livesSaved || 0), deaths: T.deaths + (s.deaths.actual || 0), days: T.days + (s.days || 0), actions: T.actions + (s.stats?.actions || 0), detectSum: T.detectSum + (det ?? 0), detectN: T.detectN + (det == null ? 0 : 1), best: Math.max(T.best, s.score || 0) } };
-  const a = award(m, { s, live, now, ctx: { improvedBy, hour, streak: streaks(m.daily, today).best } }); m = a.m;
+    totals: { runs: T.runs + 1, wins: T.wins + (s.won ? 1 : 0), saved: T.saved + Math.max(0, s.livesSaved || 0), deaths: T.deaths + (s.deaths.actual || 0), days: T.days + (s.days || 0), actions: T.actions + (s.stats?.actions || 0), detectSum: T.detectSum + (det ?? 0), detectN: T.detectN + (det == null ? 0 : 1), best: Math.max(T.best, s.score || 0), memeRuns: T.memeRuns ?? 0 } };
+  const a = award(m, { s, live, now, ctx: { improvedBy, hour, friday13: new Date(now).getDay() === 5 && new Date(now).getDate() === 13, streak: streaks(m.daily, today).best } }); m = a.m;
   const items = a.xp ? [...gain.items, { id: 'ach', xp: a.xp }] : gain.items;
   return { m, result: { xp: gain.total + a.xp, items, xpBefore: m0.xp, xpAfter: m.xp, rankBefore: rankOf(m0.xp), rank: rankOf(m.xp), achievements: a.ids, unlocks: newlyOpen(m0, m), daily: iso ? { date: iso, oath, kept } : null } };
+}
+/**
+ * A meme run is logged and marked, and pays a small flat XP. It counts in `memeRuns`, never in the number of operations, and never touches endings,
+ * victories, best score, the run-count medals or the boards; the one exception is a meme daily, which counts for the daily calendar and its streak.
+ */
+function applyMeme(m0, s, { live, now, iso, today }) {
+  const c = s.config ?? {}; const xp = Math.round(Math.min(150, (s.days || 0) * 0.5)) + (iso && !m0.daily[iso] ? 200 : 0);
+  const run = cleanRun({ t: now, seed: c.seed, sc: c.scenarioId ?? 'unknown', diff: c.difficulty, doc: c.doctrine, mode: c.mode, end: s.endingId, tone: s.tone, won: s.won, grade: s.grade, score: s.score, days: s.days, dead: s.deaths.actual, saved: s.livesSaved, det: s.sevenOneSeven?.detectDays ?? null, xp, daily: !!iso, meme: 1 });
+  let m = { ...m0, xp: m0.xp + xp, runs: [...m0.runs, run].filter(Boolean).slice(-MAX_RUNS), daily: iso ? mergeDaily(m0.daily, iso, { ...s, oath: false, meme: 1 }) : m0.daily, totals: { ...m0.totals, memeRuns: (m0.totals.memeRuns ?? 0) + 1 } };
+  const a = award(m, { s, live, now, ctx: { meme: true, daily: !!iso, streak: streaks(m.daily, today).best } }); m = a.m;
+  const items = [{ id: 'meme', xp }, ...(a.xp ? [{ id: 'ach', xp: a.xp }] : [])];
+  return { m, result: { xp: xp + a.xp, items, xpBefore: m0.xp, xpAfter: m.xp, rankBefore: rankOf(m0.xp), rank: rankOf(m.xp), achievements: a.ids, unlocks: newlyOpen(m0, m), daily: iso ? { date: iso, oath: null, kept: false } : null, meme: true } };
 }

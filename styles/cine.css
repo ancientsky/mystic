@@ -1,6 +1,5 @@
 /* Cinematics overlay. Everything sits inside the letterboxed frame; --bar is the height of one letterbox bar. */
-:root { --bar: 11vh; --cine-serif: 'Noto Serif TC', 'Songti TC', 'Source Han Serif TC', 'Noto Serif CJK TC', 'Hiragino Mincho ProN'; }
-html[lang='ja-JP'] { --cine-serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP'; }
+:root { --bar: 11vh; --cine-serif: var(--cjk-title, 'Noto Serif TC', 'Songti TC'); }
 html[data-cine] #hud-root, html[data-cine] #screen-root, html[data-cine] .toast-root, html[data-cine] .meta-layer { opacity: 0 !important; pointer-events: none !important; }
 html[data-cine] #hud-root *, html[data-cine] #screen-root * { pointer-events: none !important; }
 #hud-root, #screen-root { transition: opacity 500ms; }
@@ -13,7 +12,7 @@ html[data-cine] .atmos { opacity: .4; }
 .cine-layer > * { position: absolute; }
 .cine-kicker { margin: 0; color: var(--ink-2); font-size: clamp(.9rem, 1.75vh, 1.3rem); font-weight: 700; letter-spacing: .22em; line-height: 1.5; }
 html:is([lang='zh-TW'], [lang='ja-JP']) .cine-kicker { letter-spacing: .3em; margin-right: -.3em; }
-.cine-sub { margin: 0; color: var(--ink-2); font-size: clamp(1rem, 2vh, 1.5rem); line-height: 1.6; letter-spacing: .04em; }
+.cine-sub { margin: 0; color: #d5e0ec; text-shadow: 0 0 .5em rgb(0 0 0 / .9); font-size: clamp(1rem, 2vh, 1.5rem); line-height: 1.6; letter-spacing: .04em; }
 .cine-tone-red { --tone: var(--red); } .cine-tone-amber { --tone: var(--amber); } .cine-tone-green { --tone: var(--green); } .cine-tone-cyan { --tone: var(--cyan); } .cine-tone-magenta { --tone: #ff6ad5; }
 
 /* Title card */
@@ -113,6 +112,14 @@ html:is([lang='zh-TW'], [lang='ja-JP']) .cine-kicker { letter-spacing: .3em; mar
 .cine-roll dd { text-align: left; font-weight: 700; } .cine-roll dd small { display: block; font-weight: 500; color: var(--ink-3); font-size: .82em; }
 .cine-roll .cine-roll-dedication { font-size: clamp(1.3rem, 3.2vh, 2.6rem); padding: 8vh 0 0; }
 
+:is(:lang(zh), :lang(ja)) .cine-roll h3, :is(:lang(zh), :lang(ja)) .cine-title-elegy.is-cjk .cine-title-text { font-family: var(--cine-serif); font-weight: 600; }
+.cine-roll-ticket { font-family: var(--font-mono); font-size: clamp(.86rem, 1.75vh, 1.25rem) !important; color: var(--ink-3) !important; padding: .7em 1.4em; border: 1px dashed rgb(160 200 235 / .35); }
+.cine-roll-ticket.is-closed { color: var(--green) !important; border-color: rgb(120 220 160 / .5); }
+.cine-dedication { left: 10vw; right: 10vw; top: 50%; transform: translateY(-50%); display: grid; gap: 2.1vh; justify-items: center; text-align: center; text-shadow: 0 0 3vh #000, 0 0 1vh rgb(0 0 0 / .8); }
+.cine-dedication h2 { font-size: clamp(1.5rem, 4.2vh, 3.4rem); font-weight: 600; letter-spacing: .14em; margin-bottom: 1.6vh; animation: cine-in 1.8s ease-out backwards; }
+.cine-dedication p { margin: 0; max-width: 62rem; font-size: clamp(1.05rem, 2.5vh, 2rem); line-height: 1.6; text-wrap: balance; animation: cine-in 1.8s calc(1.4s + var(--i) * 2.1s) ease-out backwards; }
+.cine-dedication.is-cjk h2 { font-family: var(--cine-serif), var(--cjk); letter-spacing: .3em; margin-right: -.3em; } .cine-dedication.is-cjk p { font-family: 'Rajdhani', var(--cine-serif), var(--cjk); letter-spacing: .06em; line-height: 1.75; }
+
 /* Skip control, inside the lower bar */
 .cine-skip { position: absolute; right: clamp(1rem, 2.5vw, 3rem); bottom: calc(var(--bar) / 2); transform: translateY(50%); display: flex; align-items: center; gap: .6rem; min-height: 2.5rem; padding: .2rem .6rem; color: var(--ink-2); font-size: var(--fs-sm); opacity: 0; transition: opacity .5s; }
 .cine-skip.is-on, .cine-skip:focus-visible { opacity: 1; }
@@ -128,3 +135,54 @@ html[data-cine] .subtitle-root { bottom: calc(var(--bar) / 2); transform: transl
   .cine-title-text { font-size: clamp(1.7rem, 8vw, 3rem); }
 }
 @media (max-height: 560px) { .cine-dossier dl > div { padding: .3vh 0; } }
+
+/* Aspect: the frame itself is part of the edit. `flat` is the house frame; `scope` (2.39:1) for set-pieces; `open` lets the picture fill the glass. */
+html[data-aspect='scope'] { --bar: clamp(11vh, calc((100vh - 41.84vw) / 2), 22vh); }
+html[data-aspect='open'] { --bar: 0vh; }
+html[data-cine] .letterbox::before, html[data-cine] .letterbox::after { height: var(--bar); transition: height 1.6s cubic-bezier(.5, 0, .2, 1), transform 700ms var(--ease); }
+html[data-aspect='open'] .subtitle-root { bottom: 7vh; }
+html[data-aspect='open'] .cine-skip { bottom: 4vh; }
+
+/* Light leaks */
+.cine-leak { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 2.4s ease-in-out; }
+.cine-leak.is-on { opacity: var(--leak, .5); }
+.cine-leak i { position: absolute; width: 70vw; height: 130vh; top: -15vh; background: radial-gradient(closest-side, var(--leak-a), var(--leak-b) 45%, transparent 75%); animation: cine-leak-a 17s ease-in-out infinite alternate; }
+.cine-leak i + i { width: 38vw; animation: cine-leak-b 11s ease-in-out infinite alternate; opacity: .7; }
+.cine-leak:not(.is-on) i { animation-play-state: paused; }
+.cine-leak { --leak-a: rgb(255 176 92 / .5); --leak-b: rgb(255 92 46 / .2); }
+.cine-leak.is-cold { --leak-a: rgb(120 190 255 / .4); --leak-b: rgb(52 96 210 / .18); }
+.cine-leak.is-amber { --leak-a: rgb(255 210 120 / .5); --leak-b: rgb(210 120 40 / .22); }
+@keyframes cine-leak-a { from { transform: translateX(-52vw) rotate(9deg); } to { transform: translateX(-18vw) rotate(4deg); } }
+@keyframes cine-leak-b { from { transform: translateX(92vw) rotate(-12deg); } to { transform: translateX(66vw) rotate(-5deg); } }
+html:is([data-motion='reduced'], .reduced-motion) .cine-leak i { animation: none; transform: translateX(-34vw); }
+
+/* Name cards */
+.cine-card { display: grid; gap: 1.1vh; max-width: 46vw; text-shadow: 0 0 2.4vh rgb(0 0 0 / .85), 0 0 .6vh rgb(0 0 0 / .7); animation: cine-card 1.6s ease-out backwards; }
+.cine-card p { margin: 0; }
+.cine-card.at-bl { left: 9vw; bottom: calc(var(--bar) + 13vh); }
+.cine-card.at-br { right: 9vw; bottom: calc(var(--bar) + 13vh); text-align: right; justify-items: end; }
+.cine-card.at-tl { left: 9vw; top: calc(var(--bar) + 11vh); }
+.cine-card.at-tr { right: 9vw; top: calc(var(--bar) + 11vh); text-align: right; justify-items: end; }
+.cine-card.at-center { left: 14vw; right: 14vw; top: 50%; transform: translateY(-50%); max-width: none; text-align: center; justify-items: center; animation-name: cine-in; }
+.cine-card-role { color: rgb(232 241 250 / .92); font: 600 clamp(1rem, 2.35vh, 1.8rem)/1.5 var(--film-serif, var(--cine-serif)); letter-spacing: .16em; }
+.cine-card-name { font: 500 clamp(1.5rem, 4.1vh, 3.5rem)/1.3 var(--film-serif, var(--cine-serif)); letter-spacing: .05em; text-wrap: balance; }
+.cine-card.is-cjk .cine-card-name { font-family: var(--cine-serif), var(--cjk); font-weight: 600; letter-spacing: .14em; line-height: 1.45; }
+.cine-card.is-cjk .cine-card-role { font-family: var(--cine-serif), var(--cjk); letter-spacing: .3em; }
+.cine-card-paper { text-shadow: none; color: #1d1a15; } .cine-card-paper .cine-card-role { color: #5b5141; }
+.cine-card-feed .cine-card-name { font-family: var(--font-ui); font-weight: 700; letter-spacing: .02em; } .cine-card-feed .cine-card-role { font-family: var(--font-mono); letter-spacing: .06em; }
+@keyframes cine-card { from { opacity: 0; letter-spacing: .02em; filter: blur(6px); } }
+
+/* Intertitles */
+.cine-inter { left: 13vw; right: 13vw; top: 50%; transform: translateY(-50%); display: grid; gap: 2vh; justify-items: center; text-align: center; animation: cine-in .7s ease-out backwards; text-shadow: 0 0 3vh #000, 0 0 1vh rgb(0 0 0 / .8); }
+.cine-inter p { margin: 0; font: 500 clamp(1.5rem, 4.6vh, 3.9rem)/1.4 var(--film-serif, var(--cine-serif)); letter-spacing: .04em; text-wrap: balance; }
+.cine-inter.is-cjk p { font-family: var(--cine-serif), var(--cjk); font-weight: 600; letter-spacing: .18em; margin-right: -.18em; line-height: 1.6; }
+.cine-inter.is-long p { font-size: clamp(1.3rem, 3.6vh, 3rem); }
+.cine-inter-lg { animation-duration: .12s; } .cine-inter-lg p { font-size: clamp(2rem, 7.4vh, 6.2rem); line-height: 1.25; }
+.cine-inter-lg.is-long p { font-size: clamp(1.6rem, 5.2vh, 4.4rem); }
+.cine-inter small { color: var(--tone, #e3ecf6); text-shadow: 0 0 .5em rgb(0 0 0 / .95), 0 0 1.4em rgb(0 0 0 / .8); font: 600 clamp(1rem, 2.3vh, 1.7rem)/1.6 var(--font-ui); letter-spacing: .12em; }
+.cine-layer { isolation: isolate; } .cine-insert { z-index: -1; }
+@media (max-width: 900px), (orientation: portrait) { html[data-aspect='scope'] { --bar: 14vh; } .cine-card { max-width: 82vw; } .cine-inter { left: 6vw; right: 6vw; } }
+.cine-card-mark .cine-card-name, .cine-card-mark.is-cjk .cine-card-name { font-size: clamp(.95rem, 2.1vh, 1.6rem); letter-spacing: .2em; color: rgb(226 236 246 / .8); }
+.cine-card-mark.at-tl { top: calc(var(--bar) + 5vh); left: clamp(1.5rem, 5vw, 7rem); }
+/* Name cards sit on city lights: give the words their own night. */
+.cine-card:not(.cine-card-paper) p { text-shadow: 0 0 .35em rgb(2 5 10 / .95), 0 0 1.1em rgb(2 5 10 / .9), 0 0 2.4em rgb(2 5 10 / .7); }

@@ -3,7 +3,10 @@ import { h, T, svg, setText, animate } from '../ui/kit/dom.js';
 import { cssColor } from '../ui/kit/chart.js';
 import { emblem } from '../ui/kit/icons.js';
 import { uiSound } from '../ui/kit/sound.js';
-import { INSERTS } from './inserts.js';
+import { INSERTS as CHARTS } from './inserts.js';
+import { PICTURES } from './pictures.js';
+
+const INSERTS = { ...CHARTS, ...PICTURES };
 
 const palette = () => ({
   cyan: cssColor('--cyan'), amber: cssColor('--amber'), red: cssColor('--red'), green: cssColor('--green'), ink2: cssColor('--ink-2'), ink3: cssColor('--ink-3'),
@@ -15,12 +18,13 @@ export function createStage(app, { onSkip, onNext, skippable = true } = {}) {
   const reduced = () => !!app.settings?.isReducedMotion?.();
   const black = h('div', { class: 'cine-black is-on' });
   const flash = h('div', { class: 'cine-flash' });
+  const leak = h('div', { class: 'cine-leak' }, h('i'), h('i'));
   const layer = h('div', { class: 'cine-layer' });
   const ring = svg('circle', { cx: 12, cy: 12, r: 9.5, class: 'cine-ring-arc', pathLength: 1 });
   const skip = h('button', { type: 'button', class: 'cine-skip', 'aria-label': T('cine.ui.skip') },
     h('span', { class: 'cine-skip-key' }, svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('circle', { cx: 12, cy: 12, r: 9.5, class: 'cine-ring-track' }), ring)),
     h('span', null, T('cine.ui.skipHint')));
-  const el = h('div', { class: 'cine-stage', role: 'region', 'aria-label': T('cine.ui.region') }, black, layer, flash, skippable && skip);
+  const el = h('div', { class: 'cine-stage', role: 'region', 'aria-label': T('cine.ui.region') }, leak, black, layer, flash, skippable && skip);
   (app.ui?.root ?? document.getElementById('ui-root') ?? document.body).append(el);
   const live = new Set(); // { el, slot, tick?, out? }
   let pal = palette();
@@ -65,6 +69,17 @@ export function createStage(app, { onSkip, onNext, skippable = true } = {}) {
     /** Plate to black (true), clear (false), or a partial dim 0..1. */
     black(v, seconds = 1.1) { black.style.transitionDuration = `${reduced() ? Math.min(0.4, seconds) : seconds}s`; void black.offsetWidth; black.style.opacity = String(v === true ? 1 : v === false ? 0 : v); },
     flash(color = '#fff', strength = 0.5) { if (reduced()) return; flash.style.background = color; animate(flash, [{ opacity: strength }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }); },
+    /** A light leak drifting through the gate: warm | cold | amber; 0 or false ends it. CSS only, so it costs nothing on the GPU tiers. */
+    leak(tone, amount = 0.5) { leak.className = `cine-leak${tone ? ` is-on is-${tone}` : ''}`; leak.style.setProperty('--leak', String(tone ? amount : 0)); },
+    /** A name card in the manner of an opening credit: the role small, the name large. Places alternate around the frame. */
+    card({ role, name, place = 'bl', style = 'film' }) {
+      add('card', h('div', { class: ['cine-card', `at-${place}`, `cine-card-${style}`, isCjk(`${name}`) && 'is-cjk'] }, role && h('p', { class: 'cine-card-role' }, role), h('p', { class: 'cine-card-name' }, lines(name))));
+    },
+    /** A terse intertitle, set like a silent film: one thought in the middle of the frame. `size`: 'lg' for the hard cuts of a trailer. */
+    inter({ text, sub, size = 'md', tone }) {
+      if (!text) return;
+      add('inter', h('div', { class: ['cine-inter', `cine-inter-${size}`, tone && `cine-tone-${tone}`, isCjk(`${text}`) && 'is-cjk', String(text).length > (isCjk(`${text}`) ? 16 : 40) && 'is-long'] }, h('p', null, lines(text)), sub && h('small', null, lines(sub))));
+    },
     /** Main title card. tone colours the hairline; `style`: 'epic' | 'plain' | 'elegy'. */
     title({ kicker, text, sub, tone, style = 'epic', logo = false }) {
       const s = String(text ?? ''); const len = isCjk(s) ? s.length * 1.9 : s.length;
@@ -103,7 +118,7 @@ export function createStage(app, { onSkip, onNext, skippable = true } = {}) {
       add(`insert-${place}`, node, { tick(t) {
         if (frozen) return;
         if (!g || canvas.clientWidth !== w) { w = canvas.clientWidth; hh = canvas.clientHeight; const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, w * dpr); canvas.height = Math.max(1, hh * dpr); g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
-        g.clearRect(0, 0, w, hh); draw(g, w, hh, reduced() ? 30 : t, data, pal); if (reduced() && w) frozen = true;
+        g.clearRect(0, 0, w, hh); draw(g, w, hh, reduced() ? data.still ?? 30 : t, data, pal); if (reduced() && w && !data.project) frozen = true;
       } });
     },
     /** Known / unknown dossier: rows of { label, value | null } — null renders as a redaction bar. */
@@ -115,6 +130,8 @@ export function createStage(app, { onSkip, onNext, skippable = true } = {}) {
     ledger({ rows, kicker, place = 'left' }) {
       add('ledger', h('div', { class: ['cine-ledger', `at-${place}`] }, kicker && h('p', { class: 'cine-kicker' }, kicker), h('ol', null, rows.map((r, i) => h('li', { style: { '--i': String(i) } }, h('span', { class: 'cine-ledger-day' }, r.day), h('span', { class: 'cine-ledger-title' }, r.title), r.choice && h('b', null, r.choice))))));
     },
+    /** Dedication: a heading and lines that arrive one after another and stay. */
+    dedication({ title, lines: rows }) { add('quote', h('div', { class: ['cine-dedication', isCjk(rows.join('')) && 'is-cjk'] }, h('h2', null, title), rows.map((r, i) => h('p', { style: { '--i': String(i) } }, r)))); },
     /** Rolling credits: nodes scroll up over `seconds`. */
     roll({ content, seconds }) {
       const node = h('div', { class: 'cine-roll' }, content);

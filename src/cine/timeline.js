@@ -6,8 +6,10 @@
 // Cue    = { at, do, … }                                  `at` in seconds from the start of the beat; negative = from its end
 
 /** Beat properties that expand to a cue at t = 0, in this order. */
-export const SHORTHAND = ['black', 'sun', 'layer', 'flights', 'grade', 'music', 'ambience', 'fx', 'shots'];
+export const SHORTHAND = ['aspect', 'theater', 'black', 'sun', 'sweep', 'layer', 'flights', 'channels', 'handsets', 'handheld', 'safe', 'grade', 'music', 'score', 'ambience', 'fx', 'leak', 'transits', 'stinger', 'shots'];
 const DEFAULTS = { lead: 0.5, gap: 0.45, tail: 0.9, min: 2 };
+/** Longest a cut waits for the bar line. */
+export const MAX_WAIT = 2.4;
 /** How long a beat may wait for a voice that runs longer than estimated. Speech can never block a cutscene. */
 export const MAX_HOLD = 9;
 
@@ -52,7 +54,7 @@ export function compile(script, { estimate = (l) => readingSeconds(l.text ?? l.k
     for (const k of SHORTHAND) if (b[k] !== undefined) events.push({ at: 0, do: k, value: b[k], order: -1 });
     for (const c of b.cues ?? []) if (c) events.push({ ...c, at: Math.min(duration, Math.max(0, (c.at ?? 0) < 0 ? duration + c.at : c.at ?? 0)), order: order++ });
     events.sort((a, z) => a.at - z.at || a.order - z.order);
-    const beat = { index, id: b.id ?? null, start, duration, events };
+    const beat = { index, sync: b.sync, id: b.id ?? null, start, duration, events };
     start += duration;
     return beat;
   });
@@ -60,15 +62,15 @@ export function compile(script, { estimate = (l) => readingSeconds(l.text ?? l.k
 }
 
 /**
- * createPlayer(timeline, { fire(event, beat), say(line) → Promise }) → { tick(dt), next(), stop(), pause(), resume(), done, … }
+ * createPlayer(timeline, { fire(event, beat), say(line) → Promise, gate?(beat) → may the cut happen now? }) → { tick(dt), next(), stop(), pause(), resume(), done, … }
  * The owner calls tick(dt) with elapsed seconds. A beat waits for unfinished speech before the next line or before it ends, at most MAX_HOLD.
  */
-export function createPlayer(timeline, { fire, say } = {}) {
-  let i = -1; let t = 0; let cursor = 0; let speaking = 0; let speechToken = 0; let hold = 0; let paused = false; let state = 'idle'; let resolve;
+export function createPlayer(timeline, { fire, say, gate } = {}) {
+  let i = -1; let t = 0; let cursor = 0; let speaking = 0; let speechToken = 0; let hold = 0; let wait = 0; let paused = false; let state = 'idle'; let resolve;
   const done = new Promise((r) => { resolve = r; });
   const finish = (how) => { if (state === 'ended') return; state = 'ended'; speechToken++; resolve(how); };
   const enter = (n) => {
-    i = n; t = 0; cursor = 0; hold = 0; speaking = 0; speechToken++;
+    i = n; t = 0; cursor = 0; hold = 0; wait = 0; speaking = 0; speechToken++;
     if (i >= timeline.beats.length) finish('done');
   };
   const safe = (fn, ...a) => { try { return fn?.(...a); } catch (e) { console.error('[cine] cue failed', e); return undefined; } };
@@ -89,6 +91,8 @@ export function createPlayer(timeline, { fire, say } = {}) {
       if (step > left) { t += left; return; }
       const gated = !ev || ev.do === 'say';
       if (gated && speaking > 0 && hold < MAX_HOLD) { t = due; hold += left - step; return; } // wait for the voice
+      // The cut itself waits for the music, briefly; the last frame of the scene does not.
+      if (!ev && gate && i < timeline.beats.length - 1 && wait < MAX_WAIT && !safe(gate, beat)) { t = due; wait += left - step; return; }
       t = due; left -= step;
       if (gated) { if (speaking > 0) { speaking = 0; speechToken++; } hold = 0; } // give up on a voice that never ends
       if (ev) { cursor++; run(ev, beat); } else enter(i + 1);

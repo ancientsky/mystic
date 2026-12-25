@@ -4,10 +4,13 @@ import { t, tl, fmtNum, getLangInfo } from '../i18n/index.js';
 export const L = (key, params, extra) => ({ key, params, ...extra });
 /** Camera pose reached at the end of `seconds`; pass { from } for a hard cut. */
 export const S = (lat, lon, distance, seconds, extra) => ({ lat, lon, distance, seconds, ...extra });
-/** A slow push from a cut: the workhorse of the film. */
+/**
+ * A slow push from a cut: the workhorse of the film. Extra: tilt/fromTilt, heading/fromHeading, dof, focus/fromFocus (rack
+ * focus: height of the sharp band, 0 bottom … 1 top), fov/fromFov, orbit, roll, shake, ease, fromLat, fromLon.
+ */
 export const push = (lat, lon, from, to, seconds, extra = {}) => {
-  const { fromLat = lat, fromLon = lon, fromTilt = extra.tilt ?? 0, ...rest } = extra;
-  return S(lat, lon, to, seconds, { ease: 'inOutSine', ...rest, from: { lat: fromLat, lon: fromLon, distance: from, tilt: fromTilt, heading: extra.fromHeading ?? extra.heading ?? 0, roll: extra.roll ?? 0, dof: extra.dof ?? 0 } });
+  const { fromLat = lat, fromLon = lon, fromTilt = extra.tilt ?? 0, fromHeading, fromFocus, fromFov, fromDof, ...rest } = extra;
+  return S(lat, lon, to, seconds, { ease: 'inOutSine', ...rest, from: { lat: fromLat, lon: fromLon, distance: from, tilt: fromTilt, heading: fromHeading ?? extra.heading ?? 0, roll: extra.roll ?? 0, dof: fromDof ?? extra.dof ?? 0, focus: fromFocus ?? extra.focus ?? 0.5, fov: fromFov ?? extra.fov ?? 36 } });
 };
 export const cue = (at, action, rest) => ({ at, do: action, ...rest });
 

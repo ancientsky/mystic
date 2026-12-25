@@ -1,4 +1,6 @@
 // After-action review: a full-screen layer over the globe. showAAR(...) resolves with 'title' | 'retry' | 'next'.
+import { perDay } from '../cine/days.js';
+import { reelOf } from '../cine/reel.js';
 import { h, T, text, createScope, trapFocus, animate, clear } from '../ui/kit/dom.js';
 import { icon } from '../ui/kit/icons.js';
 import { Button, IconButton, Slider } from '../ui/kit/controls.js';
@@ -11,6 +13,9 @@ import { coachNotes } from './coach.js';
 import { rankProgress, insignia } from './progression.js';
 import { ACHIEVEMENTS } from './achievements.js';
 import { shareCard, exportReport } from './share.js';
+import { awardsFor, lightEnough } from './awards.js';
+import { drawMeme, saveMeme, memeBadge } from './meme.js';
+import { Modal } from '../ui/kit/overlay.js';
 import { scName, diffName, endingTitle, rankName, countryName, dayText, unlockName, UNLOCK_ICON, gradeStamp } from './labels.js';
 
 const COMPONENTS = ['lives', 'speed', 'economy', 'trust', 'equity', 'credibility', 'objectives', 'calibration'];
@@ -23,7 +28,7 @@ export function thin(a, n = 260) { if (!a || a.length <= n) return { data: a ?? 
 export function weekMean(h0, key, day) { const d = h0?.d; const a = h0?.[key]; if (!d?.length || !a) return null; let s = 0; let n = 0; for (let i = 0; i < d.length; i++) if (d[i] >= day - 3 && d[i] <= day + 3) { s += a[i]; n++; } return n ? s / n : null; }
 export const historicalOf = (app, s) => { const o = s.historical?.outcome ?? s.truth?.scenario?.historicalOutcome ?? app.sim?.SCENARIOS?.[s.config?.scenarioId]?.historicalOutcome ?? null; return o && typeof o === 'object' && [o.deaths, o.cases, o.days].some(Number.isFinite) ? o : null; };
 
-export function openAAR(app, s, truth, result, { onReplayEnding } = {}) {
+export function openAAR(app, s, truth, result, { onReplayEnding, live = null, isMeme = false, onMemeCard } = {}) {
   const scope = createScope(); const notes = coachNotes(s); const startISO = s.config?.startISO ?? '2027-01-01'; const hist = s.history ?? {}; let resolve; const done = new Promise((r) => { resolve = r; });
   const loops = new Set(); const run = (fn) => { loops.add(fn); return () => loops.delete(fn); }; let last = performance.now(); let raf = requestAnimationFrame(function step(now) { raf = requestAnimationFrame(step); const dt = Math.min(0.1, (now - last) / 1000); last = now; for (const f of [...loops]) f(dt); }); scope.add(() => cancelAnimationFrame(raf));
 
@@ -43,9 +48,9 @@ export function openAAR(app, s, truth, result, { onReplayEnding } = {}) {
 
   // ---- truth: the fog lifts
   function truthTab() {
-    const nat = s.national; const total = nat?.infections ?? s.infections.actual; const known = nat?.reportedCases ?? s.infections.reported; const inner = createScope(); const inf = thin(hist.inf); const rep = thin(hist.rep); const x = (st) => (i) => t('ui.dayN', { n: fmtNum((hist.d?.[0] ?? 0) + i * st) });
+    const nat = s.national; const total = nat?.infections ?? s.infections.actual; const known = nat?.reportedCases ?? s.infections.reported; const inner = createScope(); const inf = thin(perDay(hist, 'inf')); const rep = thin(perDay(hist, 'rep')); const x = (st) => (i) => t('ui.dayN', { n: fmtNum((hist.d?.[0] ?? 0) + i * st) });
     const chart = inner.use(LineChart({ label: T('meta.aar.chartCases'), height: 280, formatX: x(inf.step), series: [{ id: 'rep', label: T('meta.aar.reported'), data: rep.data, color: '--chart-2', dash: true }] }));
-    const dth = thin(hist.dth); const sh = thin(hist.sDth); const chart2 = inner.use(LineChart({ label: T('meta.aar.chartDeaths'), height: 220, formatX: x(dth.step), series: [{ id: 'a', label: T('meta.aar.actual'), data: dth.data, color: '--chart-1', area: true }, { id: 's', label: T('meta.aar.shadow'), data: sh.data, color: '--chart-5', dash: true }] }));
+    const dth = thin(perDay(hist, 'dth')); const sh = thin(perDay(hist, 'sDth')); const chart2 = inner.use(LineChart({ label: T('meta.aar.chartDeaths'), height: 220, formatX: x(dth.step), series: [{ id: 'a', label: T('meta.aar.actual'), data: dth.data, color: '--chart-1', area: true }, { id: 's', label: T('meta.aar.shadow'), data: sh.data, color: '--chart-5', dash: true }] }));
     const facts = h('ul', { class: 'rv-facts', hidden: true });
     const tr = s.truth ?? truth ?? {}; const seen = total > 0 ? known / total : 1;
     clear(facts).append(...[h('li', { class: 'is-lead' }, T(() => t('meta.aar.fogStat', { n: total < 100000 ? fmtNum(total) : fmtCompact(total), p: fmtPct(seen, seen < 0.1 ? 1 : 0) }))),
@@ -98,7 +103,12 @@ export function openAAR(app, s, truth, result, { onReplayEnding } = {}) {
     const pair = (label, real, you) => (Number.isFinite(real) ? h('div', { class: 'hist-row' }, h('span', { class: 'hist-label' }, label), ...[['real', real], ['you', you]].map(([k, v]) => h('div', { class: `hist-bar hist-${k}` }, h('span', null, T(`meta.aar.hist.${k}`)), h('i', { style: { '--v': String(Math.max(0.004, v / Math.max(1, real, you))) } }), h('b', null, compact(v))))) : null);
     return h('div', { class: 'rv-grid rv-review' }, Panel({ title: T('meta.aar.717'), class: 'rv-717' }, h('div', { class: 's717-row' }, tile('detect', x.detectDays, 7, x.met?.detect), tile('notify', x.notifyDays, 1, x.met?.notify), tile('respond', x.respondDays, 7, x.met?.respond))),
       hs ? Panel({ title: T('meta.aar.history'), class: 'rv-hist' }, pair(T('meta.aar.deaths'), hs.deaths, s.deaths.actual), pair(T('meta.aar.hist.cases'), hs.cases, s.national?.reportedCases ?? s.infections.reported), pair(T('meta.aar.days'), hs.days, s.days), hs.note && h('p', null, T(() => tl(hs.note))), hs.source && h('p', { class: 'muted' }, T(() => t('meta.aar.source', { s: tl(hs.source) })))) : null,
-      Panel({ title: T('meta.aar.coach'), class: 'rv-coach' }, h('ul', { class: 'coach-list' }, notes.map((n) => h('li', { class: `coach-${n.tone}` }, icon(n.tone === 'good' ? 'success' : n.tone === 'info' ? 'info' : 'warning'), h('p', null, T(n.key, n.params)))))));
+      Panel({ title: T('meta.aar.coach'), class: 'rv-coach' }, h('ul', { class: 'coach-list' }, notes.map((n) => h('li', { class: `coach-${n.tone}` }, icon(n.tone === 'good' ? 'success' : n.tone === 'info' ? 'info' : 'warning'), h('p', null, T(n.key, n.params)))))), awardStrip());
+  }
+  /** Three prizes nobody asked for. Absent after a grim run. */
+  function awardStrip() {
+    const list = awardsFor(s, live); if (!list.length) return null;
+    return h('section', { class: 'm-awards' }, h('h2', { class: 'section-title' }, T('meta.award.title')), h('ul', null, list.map((a) => h('li', { class: 'panel' }, h('span', { class: 'm-award-seal' }, icon(a.icon)), h('div', null, h('b', null, T(`${a.key}.n`)), h('p', null, T(() => t(`${a.key}.d`, a.params.who ? { ...a.params, who: t(a.params.who) } : a.params))))))));
   }
 
   // ---- career
@@ -122,11 +132,19 @@ export function openAAR(app, s, truth, result, { onReplayEnding } = {}) {
   const fail = () => app.ui.toasts.show({ tone: 'warning', title: T('meta.aar.exportFail') });
   const share = Button({ label: T('meta.aar.share'), icon: 'download', variant: 'ghost', onClick: () => shareCard(app, s).then(() => app.ui.toasts.show({ tone: 'success', title: T('meta.aar.shared') }), fail) });
   const exp = Button({ label: T('meta.aar.export'), icon: 'save', variant: 'ghost', onClick: () => { try { exportReport(app, s, notes); app.ui.toasts.show({ tone: 'success', title: T('meta.aar.exported') }); } catch { fail(); } } });
+  // the picture with one absurd headline: always for a meme run, otherwise only when the run was light enough to joke about
+  const openMeme = async () => {
+    const canvas = h('canvas', { class: 'm-meme-canvas', role: 'img', 'aria-label': T('meta.meme.card') }); let turn = 0; const draw = () => drawMeme(canvas, s, turn); await draw();
+    Modal({ title: T('meta.meme.card'), kicker: T('meta.meme.badge'), size: 'md', class: 'm-meme-modal', body: canvas, actions: [Button({ label: T('meta.meme.another'), icon: 'refresh', variant: 'ghost', onClick: () => { turn++; draw(); } }), Button({ label: T('meta.meme.save'), icon: 'download', variant: 'primary', onClick: () => saveMeme(canvas, s.days).then(() => { app.ui.toasts.show({ tone: 'success', title: T('meta.aar.shared') }); onMemeCard?.(); }, fail) })] });
+  };
+  const reel = app.cine?.has?.('recap') ? reelOf(s, { route: app.cine.routeSoFar?.() ?? [], app }) : null;
+  const film = reel ? Button({ label: T('meta.aar.trailer'), icon: 'film', variant: 'ghost', onClick: () => app.cine.play('recap', { reel, manual: true }) }) : null;
+  const pic = lightEnough(s) ? Button({ label: T('meta.meme.card'), icon: 'star', variant: 'ghost', onClick: openMeme }) : null;
   const stamp = gradeStamp(s.grade, 'm-grade-stamp'); const tone = s.tone ?? 'grim';
   const el = h('section', { class: ['meta-layer', 'rv-layer', `tone-${tone}`], role: 'dialog', 'aria-modal': 'true', 'aria-label': T('meta.aar.title'), dataset: { hud: 'aar' } },
-    h('header', { class: 'rv-head' }, h('div', { class: 'rv-heading' }, h('p', { class: 'kicker' }, T(() => `${t('meta.aar.title')}  ·  ${text(scName(app, s.config?.scenarioId))}  ·  ${text(diffName(app, s.config?.difficulty))}`)), h('h1', { tabIndex: -1 }, endingTitle(app, s.endingId, s)), h('p', { class: 'rv-when' }, dayText(s.days), h('span', { class: 'mono' }, T(() => fmtDate(s.days, startISO))))), onReplayEnding && Button({ label: T('meta.end.replay'), icon: 'film', variant: 'ghost', onClick: onReplayEnding }), stamp),
+    h('header', { class: 'rv-head' }, h('div', { class: 'rv-heading' }, h('p', { class: 'kicker' }, T(() => `${t('meta.aar.title')}  ·  ${text(scName(app, s.config?.scenarioId))}  ·  ${text(diffName(app, s.config?.difficulty))}`)), h('h1', { tabIndex: -1 }, endingTitle(app, s.endingId, s)), h('p', { class: 'rv-when' }, isMeme ? memeBadge() : null, dayText(s.days), h('span', { class: 'mono' }, T(() => fmtDate(s.days, startISO))))), onReplayEnding && Button({ label: T('meta.end.replay'), icon: 'film', variant: 'ghost', onClick: onReplayEnding }), stamp),
     tabs.el,
-    h('footer', { class: 'rv-foot' }, h('div', null, share, exp), h('div', null, Button({ label: T('meta.aar.home'), icon: 'home', variant: 'ghost', onClick: () => finish('title') }), Button({ label: T('meta.aar.retry'), icon: 'refresh', onClick: () => finish('retry') }), Button({ label: T('meta.aar.next'), icon: 'arrowRight', variant: 'primary', onClick: () => finish('next') }))));
+    h('footer', { class: 'rv-foot' }, h('div', null, ...[film, share, exp, pic].filter(Boolean)), h('div', null, Button({ label: T('meta.aar.home'), icon: 'home', variant: 'ghost', onClick: () => finish('title') }), Button({ label: T('meta.aar.retry'), icon: 'refresh', onClick: () => finish('retry') }), Button({ label: T('meta.aar.next'), icon: 'arrowRight', variant: 'primary', onClick: () => finish('next') }))));
   (app.ui.root ?? document.body).append(el); scope.add(trapFocus(el, { initial: el.querySelector('h1') }));
   animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); if (!reduced()) { animate(stamp, [{ opacity: 0, transform: 'scale(2.6) rotate(-14deg)' }, { opacity: 0, transform: 'scale(2.6) rotate(-14deg)', offset: 0.55 }, { opacity: 1, transform: 'scale(1) rotate(-4deg)' }], { duration: 1250, easing: 'cubic-bezier(.5,0,.8,.4)' }); setTimeout(() => { if (el.isConnected) app.audio?.sfx?.('impact', { gain: 0.7 }); }, 1150); }
   scope.add(tooltip(stamp, T('meta.aar.score', { n: fmtNum(s.score) }), { placement: 'bottom' }));

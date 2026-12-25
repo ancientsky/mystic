@@ -1,4 +1,5 @@
 // Files made on the device: the share card (canvas → PNG) and the JSON run report. No network.
+import { perDay } from '../cine/days.js';
 import { h } from '../ui/kit/dom.js';
 import { t, fmtNum, fmtCompact, getLang } from '../i18n/index.js';
 import { cssColor } from '../ui/kit/chart.js';
@@ -17,7 +18,7 @@ export function paintCard(canvas, app, s) {
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1626'); bg.addColorStop(0.6, '#05080f'); bg.addColorStop(1, '#04060b'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   // planet limb and the run's own curves
   g.save(); g.beginPath(); g.arc(980, 900, 560, 0, 7); const lg = g.createRadialGradient(980, 900, 500, 980, 900, 600); lg.addColorStop(0, 'rgba(79,216,255,0)'); lg.addColorStop(0.62, 'rgba(79,216,255,.30)'); lg.addColorStop(1, 'rgba(79,216,255,0)'); g.fillStyle = lg; g.arc(980, 900, 640, 0, 7); g.fill(); g.restore();
-  const hist = s.history ?? {}; const a = hist.dth ?? []; const b = hist.sDth ?? []; const max = Math.max(1e-9, ...a, ...b);
+  const hist = s.history ?? {}; const a = perDay(hist, 'dth'); const b = perDay(hist, 'sDth'); const max = Math.max(1e-9, ...a, ...b);
   const curve = (arr, stroke, dash, w) => { if (arr.length < 2) return; g.beginPath(); arr.forEach((v, i) => { const x = 70 + (i / (arr.length - 1)) * (W - 140); const y = 560 - (v / max) * 170; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.setLineDash(dash); g.strokeStyle = stroke; g.lineWidth = w; g.lineJoin = 'round'; g.stroke(); g.setLineDash([]); };
   curve(b, 'rgba(180,198,216,.55)', [7, 7], 2.5); curve(a, tint, [], 4);
   g.textBaseline = 'alphabetic'; g.fillStyle = '#4fd8ff'; g.font = '700 30px Orbitron, sans-serif'; g.fillText('MYSTIC', 70, 84); g.fillStyle = '#8397ab'; g.font = `500 20px ${ui}`; g.fillText(t('meta.share.fiction'), 250, 83);

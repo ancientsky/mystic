@@ -139,4 +139,32 @@ export const INSERTS = {
     const cols = 34; const rows = 6; const sx = w / cols; const sy = h / rows; g.font = `${Math.round(Math.min(sy * 0.6, sx * 1.15))}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i = 0; i < cols * rows; i++) { const mut = rnd(i + 200) < 0.035; const k = mut ? clamp01((t - 1.5 - rnd(i) * 2.5) * 3) : 0; g.globalAlpha = clamp01(t * 2 - rnd(i + 1)) * (k ? 1 : 0.32); g.fillStyle = k > 0.4 ? c.magenta : c.ink3; g.fillText('ACGU'[Math.floor(rnd(i + (k > 0.4 ? 1 : 0) * 33) * 4)], (i % cols + 0.5) * sx, (Math.floor(i / cols) + 0.5) * sy); if (k > 0.4) { g.strokeStyle = c.magenta; g.lineWidth = 1; g.strokeRect((i % cols) * sx + 1, Math.floor(i / cols) * sy + 2, sx - 2, sy - 4); } } g.globalAlpha = 1;
   },
+  /** Two numbers that should have been the same (d.a, d.b), written one after the other. */
+  pair(g, w, h, t, d, c) {
+    const size = Math.min(h * 0.62, w * 0.2); g.font = `700 ${Math.round(size)}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.globalAlpha = smooth((t - 0.4) / 1.4) * 0.8; g.fillStyle = c.ink2; g.fillText(String(d.a), w * 0.3, h / 2);
+    g.globalAlpha = smooth((t - 4.2) / 1.6); g.fillStyle = c.amber; g.fillText(String(d.b), w * 0.7, h / 2);
+    g.globalAlpha = smooth((t - 3) / 1.5) * 0.7; g.strokeStyle = c.ink3; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w * 0.5, h * 0.2); g.lineTo(w * 0.5, h * 0.8); g.stroke(); g.globalAlpha = 1;
+  },
+  /** A wall of zeros. d.odd: one square is something else; d.find: it is found and lit; d.fall: the zeros give way. */
+  zeros(g, w, h, t, d, c) {
+    const cols = 30; const rows = 8; const sx = w / cols; const sy = h / rows; const odd = 5 * cols + 21; g.font = `${Math.round(Math.min(sy * 0.62, sx * 0.95))}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < cols * rows; i++) {
+      const on = clamp01(t * 2.4 - (i % cols) * 0.06 - rnd(i) * 0.5); if (!on) continue; const it = !!d.odd && i === odd; const late = clamp01((t - 3.2 - rnd(i + 70) * 5) * 2.2); const turned = d.fall ? late : 0;
+      const found = it && d.find ? smooth((t - 4) / 1.4) : 0; const rest = d.find ? 1 - 0.65 * smooth((t - 4) / 1.6) : 1;
+      g.globalAlpha = on * (it ? 0.5 + 0.5 * found : (0.34 + 0.2 * rnd(i + 3)) * rest); g.fillStyle = turned > 0.5 ? c.red : it ? (d.find ? c.green : c.amber) : c.cyan;
+      g.fillText(turned > 0.5 ? String(1 + Math.floor(rnd(i + 11) * 9)) : it ? '1' : '0', (i % cols) * sx + sx / 2, Math.floor(i / cols) * sy + sy / 2);
+      if (found) { g.globalAlpha = found; g.strokeStyle = c.green; g.lineWidth = 1.5; g.strokeRect((i % cols) * sx + 1, Math.floor(i / cols) * sy + 1, sx - 2, sy - 2); }
+    }
+    g.globalAlpha = 1;
+  },
+  /** The evidence board: pins and threads. d.off: it is being cleared, square by square; otherwise one thread ends in nothing. */
+  threads(g, w, h, t, d, c) {
+    const n = 11; const at = (i) => [w * (0.08 + 0.84 * ((i * 0.618) % 1)), h * (0.12 + 0.76 * rnd(i + 41))]; const gone = (i) => (d.off ? smooth((t - 3.5 - i * 0.55) / 0.8) : 0);
+    g.lineWidth = 1.3; g.strokeStyle = c.red;
+    for (let i = 1; i < n; i++) { const [ax, ay] = at(i); const [bx, by] = at(Math.floor(rnd(i + 5) * i)); const k = ease((t - 0.8 - i * 0.28) / 1.2); if (k <= 0) continue; g.globalAlpha = 0.6 * (1 - gone(i)); g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); g.stroke(); }
+    if (!d.off) { const [ax, ay] = at(n - 1); const k = ease((t - 4.4) / 3); g.globalAlpha = 0.7; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + (w * 1.02 - ax) * k, ay + h * 0.12 * k); g.stroke(); g.setLineDash([]); }
+    for (let i = 0; i < n; i++) { const [x, y] = at(i); const k = clamp01((t - i * 0.28) * 3) * (1 - gone(i)); if (!k) continue; const q = Math.min(w, h) * 0.1; g.globalAlpha = k * 0.9; g.fillStyle = c.panel; g.fillRect(x - q * 0.7, y - q / 2, q * 1.4, q); g.strokeStyle = c.grid; g.strokeRect(x - q * 0.7, y - q / 2, q * 1.4, q); g.fillStyle = c.amber; g.beginPath(); g.arc(x, y - q * 0.36, 2.6, 0, TAU); g.fill(); g.strokeStyle = c.red; }
+    g.globalAlpha = 1;
+  },
 };

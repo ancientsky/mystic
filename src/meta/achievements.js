@@ -30,14 +30,22 @@ const LIST = [
   ['runs10', 1, 'calendar', ({ m }) => m.totals.runs >= 10], ['runs25', 2, 'calendar', ({ m }) => m.totals.runs >= 25], ['runs50', 3, 'calendar', ({ m }) => m.totals.runs >= 50], ['days5000', 2, 'calendar', ({ m }) => m.totals.days >= 5000], ['better', 1, 'refresh', ({ ctx }) => ctx?.improvedBy >= 10],
   ['daily1', 1, 'calendar', ({ m }) => count(m.daily) >= 1], ['daily7', 2, 'calendar', ({ ctx }) => (ctx?.streak ?? 0) >= 7], ['daily30', 3, 'calendar', ({ m }) => count(m.daily) >= 30], ['oath', 1, 'handshake', ({ m }) => Object.values(m.daily).some((d) => d.oath)],
   ['night', 1, 'clock', ({ ctx }) => ctx?.hour >= 2 && ctx.hour < 4, { secret: true }], ['credits', 1, 'film', ({ ctx }) => !!ctx?.creditsSeen, { secret: true }],
+  // the office, in all its glory
+  ['forms50', 1, 'check', ({ s }) => (s.stats.actions ?? 0) + (s.stats.decisions ?? 0) >= 50], ['call300', 2, 'users', ({ s }) => s.stats.maxAffected >= 150], ['zero_pc', 2, 'scales', ({ live }) => live?.pc != null && Math.round(live.pc) === 0],
+  ['podium', 1, 'mic', ({ s }) => s.stats.briefings >= 30], ['deskless', 1, 'folder', ({ live, s }) => live?.unreadMax >= 99 && s.days >= 60], ['rerun5', 1, 'refresh', ({ m }) => { const c = {}; return m.runs.some((r) => !r.meme && (c[r.seed] = (c[r.seed] ?? 0) + 1) >= 5); }],
+  ['stare', 1, 'globe', ({ ctx }) => !!ctx?.stared, { secret: true }], ['coffee', 1, 'clock', ({ ctx }) => !!ctx?.tutorialDone, { secret: true }], ['forms500', 2, 'check', ({ s }) => s.stats.actions >= 300, { secret: true }], ['score42', 2, 'target', ({ s }) => Math.round(s.score) === 42, { secret: true }],
+  ['lunch', 1, 'clock', ({ ctx }) => ctx?.hour === 12, { secret: true }], ['friday13', 1, 'calendar', ({ ctx }) => !!ctx?.friday13, { secret: true }], ['crt', 1, 'film', ({ ctx }) => !!ctx?.crt, { secret: true }], ['wordmark', 1, 'info', ({ ctx }) => !!ctx?.wordmark, { secret: true }],
+  // meme mode: earned there and nowhere else
+  ['meme_first', 1, 'star', ({ s, ctx }) => !!ctx?.meme && s.days > 0, { meme: true }], ['meme_win', 2, 'star', ({ s, ctx }) => !!ctx?.meme && win(s), { meme: true }], ['meme_5', 2, 'refresh', ({ m }) => m.runs.filter((r) => r.meme).length >= 5, { meme: true }], ['meme_daily', 2, 'calendar', ({ ctx }) => !!ctx?.meme && !!ctx.daily, { meme: true }], ['meme_card', 1, 'download', ({ ctx }) => !!ctx?.memeCard, { meme: true }],
   ['rank5', 1, 'award', ({ m }) => rankOf(m.xp) >= 5], ['rank10', 2, 'award', ({ m }) => rankOf(m.xp) >= 10], ['rank14', 3, 'award', ({ m }) => rankOf(m.xp) >= 14],
 ];
-export const ACHIEVEMENTS = LIST.map(([id, tier, icon, test, o]) => ({ id, tier, icon, test, secret: !!o?.secret }));
+export const ACHIEVEMENTS = LIST.map(([id, tier, icon, test, o]) => ({ id, tier, icon, test, secret: !!o?.secret, meme: !!o?.meme }));
 export const TIER_XP = [0, 50, 120, 250];
 /** Ids newly earned. A predicate that throws (missing field in a foreign campaign's Summary) simply does not fire. */
 export function evaluate({ s = null, m, live = null, ctx = {} }) {
   const out = [];
-  for (const a of ACHIEVEMENTS) { if (m.ach[a.id]) continue; let ok = false; try { ok = !!a.test({ s: s ?? NONE, m, live, ctx }); } catch { ok = false; } if (ok) out.push(a.id); }
+  // A meme run can only earn meme medals.
+  for (const a of ACHIEVEMENTS) { if (m.ach[a.id] || (ctx.meme && !a.meme)) continue; let ok = false; try { ok = !!a.test({ s: s ?? NONE, m, live, ctx }); } catch { ok = false; } if (ok) out.push(a.id); }
   return out;
 }
 /** Stand-in while no run has just ended: every numeric comparison with undefined is false. */
