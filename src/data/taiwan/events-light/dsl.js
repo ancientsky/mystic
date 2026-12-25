@@ -36,9 +36,16 @@ let n = 0;
 /** A light scene. `o` as in E(), plus p (phases) and q (pathogens). */
 export function light(id, o, title, body, choices) {
   const { p = '0-7', q = 'any', w = 1, tags = '', ...rest } = o;
-  const ev = E(`lt_${id}`, p, q, { pick: 'random', ...rest, w: w * 3, tags: `light ${tags}`.trim() }, title, body, choices);
+  const ev = E(`lt_${id}`, p, q, { pick: 'random', ...rest, w: w * 1.7, tags: `light ${tags}`.trim() }, title, body, choices);
   ev.trigger.conditions.push(...plain(CALM));
   ev.effects = [{ op: 'flag', name: 'tw.lt.rest', x: 1 }, queue(TICK_IDS[n++ % TICK_IDS.length], REST), { op: 'flag', name: 'tw.lt.seen', x: 1, add: true }];
+  return ev;
+}
+/** A later page of a light story: reached only through a choice (`next: 'lt_<id>@days'`), and dropped if the days turn grim. */
+export function part(id, o, title, body, choices) {
+  const { tags = '', ...rest } = o;
+  const ev = E(`lt_${id}`, '0-7', 'any', { pick: 'random', chain: true, ...rest, tags: `light ${tags}`.trim() }, title, body, choices);
+  ev.trigger.conditions.push(...plain(STEADY));
   return ev;
 }
 /** A line on the ticker: no choices, reached only through a queued trigger, never blocked (it may carry a flag to lower). */

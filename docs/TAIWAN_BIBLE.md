@@ -331,11 +331,11 @@ the investigator needs. A doctor's drug choice is mentioned only at the level fo
 
 | Layer | Export | Count | Switch |
 |---|---|---|---|
-| Real and funny | `TW_LIGHT_EVENTS`: office 16, food 16, seasons 15, neighbourhood 23 | 70 | always on |
-| Rumours, answered kindly (tag `rumour`) | part of the 70 | 5 | always on |
+| Real and funny | `TW_LIGHT_EVENTS`: office 16, food 16, seasons 15, neighbourhood 23, duty 18, town 25, calendar 12, haunted 16 (`LIGHT_BY_THEME`) | 141 | always on |
+| Rumours, answered kindly (tag `rumour`) | part of the 141 | 9 | always on |
 | Ticker lines that end a rest period | `LIGHT_TICKS` | 8 | always on |
-| Openly absurd, real effects | `TW_MEME_EVENTS` | 26 decisions, 12 ticker lines | opt-in, locked twice |
-| Easter eggs | `TW_EASTER_EGGS` | 28 | data for the HUD and meta layers |
+| Openly absurd, real effects | `TW_MEME_EVENTS` | 50 decisions, 19 ticker lines | opt-in, locked twice |
+| Easter eggs | `TW_EASTER_EGGS` | 58 | data for the HUD and meta layers |
 
 **Tone.** The joke is on paperwork, meetings, systems, weather and lunch. Growers, vendors, aunties, temple volunteers, wardens
 and clerks are the clever ones. The temple volunteer declines to divine a statistic; the Tao colleague and the Amis elder set
@@ -344,9 +344,18 @@ Taichung gunfire joke (it mocks a place), quotations from real people, brands. T
 
 **Spacing.** A light scene needs the home system not overloaded, a phase other than the peak, falling or low deaths, and about a
 week since the last death milestone (home 1, 10, 100, 1,000, 10,000; and the first death anywhere). Firing raises `tw.lt.rest`; a
-ticker line lowers it 24 days later (`REST`). Measured over the 8 scenarios with 2 seeds each: 4.0 scenes a run for the
-`mitigate` bot, 4.4 for `eliminate`, 2.3 for `open`. A run that collapses stays serious, and `white_coat` (120 days in a hospital)
-shows none or one.
+ticker line lowers it 24 days later (`REST`). Measured over the 8 scenarios with 2 seeds each: 3.8 a run for the `mitigate` bot, 4.1 for `eliminate`, 2.6 for `open`, at most 10 (365 days); about every second run meets a haunted scene. A run that collapses stays serious, and `white_coat` (120 days in a hospital)
+shows none or one. Later pages of a story (`part()` in `dsl.js`) come 5–10 days after a choice, inside the same rest period, and are dropped if the days turn grim.
+
+**The mango thread.** Mango is 忙果, "busy fruit": `mango_shift` → `mango_study` (season is the confounder) →
+`mango_abroad`, which answers the mango festival notices of the world pack (`ft_mango_*` in `src/data/events/fruit.js`). Meme mode has `mango_hour`.
+
+**Haunted wards and hotels** (`haunted.js`, tag `haunted`; 16 scenes, 4 of them rumours). Rules: no scene mentions a patient, a loss or a
+real place; fieldwork finds an ordinary cause (a door seal, a flat battery, supper at three, a cleaning robot, a cat, energy saving), or
+the scene stays warm and undecided; colleagues who knock first or lay out biscuits are professionals, and the game takes no side.
+`that_room` is the operational version: a rumour empties an isolation room. Finding the cause or holding an offering brings surge
+beds back, leaving it alone leads to `rumour_grows`, and scolding costs trust and staff. `no_room_four` → `two_metres` → `warm_chair` is a
+mystery in three pages: the noises are the clue to a shared air duct, and the person who opened it is not blamed.
 
 **Meme mode.** `withTaiwanMemeMode(config, pack)` returns a new config with `start.flags.meme = 1` and the events appended.
 `twMemePack()` gives `{ defs, locales }`: load the locales before the game starts, and append the same `defs` to the
@@ -358,6 +367,8 @@ ask the player first. The global switch (`src/meta/meme.js`) skips campaign conf
 visual, cursor or prop. Only eggs on the `game` clock may carry `effects`; apply those through the engine so that replays hold.
 Player text is never voiced. Melodies (Beethoven; Bądarzewska) are in the public domain: synthesise them, do not
 use recordings. The shop door chime is original and must not resemble a real one.
+The kind `night` (`call_light`) needs one more rule in the runner: local hour equals `hour`, and today's local date falls inside one of `ranges`
+(the seventh lunar month, 2026–2030). Haunted eggs have no sound and at most one slow change of light; under reduced motion only the text shows.
 
 ## 6. National variables and endings
 
@@ -482,7 +493,7 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
   `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
 - A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
   `tw.fest.*` each day.
-- Pace: 570 events (1.1 MB of definitions, a third of it the spacing conditions of the light scenes; 1.8 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- Pace: 641 events (1.5 MB of definitions, half of it the spacing conditions of the light scenes; 1.9 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
 - Scenarios map to sim profiles through `simScenario`; `summer_classroom` uses `ev71`. Durations, goals and Case File offers: "Scenario rules" above.
@@ -514,8 +525,8 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
 | `events-field/*.js` | 62 field-craft events by kind of investigation, `FIELD_BY_TYPE` |
 | `events-ecommerce/*.js` | 30 events in three chains, `ECOMMERCE_BY_FAMILY` |
 | `events-field2/*.js` | 108 field events in ten themes, `FIELD2_BY_THEME` |
-| `events-light/*.js` | 70 light scenes, 8 ticker lines, the opt-in meme pack, 28 easter eggs (§5.7) |
-| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 570 (never the memes) |
+| `events-light/*.js` | 141 light scenes, 8 ticker lines, the opt-in meme pack, 58 easter eggs (§5.7) |
+| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 641 (never the memes) |
 | `endings-draft.js` | 11 endings |
 | `actions-draft.js`, `actions/*.js` | 64 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |

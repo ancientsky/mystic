@@ -1,0 +1,111 @@
+// Second batch of easter eggs (contract: top of eggs.js). The haunted ones keep the rules of haunted.js, and in addition:
+// one soft change of light at most, never a flash, never a sudden sound, nothing that moves towards the player. Under
+// reduced motion only the text shows. Triggers of type `typed` use Latin letters, because an input method hides the others.
+import { egg, V } from './egg-dsl.js';
+
+const chose = (event, choice) => ({ when: { choice: `tw.lt_${event}`, is: choice } });
+const met = (event) => ({ when: { event: `tw.lt_${event}` } });
+/** The seventh lunar month in the Gregorian calendar (from LUNAR_DATES in ../calendar.js: the fifteenth, less two weeks). */
+export const SEVENTH_MONTH = [['2026-08-13', '2026-09-10'], ['2027-08-02', '2027-08-31'], ['2028-08-20', '2028-09-18'], ['2029-08-10', '2029-09-07'], ['2030-07-30', '2030-08-28']];
+
+export const EGGS_MORE = [
+  // ---- the campaign calendar
+  egg('spring_rolls', 'date', 'game', { festival: 'qingming' }, 'campaign', 'run', { toast: 'line', prop: 'spring_roll_double_wrapped' },
+    'Qingming: a spring roll on the desk, wrapped twice.',
+    { line: ['包兩層皮，比較不會破。防護也是', 'Two wrappers, and it won\'t burst. The same goes for protection', '皮は二枚だと破れません。感染対策も同じです'] }),
+  egg('exam_pencil', 'date', 'game', { festival: 'exams' }, 'campaign', 'run', { toast: 'line', prop: 'pencil_and_rice_dumpling' },
+    'Exam season: a sharpened pencil next to a rice dumpling, a pun on "passing" older than anyone in the room.',
+    { line: ['包「中」。考場已消毒，橡皮擦請自備', 'Good luck. The hall has been disinfected. Bring your own eraser', '合格祈願。会場は消毒済みです。消しゴムはご持参ください'] }),
+  egg('first_bell', 'date', 'game', { festival: 'school' }, 'campaign', 'run', { toast: 'line', prop: 'dinosaur_sticker' },
+    'First day of school: a dinosaur sticker has appeared on the edge of the monitor.',
+    { line: ['開學了。有人在螢幕上貼了一隻恐龍', 'Term has begun. Somebody has stuck a dinosaur on the monitor', '新学期です。誰かが画面に恐竜を貼りました'] }),
+  egg('jab_plaster', 'date', 'game', { festival: 'fluvax' }, 'campaign', 'run', { ticker: 'line', prop: 'round_plaster' },
+    'Flu vaccine season: a round plaster on the arm of the commander\'s chair.',
+    { line: ['流感疫苗開打。椅子的扶手也貼了一塊', 'Flu vaccines are here. The arm of the chair has had one too', '流感の予防接種が始まりました。椅子の腕にも一枚貼ってあります'] }),
+  egg('polling_stamp', 'date', 'game', { festival: 'election' }, 'campaign', 'run', { toast: 'line', prop: 'ink_pad_and_sanitiser' },
+    'Election season: an ink pad and a bottle of hand gel side by side. No colours, no numbers, no names.',
+    { line: ['請洗手、請排隊、請自己決定', 'Wash your hands, join the queue, make up your own mind', '手を洗い、列に並び、自分で決めてください'] }),
+  egg('last_firework', 'date', 'game', { festival: 'nye' }, 'campaign', 'run', { toast: 'line', visual: 'one_slow_gold_bloom' },
+    'New Year\'s Eve: a single slow bloom of gold over the globe\'s night side. It fades in over two seconds; no bursts.',
+    { line: ['散場的人，都先去找廁所了', 'The crowd is leaving, by way of the toilets', '帰る人たちは、まずトイレを探しています'] }),
+
+  // ---- the player's own clock
+  egg('before_close', 'time', 'real', { hour: 16, minute: 52 }, 'campaign', 'day', { toast: 'line', prop: 'letter_marked_urgent' },
+    '16:52 local time: a request for data arrives, due by close of business.',
+    { line: ['來函一件，期限：今天下班前', 'One letter received. Deadline: close of business today', '文書を一件受理。期限は本日の終業まで'] }),
+  egg('handover', 'time', 'real', { hour: 7, minute: 30 }, 'any', 'day', { toast: 'line', visual: 'morning_grade' },
+    '07:30 local time: the night shift hands over, and the light warms a little.',
+    { line: ['大夜班交班完畢。最後兩個字：平安', 'The night shift has handed over. The last word was "peace"', '夜勤の申し送りが終わりました。最後の一言は「平安」'] }),
+  egg('go_to_bed', 'time', 'real', { hour: 23, minute: 30 }, 'any', 'day', { toast: 'line' },
+    '23:30 local time: advice from everybody\'s mother.',
+    { line: ['早點睡。疫情明天還在，你要先在', 'Go to bed. The epidemic will be here tomorrow. Make sure you are', '早く寝てください。流行は明日もあります。まず、あなたが元気で'] }),
+  egg('nurses_day', 'date', 'real', { monthDay: ['05-12'] }, 'title campaign', 'day', { toast: 'line', prop: 'paper_crane_and_pen' },
+    '12 May, International Nurses Day.',
+    { line: ['護理師節快樂。今天，請坐下來喝完那杯水', 'Happy Nurses Day. Today, sit down and finish that glass of water', '看護の日です。今日は座って、その一杯の水を飲み終えてください'] }),
+  egg('teachers_day', 'date', 'real', { monthDay: ['09-28'] }, 'title campaign', 'day', { toast: 'line', prop: 'chalk_and_apple' },
+    '28 September, Teachers\' Day in Taiwan.',
+    { line: ['老師辛苦了。那張座位表，救了一個群聚', 'Thank you, teachers. That seating plan solved a cluster', '先生方、ありがとうございます。あの座席表が集団感染を解きました'] }),
+  egg('railway_day', 'date', 'real', { monthDay: ['06-09'] }, 'title campaign', 'day', { ticker: 'line', prop: 'railway_lunch_box' },
+    '9 June, Railway Day in Taiwan.',
+    { line: ['鐵路節。各位旅客，現在可以打開便當了', 'Railway Day. Ladies and gentlemen, you may open your lunch', '鉄道の日です。皆さま、お弁当をどうぞ'] }),
+  egg('tree_day', 'date', 'real', { monthDay: ['03-12'] }, 'title campaign', 'day', { toast: 'line', prop: 'basil_pot' },
+    '12 March, Arbor Day in Taiwan: a pot of basil on the sill, already missing a few leaves.',
+    { line: ['植樹節。陽台那盆九層塔，今天又少了一點', 'Arbor Day. There is a little less basil on the balcony again', '植樹の日。ベランダのバジルが、今日もまた少し減りました'] }),
+
+  // ---- hands on the keyboard, and names
+  egg('mango_plate', 'input', 'real', { typed: ['mango'] }, 'campaign', 'session', { toast: 'line', prop: 'mango_plate_untouched' },
+    'Typing "mango": a plate of sliced mango that nobody in the room will touch.',
+    { line: ['有人放了一盤芒果。沒有人承認，也沒有人敢吃', 'Somebody has left a plate of mango. Nobody admits it, and nobody dares', '誰かがマンゴーを一皿置きました。誰も認めず、誰も食べません'] }),
+  egg('say_peace', 'input', 'real', { typed: ['pingan'] }, 'any', 'session', { toast: 'line' },
+    'Typing "pingan" (peace): the room says it back.',
+    { line: ['平安。大家都平安', 'Peace. Peace to all of us', '平安。皆が平安でありますように'] }),
+  egg('pearl_order', 'input', 'real', { typed: ['boba', 'zhennai'] }, 'any', 'session', { toast: 'line', prop: 'pearl_tea_cup' },
+    'Typing "boba": the order form comes round.',
+    { line: ['甜度？冰塊？第四十二份，已登記', 'Sugar? Ice? Order forty-two, noted', '甘さは？ 氷は？ 四十二件目、承りました'] }),
+  egg('overtime', 'input', 'real', { typed: ['jiaban', 'overtime'] }, 'campaign', 'session', { toast: 'line' },
+    'Typing "jiaban" (overtime): the form for that exists.',
+    { line: ['加班申請單已送出。核准時間：下班後', 'Overtime request sent. It will be approved after hours', '残業の申請を送りました。承認は終業後になります'] }),
+  egg('senior', 'name', 'real', { nameIs: ['學姊', '學長'] }, 'any', 'session', { toast: 'line' },
+    'A commander named "senior nurse": every procedure is now correctly cited.',
+    { line: ['學姊好。以下程序，依據：學姊說的', 'Good morning, senior. Source for all procedures below: you', '先輩、おはようございます。以下の手順の出典は「先輩」です'] }),
+  egg('fruit_name', 'name', 'real', { nameIs: ['芒果', '鳳梨', '旺來'] }, 'any', 'session', { toast: 'line' },
+    'A commander named after one of the two fruits.',
+    { line: ['指揮官的名字，本單位值班時不方便稱呼', 'We regret that the commander\'s name cannot be used on duty', '指揮官のお名前は、当直中は口にできません'] }),
+  egg('tea_name', 'name', 'real', { nameIs: ['珍奶', '珍珠奶茶', '半糖少冰'] }, 'any', 'session', { toast: 'line' },
+    'A commander named after a drink.',
+    { line: ['指揮官，請問需要吸管嗎？', 'Commander, would you like a straw?', '指揮官、ストローはお付けしますか'] }),
+
+  // ---- things the story leaves on the desk
+  egg('egg_still_up', 'state', 'game', met('standing_egg'), 'campaign', 'run', { toast: 'line', prop: 'egg_standing' },
+    'After the egg-standing scene, one egg stays upright on the shelf for the rest of the run.',
+    { line: ['那顆蛋還站著。大家走路都變輕了', 'The egg is still standing. Everyone walks more softly', 'あの卵はまだ立っています。皆、そっと歩くようになりました'] }),
+  egg('mango_paper', 'state', 'game', chose('mango_study', 'publish'), 'campaign', 'run', { toast: 'line', prop: 'framed_paper_with_footnote' },
+    'After publishing the mango study: a framed first page, with the footnote underlined.',
+    { line: ['〈季節是干擾因子〉已裱框。註腳畫了底線', '"Season Is a Confounder" has been framed, with the footnote underlined', '「季節は交絡因子」が額に入りました。注に下線が引いてあります'] }),
+  egg('pink_box', 'state', 'game', chose('pink_masks', 'wear'), 'campaign', 'run', { toast: 'line', prop: 'pink_mask_box' },
+    'After wearing pink on the podium: a drawing arrives from the boy.',
+    { line: ['收到一張圖：指揮官，頭很大，口罩是粉紅色的', 'A drawing has arrived: the commander, with a very large head and a pink mask', '絵が届きました。頭の大きな指揮官が、ピンクのマスクをしています'] }),
+
+  // ---- haunted, gently
+  egg('call_light', 'night', 'real', { hour: 3, ranges: SEVENTH_MONTH }, 'title', 'day', { toast: 'line', visual: 'call_light_once' },
+    'The seventh lunar month, between 03:00 and 03:59 local time: the small call light above a ward door on the title fades up and down once over three seconds. No sound. Under reduced motion only the text shows.',
+    { line: ['呼叫鈴亮了一下。已去看過，只是打個招呼', 'A call light came on. We went to look. Just saying hello', '呼び出し灯が一度点きました。見てきました。ご挨拶だったようです'] }),
+  egg('orange_cat', 'state', 'game', chose('weighing_bed', 'cat'), 'campaign', 'run', { toast: 'line', prop: 'orange_cat_on_chair' },
+    'After finding the four-kilogram visitor a home: an orange cat sleeps on the spare chair.',
+    { line: ['四點二公斤，已簽到', 'Four point two kilograms, signed in', '四・二キロ、出勤しました'] }),
+  egg('room_four_key', 'state', 'game', met('warm_chair'), 'campaign debrief', 'run', { toast: 'line', prop: 'brass_key_no_four' },
+    'After the mystery of the fourth floor: a brass key with the number four on its tag.',
+    { line: ['一把四號房的鑰匙。現在是員工休息室', 'A key to room four. It is the staff room now', '四号室の鍵です。今は職員の休憩室です'] }),
+  egg('robot_badge', 'state', 'game', chose('floor_cleaner', 'hire'), 'campaign', 'run', { toast: 'line', prop: 'robot_with_badge' },
+    'After the cleaning robot joins the night roster: it passes along the bottom of the shelf, once.',
+    { line: ['夜班同仁經過。它向你點了一下燈', 'A colleague from the night shift goes by, and dips its lights to you', '夜勤の同僚が通りました。明かりで会釈をしてくれました'] }),
+  egg('knock_three', 'input', 'real', { typed: ['knock', 'daraole'] }, 'any', 'session', { toast: 'line', visual: 'door_line_of_light' },
+    'Typing "knock": a thin line of warm light under a door, and good manners.',
+    { line: ['請進。記得先等一下，側身讓一讓', 'Come in. Wait a moment first, and leave room to pass', 'どうぞ。少し待って、道を空けてからお入りください'] }),
+  egg('noodle_smell', 'time', 'real', { hour: 1, minute: 20 }, 'campaign', 'day', { toast: 'line', prop: 'steaming_noodle_cup' },
+    '01:20 local time: somebody behind the wall is having supper.',
+    { line: ['牆的另一邊，有泡麵的味道', 'There is a smell of noodles on the other side of the wall', '壁の向こうから、即席麺のにおいがします'] }),
+  egg('motion_light', 'idle', 'real', { idleSeconds: 260 }, 'campaign', 'session', { toast: 'line', visual: 'edge_dim_slow' },
+    'After 260 quiet seconds the edges of the room dim slowly, like a corridor on a motion sensor. Any input brings them back.',
+    { line: ['感應燈以為這裡沒有人。揮揮手', 'The motion light thinks nobody is here. Give it a wave', '人感知の明かりは、誰もいないと思っています。手を振ってください'] }),
+];

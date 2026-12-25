@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as sim from '../../src/sim/index.js';
-import { TW_LIGHT_EVENTS, LIGHT_TICKS, TW_MEME_EVENTS, TW_MEME_MUTATOR, TW_EASTER_EGGS, REST, twMemePack, withTaiwanMemeMode } from '../../src/data/taiwan/events-light/index.js';
+import { TW_LIGHT_EVENTS, LIGHT_TICKS, TW_MEME_EVENTS, TW_MEME_MUTATOR, TW_EASTER_EGGS, LIGHT_BY_THEME, REST, twMemePack, withTaiwanMemeMode } from '../../src/data/taiwan/events-light/index.js';
 import { ALL_TAIWAN_EVENTS } from '../../src/data/taiwan/events-all.js';
 import { toEventDefs } from '../../src/data/taiwan/adapter.js';
 import { checkText } from '../../src/data/history/validate.js';
@@ -10,7 +10,9 @@ import { taiwanWorld, taiwanConfig, playNational } from '../sim/natbot.mjs';
 
 const ALL = [...TW_LIGHT_EVENTS, ...LIGHT_TICKS, ...TW_MEME_EVENTS];
 const MEMES = TW_MEME_EVENTS.filter((e) => e.choices.length);
-const memeIds = new Set(TW_MEME_EVENTS.map((e) => e.id)), lightIds = new Set(TW_LIGHT_EVENTS.map((e) => e.id));
+const HAUNTED = ALL.filter((e) => e.tags.includes('haunted'));
+const HAUNTED_EGGS = ['call_light', 'orange_cat', 'room_four_key', 'robot_badge', 'knock_three', 'noodle_smell', 'motion_light'];
+const memeIds = new Set(TW_MEME_EVENTS.map((e) => e.id)), lightIds = new Set(TW_LIGHT_EVENTS.map((e) => e.id)), parts = new Set(TW_LIGHT_EVENTS.filter((e) => e.chainOnly).map((e) => e.id));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const has = (ev, probe) => ev.trigger.conditions.some((c) => same(c, probe));
 const triples = [
@@ -20,7 +22,13 @@ const triples = [
 ];
 
 test('counts, unique ids and titles', () => {
-  assert.ok(TW_LIGHT_EVENTS.length >= 60 && MEMES.length >= 25 && TW_EASTER_EGGS.length >= 25);
+  assert.ok(TW_LIGHT_EVENTS.length >= 130 && MEMES.length >= 48 && TW_EASTER_EGGS.length >= 55);
+  // round nine on its own: fifty openings besides the haunted ones; nine haunted scenes, three rumours, four memes, six eggs
+  const opens = (list) => list.filter((e) => !e.chainOnly);
+  assert.ok(opens([...LIGHT_BY_THEME.duty, ...LIGHT_BY_THEME.town, ...LIGHT_BY_THEME.calendar]).length >= 50);
+  assert.ok(HAUNTED.filter((e) => !e.tags.includes('meme') && !e.tags.includes('rumour')).length >= 8);
+  assert.ok(opens(HAUNTED).filter((e) => e.tags.includes('rumour')).length >= 3 && HAUNTED.filter((e) => e.tags.includes('meme')).length >= 4);
+  assert.ok(HAUNTED_EGGS.every((id) => TW_EASTER_EGGS.some((g) => g.id === `tw.egg.${id}`)) && HAUNTED_EGGS.length >= 6);
   const ids = [...ALL_TAIWAN_EVENTS, ...TW_MEME_EVENTS, ...TW_EASTER_EGGS].map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length);
   const titles = [...ALL_TAIWAN_EVENTS, ...TW_MEME_EVENTS].map((e) => e.title.zh), dup = titles.filter((t, i) => titles.indexOf(t) !== i);
@@ -59,6 +67,22 @@ test('tone guard: no wrong targets, no real brands, no real people', () => {
   for (const g of TW_EASTER_EGGS) assert.ok(!BRANDS.test(g.note) && !PERSONS.test(g.note), g.id);
 });
 
+// Ward folklore is about doors, pumps, cats and good manners. Nobody in it is lost, mourned or real.
+const HAUNTED_GUARD = {
+  zh: /死|亡|逝|往生|過世|去世|離世|太平間|大體|冤|怨|厲鬼|女鬼|鬼魂|幽靈|靈異|附身|作祟|上吊|跳樓|輕生|血|屍|告別式|迷信的人|台大|榮總|長庚|馬偕|國泰|慈濟|奇美|成大|亞東|新光|圓山|君悅|福華|晶華|喜來登|希爾頓/,
+  en: /\b(dead|deaths?|died|dying|deceased|passed away|corpse|body|bodies|morgue|mortuary|funeral|murder\w*|suicid\w*|haunts? by|spirits? of|blood\w*|scream of|cursed?|Hyatt|Hilton|Sheraton|Marriott|Mackay|Chang Gung|Tzu Chi|Cathay)\b/i,
+  ja: /死|亡く|亡霊|霊安|遺体|怨|呪|祟|幽霊|血|自殺|成仏|葬/,
+};
+test('haunted scenes: no patient, no loss, no real place, and nobody is called a fool', () => {
+  assert.ok(HAUNTED.length >= 15);
+  const own = new Set([...HAUNTED.map((e) => e.id), ...HAUNTED_EGGS.map((id) => `tw.egg.${id}`)]);
+  for (const [id, t] of triples) if (own.has(id)) for (const l of ['zh', 'en', 'ja']) assert.ok(!HAUNTED_GUARD[l].test(t[l]), `${id} ${l}: "${t[l].match(HAUNTED_GUARD[l])?.[0]}"`);
+  // a room with a reputation costs something, and there is more than one honest way out
+  const room = TW_LIGHT_EVENTS.find((e) => e.id === 'tw.lt_that_room'), [trace, offering, leave, scold] = room.choices.map((c) => JSON.stringify(c));
+  assert.match(trace, /"surge"/); assert.match(offering, /"surge"/); assert.match(leave, /lt_rumour_grows/); assert.match(scold, /t\.trust","x":-/);
+  for (const g of TW_EASTER_EGGS.filter((x) => HAUNTED_EGGS.includes(x.id.slice(7)))) assert.ok(!g.payload.sfx && !g.payload.music && !/flash|jump|sudden|strobe/i.test(g.note + (g.payload.visual || '')), g.id);
+});
+
 test('three layers: the rumours are tagged and always answered', () => {
   const rumours = TW_LIGHT_EVENTS.filter((e) => e.tags.includes('rumour'));
   assert.ok(rumours.length >= 5);
@@ -67,7 +91,7 @@ test('three layers: the rumours are tagged and always answered', () => {
 
 test('spacing is data: a rest period, lifted by a ticker line', () => {
   const ticks = new Map(LIGHT_TICKS.map((e) => [e.id, e]));
-  for (const e of TW_LIGHT_EVENTS) {
+  for (const e of TW_LIGHT_EVENTS.filter((x) => !x.chainOnly)) {
     assert.ok(e.once && has(e, { not: { flag: 'tw.lt.rest' } }) && has(e, { v: 'overloaded', op: '==', x: 0 }) && has(e, { flag: 'tw.phase', op: '!=', x: 4 }), e.id);
     assert.ok(e.effects.some((x) => x.op === 'flag' && x.name === 'tw.lt.rest' && x.x === 1), e.id);
     const q = e.effects.find((x) => x.op === 'trigger');
@@ -99,7 +123,9 @@ test('played out: three to five light moments a campaign, far apart, never near 
   for (const { where, log, grim, days, state } of runs) {
     const light = log.filter((e) => lightIds.has(e.id));
     per.push([light.length, days, where]);
-    for (let i = 1; i < light.length; i++) assert.ok(light[i].day - light[i - 1].day >= REST, `${where}: ${light[i].id}`);
+    const starts = light.filter((e) => !parts.has(e.id));
+    for (let i = 1; i < starts.length; i++) assert.ok(starts[i].day - starts[i - 1].day >= REST, `${where}: ${starts[i].id}`);
+    for (let i = 1; i < light.length; i++) assert.ok(light[i].day - light[i - 1].day >= 3, `${where}: ${light[i - 1].id}, ${light[i].id}`);
     for (const e of light) assert.ok(!grim.some((d) => e.day >= d && e.day - d < 6), `${where}: ${e.id} too soon after a grim milestone`);
     assert.ok(!log.some((e) => memeIds.has(e.id)) && !state.flags['tw.mm.seen'], where);
   }

@@ -4,6 +4,7 @@
 //   kind     'date' | 'time' | 'input' | 'state' | 'idle' | 'name'
 //   clock    'real' = the player's own clock or hands; 'game' = the campaign's calendar and state.
 //            Only 'game' eggs may carry payload.effects (engine effects DSL), so seeds and replays stay honest.
+//   kind     also 'night' (eggs2.js): { hour, ranges: [['YYYY-MM-DD', 'YYYY-MM-DD'], …] }, an hour of the player's clock on certain days
 //   trigger  one of: { monthDay: ['MM-DD', …] } · { festival } (tw.fest.<id> is up) · { hour, minute } ·
 //            { taps: [ms gaps], tolerance } · { clicks, on } · { idleSeconds } · { nameIs: […] } · { typed: […] } · { when: condition }
 //   where    screens: 'title' | 'campaign' | 'briefing' | 'debrief' | 'any'
@@ -12,13 +13,9 @@
 // Rules for every implementer: never block input; no strobing; skip movement under reduced motion (the text still shows);
 // stay silent while a grim milestone or a death report is on screen; player text is never spoken aloud (voiced: false).
 // Melodies are nineteenth-century pieces in the public domain, to be synthesised from the score. No recordings.
-import { L } from '../dsl.js';
+import { egg, V } from './egg-dsl.js';
+import { EGGS_MORE } from './eggs2.js';
 
-const egg = (id, kind, clock, trigger, where, limit, payload, note, text = {}) => ({
-  id: `tw.egg.${id}`, kind, clock, trigger, where: where.split(' '), limit, payload: { voiced: false, ...payload }, note,
-  text: Object.fromEntries(Object.entries(text).map(([k, v]) => [k, L(v)])),
-});
-const V = (v, op, x) => ({ v, op, x });
 const M = (piece, composer, how) => ({ piece, composer, how });
 const TRUCK_A = M('Für Elise, opening phrase', 'L. van Beethoven', 'thin, slightly out of tune electronic chime; pans left to right over 12 s, muffled as if two lanes away');
 const TRUCK_B = M('The Maiden\'s Prayer, main theme', 'T. Bądarzewska', 'the same chime, further off; fades under the city ambience');
@@ -118,4 +115,5 @@ export const TW_EASTER_EGGS = [
   egg('late_shift', 'state', 'game', { when: { all: [{ flag: 'tw.m.burn', op: '>=', x: 60 }, { flag: 'tw.phase', op: '!=', x: 4 }] } }, 'campaign', 'run', { toast: 'line', prop: 'hand_cream_and_note', effects: [{ op: 'flag', name: 'tw.m.burn', x: -2, add: true }] },
     'When the front line is worn out, a tube of hand cream and a note appear on the duty desk.',
     { line: ['便條：「先去睡，剩下的我來。」沒有署名', 'A note: "Go and sleep. I\'ll do the rest." It is not signed', '書き置き。「先に寝て。残りはやるから」。名前はありません'] }),
+  ...EGGS_MORE,
 ];
