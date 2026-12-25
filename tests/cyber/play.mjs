@@ -87,12 +87,12 @@ export const STRATEGIES = {
 const pick = (ev, choiceId) => ev.choices.find((c) => c.id === choiceId);
 
 /** Play one whole campaign. Returns { game, runner, epilogue, summary, log }. */
-export function playCyber(world, variant, strategyName, { seed = 'e2e', mode = 'global', stopAt = Infinity, dropHooks = false } = {}) {
+export function playCyber(world, variant, strategyName, { seed = 'e2e', mode = 'global', stopAt = Infinity, dropHooks = false, useEffects = false } = {}) {
   const strat = STRATEGIES[strategyName];
   const { config } = buildCyberConfig(seed, { variant, mode });
   const game = sim.createGame(world, config);
   let runner = createCyberRunner({ seed, variant, mode });
-  const log = { events: [], chapters: [], delegated: [], beats: [], acts: [], hooks: [], actions: [], rejected: [], soft: [], checkpoints: [], incidents: [], closed: [], statements: [], verified: [], repaired: [], dropped: [], purged: 0, interlude: null };
+  const log = { events: [], chapters: [], delegated: [], beats: [], acts: [], hooks: [], actions: [], rejected: [], soft: [], checkpoints: [], incidents: [], closed: [], statements: [], verified: [], repaired: [], dropped: [], maxPending: 0, purged: 0, interlude: null };
   const perform = (cmds) => {
     for (const c of cmds) {
       if (c.type === 'beat') log.beats.push(c.id);
@@ -103,6 +103,7 @@ export function playCyber(world, variant, strategyName, { seed = 'e2e', mode = '
       else if (c.type === 'incidentClosed') log.closed.push(`${c.id}:${c.outcome}`);
       else if (c.type === 'triggerEvent') { if (sim.triggerEvent(game, world, c.id, { delay: c.delay }).ok) log.events.push(c.id); else log.rejected.push(c.id); }
       else if (c.type === 'applyHook') { if (dropHooks) { log.dropped.push(c.hook); continue; } const r = sim.applyHook(game, world, { hook: c.hook, strength: c.strength }); (r.ok ? log.hooks : log.rejected).push(c.hook); }
+      else if (c.type === 'action' && useEffects && c.effects) { const r = sim.applyEffects(game, world, c.effects, { source: c.source }); (r.ok ? log.actions : log.rejected).push(c.action.type); }
       else if (c.type === 'action') { const r = sim.applyAction(game, world, c.action); (r.ok ? log.actions : c.soft ? log.soft : log.rejected).push(c.action.type + (c.action.feed ? ':' + c.action.feed : '') + (r.ok ? '' : '=' + r.reason)); }
       else if (c.type === 'incident') {
         log.incidents.push(c.id);
@@ -114,6 +115,7 @@ export function playCyber(world, variant, strategyName, { seed = 'e2e', mode = '
     }
   };
   const decide = () => {
+    log.maxPending = Math.max(log.maxPending, game.pendingDecisions.length);
     let guard = 0;
     while (game.pendingDecisions.length && guard++ < 12) {
       const dec = sim.getView(game, world).pendingDecisions[0]; const open = dec.choices.filter((x) => x.available);
@@ -133,7 +135,7 @@ export function playCyber(world, variant, strategyName, { seed = 'e2e', mode = '
       const got = runner.onSimEvents(sim.drainOutbox(game));
       for (const x of got.verified) {
         log.verified.push(x.sys); log.purged += x.purged;
-        if (strat.repair && runner.view().integrity.find((r) => r.id === x.sys)?.assessed === 'compromised') { perform(runner.containSystem(x.sys).commands); perform(runner.restoreSystem(x.sys).commands); log.repaired.push(x.sys); }
+        if (strat.repair && x.status === 'compromised') { perform(runner.containSystem(x.sys).commands); perform(runner.restoreSystem(x.sys).commands); log.repaired.push(x.sys); }
       }
     }
     perform(runner.tick({ day: game.day, ended: !!game.ended, trigger: game.ended ? game.ended.trigger : null, pending: game.pendingDecisions.length, info: sim.getView(game, world).info }));

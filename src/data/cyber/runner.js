@@ -73,6 +73,10 @@ export const ACT_DAYS = ACTS.filter((a) => a.index >= 1 && a.index <= 4).map((a)
 export const LOSS_TRIGGERS = ['catastrophe', 'mandate', 'collapse', 'ruin', 'no_confidence', 'split', 'resigned', 'info_harm'];
 /** People living under the rumour, in millions, when the controller does not say (harm is scored per million). */
 export const DEFAULT_POP_M = { global: 8000, national: 23.4 };
+/** Story decisions the runner may put on the commander's desk in one day (also the engine's `pacing.maxEventsPerDay`). */
+export const MAX_DECISIONS_PER_DAY = 2;
+/** Story decisions offered on a given day: two on most days, one every third day, so that a run shows 30–40 of them. */
+export const decisionsForDay = (day) => (day % 3 === 0 ? 1 : MAX_DECISIONS_PER_DAY);
 
 // ---- chapters -------------------------------------------------------------------------------------------------------
 
@@ -180,7 +184,7 @@ export function infoFor(variantId, mode = 'global') {
 
 // director actions: how the runner writes campaign-side outcomes into the engine (applyAction is immediate; the event
 // queue fires one event a day and is kept for the story decisions). The HUD must hide category `cyber-director`.
-const dirAction = (id, effects) => ({ id, cat: 'cyber-director', nameKey: 'cyber.dir.name', descKey: 'cyber.dir.desc', cost: { funds: 0, pc: 0 }, target: 'none', tags: ['cyber', 'hidden'], effects });
+const dirAction = (id, effects) => ({ id, hidden: true, cat: 'cyber-director', nameKey: 'cyber.dir.name', descKey: 'cyber.dir.desc', cost: { funds: 0, pc: 0 }, target: 'none', tags: ['cyber', 'hidden'], effects });
 const CONF_STEPS = [50, 60, 70, 80, 90, 95, 100];
 const CRED_STEPS = [16, 8, 4, 2, 1];
 const short = (id, prefix) => (id.startsWith(prefix) ? id.slice(prefix.length) : id);
@@ -228,9 +232,8 @@ export function directorActions() {
 }
 
 /**
- * The engine draws its first random event on day 6–11 whatever `pacing` says, and its built-in events assume an
- * ordinary outbreak (one of them seeds infections). This automatic news item outweighs them for that one slot; the
- * next slot is then a year away. It reads as the morning situation report.
+ * Round 2 used this automatic news item to occupy the engine's first random-event slot. Since `coreEvents: false`
+ * (SIM_API §15.1) it is no longer part of the config; the definition stays exported for controllers that referenced it.
  */
 export const FIRST_SLOT_EVENT = { id: 'cyber.dir.first-slot', titleKey: 'cyber.dir.slot.title', bodyKey: 'cyber.dir.slot.body', weight: 1e6, once: true, sev: 'info', category: 'cyber', effects: [], choices: [] };
 
@@ -248,7 +251,7 @@ export function buildCyberConfig(seed, opts = {}) {
   const v = VARIANT_BY_ID[variant]; const mode = opts.mode === 'national' ? 'national' : 'global';
   const content = {
     board: boardDefFor(),
-    extraEvents: [...EVENTS.filter((e) => e.mode === 'both' || e.mode === mode).map(L.toSimEventDef), FIRST_SLOT_EVENT],
+    extraEvents: EVENTS.filter((e) => e.mode === 'both' || e.mode === mode).map(L.toSimEventDef),
     extraActions: [...LEVERS.map(L.toSimActionDef), ...directorActions()],
   };
   const config = {
@@ -257,7 +260,8 @@ export function buildCyberConfig(seed, opts = {}) {
     info: infoFor(variant, mode),
     flagPrefix: 'cyb', meters: L.simMeters(),
     start: { cred: L.INITIAL_METERS.cred / 100 },
-    pacing: { gap: [300, 365] },                       // the story supplies the decisions
+    coreEvents: false,                                 // no built-in outbreak event inside this story (SIM_API §15.1)
+    pacing: { gap: [300, 365], maxEventsPerDay: MAX_DECISIONS_PER_DAY, overlap: true },   // the story supplies the decisions
     aftermath: { days: 120 },                          // a rumour that dies early does not end the campaign
     ...(mode === 'national' ? { home: 'TWN', nationalCore: false } : { origin: 'TWN' }),
     ...(v.sim.late ? { exposures: [{ day: v.sim.late.day, infections: 30 }] } : {}),
@@ -283,6 +287,12 @@ const FOUND = {
 const READING = { intact: 'trusted', degraded: 'degraded', compromised: 'compromised' };
 
 export const RUNNER_VERSION = 1;
+let DIRECTOR_FX = null;
+/** Effect list of a director action id (for controllers that apply it with sim.applyEffects), or null. */
+export function directorEffects(actionId) {
+  DIRECTOR_FX ??= Object.fromEntries(directorActions().map((a) => [a.id, a.effects]));
+  return DIRECTOR_FX[actionId] ?? null;
+}
 
 /**
  * Create a runner. opts: { seed, variant?, exclude?, mode?, popM?, state? }.
@@ -298,7 +308,12 @@ export function createCyberRunner(opts = {}) {
   const set = (next) => { st.campaign = next; };
   const variant = () => VARIANT_BY_ID[C().variant];
   const beat = (out, id) => { if (BEAT_IDS.has(id) && !st.beats.includes(id)) { st.beats.push(id); out.push({ type: 'beat', id }); } };
-  const action = (type, extra = {}, soft = false) => ({ type: 'action', action: { type, ...extra }, ...(soft ? { soft: true } : {}) });
+  // Director actions also carry their effect list: a controller whose engine has sim.applyEffects (SIM_API §15.2) may
+  // call applyEffects(game, world, c.effects, { source: c.source }) instead of applyAction(c.action). Either, not both.
+  const action = (type, extra = {}, soft = false) => {
+    const fx = directorEffects(type);
+    return { type: 'action', action: { type, ...extra }, ...(soft ? { soft: true } : {}), ...(fx ? { effects: fx, source: type } : {}) };
+  };
 
   /** Bring the engine's credibility in line after a campaign-only change (checkpoint, commitment, empty briefing). */
   function credSync(out, before) {
@@ -457,14 +472,20 @@ export function createCyberRunner(opts = {}) {
       openIncidents(out);
       worldMoves(out);
       const ch = dueChapter();
-      if (ch) { offerChapter(out, ch); return out; }
-      if (st.early || st.day >= LAST_DAY) return finish(out);
-      // one story decision a day: the engine's queue fires one event per step and none while a decision is open, so
-      // the next is queued while the previous is still on the player's desk (it fires on the step after the answer)
+      if (ch) offerChapter(out, ch);                     // the day's decisions are still queued behind the chapter
+      else if (st.early || st.day >= LAST_DAY) return finish(out);
+      if (st.early) return out;
+      // story decisions: the runner paces them (decisionsForDay); the engine fires what is queued on the next step
       st.awaiting = st.awaiting.filter((a) => st.day - a.day <= 4);                 // the engine dropped it; move on
-      if (st.awaiting.length < 2 && st.lastEventDay < st.day && !(obs.pending > 1)) {
-        const ev = nextEvent();
-        if (ev) { st.fired.push(ev.id); st.awaiting.push({ id: ev.id, day: st.day }); st.lastEventDay = st.day; out.push({ type: 'triggerEvent', id: ev.id, delay: 0 }); }
+      if (st.lastEventDay < st.day) {
+        // what is on the desk now is answered before the next step (the engine waits for it); what is queued and has
+        // not fired yet counts against today's share, so a day never brings more than MAX_DECISIONS_PER_DAY
+        const queued = Math.max(0, st.awaiting.length - (obs.pending ?? 0));
+        const room = Math.min(decisionsForDay(st.day), MAX_DECISIONS_PER_DAY - queued);
+        for (let k = 0; k < room; k++) {
+          const ev = nextEvent(); if (!ev) break;
+          st.fired.push(ev.id); st.awaiting.push({ id: ev.id, day: st.day }); st.lastEventDay = st.day; out.push({ type: 'triggerEvent', id: ev.id, delay: 0 });
+        }
       }
       return out;
     },
@@ -495,7 +516,10 @@ export function createCyberRunner(opts = {}) {
         if (!e || e.type !== 'infoVerified' || !SYSTEM_IDS.includes(e.feed)) continue;
         const s = C(); const entry = s.integrity[e.feed];
         set({ ...s, integrity: { ...s.integrity, [e.feed]: integrityTransition(entry, { event: 'verify', day: st.day, reading: READING[entry.truth] }, e.feed) } });
-        verified.push({ sys: e.feed, purged: e.purged ?? 0 });
+        // what the engine's certain answer was; a system it found compromised may be isolated and rebuilt whatever
+        // the campaign's own (noisy, possibly older) assessment says
+        st.flags[`bad.${e.feed}`] = e.status === 'compromised' ? 1 : 0;
+        verified.push({ sys: e.feed, purged: e.purged ?? 0, status: e.status ?? null });
       }
       return { verified };
     },
@@ -582,14 +606,15 @@ export function createCyberRunner(opts = {}) {
      */
     containSystem(sys) {
       const e = C().integrity[sys];
-      if (!e || st.phase !== 'running' || e.assessed !== 'compromised') return { ok: false, reason: 'not assessed compromised', commands: [] };
+      if (!e || st.phase !== 'running' || (e.assessed !== 'compromised' && !st.flags[`bad.${sys}`])) return { ok: false, reason: 'not assessed compromised', commands: [] };
       const s = C(); set({ ...s, integrity: { ...s.integrity, [sys]: { ...integrityTransition(e, { event: 'contain', day: st.day }, sys), assessed: 'degraded', assessedDay: st.day } } });
       return { ok: true, commands: [action('info.contain', { feed: sys }, true)] };
     },
     /** Rebuild a contained, degraded or paper-mode system from a clean state. Engine twin: info.restore. */
     restoreSystem(sys) {
       const e = C().integrity[sys];
-      if (!e || st.phase !== 'running' || !(e.assessed === 'degraded' || e.offline)) return { ok: false, reason: 'nothing to restore', commands: [] };
+      if (!e || st.phase !== 'running' || !(e.assessed === 'degraded' || e.offline || st.flags[`bad.${sys}`])) return { ok: false, reason: 'nothing to restore', commands: [] };
+      st.flags[`bad.${sys}`] = 0;
       const s = C(); const next = integrityTransition({ ...e, offline: false }, { event: 'restore', day: st.day }, sys);
       set({ ...s, integrity: { ...s.integrity, [sys]: { ...next, assessed: next.truth === 'intact' ? 'trusted' : e.assessed, assessedDay: st.day, assumed: false } } });
       return { ok: true, commands: [action('info.restore', { feed: sys }, true)] };
@@ -639,7 +664,7 @@ export function createCyberRunner(opts = {}) {
      */
     conclude(summary = {}) {
       const info = summary?.info ?? null;
-      if (info) set({ ...C(), engine: { belief: info.narrative?.final ?? 0, peak: Math.max(C().engine?.peak ?? 0, info.narrative?.peak ?? 0), harm: L.engineHarmIndex(info.harm, st.popM), raw: { ...info.harm } } });
+      if (info) set({ ...C(), engine: { belief: info.narrative?.final ?? 0, peak: Math.max(C().engine?.peak ?? 0, info.narrative?.peak ?? 0), harm: L.engineHarmIndex(info.harm, info.popM > 0 ? info.popM : st.popM), raw: { ...info.harm } } });
       const d = summary?.deaths; const deathsRatio = d && d.counterfactual > 0 ? d.actual / d.counterfactual : 1;
       const r = L.conclude(C(), { deathsRatio });
       st.phase = 'done';

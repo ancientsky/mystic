@@ -818,3 +818,13 @@ Eight truths × four strategies (passive, sound, alarmed, debunker) in global mo
 7. The engine has no hour clock; incident deadlines are entirely runner-side.
 8. `summary.info` carries no population; harm per million needs `popM`.
 9. Story events with mode `national` are left out of a global config (and the reverse), so event ids differ by mode.
+
+## 15. Round 3: adopting SIM_API §15
+
+- `coreEvents: false`; the `cyber.dir.first-slot` filler is no longer in the config (the definition and its text stay exported). Mismatches 3 and the first-slot note in §14.6 are closed.
+- `pacing: { maxEventsPerDay: 2, overlap: true }`. The runner offers two story decisions on most days and one every third day (`decisionsForDay`), also on chapter days, and never lets more than two wait at once. A run now shows 30 (global) or 31 (national) of the 67 decisions instead of 16–17. Command shape unchanged (`triggerEvent` with `delay: 0`).
+- Daily staff recovery went from 4 to 7 so that twice as many decisions do not starve the levers.
+- Director actions are `hidden: true`. Every director `action` command also carries `effects` and `source`: a controller with `sim.applyEffects` may call `applyEffects(game, world, c.effects, { source: c.source })` instead of `applyAction(c.action)`. Both paths give the same world (tested). `directorEffects(actionId)` exposes the list.
+- Statements pass their confidence to the engine (`cyber.say.<stance>.<pct>` carries `conf`; event statements carry the authored value; "verifying" stays at 50 %, which the engine treats as no claim). `conclude` uses `summary.info.popM` when present.
+- `onSimEvents` reports the engine's verified status; `containSystem` / `restoreSystem` accept a system the engine has found compromised even when the campaign's own assessment has moved on.
+- Still open from §14.6: 2 (two credibility ledgers), 4 (lever gating is runner-side), 5, 6, 7, 9.

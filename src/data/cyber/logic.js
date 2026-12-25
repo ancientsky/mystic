@@ -462,7 +462,7 @@ export function stepDay(state) {
   if (stance === 'silent' && s.narrative.b > PRESS_RULES.silentAbove) addMeter(s, 'cred', -PRESS_RULES.silentCred);
   s.nar.counter = Math.round(s.nar.counter * 70) / 100; s.nar.spoofedAlert = false;
   s.meters.panic = Math.round(s.meters.panic * 0.7);
-  addMeter(s, 'staff', 4);                                           // people sleep; capacity returns slowly
+  addMeter(s, 'staff', 7);                                           // people sleep; capacity returns slowly
   s.day += 1;
   s.integrity = advanceIntegrity(s.integrity, v, s.day);
   s.act = actForDay(s.day).id;

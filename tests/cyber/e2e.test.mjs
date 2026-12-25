@@ -5,7 +5,7 @@ import * as sim from '../../src/sim/index.js';
 import { loadWorld, loadTaiwanWorld, playCyber, STRATEGIES } from './play.mjs';
 import {
   buildCyberConfig, createCyberRunner, directorActions, replayOptions, CYBER_TEXT, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, ARCHIVE, LAST_DAY, EPILOGUE_DAY,
-  VARIANT_IDS, VARIANT_BY_ID, TRUTH_VARIANTS, EVENTS, LEVERS, BEATS, ENDINGS, INCIDENTS, logic as L,
+  MAX_DECISIONS_PER_DAY, directorEffects, VARIANT_IDS, VARIANT_BY_ID, TRUTH_VARIANTS, EVENTS, LEVERS, BEATS, ENDINGS, INCIDENTS, logic as L,
 } from '../../src/data/cyber/index.js';
 
 const world = await loadWorld();
@@ -46,6 +46,12 @@ test('buildCyberConfig: accepted by the engine for every truth in both modes; th
 
 test('director actions and story events are valid engine definitions with text for every key', () => {
   const acts = [...LEVERS.map(L.toSimActionDef), ...directorActions()];
+  for (const a of directorActions()) { assert.equal(a.hidden, true, a.id); assert.deepEqual(directorEffects(a.id), a.effects); }
+  const cfg0 = buildCyberConfig('k', { variant: 'a' }).config; const g0 = sim.createGame(world, cfg0);
+  assert.equal(cfg0.coreEvents, false);
+  assert.ok(!cfg0.extraEvents.some((e) => e.id === 'cyber.dir.first-slot'), 'the first-slot filler is gone');
+  const listed = sim.listActions(g0, world).map((a) => a.id ?? a.type);
+  assert.ok(listed.some((id) => String(id).startsWith('cyber.lv.')) && !listed.some((id) => /^cyber\.(dir|ch|say|inc|adj)\./.test(String(id))), 'director actions are not listed');
   assert.equal(new Set(acts.map((a) => a.id)).size, acts.length);
   for (const a of acts) {
     assert.deepEqual(sim.validateActionDef(a).errors ?? [], [], a.id);
@@ -82,7 +88,10 @@ test('every truth × every strategy plays to an ending through the real engine; 
       assert.ok(e.ending && VARIANT_BY_ID[v].endings.includes(e.ending.id) || e.ending.variants === 'all' || e.ending.variants.includes(v), `${v}/${s}: ${e.ending.id} in scope`);
       assert.equal(e.truth.id, v);
       assert.ok(r.log.chapters.includes(CHAPTER_PLAN[0].id) && r.log.chapters.length + r.log.delegated.length === CHAPTER_PLAN.length, `${v}/${s}: all seven chapters offered`);
-      assert.ok(r.log.events.length >= 12, `${v}/${s}: ${r.log.events.length} story decisions`);
+      assert.ok(r.game.ended || (r.log.events.length >= 28 && r.log.events.length <= 40), `${v}/${s}: ${r.log.events.length} story decisions`);
+      assert.ok(r.log.maxPending <= MAX_DECISIONS_PER_DAY, `${v}/${s}: at most two decisions on the desk (${r.log.maxPending})`);
+      const perDay = {}; for (const t of r.game.timeline) if (t.kind === 'decision') perDay[t.day] = (perDay[t.day] ?? 0) + 1;
+      assert.ok(Math.max(...Object.values(perDay)) <= MAX_DECISIONS_PER_DAY, `${v}/${s}: at most two decisions in a day`);
       assert.ok(r.log.checkpoints.length === 4 || r.game.ended, `${v}/${s}: four act checkpoints`);
       assert.ok(r.log.beats.includes('beat.cold-open') && r.log.beats.includes('beat.reveal'));
       assert.ok(r.game.ended || r.game.day === LAST_DAY, `${v}/${s}: ran to day ${r.game.day}`);
@@ -225,6 +234,21 @@ test('runner contract: blocking chapters, delegation, incidents on the controlle
   const lost = r2.tick({ day: 6, ended: true, trigger: 'mandate' });
   assert.ok(lost.some((c) => c.type === 'epilogue'));
   assert.equal(r2.conclude({}).ending.id, 'e.relieved');
+});
+
+test('applyEffects path (SIM_API §15.2): the same campaign, action for action', () => {
+  for (const [v, s] of [['a', 'sound'], ['d', 'sound'], ['h', 'alarmed'], ['g', 'passive']]) {
+    const a = play(v, s); const b = playCyber(world, v, s, { useEffects: true });
+    assert.deepEqual(b.log.rejected, [], `${v}/${s}`);
+    assert.equal(b.epilogue.ending.id, a.epilogue.ending.id, `${v}/${s}`);
+    assert.equal(b.epilogue.score, a.epilogue.score);
+    assert.equal(JSON.stringify(b.summary.info.harm), JSON.stringify(a.summary.info.harm), `${v}/${s}: identical world`);
+    assert.equal(cum(b), cum(a));
+  }
+  // conclude reads the population from the summary when the engine supplies it
+  const r = play('a', 'passive');
+  assert.ok(r.summary.info.popM > 0);
+  assert.equal(r.runner.state.campaign.engine.harm, L.engineHarmIndex(r.summary.info.harm, r.summary.info.popM));
 });
 
 test('archive and replays: chapters 2 and 3 from the start; truths are named only once seen', () => {

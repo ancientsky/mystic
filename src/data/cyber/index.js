@@ -35,7 +35,7 @@ import { EVENTS_TAIWAN } from './events-taiwan.js';
 import * as logic from './logic.js';
 import {
   buildCyberConfig, createCyberRunner, scenarioFor, infoFor, boardDefFor, directorActions, replayOptions, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, ARCHIVE,
-  LAST_DAY, RESPONSE_END, EPILOGUE_DAY, ACT_DAYS, LOSS_TRIGGERS, DEFAULT_POP_M, RUNNER_VERSION,
+  LAST_DAY, RESPONSE_END, EPILOGUE_DAY, ACT_DAYS, LOSS_TRIGGERS, DEFAULT_POP_M, RUNNER_VERSION, MAX_DECISIONS_PER_DAY, decisionsForDay, directorEffects, FIRST_SLOT_EVENT,
 } from './runner.js';
 import { CYBER_TEXT, LOCALES, cyberEntries } from './text.js';
 
@@ -96,6 +96,6 @@ export {
 };
 export {
   buildCyberConfig, createCyberRunner, scenarioFor, infoFor, boardDefFor, directorActions, replayOptions, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, ARCHIVE,
-  LAST_DAY, RESPONSE_END, EPILOGUE_DAY, ACT_DAYS, LOSS_TRIGGERS, DEFAULT_POP_M, RUNNER_VERSION, CYBER_TEXT, LOCALES, cyberEntries,
+  LAST_DAY, RESPONSE_END, EPILOGUE_DAY, ACT_DAYS, LOSS_TRIGGERS, DEFAULT_POP_M, RUNNER_VERSION, MAX_DECISIONS_PER_DAY, decisionsForDay, directorEffects, FIRST_SLOT_EVENT, CYBER_TEXT, LOCALES, cyberEntries,
 };
 export default CYBER_CAMPAIGN;
