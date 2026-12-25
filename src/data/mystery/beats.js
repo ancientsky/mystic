@@ -23,13 +23,13 @@ export const ACTS = [
     id: 'act2', index: 2, days: [22, 60], name: T('第二幕　確信', 'Act II: Conviction', '第二幕　確信'),
     premise: T('第二個點出現了。兩個點之間，只畫得出一條線。', 'A second point appears. Between two points only one line can be drawn.', '二つ目の点が現れた。二点の間に引ける線は、一本しかない。'),
     sim: 'Tomakomai lights up. Everything seems to converge on the ship. Governments press for a commitment; the first commitment window opens. Ends with Reversal 1.',
-    chapters: ['cf.wm-03-second-point', 'cf.wm-04-manifest'], checkpoint: 'act2',
+    chapters: ['cf.wm-03-second-point', 'cf.wm-04-manifest'], optionalChapters: ['cf.wm-04-manifest'], checkpoint: 'act2',
   },
   {
     id: 'act3', index: 3, days: [61, 110], name: T('第三幕　裂縫', 'Act III: Fracture', '第三幕　亀裂'),
     premise: T('你信任的那個聲音，開始出現雜訊。', 'The voice you trusted begins to carry noise.', '信頼していたあの声に、雑音が混じり始める。'),
     sim: 'Misallocation costs become visible on the globe (measures that do nothing, or the curve outrunning reports). Whistleblower, journalist and rival agency arcs open. Ends with Reversal 2.',
-    chapters: ['cf.wm-05-notebook', 'cf.wm-06-quiet-protocol'], checkpoint: 'act3',
+    chapters: ['cf.wm-05-notebook', 'cf.wm-06-quiet-protocol'], optionalChapters: ['cf.wm-06-quiet-protocol'], checkpoint: 'act3',
   },
   {
     id: 'act4', index: 4, days: [111, 170], name: T('第四幕　代價', 'Act IV: The Price', '第四幕　代価'),

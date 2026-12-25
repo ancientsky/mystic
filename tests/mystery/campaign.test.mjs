@@ -193,7 +193,7 @@ test('decision events: at least fifty, well-formed, with effects that resolve', 
 
 test('endings: at least twelve, several dark, some unresolved; conditions use known variables; flags are settable', () => {
   assert.ok(ENDINGS.length >= 12, `${ENDINGS.length} endings`);
-  const known = new Set(['pkg', 'mandate', 'cred', 'believed', 'trust', 'proof', 'calibration', 'wrongCommits', 'deathsRatio', 'board.axesCorrect', 'board.routeCommitAct', ...Object.keys(AXES).map((a) => `board.${a}.correct`)]);
+  const known = new Set(['pkg', 'mandate', 'cred', 'believed', 'trust', 'proof', 'calibration', 'wrongCommits', 'deathsRatio', 'toll', 'board.axesCorrect', 'board.routeCommitAct', ...Object.keys(AXES).map((a) => `board.${a}.correct`)]);
   const settable = new Set();
   for (const e of EVENTS) for (const c of e.choices) for (const f of c.effects) if (f.op === 'flag') settable.add(f.name.replace(/^mys\./, 'flag.'));
   for (const cf of CHAPTERS) for (const n of Object.values(cf.nodes)) for (const f of n.effects ?? []) if (f.key.startsWith('flag.')) settable.add(f.key);

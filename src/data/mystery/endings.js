@@ -20,7 +20,7 @@ export const ENDINGS = [
       '理事会の採決は11分で終わった。あなたは謝辞を受け、部屋を出され、廊下の端で入館証を回収された。\n\nウィットロックはその日の午後に着任した。彼はあなたのエビデンスボードを呼び出し、長い時間それを見ていた。ボードには正しいものも含まれていた。どれがそうだったのか、知る者はもういない。'),
   },
   {
-    id: 'e.long-night', tone: 'catastrophic', packages: 'all', when: [V('deathsRatio', '>=', 1)],
+    id: 'e.long-night', tone: 'catastrophic', packages: 'all', when: [V('deathsRatio', '>=', 1), V('toll', '>=', 1000)],
     title: T('長夜', 'The Long Night', '長い夜'),
     text: T(
       '事後檢討報告的第一頁有一張圖：兩條曲線。一條是實際發生的事；另一條，是如果MYSTIC什麼都沒做。\n\n第二條比較低。\n\n你讀了那張圖很多次。資源被送到錯的地方，信任花在錯的命令上，而真正需要的東西，從來沒有被提出來。',
@@ -28,7 +28,7 @@ export const ENDINGS = [
       '事後検証報告書の1ページ目に、図が一つある。二本の曲線。一本は実際に起きたこと。もう一本は、MYSTICが何もしなかった場合。\n\n二本目の方が低い。\n\nあなたはその図を何度も読んだ。資源は誤った場所に送られ、信頼は誤った命令に費やされ、本当に必要だったものは、ついに提案されなかった。'),
   },
   {
-    id: 'e.wrong-war', tone: 'catastrophic', packages: ['g'], when: [V('flag.attributed_wrong', '==', 1)],
+    id: 'e.wrong-war', tone: 'catastrophic', packages: ['g'], when: [V('flag.attributed_wrong', '>=', 1)],
     title: T('誤戰', 'The Wrong War', '誤った戦争'),
     text: T(
       '你說出了一個名字。四十八小時內，兩國召回大使；第九天，海峽上空的民航機開始繞道。\n\n抗生素其實夠用，病人其實救得回來。但邊界關了，樣本過不去，藥也過不去。\n\n那份文件後來被證明是偽造的。更正聲明發出的那一天，沒有人在看新聞——他們在看別的。',
@@ -44,7 +44,7 @@ export const ENDINGS = [
       '14日。あらゆる指針、あらゆる国境、あらゆる隔離ホテルが、その数字の上に築かれていた。\n\n潜伏期は24日だった。\n\n誰かがその二つの数字をホワイトボードに並べて書いた時、流行はすでに41か国に及んでいた。あなたが見た曲線はどれも本物だった。ただ、どれも5週間前のものだった。'),
   },
   {
-    id: 'e.second-outbreak', tone: 'grim', packages: ['h'], when: [V('flag.stood_down', '==', 1), V('board.route.correct', '==', 0)],
+    id: 'e.second-outbreak', tone: 'grim', packages: ['h'], when: [V('flag.stood_down', '>=', 1), V('board.route.correct', '==', 0)],
     title: T('第二個疫情', 'The Second Outbreak', '二つ目の流行'),
     text: T(
       '貝類下架，失憶的病例歸零。記者會上有人鼓掌，部長握了你的手。應變層級在當天下午調降。\n\n第十九天，三家醫院的胸腔科同時滿床。那些病人從頭到尾都在名單上——只是被算進了另一種病裡。\n\n你解開了一個謎。它是真的。它只是不是全部。',
@@ -52,7 +52,7 @@ export const ENDINGS = [
       '貝は回収され、健忘の症例はゼロになった。記者会見では拍手が起き、大臣があなたの手を握った。対応レベルはその日の午後に引き下げられた。\n\n19日目、3つの病院の呼吸器病棟が同時に満床になった。その患者たちは最初からリストに載っていた。別の病気として数えられていただけだ。\n\nあなたは謎を一つ解いた。それは本物だった。ただ、全部ではなかった。'),
   },
   {
-    id: 'e.quiet-protocol', tone: 'pyrrhic', packages: ['d', 'f'], when: [V('flag.deal_asterion', '==', 1)],
+    id: 'e.quiet-protocol', tone: 'pyrrhic', packages: ['d', 'f'], when: [V('flag.deal_asterion', '>=', 1)],
     title: T('靜默協議', 'The Quiet Protocol', '沈黙の手順'),
     text: T(
       '你拿到了名冊、批次紀錄、所有你需要的東西。疫情在六週內受到控制，比任何模型預測的都快。\n\n交換條件是一頁紙。上面寫著，事件的「起源調查結論為不確定」。你簽了。\n\n救回來的人是真的。那一頁紙也是真的。它現在收在一個你有鑰匙的櫃子裡，而你再也沒有打開過。',
@@ -60,7 +60,7 @@ export const ENDINGS = [
       '名簿も、ロット記録も、必要なものはすべて手に入った。流行は6週間で制御された。どのモデルの予測よりも早かった。\n\n代価は一枚の紙だった。そこには、起源調査の結論は「不確定」と書かれている。あなたは署名した。\n\n救われた人々は本物だ。あの紙も本物だ。それは今、あなたが鍵を持つ書庫の中にあり、あなたは二度とそれを開けていない。'),
   },
   {
-    id: 'e.silent-host', tone: 'grim', packages: ['a'], when: [V('flag.cull_nocomp', '==', 1)],
+    id: 'e.silent-host', tone: 'grim', packages: ['a'], when: [V('flag.cull_nocomp', '>=', 1)],
     title: T('沉默宿主', 'Silent Host', '沈黙の宿主'),
     text: T(
       '撲殺令在星期一公布。星期二清晨，三個鄉鎮的鹿場空了一半。\n\n貨車走的是夜路。鹿被賣到沒有人會問的地方，鹿茸照樣切，照樣泡酒。接下來八個月，病例出現在十一個從未養過鹿的縣市。\n\n你找到了宿主。然後你教會了牠的主人，怎麼把牠藏起來。',
@@ -68,7 +68,7 @@ export const ENDINGS = [
       '殺処分命令は月曜日に公示された。火曜日の夜明けには、3つの町の鹿舎の半分が空になっていた。\n\nトラックは夜道を使った。鹿は誰も何も訊かない場所へ売られ、鹿茸はこれまで通り切られ、酒に漬けられた。その後8か月で、鹿を飼ったことのない11の県市に症例が現れた。\n\nあなたは宿主を見つけた。そして飼い主たちに、それを隠す方法を教えた。'),
   },
   {
-    id: 'e.theatre', tone: 'grim', packages: ['a', 'c', 'd', 'e', 'g'], when: [V('flag.lockdown_major', '==', 1), V('board.route.correct', '==', 0)],
+    id: 'e.theatre', tone: 'grim', packages: ['a', 'c', 'd', 'e', 'g'], when: [V('flag.lockdown_major', '>=', 1), V('board.route.correct', '==', 0)],
     title: T('劇場', 'Theatre', '劇場'),
     text: T(
       '封鎖持續了四十七天。街道很安靜，數字照樣上升。\n\n後來的調查用了一個詞：「無效」。沒有人傳染給任何人。被關在家裡的兩百萬人，和這場疫情之間唯一的關係，是他們付了帳。\n\n下一次——會有下一次——當你真的需要他們留在家裡，他們會記得這四十七天。',
@@ -92,7 +92,7 @@ export const ENDINGS = [
       'あなたは第三幕の時点で正しかった。議事録には明確に残っている。日付、時刻、あなたの言葉そのまま。\n\n誰も動かなかった。証拠が薄いと言う者、時期が悪いと言う者、何も言わない者。\n\n2年後の調査報告書は、あなたの評価を「先見的」と記した。その言葉は214ページにある。あなたは報告書を閉じ、棚に戻した。正しかったかどうかは、最初から問題ではなかった。'),
   },
   {
-    id: 'e.hold-the-line', tone: 'bittersweet', packages: ['g'], when: [V('board.route.correct', '==', 1), V('flag.referred_ivm', '==', 1)],
+    id: 'e.hold-the-line', tone: 'bittersweet', packages: ['g'], when: [V('board.route.correct', '==', 1), V('flag.referred_ivm', '>=', 1)],
     title: T('不歸因', 'No Name Given', '名指しせず'),
     text: T(
       '你找到了三個場館，找到了所有在場的人，把藥送到他們手上。然後你站上講臺，說了一句全世界都不想聽的話：「這不是我能回答的問題。」\n\n證據移交給獨立查證機制。十四個月後，他們的結論是：行為者無法確認。\n\n沒有人被指認。沒有戰爭。有人想寄一封信，而你拒絕替他投遞。',

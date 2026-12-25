@@ -180,9 +180,9 @@ export const EVENTS_LATE = [
     ]),
   EV('attribution', 4, 'all', 'whitlock', { note: 'Act IV. In G this is the trap (Reversal 3 if resisted). In every package, naming a state is wrong.', day: [115, 160] },
     T('一個名字', 'A name', '一つの名前'),
-    T('惠特洛克把一份文件滑過桌面。「內部文件，菌株編號，採購紀錄。全都指向同一個國家。我們有中高度信心。安理會四十八小時後開會，他們想聽MYSTIC怎麼說。全世界都在等你說出一個名字。」',
-      'Whitlock slides a file across the table. "Internal documents, strain numbers, procurement records. All pointing at one state. We assess with moderate-to-high confidence. The Security Council meets in forty-eight hours and wishes to hear MYSTIC. The whole world is waiting for you to say a name."',
-      'ウィットロックが書類を机の上に滑らせた。「内部文書、株番号、調達記録。すべてが一つの国を指しています。我々の確度は中〜高。安保理は48時間後に開かれ、MYSTICの見解を聞きたがっている。世界中が、あなたが一つの名前を言うのを待っています」'),
+    T('惠特洛克把一份文件滑過桌面。「內部文件，菌株編號，採購紀錄。全都指向同一個國家。我們有中高度信心。全球衛生安全理事會四十八小時後開會，他們想聽MYSTIC怎麼說。全世界都在等你說出一個名字。」',
+      'Whitlock slides a file across the table. "Internal documents, strain numbers, procurement records. All pointing at one state. We assess with moderate-to-high confidence. The Global Health Security Council meets in forty-eight hours and wishes to hear MYSTIC. The whole world is waiting for you to say a name."',
+      'ウィットロックが書類を机の上に滑らせた。「内部文書、株番号、調達記録。すべてが一つの国を指しています。我々の確度は中〜高。世界健康安全保障理事会は48時間後に開かれ、MYSTICの見解を聞きたがっている。世界中が、あなたが一つの名前を言うのを待っています」'),
     [
       C('name', T('公開指認', 'Name the state in public', '公に名指しする'), T('你會成為這場危機中最果斷的聲音。', 'Yours will be the most decisive voice of the crisis.', 'あなたはこの危機で最も決然とした声になる。'), 'believed+10 heat+10 flag:attributed_wrong sim:solidarity:-1'),
       C('refer', T('「這不是MYSTIC能回答的問題。」移交獨立查證機制', '"That is not a question MYSTIC can answer." Refer it to the Independent Verification Mechanism', '「それはMYSTICが答えられる問いではありません」。独立検証メカニズムに付託する'), T('沒有人會為這句話鼓掌。', 'Nobody will applaud that sentence.', 'この一言に拍手する者はいない。'), 'believed-6 cred+6 pc-6 flag:referred_ivm ev:g.08'),

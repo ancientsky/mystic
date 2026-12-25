@@ -3,7 +3,7 @@
 import { T, ch, scene, deduce, ending, doc, table, links } from '../helpers.js';
 
 const V = (v, op, value) => ({ var: v, op, value });
-const area = (id, to, flag, label) => ch(id, to, label, { requires: [V(flag, '==', 0)], set: { [flag]: 1 }, add: { done: 1 }, cost: { time: 2 } });
+const area = (id, to, flag, label, hours = 2) => ch(id, to, label, { requires: [V(flag, '==', 0)], set: { [flag]: 1 }, add: { done: 1 }, cost: { time: hours } });
 
 export default {
   id: 'cf.wm-04-manifest',
@@ -46,7 +46,7 @@ export default {
     'n.hub': scene(
       T('六個小時，三個地方，每一處要兩個小時才採得完整。你帶的採樣箱只夠兩處。', 'Six hours and three places, each needing two hours to sample properly. The kits you brought will cover two.', '6時間で3か所。どこも、きちんと採取するには2時間かかる。持ち込んだ採取キットは2か所分しかない。'),
       [
-        area('hold', 'n.hold3', 'didHold', T('三號冷藏艙：岩芯箱與艙底積水', 'Hold 3 reefer: the core crates and the sump', '第3冷蔵船倉：コアの箱と船倉底の溜まり水')),
+        area('hold', 'n.hold3', 'didHold', T('三號冷藏艙：岩芯箱與艙底積水', 'Hold 3 reefer: the core crates and the sump', '第3冷蔵船倉：コアの箱と船倉底の溜まり水'), 3),
         area('reef', 'n.reefer', 'didReef', T('甲板冷藏櫃 ASTU-4471：生技製品', 'Deck reefer ASTU-4471: biotech goods', '甲板の冷蔵コンテナASTU-4471：バイオ製品')),
         area('qtr', 'n.quarters', 'didQtr', T('住艙與醫務室：空調濾網、供水、病歷', 'Accommodation and sick bay: air filters, water, records', '居住区と医務室：空調フィルター、給水、診療記録')),
         ch('done', 'n.d-sample', T('時間快到了', 'Time is nearly up', '時間切れが近い'), { requires: [V('done', '>=', 2)] }),
@@ -122,6 +122,12 @@ export default {
         'The recommendation to close the port makes the headlines within two hours. It is decisive, clear and photogenic: steel gates, tape, freighters queuing offshore.\n\nThe ninety-three men who boarded at the two ports go into quarantine centres. The number of them who later fall ill is much the same as among dockers who never boarded.\n\nThat does not make the ship innocent. It means only that you played your most expensive card before you knew the answer. The next time you ask anyone to shut any door, they will ask first: and that port, last time, how did that turn out?',
         '港湾閉鎖の勧告は、2時間で見出しになった。果断で、明快で、絵になる。鉄の門、規制線、沖に並ぶ貨物船。\n\n両港で乗船した93人は集中検疫所に送られた。そのうち後に発症した人数は、乗船しなかった労働者とほぼ変わらなかった。\n\n船が潔白だったという意味ではない。答えを知る前に、最も高い札を切ってしまったという意味だ。次にあなたが誰かに何かの扉を閉めるよう求める時、彼らはまず訊くだろう。前回のあの港は、結局どうなったのか、と。'),
       [['flag.ship_fixation', 1], ['flag.port_closed', 1], ['mys.believed', 5], ['mys.trust', -5], ['mys.funds', -40], ['sim.theatre', 1]]),
+    'n.timeout': ending('e.timeout', 'grim',
+      T('六個小時', 'Six Hours', '6時間'),
+      T('三個地方你都進去了。第三個地方才採到一半，檢疫官碰了碰你的手肘：時間到了，停止執行的裁定也下來了。\n\n你帶下船的檢體有十幾管。前兩處的封條、編號、簽名都齊全。最後一處的幾管，標籤是在舷梯上補寫的，交接單上少了一個簽名。沒有人懷疑裡面是什麼。只是日後在任何一間會議室裡，對方的律師都會先問那個簽名。\n\n你沒有時間寫建議。船的去留，由別人在別的房間決定了。',
+        'You went into all three spaces. You were halfway through the third when the quarantine officer touched your elbow: time, and the stay of execution has been granted.\n\nYou carry a dozen tubes down the gangway. From the first two spaces the seals, numbers and signatures are complete. For the last few tubes the labels were finished on the gangway and the transfer form is one signature short. Nobody doubts what is in them. But in any meeting room, from now on, the other side\'s lawyer will start with that signature.\n\nThere was no time to write a recommendation. Whether the ship stays is decided by other people in another room.',
+        '三か所すべてに入った。三か所目の採取が半分まで進んだところで、検疫官があなたの肘に触れた。時間です。執行停止の決定も出ました。\n\nタラップを下りるあなたの手には、十数本の検体がある。最初の二か所の分は、封印も番号も署名もそろっている。最後の数本は、ラベルをタラップの上で書き足し、引継書には署名が一つ足りない。中身を疑う者はいない。ただ、これから先どの会議室でも、相手側の弁護士はまずその署名を問うだろう。\n\n勧告を書く時間はなかった。船を留めるかどうかは、別の部屋で、別の人間が決めた。'),
+      [['flag.ship_released', 1], ['mys.proof', -1], ['mys.cred', -2], ['mys.pc', -2]]),
     'n.end-empty': ending('e.manifest-empty', 'grim',
       T('離港', 'Departure', '出港'),
       T('北燕號在下午四點解纜。你站在碼頭上看著它轉向，船尾的名字越來越小。\n\n法律上你是對的。你手上的檢體也許夠，也許不夠；三號艙的集水井今晚就會被沖洗。它的下一個港口是釜山。\n\n如果它是清白的，你避免了一場國際糾紛。如果不是，你剛剛目送它離開。',

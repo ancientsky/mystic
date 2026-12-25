@@ -67,9 +67,9 @@ export default {
     'n.hub': scene(
       T('你看了一眼牆上的鐘。', 'You glance at the clock on the wall.', '壁の時計に目をやる。'),
       [
-        ch('spec', 'n.spec', T('去檢驗科：把還在的檢體保住', 'To the laboratory: secure whatever specimens remain', '検査科へ：残っている検体を確保する'), { requires: [V('didSpec', '==', 0)], set: { didSpec: 1 }, add: { done: 1 }, cost: { time: 3 } }),
-        ch('fam', 'n.family', T('去家屬休息室：趁她還醒著', 'To the relatives\' room: while she is still awake', '家族控室へ：彼女がまだ起きているうちに'), { requires: [V('didFam', '==', 0)], set: { didFam: 1 }, add: { done: 1 }, cost: { time: 3 } }),
-        ch('ipc', 'n.ipc', T('留在五樓：先把病房的防護定下來', 'Stay on the fifth floor: settle the ward precautions', '5階に残る：病棟の感染対策を先に決める'), { requires: [V('didIpc', '==', 0)], set: { didIpc: 1 }, add: { done: 1 }, cost: { time: 3 } }),
+        ch('spec', 'n.spec', T('去檢驗科：把還在的檢體保住', 'To the laboratory: secure whatever specimens remain', '検査科へ：残っている検体を確保する'), { requires: [V('didSpec', '==', 0)], set: { didSpec: 1 }, add: { done: 1 }, cost: { time: 4 } }),
+        ch('fam', 'n.family', T('去家屬休息室：趁她還醒著', 'To the relatives\' room: while she is still awake', '家族控室へ：彼女がまだ起きているうちに'), { requires: [V('didFam', '==', 0)], set: { didFam: 1 }, add: { done: 1 }, cost: { time: 4 } }),
+        ch('ipc', 'n.ipc', T('留在五樓：先把病房的防護定下來', 'Stay on the fifth floor: settle the ward precautions', '5階に残る：病棟の感染対策を先に決める'), { requires: [V('didIpc', '==', 0)], set: { didIpc: 1 }, add: { done: 1 }, cost: { time: 4 } }),
         ch('dawn', 'n.dawn', T('窗外的天色開始變了', 'The sky outside has begun to change', '窓の外が白み始めた'), { requires: [V('done', '>=', 2)] }),
       ], { mood: 'tension' }),
     'n.spec': scene(
@@ -141,6 +141,12 @@ export default {
         'Notified: 12 March, 03:55. Under five hours after the seventh admission.\n\nThe seven patients\' specimens lie in a minus-eighty freezer as one hundred and twelve aliquots. A four-page interview record, nothing struck out. You do not know which tube or which sentence will matter. You know only that they all still exist.',
         '届出時刻：3月12日午前3時55分。7人目の入院から5時間足らず。\n\n7人の検体は112本に分注され、マイナス80度の冷凍庫に眠っている。4ページの聞き取り記録は、一語も削られていない。どの1本、どの一文が役に立つのかは分からない。分かっているのは、すべてがまだ残っているということだけだ。'),
       [['flag.banked_broad', 1], ['flag.notes_verbatim', 1], ['mys.cred', 4], ['mys.days', 0], ['sim.ascertain', 0.1]]),
+    'n.timeout': ending('e.timeout', 'grim',
+      T('天亮了', 'First Light, Too Soon', '夜が明けた'),
+      T('你想三件事都做。檢驗科、家屬、病房，哪一件都不該放。\n\n六點四十分，白班的人推門進來的時候，第三件事只做了一半：冰箱清點到第二層，訪談停在一個沒問完的問題，隔離動線畫在一張還沒貼出去的紙上。清晨的例行收檢車已經開走，帶走了昨天的檢體。\n\n事件還是有了編號。只是你交出去的，是三份都沒寫完的東西。時間不會因為每一件都重要，就多給你一點。',
+        'You wanted to do all three. The laboratory, the relatives, the ward: none of them deserved to be dropped.\n\nAt twenty to seven the day shift pushes the door open and the third task is half done: the refrigerator inventoried to its second shelf, the interview stopped on a question not yet answered, the isolation route drawn on a sheet nobody has pinned up. The morning collection van has already gone, and yesterday\'s specimens with it.\n\nThe event still gets its number. What you hand over is three things, none of them finished. Time does not stretch because every task matters.',
+        '三つとも、やるつもりだった。検査科、家族、病棟。どれも後回しにしてよいものではなかった。\n\n午前6時40分、日勤がドアを押して入ってきたとき、三つ目は半分しか終わっていなかった。冷蔵庫の確認は2段目まで、聞き取りは答えを待つ質問の途中、隔離動線は貼り出されていない紙の上。朝の回収車はもう出ていて、昨日の検体を持っていった。\n\nそれでも事案には番号が付いた。ただ、あなたが引き継いだのは、どれも書きかけの三つだった。どれも大事だからといって、時間は延びてくれない。'),
+      [['mys.cred', -1], ['mys.days', 1], ['flag.detection_delay', 1], ['sim.ascertain', -0.05]]),
     'n.end-thin': ending('e.signal-thin', 'bittersweet',
       T('訊號，有雜音', 'Signal, with noise', 'シグナル、雑音あり'),
       T('通報及時送出了。事件有了編號，系統開始運轉。\n\n只是之後的幾個星期，你會不只一次站在冷凍櫃前，或翻著那份訪談紀錄，希望那天晚上多留了一樣東西、多寫了一行字。你當時的判斷並不離譜。它只是把某些門關上了。',

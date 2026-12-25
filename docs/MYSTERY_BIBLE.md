@@ -88,13 +88,17 @@ gated by `requires: [{ var: 'pkg.x', op: '==', value: 1 }]`. The campaign seeds 
 | 1 | `cf.wm-01-bed-seven` | Takes the call; writes the first case definition; decides what to bank and whom to wake | no (the surface is common) |
 | 2 | `cf.wm-02-seven-histories` | Three interviews for ten days of clock; states a *leaning*, not a conclusion | contacts follow-up (5 variants), the nurse (8), the ship (2); which leaning is right |
 | 3 | `cf.wm-03-second-point` | Hayase's ward in Tomakomai; laboratory read-out; reads the onset dates | laboratory (6 variants), dates (2); the ship is the answer only in E |
-| 4 | `cf.wm-04-manifest` | Six hours aboard the *Boreal Tern* at Tomakomai West Port; what to sample, chain of custody, what to recommend | no (what the samples *mean* is decided elsewhere) |
+| 4 | `cf.wm-04-manifest` (optional) | Six hours aboard the *Boreal Tern* at Tomakomai West Port; what to sample, chain of custody, what to recommend | no (what the samples *mean* is decided elsewhere) |
 | 5 | `cf.wm-05-notebook` | Ljavaus's notebook, in a village below the hills; whether to take an elder's record as data | notebook page (7 variants), verification (3); the right reading |
-| 6 | `cf.wm-06-quiet-protocol` | A meeting on the Gushan–Cijin ferry; a document; a source to protect | the document (4), the check (4); whether it is the cause or merely true |
+| 6 | `cf.wm-06-quiet-protocol` (optional) | A meeting on the Gushan–Cijin ferry; a document; a source to protect | the document (4), the check (4); whether it is the cause or merely true |
 | 7 | `cf.wm-07-one-shot` | Reads the 20-week curve; funds **one** of six study designs | the curve (8), the result (8); exactly one design is decisive per truth |
 | 8 | `cf.wm-08-hearing` | Testifies; is offered a deal; is asked for a name | the night-before offer (2), the name (2) |
 
 Standalone play from the archive uses the default variables, which is package A.
+
+Chapters 1, 2 and 4 run on a clock (hours until first light; days until the first public assessment; hours
+aboard). Any two of the three leads fit the budget; all three do not, and running out lands on an authored ending
+(`e.timeout`). Thoroughness is a choice with a price.
 
 ### Decision events
 
@@ -540,103 +544,107 @@ of a newly slumped crater; a second lot number; a fourth venue that reported not
 
 ---
 
-## 9. What the campaign needs from other teams
+## 9. Binding to the engine, the shell and the cinematics
 
-Written against `docs/SIM_API.md`, `docs/SHELL_API.md` and DESIGN §7 as they stood when this was finished. The campaign
-data and logic are complete and tested without any of the following; these are what it takes to *play* it.
+Round 2 bound the pack to the engine described in `docs/SIM_API.md` §14. Everything here is exercised by
+`tests/mystery/e2e.test.mjs`, which plays all eight truths headless through the real engine.
 
-### 9.1 Simulation: hidden-parameter pathogens
+### 9.1 Configuration: `buildMysteryConfig(seed, opts) → { pkg, config, content }` (`runner.js`)
 
-`createGame(world, { scenarioId: 'diseasex', … })` currently draws one of four archetypes. The campaign needs the
-engine to accept a **pathogen override** so that the run's package sets the true parameters, hidden from `getView`:
+`config` goes to `createGame(world, config)` unchanged:
 
-```js
-createGame(world, { seed, scenarioId: 'diseasex', mode: 'global', startISO: '2031-03-12',
-  pathogen: PACKAGE_BY_ID[pkg].sim.over,     // r0, latent, incub, infectious, serial, presym, asymp, hosp, ifr, ageSkew, disp, routes, noso, spill
-  origin: 'TWN', extraEvents: EVENTS.map(logic.toSimEventDef) })
+| Key | Value |
+|---|---|
+| `scenario` | hidden ScenarioDef: `{ id: 'mys-<pkg>', ...package.sim, hidden: true, publicId: 'diseasex', truth, tools }`. The package's `process` shorthand selects the engine process (spillover, environmental, vehicle, point, propagated with overlay) |
+| `board` | `{ axes: HYPOTHESIS_AXES, rules: { ...BOARD_RULES, actDays: [0, 22, 61, 111, 171] }, evidence: EVIDENCE, targeted: TARGETED_ACTIONS, role: <pkg> }` |
+| `extraEvents` | the 54 story events through `logic.toSimEventDef`: weight 0, fired only by the runner. Their effects use engine ops (`add`, `meter`, `flag`, `evidence`, `cast`, `sim`) |
+| `meters` | `heat`, `morale` (custom engine meters, flags `mys.m.*`); `flagPrefix: 'mys'` |
+| `startISO`, `maxDays` | `2031-03-12`, 240 |
+| `pacing` | `{ gap: [12, 20] }` so the engine's own events do not crowd the acts |
+| `aftermath` | `{ days: 180 }`: if the outbreak burns out, the world keeps turning until the hearing |
+
+`content` is `{ board, extraEvents }` for `deserialize(str, content)`. `pkg` is for the controller and the save only.
+
+### 9.2 The runner: `createMysteryRunner({ seed, pkg?, state? })`
+
+A pure state machine. It never calls the engine; it returns **commands** and the controller performs them.
+
+```
+begin()                          → [beat cold-open, chapter 1]
+tick({ day, ended, trigger, pending })   once per simulated day → commands
+onSimEvents(outbox)              evidence the engine discovered is pinned to the campaign Board
+onDecision(eventId, choiceId)    campaign side of a story decision (the engine applied its own side)
+onChapterResult(id, result)      → hooks and beats;  skipChapter(id) for the optional side-chapters
+setAllocation / commit / revoke / act(id) / availableActions()   the Board; each returns the engine actions to mirror
+view()                           what the HUD may show (never the package)
+conclude(sim.summarize(...))     → ending, truth, board replay, clues found / missed, herrings debunked, fates, stings
 ```
 
-Four transmission modes are needed. The first exists; the other three are requests:
-
-1. **Propagated** (B, F, the virus in H): ordinary SEIR. B needs a long incubation with a large pre-symptomatic share,
-   so that reports trail infections by about a month.
-2. **Spillover-driven** (A): `spill` > 0, a continuing weekly seeding at the origin node that only *source control*
-   reduces, with human R below 1 and a hospital multiplier (`noso`).
-3. **Non-transmissible exposure** (C, D, E, G): `r0: 0`. Cases come from a **scheduled exposure series** (a list of
-   `{ day, node, n }`), not from contact. NPIs must have **no effect** on these; that is the entire point of the
-   "Theatre" ending. Suggested: `config.exposures: [{ day, nodeId, infections }]`, added to the E compartment.
-4. **Two processes** (H): mode 3 and mode 1 together under one reported count.
-
-If mode 3 is too large a change, a workable approximation is an origin-only `seed` effect fired by the campaign runner on
-a schedule, with `r0` ≈ 0. The eight target curves are in `chapters/ch7-one-shot.js` (`x.curve-a` … `x.curve-h`).
-
-### 9.2 Simulation: hooks
-
-The campaign queues named hooks (`logic.drainSimQueue(state)` → `[{ hook, x }]`, `x` signed). The game controller
-maps each to engine calls. Fourteen hooks (`logic.SIM_HOOKS`):
-
-| Hook | Wanted effect in the engine |
+| Command | Controller does |
 |---|---|
-| `ascertain` | ± ascertainment in affected nodes (existing `surv` effect is close) |
-| `alert` | ± government alert / posture |
-| `ipc` | scales nosocomial transmission (`noso`) |
-| `env` | scales the environmental exposure term at the source site (mode 3) |
-| `source` | scales spillover or the remaining exposure series, **only if the committed source is the true one** |
-| `trace` | contact-tracing efficacy |
-| `quarantine_fix` | quarantine length matched to the true incubation: restores tracing efficacy in B |
-| `steroids` | clinical guidance: fatality multiplier whose sign depends on the package (harm in C) |
-| `exposure` | one-off infection of a named small group (a field team, a ward) |
-| `lockdown` | stringency floor |
-| `panic` | infodemic and fatigue shock |
-| `solidarity` | international solidarity |
-| `misalloc` | funds and fatigue cost with no epidemiological effect |
-| `theatre` | economy and trust cost with no epidemiological effect |
+| `{ type: 'beat', id }` | play the beat |
+| `{ type: 'act', id, index }` | act title card |
+| `{ type: 'chapter', id, vars, optional, skipNote? }` | pause the sim; `playCaseFile(app, CHAPTER_BY_ID[id], { vars, embedded: true })`; then `onChapterResult`. If `optional`, offer "send Nwosu" → `skipChapter` |
+| `{ type: 'triggerEvent', id, delay }` | `sim.triggerEvent(game, world, id, { delay })` |
+| `{ type: 'applyHook', hook, strength }` | `sim.applyHook(game, world, { hook, strength })` |
+| `{ type: 'action', action }` | `sim.applyAction(game, world, action)` (`board.setConfidence`, `board.commit`, `board.revoke`, `board.act`) |
+| `{ type: 'checkpoint', act, entry }` | show the act's calibration entry |
+| `{ type: 'epilogue' }` | stop stepping; `conclude` |
 
-**Targeted actions.** When the player buys a targeted action the controller looks up
-`PACKAGE_BY_ID[pkg].tools[action.tool]` (−2..+2) and applies the matching hook with that strength. This is the
-"misallocation" mechanic: the engine does not need to know about packages, only to honour hooks.
+Scheduling rules:
 
-### 9.3 Simulation: outputs
+- **Acts** follow the calendar (day 0, 22, 61, 111, 171). Leaving an act takes its checkpoint (calibration, drift).
+- **Chapters** are offered on days 0, 9, 24, 33, 66, 82, 118, 171 (`CHAPTER_PLAN`), in order, one at a time; the runner
+  blocks until the result arrives. **Chapters 4 and 6 are optional** (`optional: true`): if delegated, the evidence still
+  reaches the Board, a middling outcome is recorded, and nothing that needed the commander's own hands is gained.
+- **Events**: at most one every two days, never on top of a pending decision; among those eligible (package, act, day
+  window, flags) the one whose window closes first. A run schedules about 40 to 48 of them.
+- **Hooks**: event hooks run inside the engine (the `sim` op). Chapter endings carry `sim.<hook>` effects, which the
+  runner turns into `applyHook` commands. Targeted actions go through `board.act`, where the engine reads
+  `scenario.tools[tool]`: the right tool bends the curve, the wrong one is paid for and does nothing, or harms.
+- **Early end**: if the engine stops on a loss trigger the mandate is lost and the epilogue opens. If the outbreak
+  simply ends, the remaining spine chapters are still played (the questions outlast the curve), then the epilogue.
 
-- `summarize(game).deaths.actual` and `.counterfactual` (already specified): the campaign uses their ratio.
-- **Evidence generation.** A callback or pollable list of surveillance oddities, so that ambient evidence cards arrive
-  from the simulation and not only from script: "wastewater positive in a node with no reported cases", "serial
-  interval estimate below zero", "no secondary cases among N traced contacts", "cases follow day X by N days". The
-  campaign currently grants these by act (`evidence.act`, `src: 'surv:…'`, `'model:…'`); a hook would let them arrive
-  when the data actually shows them.
-- **Reported versus true series** per node for the after-action review (`getTruth` appears to cover this).
-- **Story-flag bridge.** `toSimEventDef` turns campaign-only effects into `mys.*` flags on the engine's flag store. The
-  controller should read `view.flags` after each decision and pass the new ones to `logic.applyEffects`. Alternative,
-  simpler: the campaign runner presents the 54 events itself, using the shell's event dialog, and the engine never
-  sees them. Either works; all 54 drafts pass `validateEventDef` after conversion.
-- A place name for the second site. The package data asks for Tomakomai; if the world has only Sapporo or "JPN", that is
-  acceptable for the globe, and the text carries the rest.
+Measured in the tests: in C, D, E and G mass quarantine plus lockdown leaves infections identical to the control arm
+and still costs the economy; in F the same measures cut infections by over a third; in A, D and H the right targeted
+tools cut infections by more than a fifth.
 
-### 9.4 HUD and shell
+### 9.3 Text: `MYSTERY_TEXT`
 
-- **The Evidence Board panel** (§5.5): four columns, ten chips each, evidence cards with Admiralty grade, pin/unpin,
-  commit and revoke with stated prices, the proof ladder, the next-checkpoint line. A persistent small indicator in the
-  HUD (four pips: committed / leaning / open).
-- **Evidence toasts**: "New evidence: [B2] Core crate 14" with open-Board affordance.
-- **Meters**: credibility, public belief and proof are campaign meters; credibility and trust map onto the engine's
-  globals of the same name (scale ×0.01), the others are the campaign's own.
-- **Chapter launch**: `playCaseFile(app, chapter, { vars: logic.packageVars(state.pkg), embedded: true })`, then
-  `logic.applyChapterResult(state, chapter.id, result)`. The `vars` override is essential: without it every run plays
-  package A's chapters.
-- **Never show the package** id, code or name before the epilogue, including in save-file labels and debug overlays
-  visible to players.
-- **After-action review screen**: truth statement, two curves, Board replay, calibration reliability chart, clue
-  timeline, cast fate cards.
-- **Archive shelf**: the eight chapters export as ordinary Case Files (`kind: 'mystery'`) and pass the player's
-  `validateBasics`. Played from the archive they are package A.
+`MYSTERY_TEXT['zh-TW' | 'en' | 'ja']` is a flat key → string table (1,031 keys per locale) for merging into the locale
+files: `mystery.ev.<eventId>.title|body|c.<choice>.label|hint` (exactly the keys `toSimEventDef` emits),
+`mystery.beat.<id>.n<i>`, `mystery.end.<id>.title|text`, `mystery.act.*`, `mystery.axis.*`, `mystery.opt.*`,
+`mystery.ta.*`, `mystery.evi.*`, `mystery.cast.*`, `mystery.fate.*`, `mystery.pkg.*` (epilogue only),
+`mystery.sting.*`, `mystery.proof.*`, `mystery.grade.*`, `mystery.meter.*`, `mystery.skip.*`. Chapter text stays inside
+the Case Files.
 
-### 9.5 Cinematics and audio
+### 9.4 Engine mismatches that the pack does not bridge
 
-- Fifteen beats with shot lists, moods and narration (§2). Shots are `{ lat, lon, distance, seconds, focus? }`; the
-  field names should be checked against `RENDER_API.md`, which I did not adapt to.
-- Three special renders: the great-circle travel Kaohsiung → Tomakomai; the "truth curve fading in under the reported
-  curve" of `beat.reveal`; the Board replay.
-- Audio moods used: briefing, calm, tension, crisis, hope. Two beats ask for music to stop.
+1. **Two ledgers.** The engine keeps its own board (verdicts, credibility) and the campaign keeps its own state
+   (credibility, belief, proof on its own scales). The runner mirrors every board change to the engine, and the tests
+   check both agree on right and wrong, but the numbers are separate. The campaign's ending is the story's ending; the
+   engine's own ending classification (`coexistence`, `dismissed`, …) still fires and the controller should not show it.
+2. **Verdicts arrive early in the engine.** At each act boundary the engine judges standing commitments and emits
+   `sim.board.news.vindicated / refuted`. The design settles them at the reveal. Until the engine offers a rule to
+   defer verdicts, the controller should hold those two news items back (or we accept the engine's rule and say so).
+3. **`view.board` shows `supports` weights and a `suggested` reading.** The design hides both. The HUD should use
+   `runner.view()` for evidence cards, or ignore those fields.
+4. **`proof` and `days`** have no engine counterpart; they live only in the campaign state.
+5. **Funds scale.** One campaign funds point is written as two engine funds; targeted-action costs are charged by the
+   engine at face value. Good enough for play; not calibrated.
+6. **Second site.** The packages name Tomakomai; the world has Japan as one node. The text carries the place.
+7. **Anomalies are not yet evidence.** The engine emits `anomaly` events (no_secondary_cases, npi_no_effect, …). The
+   runner ignores them; the engine's own evidence discovery already covers the same ground. They would make good
+   HUD toasts.
+
+### 9.5 Still needed from HUD and cinematics
+
+- The Evidence Board panel (§5.5), driven by `runner.view()` and the runner's board methods.
+- The after-action review screen, driven by `runner.conclude()`.
+- Never render the package before the epilogue, including in save labels.
+- Fifteen beats with shot lists (`{ lat, lon, distance, seconds, focus? }`); field names not yet checked against
+  `RENDER_API.md`. Special renders: the Kaohsiung → Tomakomai travel, the truth curve fading in under the reported
+  curve, the Board replay.
 
 ---
 
@@ -667,20 +675,14 @@ command structure, the harbour districts, the ferry, the foothill townships) are
 ## 11. Inventory and open questions
 
 **Inventory.** 8 truth packages · 4 axes, 26 options · 19 targeted actions · 105 evidence items (13 surface, 92 package)
-· 13 cast and 3 minor NPCs · 54 decision events · 8 Case File chapters, 171 nodes, 70 exhibits, 6 with variants · 15 beats ·
-4 reversals · 17 endings and 9 stings · 54 tests.
+· 13 cast and 3 minor NPCs · 54 decision events · 8 Case File chapters, 174 nodes, 70 exhibits, 6 with variants · 15 beats ·
+4 reversals · 17 endings and 9 stings · 77 tests, 8 of them full runs through the engine.
 
 **Open questions for the director.**
 
-1. **Title.** 「未明」 / UNKNOWN is proposed. It is also the name of ending 16, deliberately.
-2. **Package G.** It is written at the level of investigation, treatment of the exposed, and the politics of
+1. **Title.** 「未明」 / UNKNOWN: approved. It is also the name of ending 16, deliberately.
+2. **Package G.** Kept. It is written at the level of investigation, treatment of the exposed, and the politics of
    attribution, with the agent unnamed. If the product owner would rather ship seven truths, removing G costs three
    endings and the tests continue to pass with the constant lowered; nothing else depends on it.
-3. **Who runs the events**: the engine (through `toSimEventDef`) or a campaign runner in the shell (§9.3).
-4. **Length.** Eight chapters at 10 to 15 minutes each is already about 100 minutes before any simulation time. For a
-   60 to 90 minute run, either the sim phases between chapters are short, or chapters 4 and 6 become optional
-   (both are written to be skippable: their evidence is also reachable through events).
-5. **Mode 3 in the engine** (§9.1). Without it, the four non-transmissible truths cannot be simulated honestly, and
-   "the measures did nothing" would have to be faked. This is the largest single dependency.
-6. **Naming.** The hearing is before a fictional "Global Health Security Council". One event text says "the Security
-   Council" in a character's mouth; it can be harmonised either way.
+3. **Who runs the events.** Decided: the runner schedules, the engine fires and applies (§9.2).
+4. **Length.** Decided: chapters 4 and 6 are optional side-chapters (`CHAPTER_PLAN`, `optional: true`).

@@ -312,6 +312,8 @@ export function buildEndingContext(state, sim = {}) {
   };
   const actual = sim?.deaths?.actual; const shadow = sim?.deaths?.counterfactual;
   ctx.deathsRatio = Number.isFinite(sim?.deathsRatio) ? sim.deathsRatio : (actual >= 0 && shadow > 0 ? actual / shadow : 0.6);
+  // the toll itself: a catastrophe needs numbers, not only a ratio (a default keeps ratio-only callers meaningful)
+  ctx.toll = actual >= 0 ? actual : 5000;
   let correct = 0;
   for (const axis of AXIS_IDS) {
     const ok = state.commits[axis]?.option === truth[axis] ? 1 : 0;
@@ -369,14 +371,19 @@ export const SIM_HOOKS = Object.freeze({
   theatre: 'Visible, costly measures with no epidemiological effect: economy and trust cost only.',
 });
 
-const SIM_GLOBAL = { cred: ['credibility', 0.01], trust: ['trust', 0.01], believed: ['confidence', 0.01], pc: ['pc', 1], funds: ['funds', 1] };
+const SIM_GLOBAL = { cred: ['credibility', 0.01], trust: ['trust', 0.01], believed: ['confidence', 0.01], pc: ['pc', 1], funds: ['funds', 2] };
+
+/** Campaign meters the engine has no global for; they become custom engine meters (config.meters, flag `mys.m.<id>`). */
+export const ENGINE_METERS = ['heat', 'morale'];
+/** Engine units per campaign unit for the meters that map onto engine globals. */
+export const SIM_SCALE = SIM_GLOBAL;
 
 /**
- * Convert an event draft into an engine EventDef (declarative JSON). Text becomes i18n keys under
- * `mystery.ev.<id>.*` (see mysteryStrings). Meters with an engine equivalent are written directly; everything the
- * engine does not model (evidence, cast, hooks, campaign-only meters) is emitted as `mys.*` story flags, which the
- * game controller reads from view.flags after the decision and passes to applyEffects.
- * weight 0: the campaign runner triggers these events itself, by act and day.
+ * Convert an event draft into an engine EventDef (docs/SIM_API.md §8 and §14.4). Text becomes i18n keys under
+ * `mystery.ev.<id>.*` (see MYSTERY_TEXT). Effects use the engine's own ops: `add` on the globals that exist there,
+ * `meter` for heat and morale, `flag` for story flags, and the round-2 ops `evidence`, `cast` and `sim` (hooks).
+ * `proof` and `days` have no engine equivalent and live only in the campaign state, which the runner updates from the
+ * same choice (runner.onDecision). weight 0: the runner fires these events itself with triggerEvent.
  */
 export function toSimEventDef(ev) {
   const key = `mystery.ev.${ev.id}`;
@@ -386,27 +393,22 @@ export function toSimEventDef(ev) {
       if (e.op === 'add') {
         const m = flagName(e.v); const g = SIM_GLOBAL[m];
         if (g) out.push({ op: 'add', v: g[0], x: e.x * g[1] });
-        else out.push({ op: 'flag', name: `mys.m.${m}`, x: e.x, add: true });
+        else if (ENGINE_METERS.includes(m)) out.push({ op: 'meter', id: m, x: e.x });
       } else if (e.op === 'flag') out.push({ op: 'flag', name: e.name, x: e.x ?? 1, add: true });
-      else if (e.op === 'evidence') out.push({ op: 'flag', name: `mys.${e.id}`, x: 1 });
-      else if (e.op === 'cast') out.push({ op: 'flag', name: `mys.cast.${e.who}.${e.to}`, x: 1 });
-      else if (e.op === 'sim') out.push({ op: 'flag', name: `mys.sim.${e.hook}`, x: e.x, add: true });
+      else if (e.op === 'evidence') out.push({ op: 'evidence', id: e.id });
+      else if (e.op === 'cast') out.push({ op: 'cast', who: e.who, to: e.to });
+      else if (e.op === 'sim') out.push({ op: 'sim', hook: e.hook, x: e.x });
     }
     return out;
   };
-  const def = {
+  return {
     id: ev.id, titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true, category: 'mystery', speaker: ev.speaker,
     effects: [],
-    choices: ev.choices.map((c) => ({
-      id: c.id, labelKey: `${key}.c.${c.id}.label`, hintKey: `${key}.c.${c.id}.hint`, effects: fxOut(c.effects),
-      ...(c.followUp ? { followUp: c.followUp } : {}),
-    })),
+    choices: ev.choices.map((c) => ({ id: c.id, labelKey: `${key}.c.${c.id}.label`, hintKey: `${key}.c.${c.id}.hint`, effects: fxOut(c.effects) })),
   };
-  if (ev.trigger?.day) { def.minDay = ev.trigger.day[0]; def.maxDay = ev.trigger.day[1]; }
-  return def;
 }
 
-/** Flat { key: string } table of every event string in one language, for the i18n layer. */
+/** Flat { key: string } table of the strings of some events in one language ('zh' | 'en' | 'ja'). See also MYSTERY_TEXT. */
 export function eventStrings(events, lang) {
   const out = {};
   for (const ev of events) {

@@ -61,8 +61,8 @@ export default {
       T('三條線。每一條要三天。', 'Three lines of inquiry. Each takes three days.', '調べる筋は三つ。それぞれ3日かかる。'),
       [
         ...lead('con', 'didCon', T('接觸者：七戶人家，逐一追蹤', 'Contacts: seven households, followed one by one', '接触者：7世帯を一軒ずつ追跡する'), { 'n.con-a': 'a', 'n.con-b': 'b', 'n.con-f': 'f', 'n.con-none': 'cdeg', 'n.con-h': 'h' }, 3),
-        ...lead('nur', 'didNur', T('護理師 K-05：她到底接觸過誰', 'The nurse, K-05: whom did she actually meet', '看護師K-05：実際に誰と接したのか'), { 'n.nur-a': 'a', 'n.nur-b': 'b', 'n.nur-c': 'c', 'n.nur-d': 'd', 'n.nur-e': 'e', 'n.nur-f': 'f', 'n.nur-g': 'g', 'n.nur-h': 'h' }, 3),
-        ...lead('ship', 'didShip', T('碼頭：三名工人與那艘船', 'The docks: three stevedores and that ship', '埠頭：3人の作業員とあの船'), { 'n.ship-e': 'e', 'n.ship-x': 'abcdfgh' }, 3),
+        ...lead('nur', 'didNur', T('護理師 K-05：她到底接觸過誰', 'The nurse, K-05: whom did she actually meet', '看護師K-05：実際に誰と接したのか'), { 'n.nur-a': 'a', 'n.nur-b': 'b', 'n.nur-c': 'c', 'n.nur-d': 'd', 'n.nur-e': 'e', 'n.nur-f': 'f', 'n.nur-g': 'g', 'n.nur-h': 'h' }, 4),
+        ...lead('ship', 'didShip', T('碼頭：三名工人與那艘船', 'The docks: three stevedores and that ship', '埠頭：3人の作業員とあの船'), { 'n.ship-e': 'e', 'n.ship-x': 'abcdfgh' }, 5),
         ch('synth', 'n.d-hcw', T('時間到了。整理你手上有的', 'Time is up. Put together what you have', '時間切れだ。手元にあるものを整理する'), { requires: [V('done', '>=', 2)] }),
       ], { mood: 'tension' }),
 
@@ -187,6 +187,12 @@ export default {
         'Your judgment was reasonable. On what you saw in those ten days most people would have concluded the same.\n\nTonight it reaches seven capitals. Tomorrow it becomes seven sets of guidance. Weeks from now, when the cases that do not fit turn up one after another, nobody will remember that the brackets said "preliminary". They will remember the first sentence.',
         'あなたの判断は妥当だった。この10日間に見たものからは、大半の人が同じ結論を出しただろう。\n\nそれは今夜7つの首都に届き、明日には7通りの指針になる。数週間後、合わない症例が一つ、また一つと現れる頃、括弧の中に「暫定」とあったことを覚えている者はいない。覚えているのは、最初の一文だけだ。'),
       [['flag.ch2_lean_right', 0], ['flag.early_misdirection', 1], ['mys.cred', 2], ['mys.believed', 4], ['mys.days', 10]]),
+    'n.timeout': ending('e.timeout', 'grim',
+      T('第十天，白板還沒寫完', 'Day Ten, the Whiteboard Unfinished', '10日目、書きかけのホワイトボード'),
+      T('三條線你都想追到底。第十天早上，第三條還在路上：訪談排到後天，資料要到下週才調得出來。\n\n對外評估的時間不會等。恩沃蘇走進來，看了一眼白板，沒有問你的傾向。她拿走的是一份沒有傾向的摘要，附註寫著「調查進行中」。\n\n下午的記者會上，這五個字被解讀成十種意思。你並沒有說錯什麼。你只是沒有來得及說。',
+        'You meant to run all three lines to the end. On the morning of day ten the third is still on the road: the interviews are booked for the day after tomorrow, and the records will not be released before next week.\n\nThe public assessment does not wait. Nwosu comes in, looks at the whiteboard, and does not ask for your leaning. What she takes away is a summary with no leaning in it and a note: "investigation continuing".\n\nAt the afternoon press conference those two words are read ten different ways. You said nothing wrong. You did not get to say anything.',
+        '三つの線を、すべて最後まで追うつもりだった。10日目の朝、三つ目はまだ途中だ。聞き取りは明後日、記録が出てくるのは来週になる。\n\n対外評価は待ってくれない。ンウォスが入ってきて、ホワイトボードを一目見て、あなたの見立ては尋ねなかった。彼女が持っていったのは、見立てのない要約と、「調査継続中」という注記だった。\n\n午後の記者会見で、その五文字は十通りに読まれた。あなたは何も間違ったことを言っていない。言う機会がなかっただけだ。'),
+      [['flag.ch2_lean_open', 1], ['mys.cred', -2], ['mys.believed', -3], ['mys.days', 2]]),
     'n.end-open': ending('e.outline-open', 'bittersweet',
       T('誠實的空白', 'An honest blank', '誠実な空白'),
       T('恩沃蘇看了你很久，然後點頭。評估報告的第一段寫的是：「傳播方式尚無法判定。」\n\n這是真話。它的代價是：今晚，七個國家各自做了自己的假設。有的假設最壞的情況，有的假設最方便的情況。\n\n你沒有說錯任何一句話。你也沒有替任何人省下任何一天。',

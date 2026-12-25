@@ -19,7 +19,7 @@ export const CAST = [
     agenda: 'Keep the response functioning and the commander honest about uncertainty.',
     secrets: { '*': 'Chaired the 2028 biosafety review that waived a follow-up inspection of Asterion Kaohsiung.', f: 'That waiver is in the file the journalist obtains; she must decide whether to recuse herself.', g: 'Argues from the first hour that health response and attribution must be kept apart. She is right.' },
     fates: [
-      { id: 'recused', when: [V('pkg', '==', 'f'), V('flag.nwosu_recused', '==', 1)], text: T('她在聽證前一天請辭，把那份豁免文件親手交給調查委員會。', 'She resigned the day before the hearing and handed the waiver to the inquiry herself.', '彼女は公聴会の前日に辞任し、あの免除文書を自ら調査委員会に提出した。') },
+      { id: 'recused', when: [V('pkg', '==', 'f'), V('flag.nwosu_recused', '>=', 1)], text: T('她在聽證前一天請辭，把那份豁免文件親手交給調查委員會。', 'She resigned the day before the hearing and handed the waiver to the inquiry herself.', '彼女は公聴会の前日に辞任し、あの免除文書を自ら調査委員会に提出した。') },
       { id: 'successor', when: [V('ending', '==', 'e.mandate-lost')], text: T('她拒絕了接任的邀請。「我不接一個被這樣空出來的位置。」', 'She declined the offer to succeed you. "I will not take a chair emptied that way."', '後任の打診を断った。「あんなふうに空けられた席には座りません」') },
       { id: 'stays', when: [], text: T('她留了下來，開始寫下一次的計畫書。第一頁只有一行字：我們當時不知道什麼。', 'She stayed, and began the plan for next time. Its first page has one line: what we did not know.', '彼女は残り、次に備える計画書を書き始めた。1ページ目には一行だけ。「あの時、私たちが知らなかったこと」') },
     ],
@@ -36,7 +36,7 @@ export const CAST = [
     agenda: 'Find the link. She believes every outbreak has one and that missing it is a failure of shoe leather.',
     secrets: { '*': 'Fixes on the MV Boreal Tern in Act II.', e: 'She is right about the ship and is nearly overruled.', a: 'Her ship theory delays the farm investigation by weeks; she is the one who finally finds the banquet.', b: 'Insists links must exist; the absence of links is the clue.', h: 'Defends the single case definition she wrote on night one.' },
     fates: [
-      { id: 'dies', when: [V('flag.hsu_infected', '==', 1), V('flag.hsu_died', '==', 1)], text: T('許靜嵐在第四十一天過世。她最後一份疫調單，問的是自己。', 'Hsu Ching-lan died on day forty-one. The last interview form she completed was her own.', '許静嵐は41日目に亡くなった。最後に書き上げた調査票は、彼女自身のものだった。') },
+      { id: 'dies', when: [V('flag.hsu_infected', '>=', 1), V('flag.hsu_died', '>=', 1)], text: T('許靜嵐在第四十一天過世。她最後一份疫調單，問的是自己。', 'Hsu Ching-lan died on day forty-one. The last interview form she completed was her own.', '許静嵐は41日目に亡くなった。最後に書き上げた調査票は、彼女自身のものだった。') },
       { id: 'vindicated', when: [V('pkg', '==', 'e'), V('board.route.correct', '==', 1)], text: T('她回到高屏區管中心。桌上多了一張船的照片，沒有人問為什麼。', 'She went back to the regional center. There is a photograph of a ship on her desk now. Nobody asks.', '彼女は高屏区管制センターに戻った。机には船の写真が一枚増えた。理由を尋ねる者はいない。') },
       { id: 'returns', when: [], text: T('她回到高屏。新進人員的第一堂課，她只教一件事：寫下你沒有問的問題。', 'She returned to Kaohsiung. In the first class for new officers she teaches one thing: write down the questions you did not ask.', '彼女は高雄に戻った。新任者への最初の講義で教えるのは一つだけ。「訊かなかった質問を書き留めなさい」') },
     ],
@@ -67,9 +67,9 @@ export const CAST = [
     agenda: 'Wants the incident reported through proper channels; does not want to be a martyr.',
     secrets: { '*': 'Sincere in every truth. What he reveals is always real; whether it is the cause depends on the package.', f: 'The incident report is the cause.', d: 'His cold-chain deviation logs identify the production campaign.', e: 'He logged the crate breach that management reclassified as "condensation".', a: 'His incident (a freezer failure) is real and irrelevant: the cleanest red herring in the game.' },
     fates: [
-      { id: 'dead', when: [V('flag.brandao_exposed', '==', 1), V('pkg', 'in', ['f'])], text: T('布蘭當在身分曝光後第九天住院，第十六天死於他通報的那種病。', 'Brandão was admitted nine days after his name leaked. He died on the sixteenth, of the disease he had reported.', '身元が漏れて9日後、ブランダンは入院した。16日目、自らが告発したその病で亡くなった。') },
-      { id: 'discredited', when: [V('flag.brandao_exposed', '==', 1)], text: T('他被解雇，被告，被稱為「心懷不滿的前員工」。他說的每一件事都是真的。', 'He was dismissed, sued, and described as a disgruntled former employee. Everything he said was true.', '彼は解雇され、訴えられ、「不満を抱いた元社員」と呼ばれた。彼が語ったことは、すべて事実だった。') },
-      { id: 'protected', when: [V('flag.brandao_protected', '==', 1)], text: T('他用新的名字，在另一個國家，教實驗室的人怎麼填事故報告。', 'Under another name, in another country, he teaches laboratory staff how to fill in an incident report.', '彼は別の名前で、別の国で、研究所の職員に事故報告書の書き方を教えている。') },
+      { id: 'dead', when: [V('flag.brandao_exposed', '>=', 1), V('pkg', 'in', ['f'])], text: T('布蘭當在身分曝光後第九天住院，第十六天死於他通報的那種病。', 'Brandão was admitted nine days after his name leaked. He died on the sixteenth, of the disease he had reported.', '身元が漏れて9日後、ブランダンは入院した。16日目、自らが告発したその病で亡くなった。') },
+      { id: 'discredited', when: [V('flag.brandao_exposed', '>=', 1)], text: T('他被解雇，被告，被稱為「心懷不滿的前員工」。他說的每一件事都是真的。', 'He was dismissed, sued, and described as a disgruntled former employee. Everything he said was true.', '彼は解雇され、訴えられ、「不満を抱いた元社員」と呼ばれた。彼が語ったことは、すべて事実だった。') },
+      { id: 'protected', when: [V('flag.brandao_protected', '>=', 1)], text: T('他用新的名字，在另一個國家，教實驗室的人怎麼填事故報告。', 'Under another name, in another country, he teaches laboratory staff how to fill in an incident report.', '彼は別の名前で、別の国で、研究所の職員に事故報告書の書き方を教えている。') },
       { id: 'silent', when: [], text: T('沒有人回他的信。他把那份報告鎖進抽屜，繼續上班。', 'Nobody answered his message. He locked the report in a drawer and went back to work.', '誰も彼のメッセージに返信しなかった。彼は報告書を引き出しにしまい、仕事に戻った。') },
     ],
   },
@@ -101,7 +101,7 @@ export const CAST = [
     agenda: 'The story, verified. Will hold a piece for a reason, never for a favour.',
     secrets: { d: 'Follows the clinics before anyone in the response does.', f: 'Holds the waiver document that implicates Nwosu.', g: 'Is fed the forged attribution file and must decide whether to run it; if the commander has dealt honestly with her she brings it to you first.' },
     fates: [
-      { id: 'burned', when: [V('pkg', '==', 'g'), V('flag.leak_published', '==', 1)], text: T('她發了那篇稿。更正啟事刊在四個月後，第十四版。', 'She ran the story. The correction appeared four months later, on page fourteen.', '彼女はあの記事を配信した。訂正が載ったのは4か月後、14面だった。') },
+      { id: 'burned', when: [V('pkg', '==', 'g'), V('flag.leak_published', '>=', 1)], text: T('她發了那篇稿。更正啟事刊在四個月後，第十四版。', 'She ran the story. The correction appeared four months later, on page fourteen.', '彼女はあの記事を配信した。訂正が載ったのは4か月後、14面だった。') },
       { id: 'ally', when: [V('flag.qureshi_trust', '>=', 2)], text: T('她寫了這場疫情最好的一篇報導。裡面沒有英雄，只有時間軸。', 'She wrote the best account of the outbreak. It has no heroes in it, only a timeline.', '彼女はこの流行について最良の記事を書いた。英雄は登場しない。あるのは時系列だけだ。') },
       { id: 'onward', when: [], text: T('她已經在追下一條線。你的電話，她還留著。', 'She is already on the next story. She has kept your number.', '彼女はもう次の取材を追っている。あなたの電話番号は、まだ消していない。') },
     ],
@@ -151,7 +151,7 @@ export const CAST = [
     agenda: 'Her people. Has seen outsiders arrive with clipboards before.',
     secrets: { '*': 'What she observes is accurate in every truth. Whether anyone acts on it is the question.', a: 'She knows which farms sold velvet early this year and why.', c: 'She noted the dogs three weeks before the first human case.', h: 'She separates the two illnesses on sight.' },
     fates: [
-      { id: 'heard', when: [V('flag.notebook_trusted', '==', 1)], text: T('衛生所現在每週派人去抄她的筆記本。她說，早該這樣，然後繼續寫。', 'The health station now sends someone to copy her notebook every week. About time, she says, and keeps writing.', '衛生所は今、毎週彼女のノートを写しに人を寄こす。「やっとかい」と言って、彼女は書き続ける。') },
+      { id: 'heard', when: [V('flag.notebook_trusted', '>=', 1)], text: T('衛生所現在每週派人去抄她的筆記本。她說，早該這樣，然後繼續寫。', 'The health station now sends someone to copy her notebook every week. About time, she says, and keeps writing.', '衛生所は今、毎週彼女のノートを写しに人を寄こす。「やっとかい」と言って、彼女は書き続ける。') },
       { id: 'unheard', when: [], text: T('她的筆記本後來被列為附件十七。沒有人在聽證會上唸出來。', 'Her notebook was later entered as Annex 17. Nobody read from it at the hearing.', '彼女のノートは後に「付属資料17」として提出された。公聴会でそれを読み上げた者はいなかった。') },
     ],
   },
@@ -167,8 +167,8 @@ export const CAST = [
     agenda: 'Believes institutions survive by managed disclosure; sincerely thinks he is protecting MYSTIC.',
     secrets: { '*': 'Passes Board summaries to an outside party in every truth (a donor government; in D, E and F, Asterion).', f: 'Negotiates the "quiet protocol" deal on Asterion\'s behalf.', d: 'Warned Asterion of the traceback 48 hours early; batch records were "migrated".', g: 'His channel to a donor capital is how the forged file gains credibility.' },
     fates: [
-      { id: 'turns', when: [V('flag.holmqvist_turned', '==', 1)], text: T('他交出了三年份的往來紀錄，然後辭職。附信只有一句：「我以為這樣比較安全。」', 'He handed over three years of correspondence and resigned. The covering note had one line: "I believed this was the safer way."', '彼は3年分の通信記録を提出し、辞職した。添え状には一行だけ。「この方が安全だと信じていた」') },
-      { id: 'exposed', when: [V('flag.holmqvist_exposed', '==', 1)], text: T('他被停職。六個月後，他出現在星槎生技的董事名單上。', 'He was suspended. Six months later his name appeared on Asterion\'s board.', '彼は停職となった。半年後、アステリオンの取締役名簿に彼の名があった。') },
+      { id: 'turns', when: [V('flag.holmqvist_turned', '>=', 1)], text: T('他交出了三年份的往來紀錄，然後辭職。附信只有一句：「我以為這樣比較安全。」', 'He handed over three years of correspondence and resigned. The covering note had one line: "I believed this was the safer way."', '彼は3年分の通信記録を提出し、辞職した。添え状には一行だけ。「この方が安全だと信じていた」') },
+      { id: 'exposed', when: [V('flag.holmqvist_exposed', '>=', 1)], text: T('他被停職。六個月後，他出現在星槎生技的董事名單上。', 'He was suspended. Six months later his name appeared on Asterion\'s board.', '彼は停職となった。半年後、アステリオンの取締役名簿に彼の名があった。') },
       { id: 'unseen', when: [], text: T('他仍在你的走廊上，仍然替你敲開每一扇門。', 'He is still in your corridor, still getting every door opened for you.', '彼は今もあなたの廊下にいて、あなたのためにあらゆる扉を開けさせている。') },
     ],
   },
@@ -184,7 +184,7 @@ export const CAST = [
     agenda: 'His patients, then the truth, in that order.',
     secrets: { b: 'Sees a discharged contact fall ill on day 23; himself infected in most B runs.', c: 'Stops steroids on his own authority after two patients worsen.', d: 'Establishes that confusion precedes cough in every chart.', f: 'Infected by a patient in week two; survives or not by the state of hospital IPC.' },
     fates: [
-      { id: 'dies', when: [V('pkg', 'in', ['a', 'b', 'f']), V('flag.ipc_neglected', '==', 1)], text: T('早瀨岳在自己的病房過世。交班紀錄的最後一行，是他寫給接班醫師的：「注意順序。」', 'Gaku Hayase died on his own ward. The last line of the handover, in his hand, to the physician relieving him: "Mind the order."', '早瀬岳は自分の病棟で亡くなった。申し送りの最終行は、交代の医師に宛てた彼の字だった。「順番に注意」') },
+      { id: 'dies', when: [V('pkg', 'in', ['a', 'b', 'f']), V('flag.ipc_neglected', '>=', 1)], text: T('早瀨岳在自己的病房過世。交班紀錄的最後一行，是他寫給接班醫師的：「注意順序。」', 'Gaku Hayase died on his own ward. The last line of the handover, in his hand, to the physician relieving him: "Mind the order."', '早瀬岳は自分の病棟で亡くなった。申し送りの最終行は、交代の医師に宛てた彼の字だった。「順番に注意」') },
       { id: 'works', when: [], text: T('他還在苫小牧。門診的病歷第一欄，現在印著「發病順序」。', 'He is still in Tomakomai. The first field on his clinic\'s chart now reads "order of onset".', '彼は今も苫小牧にいる。外来カルテの最初の欄には、今「発症の順番」と印刷されている。') },
     ],
   },
@@ -216,9 +216,9 @@ export const CAST = [
     agenda: 'The company, a pending listing, and a genuine belief that the work matters.',
     secrets: { '*': 'Always concealing something: in most truths it is commercial and irrelevant, which makes her look exactly as guilty as when it is not.', f: 'Reclassified the incident and the sick leave.', d: 'Knew of the cold-chain deviation; released the lot.', e: 'Had the crate breach logged as condensation to keep the consignment moving.' },
     fates: [
-      { id: 'deal', when: [V('flag.deal_asterion', '==', 1)], text: T('星槎如期上市。公開說明書的風險揭露欄，有一段你讀得懂的話。', 'Asterion listed on schedule. The risk disclosures in the prospectus contain one paragraph that you alone understand.', 'アステリオンは予定通り上場した。目論見書のリスク開示欄には、あなたにしか意味の分からない一節がある。') },
+      { id: 'deal', when: [V('flag.deal_asterion', '>=', 1)], text: T('星槎如期上市。公開說明書的風險揭露欄，有一段你讀得懂的話。', 'Asterion listed on schedule. The risk disclosures in the prospectus contain one paragraph that you alone understand.', 'アステリオンは予定通り上場した。目論見書のリスク開示欄には、あなたにしか意味の分からない一節がある。') },
       { id: 'charged', when: [V('pkg', 'in', ['d', 'e', 'f']), V('proof', '>=', 3)], text: T('她被起訴。開庭那天，她仍然有問必答。', 'She was indicted. On the first day in court she still answered every question.', '彼女は起訴された。初公判の日も、彼女はすべての質問に答えた。') },
-      { id: 'cleared', when: [V('pkg', 'in', ['a', 'b', 'c', 'g', 'h']), V('flag.accused_asterion', '==', 1)], text: T('星槎被證明與疫情無關。她的律師寄來一封信，信很短。', 'Asterion was shown to have had no part in it. Her lawyers sent a letter. It was short.', 'アステリオンは無関係と証明された。彼女の弁護士から手紙が届いた。短い手紙だった。') },
+      { id: 'cleared', when: [V('pkg', 'in', ['a', 'b', 'c', 'g', 'h']), V('flag.accused_asterion', '>=', 1)], text: T('星槎被證明與疫情無關。她的律師寄來一封信，信很短。', 'Asterion was shown to have had no part in it. Her lawyers sent a letter. It was short.', 'アステリオンは無関係と証明された。彼女の弁護士から手紙が届いた。短い手紙だった。') },
       { id: 'untouched', when: [], text: T('她寄來一張謝卡，感謝MYSTIC的「專業與審慎」。', 'She sent a card thanking MYSTIC for its "professionalism and discretion".', '彼女からカードが届いた。MYSTICの「専門性と慎重さ」に感謝する、とあった。') },
     ],
   },

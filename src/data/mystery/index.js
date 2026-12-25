@@ -10,6 +10,8 @@ import { ENDINGS, ENDING_BY_ID, STINGS } from './endings.js';
 import { START_ISO, ACTS, BEATS, REVERSALS } from './beats.js';
 import { EVENTS_EARLY } from './events-early.js';
 import { EVENTS_LATE } from './events-late.js';
+import { buildMysteryConfig, createMysteryRunner, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, scenarioFor, boardDefFor, ACT_DAYS, LAST_DAY, LOSS_TRIGGERS } from './runner.js';
+import { MYSTERY_TEXT, mysteryStrings } from './text.js';
 import ch1 from './chapters/ch1-bed-seven.js';
 import ch2 from './chapters/ch2-seven-histories.js';
 import ch3 from './chapters/ch3-second-point.js';
@@ -55,6 +57,9 @@ export const MYSTERY_CAMPAIGN = {
   events: EVENTS,
   chapters: CHAPTERS,
   variantChapters: VARIANT_CHAPTER_IDS,
+  /** When each chapter is offered; `optional: true` marks the side-chapters (4 and 6) the commander may delegate. */
+  chapterPlan: CHAPTER_PLAN,
+  optionalChapters: OPTIONAL_CHAPTER_IDS,
   decisiveStudy: DECISIVE,
   endings: ENDINGS,
   stings: STINGS,
@@ -70,3 +75,4 @@ export {
   ENDINGS, ENDING_BY_ID, STINGS, START_ISO, ACTS, BEATS, REVERSALS, DECISIVE,
 };
 export * as logic from './logic.js';
+export { buildMysteryConfig, createMysteryRunner, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, scenarioFor, boardDefFor, ACT_DAYS, LAST_DAY, LOSS_TRIGGERS, MYSTERY_TEXT, mysteryStrings };
