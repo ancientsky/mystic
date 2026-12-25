@@ -8,6 +8,7 @@ import { layoutLinks } from '../../src/ui/casefile/exhibits/links.js';
 import { groupPoints } from '../../src/ui/casefile/exhibits/map.js';
 import { referenceShape } from '../../src/ui/casefile/exhibits/epicurve.js';
 import { niceMax, fade } from '../../src/ui/casefile/exhibits/canvas.js';
+import { hostView, regionOf } from '../../src/ui/casefile/host.js';
 import { createScore, foleyFor, placeOf, cueOf } from '../../src/ui/casefile/score.js';
 import { createAudio } from '../../src/audio/index.js';
 import { sampleCase } from '../../dev/casefile-demo-case.js';
@@ -85,4 +86,13 @@ test('score: every shipped case has a real place, foley and cues exist', async (
   for (const { cf } of cases) assert.ok(a.AMBIENCES.includes(placeOf(cf)), cf.id);
   for (const y of [1854, 1918, 1962, 1998, 2030]) for (const t of ['document', 'table', 'map', 'links']) assert.ok(a.SFX_NAMES.includes(foleyFor(t, y)));
   assert.equal(cueOf({ text: { en: 'Then the phone rings.' } }, 2028), 'phone.ring'); assert.equal(cueOf({ text: { en: 'Then the phone rings.' }, mood: 'elegy' }, 2028), null);
+});
+test('a hosting campaign lends its year and a bridge to frontline cases only', async () => {
+  const { cases } = await loadLibrary(); const of = (id) => cases.find((c) => c.cf.id === id).cf; const ward = of('cf.ward-seven');
+  const app = (posting, startISO = '2027-01-04', day = 17) => ({ game: { view: () => ({ startISO, day }), campaign: () => ({ config: { campaign: { options: { posting } } } }) } });
+  assert.deepEqual(hostView(app('central'), ward, true), { year: 2027, bridge: { key: 'cf.bridge.region', region: 'north' } });
+  assert.equal(hostView(app('tw_north'), ward, true).bridge.key, 'cf.bridge.home'); assert.equal(hostView(app('tw_taipei'), ward, true).bridge.key, 'cf.bridge.region');
+  assert.equal(hostView(app('central', '2027-12-20', 30), ward, true).year, 2028); assert.equal(hostView(app('central'), of('cf.no-fever'), true).bridge.key, 'cf.bridge.front');
+  assert.deepEqual(hostView(app('central'), ward, false), { year: 2028, bridge: null }); assert.equal(hostView(app('central'), of('cf.broad-street-1854'), true).year, 1854); assert.equal(hostView({}, ward, true).year, 2028);
+  assert.equal(regionOf(of('cf.missing-tuesdays')), 'taipei'); assert.equal(cases.filter((c) => c.cf.id.startsWith('cf.ph-')).length, 7);
 });

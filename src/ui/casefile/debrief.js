@@ -17,7 +17,7 @@ export function hintFor(cf, state, nodeId) {
   return C(d.kind === 'deduce' ? 'deb.hintDeduce' : 'deb.hintEarned');
 }
 
-export function Debrief({ cf, state, result, found, news, embedded, onAgain, onDone }) {
+export function Debrief({ cf, year = cf.era.year, state, result, found, news, embedded, onAgain, onDone }) {
   const d = cf.debrief; const deduced = state.history.filter((x) => x.kind === 'deduce'); const historical = cf.kind === 'historical';
   const steps = state.history.filter((x) => x.kind === 'deduce' || !x.only).map((x) => {
     const n = cf.nodes[x.node];
@@ -28,7 +28,7 @@ export function Debrief({ cf, state, result, found, news, embedded, onAgain, onD
   const section = (key, ...body) => h('section', { class: `cf-deb-${key}` }, h('h3', null, C(`deb.${key}`)), body);
   const again = Button({ label: C('deb.again'), icon: 'refresh', onClick: onAgain }); const done = Button({ label: C(embedded ? 'deb.doneEmbedded' : 'deb.done'), variant: 'primary', iconEnd: 'arrowRight', onClick: onDone });
   const el = h('div', { class: 'cf-debrief', role: 'document' },
-    h('header', { class: 'cf-deb-head' }, h('div', null, h('p', { class: 'kicker' }, L(cf.title), ' · ', T(() => String(cf.era.year))), h('h2', { tabIndex: -1 }, C('deb.title'))),
+    h('header', { class: 'cf-deb-head' }, h('div', null, h('p', { class: 'kicker' }, L(cf.title), ' · ', String(year)), h('h2', { tabIndex: -1 }, C('deb.title'))),
       h('div', { class: 'cf-deb-acts' }, !embedded && again, done)),
     h('div', { class: 'cf-deb-cols' },
       h('div', { class: 'cf-deb-main' },

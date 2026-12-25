@@ -9,6 +9,7 @@ import { createProgress } from '../../casefile/progress.js';
 import { L, C, tc, eraOf, span } from './text.js';
 import { createStage } from './stage.js';
 import { createScore } from './score.js';
+import { hostView } from './host.js';
 import { createDesk } from './desk.js';
 import { Prose } from './prose.js';
 import { Deduce } from './deduce.js';
@@ -23,12 +24,18 @@ export function runCase(app, cf, { vars, embedded = false, resume, onProgress } 
   return new Promise((resolve) => { active = createPlayer(app, cf, { vars, embedded, resume, onProgress }, (result) => { active = null; resolve(result); }); });
 }
 
+/** The key as the player means it. An input method (Zhuyin, Kana) reports "Process" or its own letter, so fall back on the physical key. */
+const keyOf = (ev) => {
+  const key = ev.key ?? ''; if (/^[\x20-\x7e]$/.test(key)) return key.toLowerCase(); if (key.length > 1 && key !== 'Process' && key !== 'Unidentified') return key;
+  const code = ev.code ?? ''; return /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1] ?? /^Key([A-Z])$/.exec(code)?.[1].toLowerCase() ?? (code === 'Space' ? ' ' : code === 'NumpadEnter' ? 'Enter' : code || key);
+};
+
 function createPlayer(app, cf, opts, finish) {
   const { embedded } = opts; const scope = createScope(); const progress = createProgress(app.profile); const era = eraOf(cf.era.year);
   const saved = opts.resume ?? (embedded ? null : progress.runOf(cf.id)); let state = null; let view = null; let prose = null; let deduce = null; let news = null; let result = null; let closed = false; let busy = false;
   let seconds = 0; let lastLow = false; const tick = setInterval(() => { if (!document.hidden && state) seconds += 1; }, 1000); scope.add(() => clearInterval(tick));
   const max = Object.keys(cf.exhibits).length; const showTrust = Number(cf.vars?.trust) >= 20;
-  const score = createScore(app, cf, { embedded }); const stage = createStage(app, cf, { embedded, score });
+  const host = hostView(app, cf, embedded); const score = createScore(app, cf, { embedded }); const stage = createStage(app, cf, { embedded, score });
 
   /* ---------- Frame ---------- */
   const clockFill = h('span', { class: 'cf-clock-fill' }); const clockText = h('b', { class: 'num' }); const clockEl = cf.clock && h('div', { class: 'cf-clock', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': cf.clock.budget, 'aria-label': L(cf.clock.label) },
@@ -37,14 +44,19 @@ function createPlayer(app, cf, opts, finish) {
   const tool = (name, label, key, fn, extra = {}) => IconButton({ icon: name, label: T(() => `${tc(label)}${key ? ` (${key})` : ''}`), onClick: fn, ...extra });
   const voice = tool('mic', 'cf.narration', 'V', () => toggleVoice(), { pressed: narrating() });
   const bar = h('header', { class: 'cf-bar', role: 'toolbar', 'aria-label': C('cf.toolbar') },
-    h('div', { class: 'cf-bar-id' }, h('span', { class: 'cf-year' }, String(cf.era.year)), h('div', null, h('b', null, L(cf.title)), h('span', null, L(cf.era.place)))), clockEl ?? h('span'),
+    h('div', { class: 'cf-bar-id' }, h('span', { class: 'cf-year' }, String(host.year)), h('div', null, h('b', null, L(cf.title)), h('span', null, L(cf.era.place)))), clockEl ?? h('span'),
     h('div', { class: 'cf-bar-end' }, showTrust && statEl('cf.trust', trustNum), statEl('cf.score', scoreNum), statEl('cf.evidence', foundNum), h('div', { class: 'cf-tools' }, tool('layers', 'cf.board', 'E', () => desk.toggleBoard()), tool('book', 'cf.log', 'L', () => openLog()), voice, IconButton({ icon: 'settings', label: T('ui.menu.settings'), onClick: () => app.ui.openPanel('settings') }), tool('exit', 'cf.leave', '', () => askLeave()))));
   const narr = h('section', { class: 'cf-narr', 'aria-label': C('cf.story') }); const card = h('div', { class: 'cf-card', hidden: true });
   const desk = createDesk(cf, { onBoard: (open) => { root.classList.toggle('has-board', open); narr.inert = open; } });
   const root = h('div', { class: ['cf', `cf-era-${era}`], role: 'dialog', 'aria-modal': 'true', 'aria-label': L(cf.title), dataset: { view: 'card', mood: 'calm' }, tabIndex: -1 }, h('div', { class: 'cf-grade', 'aria-hidden': 'true' }), stage.reticle, narr, desk.el, desk.board, bar, card);
   const covered = [app.ui.hudRoot, document.getElementById('screen-root')].filter(Boolean).map((n) => [n, n.inert]); covered.forEach(([n]) => { n.inert = true; });
   document.documentElement.classList.add('cf-open'); app.ui.root.append(root); const release = trapFocus(root, { initial: root });
-  scope.on(root, 'keydown', onKey); scope.on(window, 'keydown', (ev) => { if (!root.contains(ev.target) && !app.ui.isModalOpen()) onKey(ev); }, true);
+  scope.on(root, 'keydown', (ev) => onKey(ev));
+  // Focus can be left on the page or on the campaign behind (even in a text field): the case still hears every key and takes the focus back.
+  scope.on(window, 'keydown', (ev) => {
+    if ((ev.target instanceof Node && root.contains(ev.target)) || app.ui.isModalOpen() || ev.defaultPrevented) return;
+    (narr.inert ? root : narr.querySelector('.cf-story') ?? root).focus({ preventScroll: true }); onKey(ev, true);
+  }, true);
   scope.add(app.settings.onChange((k) => { if (k === 'voiceEnabled') voice.setPressed(narrating()); }));
   scope.add(onLangChange(() => app.audio.stopSpeech()));
 
@@ -65,8 +77,8 @@ function createPlayer(app, cf, opts, finish) {
     setView('card'); stage.title(); score.title(); const again = saved && E.restoreRun(cf, saved); const fresh = () => E.createRun(cf, { vars: opts.vars });
     const go = (s, secs) => () => { if (busy || closed || state) return; app.audio.unlock?.()?.catch?.(() => {}); state = s(); seconds = secs; app.audio.stopSpeech(); score.sfx('paper', 'ui.open'); dissolve(() => { stage.approach(); if (state.phase === 'timeout') { timeoutCard(); return; } setView('play'); render(true); }); };
     const start = Button({ label: C(again ? 'cf.resume' : 'cf.begin'), variant: 'primary', size: 'lg', iconEnd: 'arrowRight', sound: null, onClick: go(again ? () => again : fresh, again ? Number(saved.seconds) || 0 : 0) });
-    mountCard('cf-title', h('p', { class: 'cf-title-year' }, String(cf.era.year)), h('p', { class: 'cf-title-place' }, L(cf.era.place)), h('h1', null, L(cf.title)), cf.subtitle && h('p', { class: 'cf-title-sub' }, L(cf.subtitle)),
-      h('p', { class: 'cf-title-teaser' }, L(cf.teaser)), h('dl', { class: 'cf-title-meta' }, h('div', null, h('dt', null, C('arc.youAre')), h('dd', null, L(cf.pov))), cf.clock && h('div', null, h('dt', null, L(cf.clock.label)), h('dd', null, T(() => span(cf, cf.clock.budget))))),
+    mountCard('cf-title', h('p', { class: 'cf-title-year' }, String(host.year)), h('p', { class: 'cf-title-place' }, L(cf.era.place)), h('h1', null, L(cf.title)), cf.subtitle && h('p', { class: 'cf-title-sub' }, L(cf.subtitle)),
+      h('p', { class: 'cf-title-teaser' }, L(cf.teaser)), host.bridge && h('p', { class: 'cf-title-bridge' }, T(() => tc(host.bridge.key, { region: host.bridge.region ? tc(`cf.region.${host.bridge.region}`) : '' }))), h('dl', { class: 'cf-title-meta' }, h('div', null, h('dt', null, C('arc.youAre')), h('dd', null, L(cf.pov))), cf.clock && h('div', null, h('dt', null, L(cf.clock.label)), h('dd', null, T(() => span(cf, cf.clock.budget))))),
       h('div', { class: 'cf-card-acts' }, start, again && Button({ label: C('cf.fresh'), variant: 'ghost', onClick: go(fresh, 0), sound: null }), Button({ label: C('cf.leave'), variant: 'ghost', sound: 'ui.close', onClick: () => leave() })));
     start.focus(); speak(cf.teaser);
   }
@@ -150,7 +162,7 @@ function createPlayer(app, cf, opts, finish) {
   }
   function debriefView() {
     setView('debrief'); app.audio.stopSpeech(); score.debrief();
-    const d = Debrief({ cf, state, result, news, embedded, found: progress.caseOf(cf.id).endings, onDone: () => leave(), onAgain: () => { if (busy || view !== 'debrief') return; state = null; delete root.dataset.tone; dissolve(() => { state = E.createRun(cf, { vars: opts.vars }); seconds = 0; desk.sync([], []); setView('play'); stage.approach(); render(false); }); } });
+    const d = Debrief({ cf, year: host.year, state, result, news, embedded, found: progress.caseOf(cf.id).endings, onDone: () => leave(), onAgain: () => { if (busy || view !== 'debrief') return; state = null; delete root.dataset.tone; dissolve(() => { state = E.createRun(cf, { vars: opts.vars }); seconds = 0; desk.sync([], []); setView('play'); stage.approach(); render(false); }); } });
     card.className = 'cf-card cf-card-page'; clear(card).append(d.el); d.heading.focus({ preventScroll: true });
   }
 
@@ -167,14 +179,14 @@ function createPlayer(app, cf, opts, finish) {
     if (asking || app.ui.isModalOpen()) return; if (!state || state.phase === 'ended') { leave(); return; }
     asking = true; const yes = await app.ui.confirm({ title: C('cf.leaveTitle'), message: C(embedded ? 'cf.leaveBodyEmbedded' : 'cf.leaveBody'), confirmLabel: C('cf.leave'), cancelLabel: C('cf.stay') }); asking = false; if (yes) leave();
   }
-  function onKey(ev) {
+  function onKey(ev, stray = false) {
     if (ev.defaultPrevented || ev.isComposing || app.ui.isModalOpen()) return;
-    const field = ev.target.matches?.('input:not([type=range]):not([type=checkbox])'); const pressing = ev.target.closest?.('button,[role="listitem"][tabindex],tr[tabindex],canvas'); const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+    const field = !stray && ev.target.matches?.('input:not([type=range]):not([type=checkbox])'); const pressing = !stray && ev.target.closest?.('button,[role="listitem"][tabindex],tr[tabindex],canvas'); const k = keyOf(ev);
     if (ev.key === 'Tab' || ev.ctrlKey || ev.metaKey || ev.altKey || ['m', 'f', '?'].includes(k)) return;
     ev.stopPropagation(); if (field && k !== 'Escape') return; let used = true;
     if (k === 'Escape') { if (desk.isBoard()) desk.toggleBoard(false); else askLeave(); } else if (view !== 'play') used = false;
     else if (k === 'e') desk.toggleBoard(); else if (k === 'l') openLog(); else if (k === 'v') toggleVoice(); else if (desk.isBoard()) used = false;
-    else if (/^[1-9]$/.test(k)) { if (deduce) deduce.digit(Number(k)); else if (prose && !prose.isDone()) prose.skip(); else narr.querySelectorAll('.cf-choice')[Number(k) - 1]?.click(); } else if (k === 'Enter' && deduce && ev.target.matches?.('button.cf-option[aria-checked]') && deduce.ready()) deduce.commit(); else if ((k === ' ' || k === 'Enter') && !pressing) { if (deduce) { if (k === 'Enter') deduce.commit(); } else if (prose && !prose.isDone()) prose.skip(); else if (E.choicesOf(cf, state).length === 1) narr.querySelector('.cf-choice')?.click(); } else if (k === 'ArrowDown' || k === 'ArrowUp') {
+    else if (/^[1-9]$/.test(k)) { if (deduce) deduce.digit(Number(k)); else if (prose && !prose.isDone()) prose.skip(); else narr.querySelectorAll('.cf-choice')[Number(k) - 1]?.click(); } else if (k === 'Enter' && deduce && !stray && ev.target.matches?.('button.cf-option[aria-checked]') && deduce.ready()) deduce.commit(); else if ((k === ' ' || k === 'Enter') && !pressing) { if (deduce) { if (k === 'Enter') deduce.commit(); } else if (prose && !prose.isDone()) prose.skip(); else if (E.choicesOf(cf, state).length === 1) narr.querySelector('.cf-choice')?.click(); } else if (k === 'ArrowDown' || k === 'ArrowUp') {
       const items = [...narr.querySelectorAll('.cf-choice, button.cf-option')]; const i = items.indexOf(document.activeElement); if (items.length) items[(i + (k === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); else used = false;
     } else used = false;
     if (used) ev.preventDefault();
