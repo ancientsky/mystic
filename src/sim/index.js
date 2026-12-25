@@ -31,7 +31,7 @@ import { setContent } from './registry.js';
 import { stepMilestones, MILESTONE_IDS, ANOMALY_IDS } from './milestones.js';
 import { resolveNode, PROCESS_KINDS } from './process.js';
 import { contentOf } from './registry.js';
-import { validateCondition, validateEffects, EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, HOOKS } from './events.js';
+import { validateCondition, validateEffects, EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, HOOKS, FUNDS_FLOOR } from './events.js';
 import { withVars, fireNow, applyEffectsFrom } from './events.js';
 
 export { SCENARIOS, DOCTRINES, DIFFICULTIES, PERKS, ACTION_CATALOG, TECH_TREE, NPIS, SURV_PROGRAMS, POSTURES, TEAM_TASKS, VAX_POLICIES,
@@ -42,7 +42,7 @@ export { SCENARIOS, DOCTRINES, DIFFICULTIES, PERKS, ACTION_CATALOG, TECH_TREE, N
   composeNationalWorld, validateActionDef, validateEndingDef, validateObjectiveDef, validateEraDef, validateScenarioDef, validateCalendar, validateMeters, validateBoardDef,
   validateCondition, validateEffects, NATIONAL_ACTIONS, NATIONAL_ENDINGS, NATIONAL_OBJECTIVES, NATIONAL_EVENTS, NATIONAL_CORE_EVENTS, NAT_METER_DEFAULTS, ALERT_PRESETS, BORDER_TIERS,
   BRIEF_STANCES, VAX_SOURCES, PHASE_IDS, BOARD_ACTIONS, TOOL_MECHANISMS, BOARD_DEFAULT_RULES, MILESTONE_IDS, PROCESS_KINDS, contentStatus,
-  EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, ANOMALY_IDS };
+  EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, ANOMALY_IDS, FUNDS_FLOOR };
 
 const ENV = new WeakMap();
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

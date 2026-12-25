@@ -887,7 +887,7 @@ Additive again: defaults are unchanged unless stated under "behaviour changes". 
 | `config.pacing.first: true` | the **first** random slot (day 6–11 by default, whatever the gap) is moved into `pacing.gap`. The same random draw is rescaled, so the random stream is unchanged. Implied by `coreEvents: false`. Opt-in because moving that slot changes the course of existing campaigns (the mystery runner's seeded tests depend on it). |
 | `config.pacing.maxEventsPerDay` (1–20, default 1) | up to this many due queued / triggered events fire on one day, in queue order (first queued, first fired). A random event is drawn only on a day when none of them fired and nothing is pending. `gap` is now optional in `pacing`. |
 | `config.pacing.overlap: true` | due queued events fire even while a decision is pending, and `triggerEvent(state, world, id, { now: true })` fires an event at once without a step → `{ ok: true, fired: true }`, or `{ ok: false, reason }` when it is unknown / not eligible (`sim.reason.wrong_mode` without `overlap`). Decisions accumulate in `pendingDecisions` in firing order; `step` still waits until all are resolved. |
-| `config.board.deferVerdicts: true` | act boundaries still take the calibration snapshot and emit `sim.board.news.checkpoint`, but no commitment is judged and no `vindicated` / `refuted` (or drift) is issued. Everything is judged once, at `revealBoard(state, world)` → `{ ok, verdicts }` or automatically when the game ends. Credibility for a right answer still depends on the act in which it was committed. |
+| `config.board.deferVerdicts: true` | act boundaries still take the calibration snapshot and emit `sim.board.news.checkpoint`, but no commitment is judged and no `vindicated` / `refuted` is issued. The drift for having committed to nothing (`sim.board.news.drift`, credibility by `rules.drift`) still applies at each boundary. Everything is judged once, at `revealBoard(state, world)` → `{ ok, verdicts }` or automatically when the game ends. Credibility for a right answer still depends on the act in which it was committed. |
 | `ActionDef.hidden: true` | the action works through `applyAction` but `listActions` leaves it out unless called as `listActions(state, world, scope, { includeHidden: true })`. |
 | `getView(state, world, { debug: true })` | adds `board.evidence[].supports` and `board.suggested`. **The normal view no longer contains either** (they gave away evidence weights and the engine's own reading). |
 
@@ -948,3 +948,18 @@ Games saved before round 2 gain the series from the day they are loaded.
   intended confidence.
 
 Tests: `tests/sim/round3.test.mjs`.
+
+### 15.8 Decisions can always be answered
+
+- A choice that costs nothing is never blocked by `no_funds` / `no_pc`, whatever the balance (funds can be negative).
+- `available` in `view.decisions[].choices` is computed by the same function `resolveDecision` uses, so they agree.
+- `validateEventDef` already requires every decision to have one choice without `requires` and without cost, so with
+  the rule above a decision always has an open choice. As a second line of defence, if every choice of a pending
+  decision were blocked, one **fallback** choice is opened: the cheapest one whose `requires`
+  holds, else the cheapest. It is listed with `available: true, fallback: true` and `resolveDecision` accepts it, charging
+  its cost on credit down to the floor below.
+- Debt floor: effects and fallback choices cannot push funds below `FUNDS_FLOOR` (−50); political capital not below 0.
+  Ordinary actions and choices still require the full amount, so debt only arises from effects (`misalloc`, event
+  costs) and fallbacks, and is repaid from income.
+- Invariant (tested over the scenario matrix and a fuzz of random resource states): while a game has not ended, either
+  `step()` advances or some listed choice of a pending decision is accepted.

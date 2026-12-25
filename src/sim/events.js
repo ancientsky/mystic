@@ -328,7 +328,7 @@ export function applyEffects(state, world, effects, ci = -1, depth = 0) {
           const list = scopeList(state, world, ci, e.scope || 'target');
           if (e.v === 't.rel') each(list, n, (i) => { state.rel[i] = clamp(num(e.op, state.rel[i] || 0, x), -0.6, 0.6); });
           else each(list, n, (i) => writeCountry(m, e.v, e.op, x, i));
-        } else if (e.v === 'funds') state.res.funds = Math.max(-50, num(e.op, state.res.funds, x));
+        } else if (e.v === 'funds') state.res.funds = Math.max(FUNDS_FLOOR, num(e.op, state.res.funds, x));
         else if (e.v === 'pc') state.res.pc = clamp(num(e.op, state.res.pc, x), 0, 100);
         else if (e.v === 'confidence') state.meters.conf = clamp01(num(e.op, state.meters.conf, x));
         else if (e.v === 'credibility') state.meters.cred = clamp01(num(e.op, state.meters.cred, x));
@@ -527,15 +527,30 @@ export function applyEffectsFrom(state, world, effects, ci, source) {
   CTX.event = undefined;
 }
 
+/** Effects and forced choices cannot push funds below this debt floor. */
+export const FUNDS_FLOOR = -50;
+/** Why a choice cannot be taken now (null = it can). A choice that costs nothing is never blocked by an empty purse. */
+function choiceBlock(state, world, dec, c) {
+  if (c.requires && !evalCondition(state, world, c.requires, dec.ci)) return 'sim.reason.choice_locked';
+  if ((c.cost?.funds || 0) > 0 && c.cost.funds > state.res.funds) return 'sim.reason.no_funds';
+  if ((c.cost?.pc || 0) > 0 && c.cost.pc > state.res.pc) return 'sim.reason.no_pc';
+  return null;
+}
+/** If every choice is blocked, one is still open so that the game can go on: the cheapest unlocked one, else the cheapest. null otherwise. */
+function fallbackChoice(state, world, dec, def) {
+  const cs = def.choices; if (!cs.length || cs.some((c) => !choiceBlock(state, world, dec, c))) return null;
+  const cost = (c) => (c.cost?.funds || 0) + (c.cost?.pc || 0);
+  const open = cs.filter((c) => !(c.requires && !evalCondition(state, world, c.requires, dec.ci)));
+  return (open.length ? open : cs).reduce((a, c) => (cost(c) < cost(a) ? c : a)).id;
+}
+
 /** Decision as presented to the UI: choices with availability. */
 export function describeDecision(state, world, dec, coreDefs) {
   const def = getEventDef(state, dec.eventId, coreDefs);
+  const fb = def ? fallbackChoice(state, world, dec, def) : null;
   const choices = (def?.choices || []).map((c) => {
-    let reason;
-    if (c.requires && !evalCondition(state, world, c.requires, dec.ci)) reason = 'sim.reason.choice_locked';
-    else if (c.cost?.funds > state.res.funds) reason = 'sim.reason.no_funds';
-    else if (c.cost?.pc > state.res.pc) reason = 'sim.reason.no_pc';
-    return { id: c.id, labelKey: c.labelKey, hintKey: c.hintKey || null, cost: { funds: c.cost?.funds || 0, pc: c.cost?.pc || 0 }, available: !reason, reason };
+    const reason = c.id === fb ? undefined : choiceBlock(state, world, dec, c) || undefined;
+    return { ...(c.id === fb && choiceBlock(state, world, dec, c) ? { fallback: true } : {}), id: c.id, labelKey: c.labelKey, hintKey: c.hintKey || null, cost: { funds: c.cost?.funds || 0, pc: c.cost?.pc || 0 }, available: !reason, reason };
   });
   return { ...dec, country: dec.ci >= 0 ? world.countries[dec.ci].id : null, choices };
 }
@@ -547,11 +562,11 @@ export function resolveDecision(state, world, decisionId, choiceId, coreDefs) {
   if (!def) { state.pendingDecisions.splice(idx, 1); return { ok: true, dismissed: true }; }   // content pack not attached: never block the game
   const ch = def?.choices.find((c) => c.id === choiceId);
   if (!ch) return { ok: false, reason: 'sim.reason.bad_params' };
-  if (ch.requires && !evalCondition(state, world, ch.requires, dec.ci)) return { ok: false, reason: 'sim.reason.choice_locked' };
-  if ((ch.cost?.funds || 0) > state.res.funds) return { ok: false, reason: 'sim.reason.no_funds' };
-  if ((ch.cost?.pc || 0) > state.res.pc) return { ok: false, reason: 'sim.reason.no_pc' };
+  const block = choiceBlock(state, world, dec, ch), forced = block && fallbackChoice(state, world, dec, def) === ch.id;
+  if (block && !forced) return { ok: false, reason: block };
   state.pendingDecisions.splice(idx, 1);
-  state.res.funds -= ch.cost?.funds || 0; state.res.pc -= ch.cost?.pc || 0;
+  // the fallback choice of a decision nobody can otherwise answer is taken on credit, down to the debt floor
+  state.res.funds = Math.max(FUNDS_FLOOR, state.res.funds - (ch.cost?.funds || 0)); state.res.pc = Math.max(0, state.res.pc - (ch.cost?.pc || 0));
   CTX.event = dec.eventId; CTX.choice = choiceId;
   applyEffects(state, world, ch.effects || [], dec.ci);
   CTX.event = undefined; CTX.choice = undefined;
