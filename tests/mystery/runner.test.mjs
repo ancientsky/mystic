@@ -61,6 +61,7 @@ test('buildMysteryConfig: a complete, hidden engine configuration for the seeded
     assert.equal(pkg, p); assert.equal(config.scenario.hidden, true); assert.equal(config.scenario.publicId, 'diseasex');
     assert.deepEqual(config.scenario.truth, pk.truth); assert.deepEqual(config.scenario.tools, pk.tools); assert.deepEqual(config.scenario.over, pk.sim.over);
     assert.equal(config.startISO, C.startISO); assert.equal(config.maxDays, LAST_DAY); assert.equal(config.board.role, p);
+    assert.equal(config.board.deferVerdicts, true); assert.equal(config.coreEvents, false);
     assert.deepEqual(config.board.rules.actDays, ACT_DAYS); assert.deepEqual(ACT_DAYS, [0, 22, 61, 111, 171]);
     assert.equal(config.board.axes, HYPOTHESIS_AXES); assert.equal(config.board.evidence, EVIDENCE); assert.equal(config.board.targeted, TARGETED_ACTIONS);
     assert.equal(config.extraEvents.length, EVENTS.length); assert.ok(config.extraEvents.every((d) => d.weight === 0 && d.once));
@@ -78,7 +79,7 @@ test('runner: begins with the cold open and chapter 1, walks the five acts in or
     for (const plan of CHAPTER_PLAN) assert.ok(log.days[plan.id] >= plan.day && log.days[plan.id] <= plan.day + 3, `${plan.id} offered on day ${log.days[plan.id]}`);
     assert.equal(r.state.campaign.checkpoints.length, 5, 'five checkpoints');
     assert.deepEqual(r.state.campaign.checkpoints.map((c) => c.act), [1, 2, 3, 4, 5]);
-    assert.equal(log.cmds.filter((c) => c === 'epilogue').length, 1);
+    assert.equal(log.cmds.filter((c) => c === 'epilogue').length, 1); assert.deepEqual(log.cmds.slice(-2), ['revealBoard', 'epilogue']);
     // events: only this package's, only inside their act and window, never two within the gap, none twice
     const ids = log.events.map(([id]) => id); assert.equal(new Set(ids).size, ids.length);
     assert.ok(ids.length >= 35, `package ${p}: ${ids.length} decisions scheduled`);

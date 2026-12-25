@@ -560,7 +560,8 @@ Round 2 bound the pack to the engine described in `docs/SIM_API.md` §14. Everyt
 | `extraEvents` | the 54 story events through `logic.toSimEventDef`: weight 0, fired only by the runner. Their effects use engine ops (`add`, `meter`, `flag`, `evidence`, `cast`, `sim`) |
 | `meters` | `heat`, `morale` (custom engine meters, flags `mys.m.*`); `flagPrefix: 'mys'` |
 | `startISO`, `maxDays` | `2031-03-12`, 240 |
-| `pacing` | `{ gap: [12, 20] }` so the engine's own events do not crowd the acts |
+| `coreEvents` | `false`: the story supplies every decision; the engine's built-in events stay off |
+| `board.deferVerdicts` | `true`: nothing is judged at act boundaries; the runner sends `revealBoard` just before the epilogue |
 | `aftermath` | `{ days: 180 }`: if the outbreak burns out, the world keeps turning until the hearing |
 
 `content` is `{ board, extraEvents }` for `deserialize(str, content)`. `pkg` is for the controller and the save only.
@@ -589,6 +590,7 @@ conclude(sim.summarize(...))     → ending, truth, board replay, clues found / 
 | `{ type: 'applyHook', hook, strength }` | `sim.applyHook(game, world, { hook, strength })` |
 | `{ type: 'action', action }` | `sim.applyAction(game, world, action)` (`board.setConfidence`, `board.commit`, `board.revoke`, `board.act`) |
 | `{ type: 'checkpoint', act, entry }` | show the act's calibration entry |
+| `{ type: 'revealBoard' }` | `sim.revealBoard(game, world)` (added in round 3; sent once, just before the epilogue) |
 | `{ type: 'epilogue' }` | stop stepping; `conclude` |
 
 Scheduling rules:
@@ -606,8 +608,8 @@ Scheduling rules:
   simply ends, the remaining spine chapters are still played (the questions outlast the curve), then the epilogue.
 
 Measured in the tests: in C, D, E and G mass quarantine plus lockdown leaves infections identical to the control arm
-and still costs the economy; in F the same measures cut infections by over a third; in A, D and H the right targeted
-tools cut infections by more than a fifth.
+and still costs the economy; in F the same measures cut infections by about two thirds; in D, F and H the right
+targeted tools cut infections by more than a fifth (in A, where spillover dominates, by about a tenth).
 
 ### 9.3 Text: `MYSTERY_TEXT`
 
@@ -624,11 +626,8 @@ the Case Files.
    (credibility, belief, proof on its own scales). The runner mirrors every board change to the engine, and the tests
    check both agree on right and wrong, but the numbers are separate. The campaign's ending is the story's ending; the
    engine's own ending classification (`coexistence`, `dismissed`, …) still fires and the controller should not show it.
-2. **Verdicts arrive early in the engine.** At each act boundary the engine judges standing commitments and emits
-   `sim.board.news.vindicated / refuted`. The design settles them at the reveal. Until the engine offers a rule to
-   defer verdicts, the controller should hold those two news items back (or we accept the engine's rule and say so).
-3. **`view.board` shows `supports` weights and a `suggested` reading.** The design hides both. The HUD should use
-   `runner.view()` for evidence cards, or ignore those fields.
+2. *(Resolved in round 3.)* Verdicts are deferred (`board.deferVerdicts`) and given once, at `revealBoard`.
+3. *(Resolved in round 3.)* `view.board` no longer exposes evidence weights or a suggested reading.
 4. **`proof` and `days`** have no engine counterpart; they live only in the campaign state.
 5. **Funds scale.** One campaign funds point is written as two engine funds; targeted-action costs are charged by the
    engine at face value. Good enough for play; not calibrated.

@@ -87,6 +87,7 @@ export function playMystery(world, pkg, strategyName, seed = 'e2e') {
       if (c.type === 'beat') log.beats.push(c.id);
       else if (c.type === 'act') log.acts.push(c.id);
       else if (c.type === 'checkpoint') log.checkpoints.push(c.entry);
+      else if (c.type === 'revealBoard') log.reveal = sim.revealBoard(game, world);
       else if (c.type === 'triggerEvent') { if (sim.triggerEvent(game, world, c.id, { delay: c.delay }).ok) log.events.push(c.id); else log.rejected.push(c.id); }
       else if (c.type === 'applyHook') { const r = sim.applyHook(game, world, { hook: c.hook, strength: c.strength }); (r.ok ? log.hooks : log.rejected).push(c.hook); }
       else if (c.type === 'action') { const r = sim.applyAction(game, world, c.action); (r.ok ? log.actions : log.rejected).push(c.action.type + ':' + (c.action.id ?? c.action.axis) + (r.ok ? '' : '=' + r.reason)); }
@@ -114,7 +115,7 @@ export function playMystery(world, pkg, strategyName, seed = 'e2e') {
       perform(strat.board(runner, game.day, pkg));
       sim.step(game, world);
       const out = sim.drainOutbox(game);
-      for (const e of out) if (e.type === 'anomaly') log.anomalies.push(e.anomaly);
+      for (const e of out) { if (e.type === 'anomaly') log.anomalies.push(e.anomaly); if (e.type === 'board' && /vindicated|refuted/.test(e.key) && !game.ended) log.earlyVerdicts = (log.earlyVerdicts ?? 0) + 1; }
       log.evidence += runner.onSimEvents(out).length;
     }
     perform(runner.tick({ day: game.day, ended: !!game.ended, trigger: game.ended ? game.ended.trigger : null, pending: game.pendingDecisions.length }));

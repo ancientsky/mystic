@@ -20,6 +20,7 @@
 //   { type: 'applyHook', hook, strength }             sim.applyHook(game, world, { hook, strength })
 //   { type: 'action', action }                        sim.applyAction(game, world, action)     (board.* mirror)
 //   { type: 'checkpoint', act, entry }                an act closed: calibration entry for the HUD
+//   { type: 'revealBoard' }                           sim.revealBoard(game, world): the engine judges the commitments (sent once, just before the epilogue)
 //   { type: 'epilogue' }                              stop stepping; call runner.conclude(summary)
 // Its state (`runner.state`) is plain JSON and can be saved and passed back as `opts.state`.
 import { T } from './helpers.js';
@@ -81,12 +82,14 @@ export function scenarioFor(pkgId) {
 
 /** The Evidence Board in the engine's BoardDef shape (§14.8). `role` selects which evidence exists in this world. */
 export function boardDefFor(pkgId) {
-  return { axes: HYPOTHESIS_AXES, rules: { ...BOARD_RULES, actDays: ACT_DAYS }, evidence: EVIDENCE, targeted: TARGETED_ACTIONS, role: pkgId };
+  // deferVerdicts (§15.1): the engine judges no commitment at the act boundaries. Everything is settled once, at the
+  // epilogue (the `revealBoard` command), which is when the campaign settles its own side.
+  return { axes: HYPOTHESIS_AXES, rules: { ...BOARD_RULES, actDays: ACT_DAYS }, evidence: EVIDENCE, targeted: TARGETED_ACTIONS, role: pkgId, deferVerdicts: true };
 }
 
 /**
  * A complete `createGame(world, config)` configuration for one run.
- *   opts: { pkg?, exclude?, difficulty?, doctrine?, events? (default true), aftermath? }
+ *   opts: { pkg?, exclude?, difficulty?, doctrine?, events? (default true), aftermath?, coreEvents? (default false) }
  * Returns { pkg, config, content }:
  *   pkg     the hidden package id. For the controller and the save file only: never render it before the epilogue.
  *   config  pass to createGame as is.
@@ -103,8 +106,9 @@ export function buildMysteryConfig(seed, opts = {}) {
       { id: 'heat', init: L.METER_START.heat, good: 'low', nameKey: 'mystery.meter.heat' },
       { id: 'morale', init: L.METER_START.morale, good: 'high', nameKey: 'mystery.meter.morale' },
     ],
-    // the story supplies the decisions; leave the engine's own events room but do not let them crowd the acts
-    pacing: { gap: [12, 20] },
+    // the story supplies every decision (40 to 48 a run, in its own voice): the engine's built-in events stay off
+    coreEvents: opts.coreEvents ?? false,
+    pacing: { maxEventsPerDay: 1 },
     // if the outbreak burns out early the world keeps turning until the hearing: the questions outlast the curve
     aftermath: opts.aftermath ?? { days: 180 },
     ...content,
@@ -185,7 +189,7 @@ export function createMysteryRunner(opts = {}) {
     const last = actDef(C.act);
     if (last && last.index >= 1 && last.index <= 5 && !C.checkpoints.some((c) => c.act === last.index)) out.push({ type: 'checkpoint', act: last.id, entry: L.checkpoint(C, last.id) });
     st.phase = 'epilogue';
-    out.push({ type: 'epilogue' });
+    out.push({ type: 'revealBoard' }, { type: 'epilogue' });
     return out;
   }
 
