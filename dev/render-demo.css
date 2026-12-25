@@ -1,0 +1,15 @@
+html, body { margin: 0; height: 100%; background: #05080f; color: #cfefff; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; overflow: hidden; }
+#globe { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#panel { position: fixed; top: 10px; left: 10px; width: 250px; max-height: calc(100% - 20px); overflow: auto; padding: 8px; background: rgba(8, 14, 26, 0.72); border: 1px solid rgba(79, 216, 255, 0.25); border-radius: 4px; }
+#panel.hidden, #status.hidden { display: none; }
+#panel h4 { margin: 8px 0 4px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #4fd8ff; font-weight: 600; }
+#panel button { margin: 2px 2px 2px 0; padding: 3px 7px; background: rgba(79, 216, 255, 0.08); color: #cfefff; border: 1px solid rgba(79, 216, 255, 0.35); border-radius: 3px; font: inherit; cursor: pointer; }
+#panel button:hover, #panel button:focus-visible { background: rgba(79, 216, 255, 0.25); outline: none; }
+#panel button.on { background: rgba(79, 216, 255, 0.4); }
+#status { position: fixed; right: 10px; bottom: 10px; padding: 6px 10px; background: rgba(8, 14, 26, 0.72); border: 1px solid rgba(79, 216, 255, 0.25); border-radius: 4px; white-space: pre; text-align: right; }
+#loading { position: fixed; left: 50%; top: 50%; width: 280px; margin-left: -140px; text-align: center; }
+#loading.done { display: none; }
+#loading-bar { height: 2px; width: 0; background: #4fd8ff; margin-bottom: 8px; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; padding: 1px 5px; font-size: 11px; color: #dff6ff; background: rgba(5, 8, 15, 0.6); border-left: 2px solid #4fd8ff; white-space: nowrap; will-change: transform; }
+.lbl.off { display: none; }

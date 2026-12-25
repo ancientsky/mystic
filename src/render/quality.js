@@ -1,0 +1,28 @@
+// Quality tiers. Everything that scales with hardware lives here.
+export const QUALITY_ORDER = ['low', 'medium', 'high', 'ultra'];
+
+export const TIERS = {
+  low: {
+    dprCap: 1, texMax: 2048, idWidth: 2048, segments: 64, post: false, msaa: 0, bloom: false,
+    fx: { vignette: 0, grain: 0, ca: 0, dirt: 0 }, detail: 0, cloudShadows: false, smoothFill: false,
+    stars: 1200, maxFlights: 160, arcSegments: 24, maxHotspots: 96, aniso: 1, skyDome: false,
+  },
+  medium: {
+    dprCap: 1.25, texMax: 4096, idWidth: 2048, segments: 96, post: true, msaa: 0, bloom: true,
+    fx: { vignette: 0.55, grain: 0.0, ca: 0, dirt: 0 }, detail: 1, cloudShadows: true, smoothFill: true,
+    stars: 2200, maxFlights: 320, arcSegments: 40, maxHotspots: 192, aniso: 4,
+  },
+  high: {
+    dprCap: 1.5, texMax: 4096, idWidth: 4096, segments: 160, post: true, msaa: 4, bloom: true,
+    fx: { vignette: 0.6, grain: 0.035, ca: 0.0, dirt: 0.0 }, detail: 2, cloudShadows: true, smoothFill: true,
+    stars: 4500, maxFlights: 640, arcSegments: 56, maxHotspots: 256, aniso: 8,
+  },
+  ultra: {
+    dprCap: 2, texMax: 4096, idWidth: 4096, segments: 256, post: true, msaa: 4, bloom: true,
+    fx: { vignette: 0.62, grain: 0.04, ca: 0.6, dirt: 0.5 }, detail: 2, cloudShadows: true, smoothFill: true,
+    stars: 9000, maxFlights: 1024, arcSegments: 72, maxHotspots: 384, aniso: 16,
+  },
+};
+
+export function tierOf(q) { return TIERS[q] || TIERS.high; }
+export function lowerTier(q) { const i = QUALITY_ORDER.indexOf(q); return i > 0 ? QUALITY_ORDER[i - 1] : null; }
