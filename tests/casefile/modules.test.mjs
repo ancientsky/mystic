@@ -8,6 +8,8 @@ import { layoutLinks } from '../../src/ui/casefile/exhibits/links.js';
 import { groupPoints } from '../../src/ui/casefile/exhibits/map.js';
 import { referenceShape } from '../../src/ui/casefile/exhibits/epicurve.js';
 import { niceMax, fade } from '../../src/ui/casefile/exhibits/canvas.js';
+import { createScore, foleyFor, placeOf, cueOf } from '../../src/ui/casefile/score.js';
+import { createAudio } from '../../src/audio/index.js';
 import { sampleCase } from '../../dev/casefile-demo-case.js';
 
 const fakeProfile = (data = {}) => ({ data, get: (k, d) => data[k] ?? d, update(fn) { fn(data); return true; } });
@@ -58,4 +60,29 @@ test('case collection finds cases in arrays, maps and wrappers; shelves follow k
   const a = sampleCase(); const b = { ...sampleCase(), id: 'cf.b' }; const c = { ...sampleCase(), id: 'cf.c' };
   assert.equal(collectCases({ LIST: [a], MAP: { b }, WRAP: [{ caseFile: c }], n: 3, f() {} }).length, 3);
   assert.equal(shelfOf(a), 'taiwan'); assert.equal(shelfOf({ ...a, kind: 'mystery' }), 'mystery'); assert.equal(shelfOf({ ...a, era: { lat: 51, lon: 0 } }), 'world');
+});
+
+function fakeAudio(host) {
+  const log = []; const real = createAudio(); const rec = (k) => (...a) => { log.push([k, ...a]); return true; };
+  return { log, audio: { SFX_NAMES: real.SFX_NAMES, AMBIENCES: real.AMBIENCES, MOOD_NAMES: real.MOOD_NAMES, _debug: { stats: () => host }, setMusicState: rec('music'), setAmbience: rec('place'), sfx: rec('sfx'), holdMusic: rec('hold'), stinger: rec('stinger') } };
+}
+test('score: era, moods, foley and hand-back to the host', () => {
+  const host = { mood: 'crisis', pending: null, intensity: 0.7, era: 'now', ambience: { kind: 'press-room', level: 0.6 } };
+  const { log, audio } = fakeAudio(host); const cf = sampleCase(1976); const s = createScore({ audio }, cf, { embedded: true }); const last = (k) => log.filter((x) => x[0] === k).at(-1)?.[1];
+  s.open(); assert.equal(last('music').era, 1976);
+  s.scene({ type: 'scene', mood: 'tension', text: { en: 'x' } }); assert.deepEqual([last('music').mood, last('music').era], ['investigation', 1976]);
+  const sounds = log.filter((x) => x[0] === 'sfx').length; s.scene({ type: 'scene', mood: 'elegy', text: { en: 'The phone rings.' } }, Object.keys(cf.exhibits)); assert.equal(last('music').mood, 'elegy'); assert.equal(log.filter((x) => x[0] === 'sfx').length, sounds);
+  s.ending('catastrophic'); assert.equal(last('music').mood, 'elegy'); assert.equal(last('hold'), false); s.ending('triumphant'); assert.equal(last('music').mood, 'victory');
+  s.close(); assert.deepEqual(last('music'), { theme: null, era: 'now', mood: 'crisis', intensity: 0.7 }); assert.deepEqual(last('place'), host.ambience);
+});
+test('score: a music-free case keeps silence and its place; missing engine features never throw', () => {
+  const { log, audio } = fakeAudio(null); const cf = { ...sampleCase(2033), id: 'cf.ph-03-twelve-doors' }; const s = createScore({ audio }, cf); s.open(); s.title(); s.scene({ type: 'scene', mood: 'crisis', text: { en: '' } }); s.ending('grim');
+  assert.ok(log.filter((x) => x[0] === 'music' && x[1].mood).every((x) => x[1].mood === 'none')); assert.ok(log.some((x) => x[0] === 'place' && x[1].kind === 'street')); assert.ok(!log.some((x) => x[0] === 'stinger'));
+  const bare = createScore({ audio: {} }, sampleCase(1900), { embedded: true }); bare.open(); bare.title(); bare.scene({ type: 'deduce' }); bare.sfx('paper', 'arrive'); bare.timeout(); bare.ending('grim'); bare.debrief(); bare.close();
+});
+test('score: every shipped case has a real place, foley and cues exist', async () => {
+  const a = createAudio(); const { cases } = await loadLibrary(); assert.ok(cases.length > 50);
+  for (const { cf } of cases) assert.ok(a.AMBIENCES.includes(placeOf(cf)), cf.id);
+  for (const y of [1854, 1918, 1962, 1998, 2030]) for (const t of ['document', 'table', 'map', 'links']) assert.ok(a.SFX_NAMES.includes(foleyFor(t, y)));
+  assert.equal(cueOf({ text: { en: 'Then the phone rings.' } }, 2028), 'phone.ring'); assert.equal(cueOf({ text: { en: 'Then the phone rings.' }, mood: 'elegy' }, 2028), null);
 });

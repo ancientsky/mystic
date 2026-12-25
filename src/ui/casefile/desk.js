@@ -37,7 +37,7 @@ export function createDesk(cf, { onBoard } = {}) {
   function pin(id) { pins = [...pins.filter((p) => p !== id), id]; }
   function take(id, { quiet = false } = {}) {
     inHand = id; fresh.delete(id); const node = sheet(id); hand.replaceChildren(node); el.classList.add('is-open'); fillTray();
-    if (!quiet) uiSound('ui.open');
+    if (!quiet) uiSound(cf.era.year < 2008 ? 'paper' : 'ui.open');
     animate(node, [{ opacity: 0, transform: 'translate(3rem, 4rem) rotate(5deg) scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 460 });
   }
   function putAway() { if (!inHand) return; inHand = null; hand.replaceChildren(); el.classList.remove('is-open'); fillTray(); uiSound('ui.close'); }

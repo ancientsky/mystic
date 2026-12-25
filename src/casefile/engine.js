@@ -169,6 +169,19 @@ export function proceed(cf, state) {
   return enter(cf, copy(state), state.pending);
 }
 
+/** Names the decision a control was drawn for, so a control left over from an earlier moment can be told apart. */
+export const turnOf = (s) => `${s.phase}:${s.node}:${s.history.length}`;
+/**
+ * Input-safe transition for UI controls: the next state, or null when the move no longer applies (double click, stale button,
+ * finished run). kind: 'choose' (arg = choice id) | 'answer' (arg = picks) | 'proceed'.
+ */
+export function tryMove(cf, state, kind, arg, turn) {
+  if (!state || turn !== turnOf(state)) return null;
+  if (kind === 'choose') return state.phase === 'scene' && choicesOf(cf, state).some((c) => c.choice.id === arg) ? choose(cf, state, arg) : null;
+  if (kind === 'answer') return state.phase === 'deduce' ? answer(cf, state, arg) : null;
+  return state.phase === 'feedback' || state.phase === 'timeout' ? proceed(cf, state) : null;
+}
+
 /* ---------- Results ---------- */
 export const endingsOf = (cf) => Object.entries(cf.nodes).filter(([, n]) => n.type === 'ending').map(([nodeId, n]) => ({ nodeId, id: n.id, tone: n.tone, title: n.title }));
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sampleCase } from '../../dev/casefile-demo-case.js';
-import { createRun, choose, answer, proceed, choicesOf, resultOf, maxScoreOf, explore, scoreAnswer, serializeRun, restoreRun, compactRun, timeoutTarget, timeLeft, gradeOf, divergence, validateBasics, validateCaseFile, endingsOf, meets } from '../../src/casefile/engine.js';
+import { createRun, choose, answer, proceed, choicesOf, resultOf, maxScoreOf, explore, scoreAnswer, serializeRun, restoreRun, compactRun, timeoutTarget, timeLeft, gradeOf, divergence, validateBasics, validateCaseFile, endingsOf, meets, tryMove, turnOf } from '../../src/casefile/engine.js';
 
 const cf = sampleCase();
 const upTo = (steps, c = cf, opt) => steps.reduce((s, x) => (x === '>' ? proceed(c, s) : Array.isArray(x) ? answer(c, s, x) : choose(c, s, x)), createRun(c, opt));
@@ -82,4 +82,18 @@ test('validators accept the sample and catch structural damage', async () => {
   assert.deepEqual(validateBasics(cf), []); const r = await validateCaseFile(cf); assert.deepEqual(r.errors, []);
   const broken = sampleCase(); broken.nodes['n.dock'].choices[0].to = 'nowhere'; broken.nodes['d.curve'].answer = ['zzz']; broken.title.ja = '';
   const e = validateBasics(broken).join('\n'); assert.match(e, /unresolved node nowhere/); assert.match(e, /d\.curve\.answer/); assert.match(e, /title\.ja/);
+});
+test('tryMove ignores double clicks, stale controls and finished runs', () => {
+  const last = upTo(BEST.slice(0, -1)); const turn = turnOf(last); const ended = tryMove(cf, last, 'choose', 'truth', turn);
+  assert.equal(ended.phase, 'ended'); assert.equal(tryMove(cf, ended, 'choose', 'truth', turn), null); assert.equal(tryMove(cf, ended, 'choose', 'truth', turnOf(ended)), null);
+  const d = upTo(['ask']); const dt = turnOf(d); const fb = tryMove(cf, d, 'answer', ['point'], dt);
+  assert.equal(fb.phase, 'feedback'); assert.equal(tryMove(cf, fb, 'answer', ['point'], dt), null);
+  const ft = turnOf(fb); const next = tryMove(cf, fb, 'proceed', null, ft); assert.equal(next.node, 'n.galley'); assert.equal(tryMove(cf, next, 'proceed', null, ft), null);
+  const s = createRun(cf); const out = tryMove(cf, s, 'choose', 'wait', turnOf(s)); assert.equal(out.phase, 'timeout'); assert.equal(tryMove(cf, out, 'choose', 'wait', turnOf(s)), null);
+  const tt = turnOf(out); const over = tryMove(cf, out, 'proceed', null, tt); assert.equal(over.phase, 'ended'); assert.equal(tryMove(cf, over, 'proceed', null, tt), null);
+  assert.equal(tryMove(cf, null, 'choose', 'ask', ''), null); assert.equal(tryMove(cf, upTo(['stop']), 'choose', 'truth', turnOf(upTo(['stop']))), null);
+});
+test('a control drawn for an earlier visit to the same scene is stale', () => {
+  const c = sampleCase(); c.nodes['n.dock'].choices[1].to = 'n.dock'; const s = createRun(c); const t0 = turnOf(s); const again = tryMove(c, s, 'choose', 'stop', t0);
+  assert.equal(again.node, 'n.dock'); assert.equal(tryMove(c, again, 'choose', 'stop', t0), null);
 });
