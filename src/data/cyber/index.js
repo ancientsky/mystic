@@ -8,6 +8,9 @@
 //   CHAPTERS              the seven Case File chapters (docs/CASEFILE_SCHEMA.md); VARIANT_CHAPTER_IDS need logic.variantVars
 //   EVENTS                every decision event; toSimEventDef / eventStrings convert them for the sim and i18n layers
 //   logic                 seed → truth, integrity state machine, narrative model, scoring, endings, converters
+//   buildCyberConfig      a complete createGame config bound to the engine's information layer (runner.js)
+//   createCyberRunner     the campaign state machine: commands for the controller, JSON state, conclude()
+//   CYBER_TEXT            flat trilingual key map (text.js)
 import ch1 from './chapters/ch1-four-twelve.js';
 import ch2 from './chapters/ch2-no-memory.js';
 import ch3 from './chapters/ch3-twelve-doors.js';
@@ -30,6 +33,11 @@ import { EVENTS_EARLY } from './events-early.js';
 import { EVENTS_LATE } from './events-late.js';
 import { EVENTS_TAIWAN } from './events-taiwan.js';
 import * as logic from './logic.js';
+import {
+  buildCyberConfig, createCyberRunner, scenarioFor, infoFor, boardDefFor, directorActions, replayOptions, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, ARCHIVE,
+  LAST_DAY, RESPONSE_END, EPILOGUE_DAY, ACT_DAYS, LOSS_TRIGGERS, DEFAULT_POP_M, RUNNER_VERSION,
+} from './runner.js';
+import { CYBER_TEXT, LOCALES, cyberEntries } from './text.js';
 
 export const CHAPTERS = [ch1, ch2, ch3, ch4, ch5, ch6, ch7];
 export const CHAPTER_BY_ID = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
@@ -85,5 +93,9 @@ export {
   CAST, CAST_BY_ID, MINOR_NPCS, HYPOTHESIS_AXES, BOARD_RULES, COMMIT_UNLOCKS,
   EVIDENCE, EVIDENCE_BY_ID, ENDINGS, ENDING_BY_ID, STINGS, START_ISO, ACTS, BEATS, REVERSALS,
   EVENTS_EARLY, EVENTS_LATE, EVENTS_TAIWAN,
+};
+export {
+  buildCyberConfig, createCyberRunner, scenarioFor, infoFor, boardDefFor, directorActions, replayOptions, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, ARCHIVE,
+  LAST_DAY, RESPONSE_END, EPILOGUE_DAY, ACT_DAYS, LOSS_TRIGGERS, DEFAULT_POP_M, RUNNER_VERSION, CYBER_TEXT, LOCALES, cyberEntries,
 };
 export default CYBER_CAMPAIGN;

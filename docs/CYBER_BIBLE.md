@@ -762,3 +762,59 @@ people, events and threat actors are invented.
 7. **Tone review by 疾管署.** The Taiwan events name real functions (1922, 細胞廣播, 健保卡, 昆陽) inside a
    fictional exercise. A subject-matter read of `events-taiwan.js` for realism and sensitivity would be welcome,
    especially the migrant-fisher and temple events.
+
+## 14. Round 2: engine binding and the runner (`runner.js`, `text.js`)
+
+This section supersedes §9's sim requests and §13's questions 2–6 where they differ.
+
+### 14.1 Who is authoritative for what
+
+| Thing | Authority | Notes |
+| --- | --- | --- |
+| Reports, belief, narrative harm, deaths, the epidemic (if any) | the engine (`config.info`, SIM_API §14) | the HUD's Two Curves read `view.info.narrative` and the reported series |
+| Credibility used for endings, statements with confidence, Evidence Board, tools and their worth, evidence, noisy verification channels, hours and staff | the campaign state (`runner.state.campaign`) | mirrored into the engine by director actions; never the reverse |
+| Harm used for endings | engine harm, turned into a 0–100 index per million people (`logic.engineHarmIndex`) | population comes from `opts.popM` (defaults: 8 000 M global, 23.4 M Taiwan) |
+
+### 14.2 `buildCyberConfig(seed, { variant?, exclude?, mode })` → `{ variant, config, content }`
+
+- Scenario: an inline hidden `ScenarioDef` (`cyb-<id>`, `publicId: 'diseasex'`, `truth` = the four board answers). Zero-pathogen truths are `absent`; NEEDLE is `fluh5` with `process: 'spillover'`; INVERSION is `sarsx`; CRY WOLF is `sarsx` with no seed and one `exposures` entry on day 56.
+- `info`: all twelve feeds; a `site_hijack` on day 0 in every truth (the first day is identical); two `deepfake` incidents; silent `lab_tamper` (with `feed`) for systems that lie; `sup` on the reporting and laboratory feeds in INVERSION; dated `batches` for SHORT SELL and NEEDLE; `outage` / `hotline_ddos` / `ransomware` for degraded systems; a `botnet` only where somebody steers the accounts.
+- `board`: axes and rules only (`actDays: [0, 3, 8, 14]`). `meters`: fog, staff, morale, proof, harm. `flagPrefix: 'cyb'`. `maxDays: 90`, `aftermath`, a very long `pacing.gap`, and one automatic news item (`cyber.dir.first-slot`) that takes the engine's first random-event slot so that no built-in outbreak event fires inside a hoax.
+- `extraEvents`: the story decisions for the mode (weight 0, fired by the runner). `extraActions`: the 29 levers plus 89 director actions (category `cyber-director`, **the HUD must hide them**).
+
+### 14.3 `createCyberRunner({ seed, variant?, exclude?, mode, popM?, state? })`
+
+Commands: `beat`, `act`, `chapter` (with `vars`, `optional`, `skipNote`), `triggerEvent`, `applyHook`, `action` (`soft: true` ones may be refused by the engine without error), `incident`, `incidentClosed`, `statement`, `checkpoint`, `interlude`, `epilogue`.
+
+Inputs: `begin()`, `tick({ day, hour?, ended, trigger, pending, info })`, `onClock(hour)`, `onSimEvents(outbox)`, `onDecision(eventId, choiceId)`, `onChapterResult(id, result)`, `delegateChapter(id)`, `useLever(id, target)`, `containSystem(sys)`, `restoreSystem(sys)`, `statement(stance, conf, { ledger })`, `setAllocation` / `commit` / `revoke`, `availableLevers()`, `view()`, `conclude(summary)`.
+
+- **Calendar.** Chapters: 1 on day 0, 2 on day 1, 4 on day 5, 3 on day 9, 5 on day 11, 6 on day 15, 7 on day 20. Act checkpoints at the end of days 2, 7, 13 and 21. Then an `interlude` to day 56 (the controller may fast-forward), the call, and four more weeks to day 84 (`LAST_DAY`).
+- **One story decision a day.** The engine fires one queued event per step, so a run shows about 16 of the 67 decisions: those specific to the hidden truth first, then by deadline. This makes replays differ; it also means most "all variants" events are seen only across several runs.
+- **Incidents and the hour clock.** The controller owns the clock (hours since 04:12 on day 0; default `day × 24`). An `incident` command carries `startHour`, `deadlineHour`, the levers that count and how many are needed (1 if the time box is six hours or less, otherwise 2). `tick` and `onClock` close what has run out. Incidents whose nature is `absent` in the hidden truth never open.
+- **Delegation (chapters 4, 5, 6).** `delegateChapter` applies the deputy's middling ending (`e.ph4-near`, `e.ph5-line`, `e.ph6-noise`): evidence still arrives, independent proof and credibility gains do not, and a `chN_delegated` flag is set.
+- **Verification.** A verify lever gives a reading at once through its channel (it can be wrong) and also orders the engine's `info.verify`; when that lands three days later the campaign's assessment becomes the truth and fabricated records are purged.
+- **Finding the real cases.** In NEEDLE and INVERSION, holding the field evidence turns on `source` / `trace` / `ascertain` / `alert` hooks. In CRY WOLF the day-56 importation is met with `alert` / `trace` only if credibility is at least 60 and no confirmation was ever issued.
+- **Secrecy.** `view()` never contains the variant, a system's true state or a tool's worth. The save state and `buildCyberConfig().variant` do: never render them before `epilogue`.
+- **`conclude(summary)`** returns ending, tone, score, truth (answers, reveal, fingerprint), board calibration and history, scored statements, tools and checkpoints, integrity truth table, clues found, red herrings with their debunks, clues missed, incident outcomes with their true nature, cast fates, the engine's own tally (fabricated, purged, harm), the sting, and unlocks.
+
+### 14.4 Decisions on §13
+
+- Chapters enter the Case File archive after a first completed campaign; chapters 2 and 3 are there from the start (`ARCHIVE`).
+- `replayOptions(seen)`: a truth is listed by codename only once it has been seen; unseen ones are offered as an unnamed fresh run (`exclude: seen`).
+- The two commitment-gated levers stay (gating is done by the runner; the engine actions are ungated).
+
+### 14.5 Measured behaviour (headless, `tests/cyber/e2e.test.mjs`)
+
+Eight truths × four strategies (passive, sound, alarmed, debunker) in global mode, three in national mode. In every zero-pathogen truth: no infection ever exists, nobody dies of the disease, people die of the rumour, verification purges fabricated records, and sound play more than halves the rumour's deaths. Sound play reaches the truth's best ending in all eight; confident-and-wrong play scores below doing nothing. Calibration of `engineHarmIndex`: passive runs land at 65–99, sound runs at 0–22.
+
+### 14.6 Remaining engine mismatches
+
+1. `info.statement` has no `conf`; calibrated statements go through hidden `cyber.say.<stance>.<pct>` actions.
+2. There is no controller-side call that applies an effect list; chapter results, incident outcomes and credibility corrections use hidden actions. The engine and the campaign therefore keep two credibility ledgers that drift by a few points; endings read the campaign's.
+3. One queued event per day (see above). The engine's first random-event slot (day 6–11) ignores `pacing`; the pack occupies it.
+4. `ActionDef.unlock` takes one option; lever gating (cooldowns, staff, hours, commitments) stays in the runner, so `applyAction('cyber.lv.*')` called directly bypasses it. Controllers must go through `runner.useLever`.
+5. Engine verification is exact after three days; the pack's channels are noisy and immediate. Both are shown; the later one wins.
+6. Feed meaning differs in two places: in NOBODY'S HAND the engine marks the website compromised on day 0 (the page is wrong) while the campaign's truth is "degraded by error"; in SMOKESCREEN the hospital system is a ransomware incident in the engine and "compromised" in the campaign.
+7. The engine has no hour clock; incident deadlines are entirely runner-side.
+8. `summary.info` carries no population; harm per million needs `popM`.
+9. Story events with mode `national` are left out of a global config (and the reverse), so event ids differ by mode.

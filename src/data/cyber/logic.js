@@ -473,7 +473,19 @@ export function stepDay(state) {
 /** Composite fog for the HUD: what the commander has been told is unclear, and what the integrity map says is. */
 export const fogView = (state) => Math.round((state.meters.fog + integrityFog(state.integrity).fog) / 2);
 /** Total harm 0..100: event-driven harm plus what the narrative epidemic itself has cost. */
-export const totalHarm = (state) => clamp(Math.round(state.meters.harm + harmIndex(state.narrative)), 0, 100);
+export const totalHarm = (state) => clamp(Math.round(state.meters.harm + (state.engine ? state.engine.harm : harmIndex(state.narrative))), 0, 100);
+
+/**
+ * The engine's narrative harm (view.info.harm / summary.info.harm) as the same 0..100 index the campaign uses.
+ * Rates are per million people under the rumour: deaths from toxic self-treatment, assaults on the blamed,
+ * stock-out pressure, health-worker attrition. Saturating, like harmIndex.
+ */
+export function engineHarmIndex(harm, popM) {
+  if (!harm) return 0;
+  const pm = Math.max(0.5, popM || 1);
+  const raw = 90 * ((harm.deaths ?? 0) / pm) + 60 * ((harm.violence ?? 0) / pm) + 3 * ((harm.stockout ?? harm.stock ?? 0) / pm) + 400 * (harm.attrition ?? 0);
+  return Math.round(clamp(100 * (1 - Math.exp(-raw / 90)), 0, 100));
+}
 
 // ---- endings ------------------------------------------------------------------------------------------------------
 
@@ -483,7 +495,7 @@ export function buildEndingContext(state, { deathsRatio = 1 } = {}) {
   const blind = integrityFog(state.integrity).blindSpots.length;
   const ctx = {
     variant: v.id, mandate: state.mandate && state.meters.cred >= 15 ? 1 : 0,
-    cred: state.meters.cred, trust: state.meters.trust, harm: totalHarm(state), peak: Math.round(state.narrative.peakB * 100),
+    cred: state.meters.cred, trust: state.meters.trust, harm: totalHarm(state), peak: state.engine ? Math.round(state.engine.peak * 100) : Math.round(state.narrative.peakB * 100),
     proof: state.meters.proof, calibration: sb.calibration, wrongCommits: state.wrongCommits ?? 0, real: isReal(v), blind,
     'stmt.denied': st.denied, 'stmt.confirmed': st.confirmed, 'stmt.points': st.points, deathsRatio,
     'board.axesCorrect': sb.axesCorrect,
@@ -537,7 +549,7 @@ export function conclude(state, opts = {}) {
     state: s, ctx, ending, fates: resolveFates(ctx), board, statements: st, tools,
     integrity: { ...fog, assumedBlind, truth: Object.fromEntries(Object.entries(s.integrity).map(([k, e]) => [k, e.truth])) },
     narrative: narrativeView(s.narrative), reveal: v.reveal, variant: v, score,
-    sting: STINGS[hashSeed(`sting|${s.seed}`) % STINGS.length],
+    sting: STINGS.find((x) => condsMet(x.when, ctx)) ?? STINGS[STINGS.length - 1],
     clues: { held: s.evidence.filter((id) => EVIDENCE_BY_ID[id].roles[v.id] === 'clue').length, of: cluesFor(v.id).length,
       herringsHeld: s.evidence.filter((id) => EVIDENCE_BY_ID[id].roles[v.id] === 'herring').length },
   };
@@ -545,47 +557,76 @@ export function conclude(state, opts = {}) {
 
 // --------------------------------------------------------------------------------------- converters to the sim DSL
 
-/** Campaign meters that have an engine global: [global, scale]. Everything else travels as cyb.* story flags. */
+/** Campaign meters that have an engine global: [global, scale]. The rest are custom engine meters (config.meters). */
 const SIM_GLOBAL = { cred: ['credibility', 0.01], trust: ['trust', 0.01], pc: ['pc', 1], funds: ['funds', 1], panic: ['infodemic', 0.01] };
+/** Campaign meters declared to the engine through config.meters (0..100 gauges). `hours` is bookkeeping: a flag. */
+export const ENGINE_METERS = ['fog', 'staff', 'morale', 'proof', 'harm'];
 const simId = (id) => id.replace(/[^a-z0-9_.-]/gi, '-');
+const r3 = (x) => Math.round(x * 1000) / 1000;
 
-function fxToSim(effects) {
+/**
+ * Pack effects (helpers.fx objects) → engine effect ops (SIM_API §8, §14.4, §14.10). The engine applies its side of
+ * a choice, the runner applies the campaign side from the ORIGINAL effects; nothing is applied twice.
+ *   meters      cred/trust/pc/funds/panic → engine globals; fog/staff/morale/proof/harm → `meter`; hours → flag
+ *   flags       cyb.<name>; `lockdown` also pins stay-at-home (sim hook), so a needless lockdown costs what it costs
+ *   evidence    flag cyb.<evidence id> (the Evidence Board's cards live in the campaign state)
+ *   integrity   the engine's own feed events (verify takes 3 days there and purges fabricated records)
+ *   narrative   counter / prebunk / takedown in engine steps; protect → blame off; site/deepfake/spoof cleared → calm
+ *   statement   the engine's statement (moves belief and credibility at once; scored in summary.info)
+ *   sim hooks   targeted → trace + ascertainment; delay → ascertainment lost; ascertain → as is
+ */
+export function fxToSim(effects) {
   const out = [];
   for (const e of effects ?? []) {
     if (e.op === 'add') {
       const m = flagKey(e.v); const g = SIM_GLOBAL[m];
-      if (g) out.push({ op: 'add', v: g[0], x: Math.round(e.x * g[1] * 1000) / 1000 });
+      if (g) out.push({ op: 'add', v: g[0], x: r3(e.x * g[1]) });
+      else if (ENGINE_METERS.includes(m)) out.push({ op: 'meter', id: m, x: m === 'proof' ? e.x * 25 : e.x });
       else out.push({ op: 'flag', name: `cyb.m.${m}`, x: e.x, add: true });
-    } else if (e.op === 'flag') out.push({ op: 'flag', name: `cyb.${flagKey(e.name)}`, x: e.x ?? 1 });
-    else if (e.op === 'evidence') out.push({ op: 'flag', name: `cyb.${e.id}`, x: 1 });
-    else if (e.op === 'cast') out.push({ op: 'flag', name: `cyb.cast.${e.who}.${e.to}`, x: 1 });
-    else if (e.op === 'sim') out.push({ op: 'flag', name: `cyb.sim.${e.hook}`, x: e.x, add: true });
-    else if (e.op === 'integrity') out.push({ op: 'flag', name: `cyb.sys.${e.sys}.${e.event}`, x: 1, add: true });
-    else if (e.op === 'narrative') out.push({ op: 'flag', name: `cyb.nar.${e.k}`, x: e.x, add: true });
-    else if (e.op === 'statement') out.push({ op: 'flag', name: `cyb.say.${e.stance}`, x: e.conf, add: true });
+    } else if (e.op === 'flag') {
+      const k = flagKey(e.name);
+      out.push({ op: 'flag', name: `cyb.${k}`, x: e.x ?? 1 });
+      if (k === 'lockdown' && (e.x ?? 1) > 0) out.push({ op: 'sim', hook: 'lockdown', x: 2 });
+      if (k === 'schools_closed' && (e.x ?? 1) > 0) out.push({ op: 'sim', hook: 'theatre', x: 1 });
+    } else if (e.op === 'evidence') out.push({ op: 'flag', name: `cyb.${e.id}`, x: 1 });
+    else if (e.op === 'cast') out.push({ op: 'cast', who: e.who, to: e.to });
+    else if (e.op === 'sim') {
+      if (e.hook === 'targeted') out.push({ op: 'sim', hook: 'trace', x: e.x }, { op: 'sim', hook: 'ascertain', x: r3(0.1 * e.x) });
+      else if (e.hook === 'delay') out.push({ op: 'sim', hook: 'ascertain', x: r3(-0.05 * e.x) });
+      else if (e.hook === 'ascertain') out.push({ op: 'sim', hook: 'ascertain', x: e.x });
+      else out.push({ op: 'flag', name: `cyb.sim.${e.hook}`, x: e.x, add: true });
+    } else if (e.op === 'integrity') out.push({ op: 'integrity', sys: e.sys, event: e.event });
+    else if (e.op === 'narrative') {
+      const x = e.x ?? 0;
+      if (e.k === 'counter') out.push({ op: 'narrative', k: 'counter', x: r3(x / 0.15), scope: 'all' });
+      else if (e.k === 'prebunk') out.push({ op: 'narrative', k: 'prebunk', x: r3(x / 0.15), scope: 'all' });
+      else if (e.k === 'takedown') out.push({ op: 'narrative', k: 'takedown', x: r3(x / 0.2), scope: 'all' });
+      else if (e.k === 'protect') out.push(x >= 0.5 ? { op: 'narrative', k: 'blame', x: 0, scope: 'all' } : { op: 'narrative', k: 'calm', x: 0.5, scope: 'all' });
+      else if (e.k === 'poison') out.push({ op: 'narrative', k: 'counter', x: r3(x / 0.3), scope: 'all' });
+      else if (e.k === 'site' && x <= 0) out.push({ op: 'integrity', sys: 'web', event: 'contain' }, { op: 'narrative', k: 'calm', x: 1, scope: 'all' });
+      else if ((e.k === 'deepfake' || e.k === 'spoof') && x <= 0) out.push({ op: 'narrative', k: 'calm', x: 1, scope: 'all' });
+      else if ((e.k === 'deepfake' || e.k === 'spoof' || e.k === 'site') && x > 0) out.push({ op: 'narrative', k: 'seed', x: 2, scope: 'all' });
+      else out.push({ op: 'flag', name: `cyb.nar.${e.k}`, x, add: true });
+    } else if (e.op === 'statement') out.push({ op: 'statement', stance: e.stance, conf: e.conf ?? 0.5 });
   }
   return out;
 }
 
 /**
- * Decision event → engine EventDef (declarative JSON; text as i18n keys under cyber.ev.<id>.*, see eventStrings).
- * weight 0: the campaign runner fires these itself. Whatever the engine does not model is emitted as cyb.* story
- * flags; the game controller reads them from view.flags after the decision and hands the ORIGINAL effects to
- * applyChoice, so the flags are a transport, not the source of truth.
+ * Decision event → engine EventDef (declarative JSON; text as i18n keys under cyber.ev.<id>.*, see CYBER_TEXT).
+ * weight 0: the runner fires these with triggerEvent, so no minDay / maxDay is set (the engine would drop a queued
+ * event that lands a day after its window).
  */
 export function toSimEventDef(ev) {
   const key = `cyber.ev.${ev.id}`;
-  const def = {
-    id: simId(ev.id), titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true, category: 'cyber', speaker: ev.speaker,
+  return {
+    id: simId(ev.id), titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, major: true, category: 'cyber', speaker: ev.speaker,
     ...(ev.mode && ev.mode !== 'both' ? { modes: [ev.mode] } : {}),
     effects: [],
     choices: ev.choices.map((c) => ({
       id: c.id, labelKey: `${key}.c.${c.id}.label`, hintKey: `${key}.c.${c.id}.hint`, effects: fxToSim(c.effects),
-      ...(c.followUp ? { followUp: c.followUp } : {}),
     })),
   };
-  if (ev.trigger?.day) { def.minDay = ev.trigger.day[0]; def.maxDay = ev.trigger.day[1]; }
-  return def;
 }
 
 /** Flat { key: string } table of every event string in one language, for the i18n layer. */
@@ -599,36 +640,48 @@ export function eventStrings(events, lang) {
   return out;
 }
 
+/** What a lever also does in the engine, beyond its authored effects (response classes with a physical meaning). */
+const LEVER_ENGINE = {
+  'lv.npi': [{ op: 'sim', hook: 'lockdown', x: 1 }],                      // + the lockdown flag's own two steps
+  'lv.confirm': [{ op: 'sim', hook: 'alert', x: 1 }],
+  'lv.field': [{ op: 'sim', hook: 'trace', x: 1 }, { op: 'sim', hook: 'ascertain', x: 0.05 }],
+  'lv.sentinel': [{ op: 'sim', hook: 'ascertain', x: 0.08 }],
+  'lv.coc-retest': [{ op: 'sim', hook: 'ascertain', x: 0.03 }],
+  'lv.diversion': [{ op: 'sim', hook: 'care', x: 0.5 }],
+  'lv.hotline': [{ op: 'integrity', sys: 'hotline', event: 'restore' }],
+  'lv.pause-alerts': [{ op: 'sim', hook: 'ascertain', x: -0.05 }],
+  'lv.prebunk': [],
+};
+
 /**
- * Lever → engine ActionDef draft (sim.validateActionDef). Hours and staff are campaign currencies the engine does
- * not hold, so they travel as cyb.m.* flags; funds and pc are real engine costs.
+ * Lever → engine ActionDef (sim.validateActionDef). Costs are written as effects; hours and staff are campaign
+ * currencies the runner keeps. Commitment gating stays with the runner (COMMIT_UNLOCKS has alternatives the engine's
+ * single `unlock` cannot express), so the controller must offer levers through runner.useLever, not listActions.
  */
 export function toSimActionDef(lever) {
-  const effects = fxToSim(lever.effects);
+  const effects = [...fxToSim(lever.effects), ...(LEVER_ENGINE[lever.id] ?? [])];
   effects.push({ op: 'flag', name: `cyb.lever.${lever.id.replace(/^lv\./, '')}`, x: 1, add: true });
   if (lever.cost.hours) effects.push({ op: 'flag', name: 'cyb.m.hours', x: lever.cost.hours, add: true });
-  if (lever.cost.staff) effects.push({ op: 'flag', name: 'cyb.m.staff', x: -lever.cost.staff, add: true });
-  const unlock = COMMIT_UNLOCKS[lever.id]?.[0];
+  if (lever.cost.staff) effects.push({ op: 'meter', id: 'staff', x: -lever.cost.staff });
+  // the campaign keeps the books (runner.useLever refuses what cannot be afforded); the engine is charged, never asked
+  if (lever.cost.funds) effects.push({ op: 'add', v: 'funds', x: -lever.cost.funds });
+  if (lever.cost.pc) effects.push({ op: 'add', v: 'pc', x: -lever.cost.pc });
   return {
-    id: simId(`cyber.${lever.id}`), cat: `cyber-${lever.cat}`, name: lever.name, desc: lever.desc,
-    cooldown: lever.cooldown ?? 0, cost: { funds: lever.cost.funds ?? 0, pc: lever.cost.pc ?? 0 }, target: 'none',
+    id: simId(`cyber.${lever.id}`), cat: `cyber-${lever.cat}`, nameKey: `cyber.${lever.id}.name`, descKey: `cyber.${lever.id}.desc`,
+    cost: { funds: 0, pc: 0 }, target: 'none',
     effects, tool: lever.tool, tags: ['cyber', lever.cat, ...(lever.channel ? [`channel:${lever.channel}`] : [])],
-    ...(unlock ? { unlock: { axis: unlock[0], option: unlock[1] } } : {}),
   };
 }
 
 /** Campaign meters as engine meter definitions (sim.validateMeters). */
 export function simMeters() {
-  const M = (id, init, good, zh, en, ja) => ({ id, init, good, name: { zh, en, ja } });
+  const M = (id, init, good, zh, en, ja) => ({ id, init, good, name: { zh, en, ja }, nameKey: `cyber.meter.${id}` });
   return [
-    M('cred', INITIAL_METERS.cred, 'high', '公信力', 'Credibility', '信頼性'),
-    M('trust', INITIAL_METERS.trust, 'high', '民眾信任', 'Public trust', '住民の信頼'),
-    M('panic', INITIAL_METERS.panic, 'low', '恐慌壓力', 'Panic pressure', 'パニック圧力'),
-    M('harm', INITIAL_METERS.harm, 'low', '實際傷害', 'Real harm', '実害'),
     M('fog', INITIAL_METERS.fog, 'low', '資訊迷霧', 'Information fog', '情報の霧'),
     M('staff', INITIAL_METERS.staff, 'high', '查證人力', 'Verification capacity', '確認要員'),
-    M('proof', 0, 'high', '獨立證明', 'Independent proofs', '独立した証明'),
     M('morale', INITIAL_METERS.morale, 'high', '團隊士氣', 'Team morale', 'チームの士気'),
+    M('proof', 0, 'high', '獨立證明', 'Independent proofs', '独立した証明'),
+    M('harm', INITIAL_METERS.harm, 'low', '實際傷害', 'Real harm', '実害'),
   ];
 }
 
