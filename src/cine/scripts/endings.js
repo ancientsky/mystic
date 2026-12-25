@@ -42,6 +42,8 @@ const curveInsert = (s, tint) => {
   return { kind: 'curve', size: 'wide', data: { actual, shadow, color: tint }, caption: t('cine.rec.curve'), legend: [{ color: tint, label: t('cine.rec.actual') }, { color: 'ink3', dash: true, label: t('cine.rec.shadow') }] };
 };
 const hold = (kind, extra) => () => ({ kind, size: 'wide', ...extra });
+/** A room instead of the map. */
+const room = (kind, data) => () => ({ kind, size: 'full', solid: true, data });
 const lose = (s, n = 1, v = 1) => Object.fromEntries((s?.countries ?? []).slice(0, n).map((c) => [c.id, v]));
 /**
  * Shot, light, place, map and motif of each ending. `lights` = countries whose city lights go out during the cold open
@@ -64,7 +66,7 @@ const LOOKS = {
   stalemate: { at: 'hardest', open: { from: 1.34, to: 1.33, tilt: 50, heading: 0 }, layer: 'deaths', motif: hold('tally'), place: ['ops-room', 0.5], sun: 'dusk' },
   economic_ruin: { at: 'hardest', open: { from: 1.22, to: 1.24, tilt: 64, heading: 88 }, layer: 'none', motif: (s) => LOOKS.pyrrhic.motif(s), grade: ['cold', 1], place: ['wind-coast', 0.4], sun: 'dusk', lights: (s) => [[1, lose(s, 6, 0.6)], [6, lose(s, 12, 0.9)]], sfx: [5, 'footsteps', 0.5] },
   // the generator: monitors, then the monitors stop
-  system_collapse: { at: 'hardest', open: { from: 1.3, to: 1.2, tilt: 60, heading: -20, rack: [0.6, 0.4] }, layer: 'deaths', motif: hold('beds'), grade: ['crisis', 0.6], place: ['hospital-night', 0.8], sun: 'night', lead: 3, lights: (s) => [[1, lose(s, 1, 0.5)], [7, lose(s, 4, 1)]], cut: 7 },
+  system_collapse: { at: 'hardest', open: { from: 1.3, to: 1.2, tilt: 60, heading: -20, rack: [0.6, 0.4] }, layer: 'deaths', motif: room('district', { fail: 6.2, seed: 3 }), grade: ['crisis', 0.45], place: ['hospital-night', 0.8], sun: 'night', lead: 3, lights: (s) => [[1, lose(s, 1, 0.5)], [7, lose(s, 4, 1)]], cut: 7 },
   catastrophe: { at: 'hardest', open: { from: 1.72, to: 1.6, tilt: 36, heading: 0 }, layer: 'deaths', motif: hold('lights', { size: 'full', data: { dark: 0.8, delay: 2, seconds: 11 } }), sun: 'night', lead: 4, lights: (s) => [[2, lose(s, 4)], [5, lose(s, 14)], [8, lose(s, 40)], [11, lose(s, 200)]] },
 };
 /** National campaigns: built-in and Taiwan endings that tell the same kind of story share imagery and lines (cine.end.home_*). */
@@ -74,10 +76,10 @@ const dark = (v) => (s) => [[2.5, { ...(s?.national?.home ? { [s.national.home]:
 const TW = (form, i, mood) => ['taiwan', form, i, mood];
 Object.assign(LOOKS, {
   home_zero: island(1.2, 1.3, 58, 20, { motif: hold('chain'), sun: 'dawn', place: ['ops-room', 0.4], title: TW('chamber', 0.5, 'hope') }), home_open: island(1.19, 1.32, 60, -40, { sun: 'dawn', place: ['press-room', 0.3], title: TW('full', 0.6, 'hope') }), home_fort: island(1.32, 1.28, 6, 0, { motif: hold('lock'), grade: ['cold', 0.8], place: ['wind-coast', 0.45], title: TW('elegiac', 0.35, 'elegy') }),
-  home_break: island(1.28, 1.19, 56, 30, { motif: hold('beds'), grade: ['crisis', 0.6], place: ['hospital-night', 0.8], cut: 7 }), home_out: island(1.26, 1.42, 50, 10, { motif: hold('vote', { data: { against: 0.71 } }), sun: 'dusk', place: ['press-room', 0.4], sfx: [1.4, 'camera', 0.6] }), home_split: island(1.22, 1.26, 24, -10, { motif: hold('squares'), grade: ['cold', 0.8], sun: 'dusk', place: ['street', 0.35] }),
+  home_break: island(1.28, 1.19, 56, 30, { motif: room('corridor', { amber: 3.4 }), grade: ['crisis', 0.6], place: ['hospital-night', 0.8], cut: 7 }), home_out: island(1.26, 1.42, 50, 10, { motif: hold('vote', { data: { against: 0.71 } }), sun: 'dusk', place: ['press-room', 0.4], sfx: [1.4, 'camera', 0.6] }), home_split: island(1.22, 1.26, 24, -10, { motif: hold('squares'), grade: ['cold', 0.8], sun: 'dusk', place: ['street', 0.35] }),
   home_vax: island(1.24, 1.2, 56, 60, { motif: hold('tally'), sun: 'dawn', place: ['street', 0.4] }), home_watched: island(1.22, 1.2, 3, 0, { motif: hold('lights', { size: 'full', data: { dark: 0, delay: 2, seconds: 11 } }), grade: ['cold', 1], place: ['night-market', 0.3], sfx: [2.2, 'phone.buzz', 0.7] }), home_light: island(1.2, 1.7, 56, 20, { sun: 'dawn', place: ['harbour', 0.5], title: TW('full', 0.7, 'hope') }),
-  home_quiet: island(1.19, 1.28, 62, 60, { sun: 'dusk', place: ['night-market', 0.6], title: TW('chamber', 0.5, 'taiwan') }), home_left: island(1.26, 1.2, 58, -60, { motif: hold('tally'), grade: ['cold', 0.6], place: ['press-room', 0.35] }), home_hollow: island(1.21, 1.22, 63, 88, { motif: (s) => LOOKS.pyrrhic.motif(s), grade: ['cold', 1], sun: 'dusk', place: ['street', 0.3], lights: dark(0.7), title: TW('elegiac', 0.3, 'elegy') }),
-  home_grind: island(1.26, 1.25, 50, 0, { motif: hold('tally'), sun: 'dusk', place: ['press-room', 0.3] }), home_burnout: island(1.19, 1.3, 60, 30, { motif: hold('beds'), sun: 'dawn', place: ['ops-room', 0.4], title: TW('elegiac', 0.35, 'elegy') }),
+  home_quiet: island(1.19, 1.28, 62, 60, { sun: 'dusk', place: ['night-market', 0.6], title: TW('chamber', 0.5, 'taiwan') }), home_left: island(1.26, 1.2, 58, -20, { motif: room('windows', { off: 99, house: 'dorm' }), grade: ['cold', 0.6], place: ['press-room', 0.35] }), home_hollow: island(1.21, 1.22, 63, 88, { motif: (s) => LOOKS.pyrrhic.motif(s), grade: ['cold', 1], sun: 'dusk', place: ['street', 0.3], lights: dark(0.7), title: TW('elegiac', 0.3, 'elegy') }),
+  home_grind: island(1.26, 1.25, 50, 0, { motif: hold('tally'), sun: 'dusk', place: ['press-room', 0.3] }), home_burnout: island(1.19, 1.3, 60, 30, { motif: room('corridor', { off: 4 }), sun: 'dawn', place: ['ops-room', 0.4], title: TW('elegiac', 0.35, 'elegy') }),
 });
 /** Middle of the player's own territory in a national campaign, or null. */
 function homeOf(app, s) {
@@ -114,7 +116,7 @@ export function ending(ctx, app, endingId) {
   beats.push({ black: true, sync: false, aspect: 'scope', flights: [], layer: setLayer, channels: {}, handheld: somber ? 0.2 : 0.35, sun: { lon: pos.lon, phase: look.sun ?? base.sun }, grade: [grade[0], grade[1], 0], music: base.open, ambience: look.place ?? base.place, fx: { grid: 0 },
     shots: [push(pos.lat, pos.lon, o.from, o.to, 17, { tilt: o.tilt, heading: o.heading + 10, fromHeading: o.heading, orbit: o.orbit ?? 0, dof: o.tilt > 30 ? 0.55 : 0, fromFocus: o.rack?.[0], focus: o.rack?.[1], fov: o.fov, fromLat: o.tilt > 30 ? pos.lat - 2.5 : pos.lat })],
     lead: look.lead ?? 2.8, gap: 1.3, tail: somber ? 2.4 : 1.8, min: 9, lines: at ? [L(K('1'), params), L(K('2'), params)] : [L(K('1'))],
-    cues: [cue(0.3, 'black', { value: motif ? 0.58 : false, seconds: 2.8 }), motif && cue(1, 'insert', motif), look.sfx && cue(look.sfx[0], 'sfx', { name: look.sfx[1], gain: look.sfx[2] }), ...(look.lights?.(s, app) ?? []).map(([sec, lights]) => cue(sec, 'channels', { value: { lights } })), look.cut && cue(look.cut, 'ambience', { value: ['empty-room', 0.3] })] });
+    cues: [cue(0.3, 'black', { value: motif?.solid ? 0.96 : motif ? 0.58 : false, seconds: 2.8 }), motif && cue(1, 'insert', motif), look.sfx && cue(look.sfx[0], 'sfx', { name: look.sfx[1], gain: look.sfx[2] }), ...(look.lights?.(s, app) ?? []).map(([sec, lights]) => cue(sec, 'channels', { value: { lights } })), look.cut && cue(look.cut, 'ambience', { value: ['empty-room', 0.3] })] });
   // 2 · title: on the first bar of its theme, or in silence. Three bars for a theme that has something to say.
   const len = titleScore ? bars(titleScore[0], titleScore[0] === 'main' ? 2.5 : 2) : 6.6;
   beats.push({ black: catastrophic ? 0.78 : somber ? 0.6 : 0.36, sync: false, aspect: tone === 'triumphant' ? 'open' : undefined, leak: tone === 'triumphant' ? ['warm', 0.45] : undefined, shots: [push(pos.lat * 0.9, pos.lon, catastrophic ? 1.55 : 1.42, catastrophic ? 1.55 : 1.62, 12, { tilt: 48, fromTilt: 52, heading: o.heading + 24, fromHeading: o.heading + 14, orbit: catastrophic ? 0 : 0.8, fov: 40, ease: 'outSine' })], grade: [grade[0], grade[1], 1.6], score: titleScore ?? undefined, music: titleScore ? undefined : ['none', 0], ambience: titleScore ? ['none', 0] : undefined, min: Math.max(6.4, len),
@@ -150,7 +152,7 @@ export function ending(ctx, app, endingId) {
 
   function people() {
     const rest = chunks.slice(half).map((text) => ({ text })); const own = [L(`cine.ppl.${tone}.1`), L(`cine.ppl.${tone}.2`)]; const lines = rest.length > 1 ? [...rest, own[1]] : [...rest, ...own];
-    const pic = { triumphant: null, bittersweet: { kind: 'windows', data: {} }, pyrrhic: { kind: 'windows', data: { all: 6 } }, grim: { kind: 'lamp', data: { count: 80 } }, catastrophic: { kind: 'lamp', data: { count: 160, pace: 3 } } }[tone];
+    const pic = { triumphant: null, bittersweet: { kind: 'windows', data: { house: 'walkup' } }, pyrrhic: { kind: 'windows', data: { all: 6, house: 'tower' } }, grim: { kind: 'lamp', data: { count: 80 } }, catastrophic: { kind: 'lamp', data: { count: 160, pace: 3 } } }[tone];
     return { black: pic ? 0.94 : 0.06, flights: [], layer: 'none', handheld: 0, channels: {}, sun: { lon: hp.lon, phase: wide ? 'dawn' : 'night' }, leak: wide ? ['warm', 0.4] : false, aspect: tone === 'triumphant' ? 'open' : 'scope', fx: { nightFill: 1.2 }, ambience: somber ? ['none', 0] : ['street', 0.3],
       shots: wide ? [push(hp.lat, hp.lon, 1.17, 1.6, 40, { tilt: 44, fromTilt: 68, heading: 40, fromHeading: 16, dof: 0.2, fromDof: 0.8, fromFocus: 0.3, focus: 0.6, fov: 40, ease: 'inOutSine' })] : [push(hp.lat, hp.lon, 1.3, 1.29, 40, { tilt: 56, ease: 'linear' })], lead: pic ? 2 : 1.4, gap: 0.8, tail: 1.4, lines, cues: [pic && cue(0, 'insert', { size: 'full', ...pic }), mark(3)] };
   }

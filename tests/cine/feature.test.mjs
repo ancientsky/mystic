@@ -57,3 +57,12 @@ test('bucketed history is laid out by day, so the peak of a long run lands on it
   const h = { d: [0, 7, 14, 15, 16], w: [7, 7, 1, 1, 1], inf: [1, 2, 9, 4, 3], dth: [] }; const v = perDay(h, 'inf'); assert.equal(v.length, 17); assert.equal(v.indexOf(9), 14); assert.deepEqual(perDay({ inf: [1, 2] }, 'inf'), [1, 2]); assert.deepEqual(perDay(null, 'inf'), []);
   assert.equal(reelOf({ ...S, history: h }).peak, 14);
 });
+
+test('a run on one island is cut on the table, a run in one country indoors, and both stay inside the trailer length', async () => {
+  const nat = { ...S, countries: [{ id: 'ZAF', deaths: 2e5, infections: 9e6 }, { id: 'IND', deaths: 5e4 }], infections: { actual: 7e7 }, deaths: { actual: 31, world: 7e5 }, national: { home: 'TWN', infections: 2761 }, truth: { origin: 'TW-CYI' }, endingId: 'tw.end.zero_kept', titleKey: null };
+  const r = reelOf(nat, { route: ['TW-NWT', 'JPN', 'TW-KHH'] }); assert.deepEqual(r.route, ['TW-CYI', 'TW-NWT', 'TW-KHH']); assert.deepEqual(r.worst, []); assert.equal(r.inf, 2761);
+  const lone = { ...S, countries: [{ id: 'ITA', deaths: 18, infections: 672 }], infections: { actual: 672 }, deaths: { actual: 18 }, truth: { origin: 'ITA' }, stats: { maxAffected: 1 } };
+  for (const lang of LANGS) { await setLang(lang);
+    const a = recap({ reel: r }, app); check(a, 25, 50); assert.ok(a.beats.some((b) => b.theater === true)); assert.equal(a.beats.filter((b) => 'theater' in b && b.theater !== undefined).at(-1).theater, false);
+    const b = recap({ reel: reelOf(lone) }, app); check(b, 25, 50); assert.ok(!b.beats.some((x) => x.theater)); const kinds = b.beats.flatMap((x) => x.cues ?? []).filter((c) => c?.do === 'insert').map((c) => c.kind); assert.ok(kinds.includes('caseload') && !kinds.includes('beds'), kinds.join()); }
+});

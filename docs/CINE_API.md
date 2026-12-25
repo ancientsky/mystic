@@ -32,8 +32,10 @@ compile every id in three languages.
 |---|---|---|
 | UNKNOWN and PHANTOM `e.*` (40) | all 40, sampled at four moments or more | – |
 | History `hist.*` (5) | all 5, with a made-up title | each one with its real year and title |
-| Taiwan `tw.end.*` (11) | all but `left_behind`, without a run's summary | `left_behind` |
-| `nat_*` | – | all; most share a picture with a `tw.end.*` ending |
+| Taiwan `tw.end.*` (12) | all 12, without a run's summary | – |
+| `nat_*` | `nat_burnout`, `nat_long_grind`, `nat_overrun` | the rest; most share a picture with a `tw.end.*` ending |
+
+An `e.*` scene set "at the desk" looks at the place the run in `summary` hurt most, else at `lat, lon`, else at Taiwan.
 
 ### Cue ids for the feature-length structure
 
@@ -48,18 +50,19 @@ ISO3 id (`ci: 'ITA'`) or a country index.
 | `postcredits:global` | 18–21 s | – | nobody: runs once after the first after-action review |
 | `postcredits:unknown\|phantom\|taiwan\|history` | 18–21 s | – | campaign, after its debrief |
 | `act:1` … `act:4`, `act:<any key>` | 9–30 s | `title, sub, route: [ids], decisions, line, view` | director (`act:2`–`4`); campaigns at their own act breaks |
-| `set:first-case` `set:first-spread` `set:collapse` | 13 s | `ci, from, to, day, startISO` | these are the classic `first-case`, `spread-intl` and collapse scenes under a set-piece name |
+| `set:first-case` `set:first-spread` | 13 s | `ci, from, to, day, startISO` | these are the classic `first-case` and `spread-intl` scenes under a set-piece name |
+| `set:collapse` | 26 s | `ci, day, startISO` | same scene as `milestone:health-collapse`: a hospital district loses its mains ward by ward, then a corridor of doors |
 | `set:first-death` | 20 s | `ci, day` | director (`milestone: first_death`) |
 | `set:local-case` | 16 s | `ci` or `lat, lon` | director (`first_local_case`); Taiwan |
 | `set:lockdown-night` | 17 s | `ci, day` | director (`lockdown_on`) |
 | `set:first-shipment` | 16 s | `from, day` | director (first doses) |
 | `set:peak` `set:turn` | 14–15 s | `view` | director (`cueForDay`) |
 | `set:whistleblower` | 20 s | – | director (cover-up found); UNKNOWN |
-| `set:hijacked-site` `set:real-cases` | 18–20 s | `ci` or `lat, lon` | Phantom |
+| `set:hijacked-site` `set:real-cases` | 18–25 s | `ci` or `lat, lon` | Phantom |
 | `set:reveal` | 15 s | – | UNKNOWN, right before the reveal beat. It names nothing |
 | `set:press-1400` `set:typhoon` | 18–22 s | – | Taiwan: daily press conference (first one, or a decisive one); landfall |
 | `set:night-shift` | 21 s | `centre: { zh, en, ja }` | Taiwan: a regional centre works through the night |
-| `recap` | 30–44 s | `reel` or `summary` | career screen and after-action review |
+| `recap` | 30–50 s | `reel` or `summary` | career screen and after-action review. A national run is cut on the Taiwan table (counties), a run that never left one country indoors |
 
 Rules that `play` applies by itself, so callers need no bookkeeping:
 

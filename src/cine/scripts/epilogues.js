@@ -2,14 +2,14 @@
 // One image, the title, one closing line. The debrief tells what happened; the scene only says how it felt, so nothing
 // here states the answer to the mystery. Cue ids: `epilogue:<endingId>`; see docs/CINE_API.md.
 // ctx = { title: {zh,en,ja}, tone?, days?, year?, lat?, lon?, summary? }
-import { L, push, cue } from '../lib.js';
+import { L, push, cue, countryOf, isNum } from '../lib.js';
 import { bars } from '../score.js';
 import { ending, HOME, TONE } from './endings.js';
 import { t, tl, fmtNum, hasKey } from '../../i18n/index.js';
 
 const V = (lat, lon, from, to, tilt, heading, more) => ({ lat, lon, from, to, tilt, heading, ...more });
 const U = (form, i = 0.35) => ['unknown', form, i, 'mystery']; const P = (form, i = 0.4) => ['phantom', form, i, 'phantom']; const M = (form, i = 0.6) => ['main', form, i, 'hope']; const R = (form, i = 0.5) => ['responders', form, i, 'hope']; const X = (form, i = 0.3) => ['loss', form, i, 'elegy'];
-const HQ = [46.4, 7]; const SEA = [24, -42]; const ICE = [66, 98]; const STEPPE = [47, 84]; const GULF = [25.5, 53];
+const HQ = [46.4, 7]; /* = "at the desk": replaced by seat() below */ const SEA = [24, -42]; const ICE = [66, 98]; const STEPPE = [47, 84]; const GULF = [25.5, 53];
 // Points for the handset glow: a deterministic scatter around a place.
 const crowd = (lat, lon, n, r, v = 1) => Array.from({ length: n }, (_, i) => { const a = i * 2.39996; const d = r * Math.sqrt((i + 0.5) / n); return { lat: lat + d * Math.sin(a), lon: lon + (d * Math.cos(a)) / Math.cos((lat * Math.PI) / 180), intensity: v * (0.45 + 0.55 * ((i * 37) % 10) / 10) }; });
 const everyone = (v) => ({ fog: v });
@@ -28,7 +28,7 @@ const EPI = {
   'e.quiet-protocol': ['pyrrhic', V(...HQ, 1.22, 1.2, 62, 80), { sun: 'dusk', place: 'archive', score: U('solo', 0.3), sfx: [3.4, 'paper', 0.7], grade: ['mystery', 0.7] }],
   'e.silent-host': ['grim', V(...STEPPE, 1.26, 1.2, 58, 30), { place: 'field-rain', score: null, sfx: [5, 'gust', 0.5], channels: everyone(0.5) }],
   'e.theatre': ['grim', V(...HQ, 1.24, 1.22, 6, 0), { place: 'street', score: null, motif: ['lock'], channels: { lights: 0.9 }, grade: ['cold', 1] }],
-  'e.laurels': ['pyrrhic', V(...HQ, 1.3, 1.38, 52, 30), { sun: 'day', place: 'press-room', score: ['main', 'broken', 0.35, 'elegy'], sfx: [2, 'camera', 0.6] }],
+  'e.laurels': ['pyrrhic', V(...HQ, 1.3, 1.38, 52, 30), { sun: 'dusk', place: 'press-room', score: ['main', 'broken', 0.35, 'elegy'], sfx: [2, 'camera', 0.6] }],
   'e.cassandra': ['grim', V(...HQ, 1.2, 1.24, 62, 70), { sun: 'dusk', place: 'archive', score: null, sfx: [4, 'paper', 0.6] }],
   'e.hold-the-line': ['bittersweet', V(...HQ, 1.22, 1.32, 60, 100), { place: 'press-room', score: U('chamber', 0.45), sfx: [2, 'camera', 0.5] }],
   'e.thaw': ['bittersweet', V(...ICE, 1.28, 1.2, 56, 10), { sun: 'dawn', place: 'wind-coast', score: U('chamber', 0.4), grade: ['cold', 0.8], sfx: [3, 'gust', 0.6] }],
@@ -52,7 +52,7 @@ const EPI = {
   'e.inversion-broken': ['bittersweet', V(...HQ, 1.24, 1.32, 58, 90), { place: 'press-room', score: P('chamber', 0.4), motif: ['zeros', { fall: true }], sfx: [2, 'phone.answered', 0.5] }],
   'e.needle-lost': ['grim', V(...HQ, 1.2, 1.2, 60, 14), { place: 'archive', score: null, motif: ['zeros', { odd: true }] }],
   'e.wolf-answered': ['bittersweet', V(...HQ, 1.22, 1.34, 60, 84), { place: 'press-room', score: R('solo', 0.4) }],
-  'e.wolf': ['grim', V(...HQ, 1.22, 1.2, 58, -84), { place: 'street', score: null, handsets: 260, grade: ['phantom', 0.8], sfx: [2, 'notify.swarm', 0.4] }],
+  'e.wolf': ['grim', V(...HQ, 1.22, 1.2, 58, -84), { place: 'street', score: null, handsets: 260, channels: { lights: 0.8 }, grade: ['phantom', 0.8], sfx: [2, 'notify.swarm', 0.4] }],
   'e.short-exposed': ['triumphant', V(...GULF, 1.3, 1.4, 56, 60), { place: 'server-room', score: P('triumphant', 0.55), sfx: [3, 'stamp', 0.6] }],
   'e.paid-twice': ['grim', V(...GULF, 1.26, 1.22, 56, -20), { place: 'server-room', score: null, grade: ['phantom', 0.8] }],
   'e.inside-door': ['bittersweet', V(...HQ, 1.2, 1.26, 60, 20), { sun: 'dusk', place: 'server-room', score: ['investigator', 'solo', 0.4, 'investigation'], sfx: [3, 'door', 0.6] }],
@@ -65,11 +65,20 @@ const EPI = {
 /** Endings whose first line describes a thing on a desk or behind a window open on that thing instead of the map (src/cine/pictures.js). */
 const OLD = { tone: '204,190,160', lift: -20 };
 const PIC = {
-  'e.cassandra': ['paper', { lift: -20, shift: 0.05 }], 'e.long-night': ['paper', { rows: 7, open: [0, 1, 2, 3, 4, 5, 6] }], 'e.quiet-protocol': ['paper', { rows: 13, open: [3, 7] }], 'e.paper-held': ['paper', { rows: 6, lift: -20, scale: 0.8, note: 3 }],
-  'e.relieved': ['desk', { cold: 2, ring: 4 }], 'e.quiet-win': ['door', { slide: 99 }], 'e.hold-the-line': ['mics', { live: 0 }], 'e.wrong-name': ['mics', { live: 0 }], 'e.nobodys-hand': ['mics', { live: 3 }], 'e.wolf-answered': ['mics', { live: 0 }],
-  'e.inside-door': ['door', { slide: 3 }], 'e.late-dawn': ['paper', { ...OLD, tone: undefined, note: 3.4 }], 'e.needle-lost': ['paper', { rows: 14, lift: -20 }], 'e.unproven': ['desk', { cold: 1, ring: 99 }], 'e.right-unheard': ['feed', {}], 'e.feeding': ['feed', {}],
-  'e.stones': ['windows', { off: 99 }], 'e.smokescreen': ['windows', { all: 4 }], 'e.the-cure': ['windows', { off: 99 }], 'hist.within': ['paper', OLD], 'hist.higher': ['paper', { ...OLD, note: 4 }], 'hist.lost': ['paper', { ...OLD, note: 4 }],
+  // unknown
+  'e.mandate-lost': ['corridor', { off: 3.2 }], 'e.cassandra': ['paper', { form: 'graph', shift: 0.05, tone: '206,204,190' }], 'e.long-night': ['paper', { rows: 7, open: [0, 1, 2, 3, 4, 5, 6] }], 'e.quiet-protocol': ['paper', { rows: 13, open: [3, 7] }], 'e.second-outbreak': ['corridor', { call: 3 }], 'e.theatre': ['street', { tape: true }], 'e.laurels': ['flashes', {}],
+  'e.hold-the-line': ['mics', { live: 0 }], 'e.first-light': ['blinds', {}], 'e.late-dawn': ['paper', { form: 'letter', tone: '214,208,192' }], 'e.reckoning': ['pinboard', {}], 'e.unproven': ['desk', { cold: 1, ring: 99 }],
+  // phantom
+  'e.relieved': ['desk', { cold: 2, ring: 4 }], 'e.wrong-name': ['mics', { live: 0 }], 'e.signed-the-trap': ['loop', {}], 'e.empty-streets': ['street', { green: 4.6 }], 'e.stones': ['windows', { off: 99, house: 'dorm' }], 'e.smokescreen': ['district', { fail: 4.2, seed: 5 }], 'e.paper-held': ['paper', { rows: 6, lift: -20, scale: 0.8, note: 3 }], 'e.right-unheard': ['feed', {}], 'e.inversion-broken': ['calls', { dark: 6.4 }],
+  'e.needle-lost': ['paper', { form: 'fax', tone: '208,206,200' }], 'e.wolf-answered': ['mics', { live: 0 }], 'e.inside-door': ['door', { slide: 3 }], 'e.nobodys-hand': ['mics', { live: 3 }], 'e.feeding': ['feed', {}], 'e.the-cure': ['windows', { off: 99, house: 'tower' }], 'e.quiet-win': ['door', { slide: 99 }],
+  'hist.within': ['paper', { ...OLD, form: 'ledger' }], 'hist.higher': ['paper', { ...OLD, form: 'ledger', note: 5 }], 'hist.lost': ['paper', { ...OLD, form: 'letter' }],
 };
+/** Where a scene set "at the desk" looks: the place this run hurt most, else where the campaign sent us, else Taiwan, where both story campaigns begin. */
+const ADDRESS = [24.7, 121.1];
+function seat(ctx, app) {
+  const hit = (ctx.summary?.countries ?? []).filter((c) => c && ((c.deaths ?? 0) > 0 || (c.infections ?? 0) > 0)).sort((a, b) => (b.deaths ?? 0) - (a.deaths ?? 0))[0]; const c = countryOf(app, hit?.id); if (c) return [c.lat, c.lon];
+  if (isNum(ctx.lat) && isNum(ctx.lon)) return [ctx.lat, ctx.lon]; return ADDRESS;
+}
 /** History: the picture belongs to the year. The people of the time are never the punch line of the comparison. */
 const HIST = { 'hist.lower': 'bittersweet', 'hist.within': 'bittersweet', 'hist.higher': 'grim', 'hist.nofigure': 'bittersweet', 'hist.lost': 'grim' };
 const eraLook = (y) => (y < 1900 ? ['paper', 0.8] : y < 1950 ? ['archive', 0.85] : y < 1980 ? ['kodachrome', 0.75] : y < 2008 ? ['videotape', 0.6] : ['elegy', 0.5]);
@@ -85,7 +94,7 @@ export const slug = (id) => id.replace(/^e\./, '').replace('.', '_');
 
 export function epilogue(ctx, app, id) {
   if (HOME[id]) return { ...ending({ ...ctx, short: true, summary: ctx.summary ?? null }, app, id), id: `epilogue:${id}` };
-  const hist = HIST[id]; const [tone0, view, o] = hist ? [hist, V(ctx.lat ?? 24, ctx.lon ?? 60, 1.24, 1.32, 58, 34), { sun: 'dusk', place: 'archive', grade: eraLook(ctx.year ?? 2010), score: id === 'hist.higher' || id === 'hist.lost' ? null : ['loss', 'air', 0.3, 'elegy'] }] : EPI[id];
+  const hist = HIST[id]; const [tone0, view0, o] = hist ? [hist, V(ctx.lat ?? 24, ctx.lon ?? 60, 1.24, 1.32, 58, 34), { sun: 'dusk', place: 'archive', grade: eraLook(ctx.year ?? 2010), score: id === 'hist.higher' || id === 'hist.lost' ? null : ['loss', 'air', 0.3, 'elegy'] }] : EPI[id]; const desk = !hist && view0.lat === HQ[0] && view0.lon === HQ[1] ? seat(ctx, app) : null; const view = desk ? { ...view0, lat: desk[0], lon: desk[1] } : view0;
   const tone = TONE[ctx.tone] ? ctx.tone : tone0; const base = TONE[tone]; const somber = tone === 'grim' || tone === 'catastrophic'; const k = `cine.epi.${slug(id)}`;
   const params = { days: fmtNum(ctx.days ?? ctx.summary?.days ?? 0), year: String(ctx.year ?? '') }; const pic = PIC[id]; const motif = pic ? { kind: pic[0], size: 'full', data: pic[1] } : o.motif && { kind: o.motif[0], size: 'wide', data: o.motif[1] ?? {} };
   const lit = hist && ctx.year ? eraLights(ctx.year) : 0; const channels = lit > 0 ? { lights: lit } : o.channels ?? {}; const grade = o.grade ?? base.grade; const sun = { lon: view.lon, phase: o.sun ?? base.sun };

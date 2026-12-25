@@ -59,3 +59,13 @@ test('meme runs add nothing to run counts, and heavy losses hide the jokes', () 
   for (const bad of [{ tone: 'grim' }, { tone: 'catastrophic' }, { deaths: { actual: 100000 } }, { national: { home: 'TWN', deathsPerMillion: 40 } }]) assert.equal(lightEnough({ ...ok, ...bad }), false);
   assert.equal(lightEnough({ ...ok, national: { home: 'TWN', deathsPerMillion: 5 } }), true);
 });
+
+// The same guard as tests/taiwan/light.test.mjs, for every string the film and the meta screens can show.
+const BRANDS = /乖乖|全家(?!人)|統一超商|萊爾富|小七|7-?eleven|family ?mart|hi-?life|facebook|臉書|threads|instagram|\bPTT\b|批踢踢|dcard|狄卡|youtube|任天堂|nintendo|スイッチ|健身環|リングフィット|ring ?fit|舒潔|五月花|鼎泰豐|微熱山丘|佳德|五十嵐|清心|春水堂|迷客夏|珍煮丹|鬍鬚張|豪大|uber|foodpanda|熊貓|蝦皮|淘寶|momo|google|costco|好市多|全聯|家樂福|台啤|星巴克|starbucks|任天堂スイッチ|kuai ?kuai|クアイ ?クアイ|クァイ ?クァイ|グアイグアイ|konami|コナミ|whatsapp|tiktok|抖音|twitter|netflix|ikea|post-?it|powerpoint|excel\b|大同電鍋|綠油精|張君雅|維力|統一麵/i;
+const CASED = /\bLINE\b/;
+const PERSONS = /陳時中|王必勝|薛瑞元|莊人祥|羅一鈞|周志浩|邱泰源|石崇良|蔡英文|賴清德|蘇貞昌|馬英九|柯文哲|侯友宜|韓國瑜|唐鳳|盧秀燕|張上淳|李秉穎|譚德塞|泛舟哥|張吉吟|葉元之|馬斯克|\bMusk\b|Tedros|Fauci|Audrey Tang|Chen Shih-chung/i;
+test('tone guard: no real brands and no real people in the film or on the meta screens', async () => {
+  assert.ok(BRANDS.test('一包綠色乖乖') && BRANDS.test('a green bag of Kuai Kuai') && BRANDS.test('緑のクァイクァイ')); let n = 0;
+  for (const lang of ['zh-TW', 'en', 'ja']) for (const d of ['cine', 'meta']) for (const [k, v] of Object.entries((await import(`../../src/i18n/locales/${lang}/${d}.js`)).default)) { n++; for (const re of [BRANDS, CASED, PERSONS]) assert.ok(!re.test(v), `${lang} ${k}: ${v}`); }
+  assert.ok(n > 3000);
+});

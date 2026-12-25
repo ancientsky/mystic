@@ -96,9 +96,9 @@ export const POST = { global: 'unknown', unknown: 'phantom', phantom: 'taiwan', 
 export function postCredits(ctx, app, id) {
   if (!Object.hasOwn(POST, id)) return null; const line = (n) => L(`cine.post.${id}.${n}`); const scene = {
     global: { amb: ['server-room', 0.3], ins: { kind: 'door', data: { slide: 5, box: 1 } }, snd: [5, 'doorbell', 0.4], end: 'paper' },
-    unknown: { amb: ['empty-room', 0.35], ins: { kind: 'windows', data: { off: 9 } }, snd: [1.5, 'phone.buzz', 0.8], end: 'phone.buzz' },
+    unknown: { amb: ['empty-room', 0.35], ins: { kind: 'windows', data: { off: 9, house: 'tower' } }, snd: [1.5, 'phone.buzz', 0.8], end: 'phone.buzz' },
     phantom: { amb: ['ops-room', 0.35], ins: { kind: 'desk', data: { dawn: 2, cold: 30, ring: 6 } }, snd: [6, 'phone.ring', 0.6], end: 'door' },
-    taiwan: { amb: ['archive', 0.5], ins: { kind: 'paper', data: { tone: '204,190,160', lift: -20, note: 7 } }, snd: [0.6, 'paper', 0.9], end: 'paper' },
+    taiwan: { amb: ['archive', 0.5], ins: { kind: 'paper', data: { tone: '204,190,160', form: 'ledger', note: 7 } }, snd: [0.6, 'paper', 0.9], end: 'paper' },
     history: { amb: ['archive', 0.5], ins: { kind: 'desk', data: { cold: 1, ring: 8 } }, snd: [8, 'phone.ring', 0.7], end: 'phone.ring' } }[id];
   return { id: `postcredits:${id}`, beats: [
     { black: true, sync: false, aspect: 'scope', layer: 'none', flights: [], channels: {}, grade: ['cold', 0.6, 0], music: ['none', 0], ambience: scene.amb, min: 2.4 },

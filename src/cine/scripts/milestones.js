@@ -56,11 +56,13 @@ function million(ctx, app) { // no score, no effect, no camera move worth the na
       cues: [cue(0.4, 'insert', { kind: 'lights', size: 'full', data: { dark: 0.55, delay: 3, seconds: 12 } }), cue(1.4, 'counter', { value: ctx.n ?? 1e6, from: ctx.n ?? 1e6, format: (v) => fmtNum(v), seconds: 0.1, sub: t('cine.ms.million.sub') })] },
     { sync: false, keep: true, lead: 1.4, tail: 2, min: 5, lines: [L('cine.ms.million.3')], cues: [cue(0, 'clear', { slot: 'counter-center' }), cue(-1.4, 'black', { value: true, seconds: 1.2 })] }];
 }
-function collapse(ctx, app) { // inside one ward at night: the monitors are the score
-  const c = place(app, ctx); const [lat, lon] = locate(c);
-  return [{ sync: false, sun: { lon, phase: 'night' }, black: 0.5, handheld: 1, shots: [push(lat, lon, near(c) + 0.1, near(c), 14, { tilt: 60, heading: -8, fromHeading: 6, dof: 1, fromFocus: 0.62, focus: 0.4 })], grade: ['crisis', 0.8], music: ['none', 0], ambience: ['hospital-night', 0.8], channels: c ? { lights: { [c.id]: 0.7 } } : {}, lead: 2.2, gap: 1.2, tail: 2,
-    lines: [L('cine.ms.collapse.1', { country: c ? nameOf(c) : ctx.country }), L('cine.ms.collapse.2')],
-    cues: [cue(0.2, 'stinger', { kind: 'badnews' }), cue(0.5, 'dateline', { rows: [tl(c ? nameOf(c) : ctx.country), dayRow(app, ctx)] }), cue(0.8, 'insert', { kind: 'beds', size: 'wide' }), cue(-3, 'lower', { tone: 'red', text: t('cine.ms.collapse.title') })] }];
+function collapse(ctx, app) { // the district from across the water: ward by ward the mains go. Then inside, a corridor, and nobody says anything for a while.
+  const c = place(app, ctx); const [lat, lon] = locate(c); const FAIL = 6;
+  return [
+    { sync: false, black: 0.96, sun: { lon, phase: 'night' }, handheld: 0, shots: [push(lat, lon, near(c) + 0.1, near(c), 30, { tilt: 60, heading: -8 })], grade: ['crisis', 0.45], music: ['none', 0], ambience: ['hospital-night', 0.7], lead: 1.4, tail: 1.6, min: 15, lines: [L('cine.ms.collapse.1', { country: c ? nameOf(c) : ctx.country })],
+      cues: [cue(0, 'insert', { kind: 'district', size: 'full', data: { fail: FAIL, seed: (Math.abs(lon * 7) | 0) % 9 } }), cue(0.5, 'dateline', { rows: [tl(c ? nameOf(c) : ctx.country), dayRow(app, ctx)] }), cue(FAIL, 'sfx', { name: 'static', gain: 0.35 }), cue(FAIL + 0.8, 'sfx', { name: 'static', gain: 0.3 }), cue(FAIL + 2.2, 'ambience', { value: ['none', 0] }), cue(FAIL + 2.3, 'sfx', { name: 'sub.drop', gain: 0.7 }), cue(FAIL + 6.4, 'ambience', { value: ['server-room', 0.4] })] },
+    { sync: false, black: 0.96, music: ['none', 0], ambience: ['empty-room', 0.25], lead: 3.6, tail: 2.6, min: 11, lines: [L('cine.ms.collapse.2')],
+      cues: [cue(0, 'insert', { kind: 'corridor', size: 'full', data: { amber: 1.4 } }), ...[1.4, 2.8, 4.3, 5.7].map((s) => cue(s, 'sfx', { name: 'tick', gain: 0.35 })), cue(-3.4, 'lower', { tone: 'red', text: t('cine.ms.collapse.title') }), cue(-1, 'black', { value: true, seconds: 0.9 })] }];
 }
 function contained(ctx, app) { // small, on purpose. A bell, because the line says someone should.
   const c = place(app, ctx); const [lat, lon] = locate(c);

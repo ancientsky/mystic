@@ -5,8 +5,9 @@ import { emblem } from '../ui/kit/icons.js';
 import { uiSound } from '../ui/kit/sound.js';
 import { INSERTS as CHARTS } from './inserts.js';
 import { PICTURES } from './pictures.js';
+import { ROOMS } from './rooms.js';
 
-const INSERTS = { ...CHARTS, ...PICTURES };
+const INSERTS = { ...CHARTS, ...PICTURES, ...ROOMS };
 
 const palette = () => ({
   cyan: cssColor('--cyan'), amber: cssColor('--amber'), red: cssColor('--red'), green: cssColor('--green'), ink2: cssColor('--ink-2'), ink3: cssColor('--ink-3'),
