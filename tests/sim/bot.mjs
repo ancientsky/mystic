@@ -22,6 +22,14 @@ export function resolveAll(state, world, prefer = GOOD) {
 const act = (state, world, a) => sim.applyAction(state, world, a).ok;
 
 /** Sensible, proportionate commander. opts: { policy: 'equity', maxPosture: 'strict' } */
+/** The reference "what was actually done" scripts of the history calibration: minimal | light | standard | late:<day>. */
+export function historicalBot(policy) {
+  const p = String(policy || 'standard');
+  if (p === 'minimal') return sensibleBot({ minimal: true });
+  if (p === 'light') return sensibleBot({ light: true });
+  if (p.startsWith('late:')) return sensibleBot({ from: +p.slice(5) });
+  return sensibleBot();
+}
 export function sensibleBot(opts = {}) {
   const policy = opts.policy || 'equity';
   const memo = { lastPosture: {}, lastTeams: -99, lastGlobal: -99 };
@@ -35,7 +43,9 @@ export function sensibleBot(opts = {}) {
     const since = day - v.sevenOneSeven.detected;
     const hot = v.countries.filter((c) => c.repCases > 0).sort((a, b) => b.newCases7 - a.newCases7);
     // --- communications & governance
+    const minimal = opts.minimal || (opts.from !== undefined && day < opts.from);   // the historical minimum: watch, verify, brief — nothing else existed or was tried
     if (day % 10 === 0 || since === 0) act(state, world, { type: 'comms.briefing' });
+    if (minimal) { if (since === 1) act(state, world, { type: 'gov.committee' }); return; }
     if (since === 1) act(state, world, { type: 'gov.committee' });
     if (!v.global.pheic.active && v.global.countriesAffected >= 3) { if (!act(state, world, { type: 'gov.pheic' })) act(state, world, { type: 'gov.committee' }); }
     if (funds() < 160) act(state, world, { type: 'gov.donor' });
@@ -79,9 +89,10 @@ export function sensibleBot(opts = {}) {
       else if (c.newCases7 > 0) want = 'vigilance';
       if (c.trend < 0 && c.incidence < 3 && c.stringency > 0.3) want = 'none';
       if (c.fatigue != null && c.fatigue > 0.6 && want === 'strict') want = 'targeted';
+      if (opts.light && want && want !== 'none') want = c.incidence > 40 ? 'vigilance' : null;   // the historical light touch: advice, never closures
       if (want && act(state, world, { type: 'npi.posture', scope: { kind: 'country', id: c.id }, posture: want })) memo.lastPosture[c.id] = day;
     }
-    if (v.global.countriesAffected >= 20 && day - memo.lastGlobal >= 60 && state.res.pc > 30) { if (act(state, world, { type: 'npi.posture', scope: { kind: 'global' }, posture: 'vigilance' })) memo.lastGlobal = day; }
+    if (!opts.light && v.global.countriesAffected >= 20 && day - memo.lastGlobal >= 60 && state.res.pc > 30) { if (act(state, world, { type: 'npi.posture', scope: { kind: 'global' }, posture: 'vigilance' })) memo.lastGlobal = day; }
     // --- health-system support & treatment where it hurts
     if (funds() > 150) for (const c of hot.slice(0, 12)) {
       if (c.hospLoad != null && c.hospLoad > 0.8) { act(state, world, { type: 'hs.surge', country: c.id }); act(state, world, { type: 'hs.oxygen', country: c.id }); }

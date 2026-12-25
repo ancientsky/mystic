@@ -65,7 +65,8 @@ export function techBlocked(state, t) {
   if (nd.detected && state.detect.detectDay < 0) return 'sim.reason.need_detection';
   if (nd.identified && !state.know.identified) return 'sim.reason.need_identified';
   if ((nd.tag || nd.notTag) && !state.know.identified && sc.novel) return 'sim.reason.need_identified';
-  for (const r of t.requires) if (!done(r)) return 'sim.reason.need_prereq';
+  const gone = (id) => !!state.era && state.era.tech.deny.some((d) => d === id || (d.endsWith('*') && id.startsWith(d.slice(0, -1))));
+  for (const r of t.requires) if (!done(r) && !gone(r)) return 'sim.reason.need_prereq';   // since round 4: a prerequisite the era does not have is not required (a 1957 vaccine needs no sequencing)
   if (nd.vaxReady && !state.main.vax.ready) return 'sim.reason.need_vaccine';
   if (nd.vaxCandidate && !state.main.vax.ready && !sc.counter.vax
     && !Object.keys(state.tech).some((id) => TECH_BY_ID[id]?.stages && (state.tech[id].stage >= 2 || state.tech[id].st === 'done'))) return 'sim.reason.need_candidate';

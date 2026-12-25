@@ -1,4 +1,5 @@
 // Top bar: date, speed, resources, global meters, threat badge, and the lives-saved plate under it.
+import { rollNumber } from './film.js';
 import { h, T, t, icon, txt, cls, data, fmtNum, fmtCompact, fmtPct, funds, big, signed, dateOf, clamp01, key, setKids, addKids } from './util.js';
 import { emblem } from '../kit/icons.js';
 import { tooltip } from '../kit/overlay.js';
@@ -40,6 +41,7 @@ export function TopBar(ctx) {
       last = v;
     } };
   }
+  let lastFunds = null; let stopRoll = null;
   const tipLines = (...lines) => () => h('div', { class: 'tip-lines' }, lines.map((l) => h('div', null, typeof l === 'function' ? l() : t(l))));
   const res = {
     funds: Res('funds', 'coins', tipLines('hud.res.funds.tip', () => (view ? t('hud.res.funds.income', { n: fmtNum(view.resources.income, 1) }) : ''))),
@@ -47,7 +49,16 @@ export function TopBar(ctx) {
     teams: Res('teams', 'users', tipLines('hud.res.teams.tip', () => (view ? t('hud.res.teams.detail', { idle: view.resources.teamsIdle, total: view.resources.teamsTotal }) : ''))),
     labs: Res('labs', 'flask', tipLines('hud.res.labs.tip', () => (view ? t('hud.res.labs.detail', { active: view.resources.researchActive, slots: view.resources.researchSlots }) : ''))),
   };
-  const resources = h('div', { class: 'top-res', dataset: { hud: 'resources' } }, Object.values(res).map((r) => r.el));
+  // a campaign that keeps its own purse shows it here instead of the engine's (one ledger on screen, never two):
+  // ext.topbarResources = [{ id, labelKey, icon, tipKey, read(view) → { value:number, text?, sub?, low? } }]
+  const extRes = (Array.isArray(ctx.ext?.topbarResources) ? ctx.ext.topbarResources : []).filter((r) => r && typeof r.id === 'string' && typeof r.read === 'function').slice(0, 4).map((def) => {
+    const value = h('span', { class: 'res-value num' }); const sub = h('span', { class: 'res-sub num' });
+    const el = h('div', { class: 'res', tabIndex: 0, dataset: { hud: `res-${def.id}` } }, icon(def.icon || 'coins'), h('div', { class: 'res-text' }, h('span', { class: 'res-label' }, T(def.labelKey)), h('div', { class: 'res-line' }, value, sub)));
+    if (def.tipKey) scope.add(tooltip(el, T(def.tipKey), { placement: 'bottom' }));
+    return { def, el, value, sub };
+  });
+  if (extRes.length) { res.funds.el.hidden = true; res.pc.el.hidden = true; if (ctx.ext.topbarResources.replaceAll) { res.teams.el.hidden = true; res.labs.el.hidden = true; } }
+  const resources = h('div', { class: 'top-res', dataset: { hud: 'resources' } }, extRes.map((r) => r.el), Object.values(res).map((r) => r.el));
 
   // ---- meters
   const meters = METERS.map((m) => {
@@ -89,20 +100,30 @@ export function TopBar(ctx) {
   function update(v, meta) {
     view = v;
     txt(dateMain, dateOf(v));
-    txt(dateSub, `${t('hud.dayN', { n: fmtNum(v.day) })} · ${t(`sim.phase.${v.phase}`)}`);
+    txt(dateSub, `${t('hud.dayN', { n: fmtNum(v.day) })} · ${t(typeof v.phaseKey === 'string' ? v.phaseKey : typeof v.national?.phaseKey === 'string' ? v.national.phaseKey : `sim.phase.${v.phase}`)}`);   // a national or period game may name its own phases
     // resources
     const r = v.resources;
-    txt(res.funds.value, funds(r.funds)); txt(res.funds.sub, t('hud.res.perDay', { n: signed(Math.round(r.income * 10) / 10, (x) => fmtNum(x, 1)) }));
+    // a purchase or a grant rolls the figure to its new value; the daily trickle just updates it
+    const jump = lastFunds !== null && Math.abs(r.funds - lastFunds) >= Math.max(4, Math.abs(r.income) * 2.5);
+    stopRoll?.(); stopRoll = null;
+    if (jump) { res.funds.value.__s = null; stopRoll = rollNumber(res.funds.value, lastFunds, r.funds, { ms: 650, fmt: funds }); } else txt(res.funds.value, funds(r.funds));
+    lastFunds = r.funds;
+    txt(res.funds.sub, t('hud.res.perDay', { n: signed(Math.round(r.income * 10) / 10, (x) => fmtNum(x, 1)) }));
     cls(res.funds.el, 'is-low', r.funds < 40);
     txt(res.pc.value, fmtNum(Math.round(r.pc))); txt(res.pc.sub, '/100'); cls(res.pc.el, 'is-low', r.pc < 8);
     txt(res.teams.value, fmtNum(r.teamsIdle)); txt(res.teams.sub, `/${fmtNum(r.teamsTotal)} ${t('hud.res.idle')}`);
     txt(res.labs.value, fmtNum(r.researchActive)); txt(res.labs.sub, `/${fmtNum(r.researchSlots)}`);
     res.funds.flash(r.funds, Math.max(4, Math.abs(r.income) * 2.5)); res.pc.flash(r.pc, 1.5); res.teams.flash(r.teamsTotal, 1);
     // meters
+    for (const x of extRes) {
+      let o = null; try { o = x.def.read(v); } catch { o = null; }
+      if (!o) continue;
+      txt(x.value, o.text ?? fmtNum(Math.round(Number(o.value) || 0))); txt(x.sub, o.sub ?? ''); cls(x.el, 'is-low', !!o.low);
+    }
     for (const m of extMeters) {
       let r = null; try { r = m.def.read(v); } catch { r = null; }
       const val = clamp01(Number(r?.value) || 0);
-      txt(m.value, r?.text != null ? String(r.text) : fmtPct(val, 0)); data(m.arrow, 'dir', r?.trend === 'up' || r?.trend === 'down' ? r.trend : 'flat'); data(m.arrow, 'good', r?.good == null ? null : r.good ? '1' : '0');
+      txt(m.value, r?.text != null ? String(r.text) : fmtPct(val, 0)); data(m.arrow, 'dir', r?.trend === 'up' || r?.trend > 0 ? 'up' : r?.trend === 'down' || r?.trend < 0 ? 'down' : 'flat'); data(m.arrow, 'good', r?.good == null ? null : r.good ? '1' : '0');
       data(m.el, 'tone', r?.tone || 'cyan');
       const p = Math.round(val * 100); if (m.__p !== p) { m.__p = p; m.fill.style.transform = `scaleX(${p / 100})`; }
     }
@@ -137,5 +158,5 @@ export function TopBar(ctx) {
     data(el, 'clock', running ? 'run' : snap.user ? 'paused' : 'held');
   }
 
-  return { el, saved, update, setClock, destroy() { scope.destroy(); } };
+  return { el, saved, update, setClock, destroy() { stopRoll?.(); scope.destroy(); } };
 }

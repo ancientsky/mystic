@@ -55,6 +55,19 @@ export function playNational(world, cfg, strategy, opts = {}) {
   const st = sim.createGame(world, { difficulty: 'officer', mode: 'national', home: 'TWN', ...cfg });
   const maxDays = opts.days || 900, log = [];
   for (let d = 0; d < maxDays && !st.ended; d++) {
+    natTick(st, world, strategy, d);
+    sim.step(st, world);
+    decide(st, world, opts.pick);
+    if (opts.onDay) opts.onDay(st, d);
+    const out = sim.drainOutbox(st);
+    if (opts.events) for (const e of out) log.push(e);
+  }
+  return { st, log, summary: sim.summarize(st, world) };
+}
+/** A per-day national bot (strategy passive | open | mitigate | eliminate): `const tick = natBot('mitigate'); tick(state, world)`. */
+export function natBot(strategy) { return (st, world) => natTick(st, world, strategy, st.day); }
+function natTick(st, world, strategy, d) {
+  {
     if (strategy !== 'passive') {
       const n = st.nat, v = d % 7 === 0 ? sim.getView(st, world).national : null, det = st.detect.detectDay >= 0;
       if (d === 1) { act(st, world, { type: 'surv.upgrade', program: 'border' }); act(st, world, { type: 'surv.upgrade', program: 'labnet' }); act(st, world, { type: 'nat.supply.production' }); }
@@ -102,11 +115,5 @@ export function playNational(world, cfg, strategy, opts = {}) {
       }
       if (det && sim.getView(st, world).national.briefing.dueIn <= 0) act(st, world, { type: 'nat.brief', stance: 'candid' });
     }
-    sim.step(st, world);
-    decide(st, world, opts.pick);
-    if (opts.onDay) opts.onDay(st, d);
-    const out = sim.drainOutbox(st);
-    if (opts.events) for (const e of out) log.push(e);
   }
-  return { st, log, summary: sim.summarize(st, world) };
 }

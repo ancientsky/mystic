@@ -56,7 +56,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
       };
     },
     setAllocation: (axis, chips) => story().run(() => runner.setAllocation(axis, chips)),
-    commit: (axis, opt) => story().run(() => runner.commit(axis, opt)),
+    commit(axis, opt) { const r = story().run(() => runner.commit(axis, opt)); if (r?.ok) story().ctx()?.audio?.sfx('stamp'); return r; },
     revoke: (axis) => story().run(() => runner.revoke(axis)),
     commitTerms(axisId, optId) {
       const key = runner.view().act === 'prologue' ? 'act1' : runner.view().act; const c = P.BOARD_RULES.commit;
@@ -69,7 +69,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
     reasonKey: (r) => (/chips/.test(String(r)) ? 'campaign.reason.confidence' : /committed/.test(String(r)) ? 'campaign.reason.committed' : /invalid/.test(String(r)) ? 'campaign.reason.invalid' : 'campaign.reason.generic'),
     reports() { return story().reports().map(reportOf); },
   };
-  const WORTH = { 2: ['good', 'campaign.worth.decisive'], 1: ['good', 'campaign.worth.helps'], 0: ['', 'campaign.worth.theatre'], '-1': ['bad', 'campaign.worth.backfired'], '-2': ['bad', 'campaign.worth.backfired'] };
+  const WORTH = { 2: ['good', 'campaign.worth.decisive', 'checkpoint.decisive'], 1: ['good', 'campaign.worth.helps', 'checkpoint.helped'], 0: ['', 'campaign.worth.theatre', 'checkpoint.theatre'], '-1': ['bad', 'campaign.worth.backfired', 'checkpoint.backfired'], '-2': ['bad', 'campaign.worth.backfired', 'checkpoint.backfired'] };
   function reportOf(r) {
     const a = actDef(r.act);
     // one line per response class used in the act: what it turned out to be worth (the truth is not named)
@@ -80,7 +80,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
       const named = P.EVENT_BY_ID?.[x.src]?.title || P.CHAPTER_BY_ID?.[x.src]?.title;   // titles the player has already seen
       const kindOf = srcLabel(String(x.src || '').startsWith('cev.') ? 'event' : String(x.src || '').startsWith('cf.') ? 'chapter' : x.src);
       const what = lv ? locNow(lv.name) : named ? `${kindOf}: ${locNow(named)}` : kindOf;
-      lines.push({ tone: w[0], text: `${what} — ${t(w[1])}` });
+      lines.push({ tone: w[0], text: `${what} — ${t(w[1])}`, sfx: w[2] });
       if (lines.length >= 14) break;
     }
     if (!lines.length) lines.push({ text: t('campaign.report.nothing') });
@@ -114,6 +114,15 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
         const res = r.result;
         let detail = t('campaign.lever.done');
         if (res?.kind === 'system') detail = t(res.reading ? `campaign.lever.reading.${res.reading}` : 'campaign.lever.reading.none', { sys: locNow(sysName(res.sys)) });
+        // what the desk sounds like: a call that is answered or rings out, a fax, a stamp on paper, boots on a stair
+        const heard = res?.kind === 'system' && !!res.reading && res.reading !== 'none' && res.reading !== 'inconclusive';
+        if (lv.channel === 'phone' || lv.channel === 'callback' || lv.channel === 'ally' || lv.channel === 'sentinel') c.audio?.cue([['phone.dial', 0, { gain: 0.8 }], [heard || res?.kind !== 'system' ? 'phone.answered' : 'phone.unanswered', 1500, { gain: heard ? 0.9 : 0.6 }]]);
+        else if (lv.channel === 'records') c.audio?.cue([['paper', 0], ['stamp', 700]]);
+        else if (lv.channel === 'lab') c.audio?.sfx('centrifuge', { gain: 0.8 });
+        else if (lv.channel === 'field') c.audio?.cue([['door', 0, { gain: 0.8 }], ['footsteps', 500]]);
+        else if (id === 'lv.downtime' || id === 'lv.diversion') c.audio?.cue([['fax', 0, { gain: 0.8 }]]);
+        else if ((lv.effects || []).some((e) => e.op === 'statement')) c.audio?.sfx('camera');
+        else c.audio?.sfx('keyboard', { gain: 0.8 });
         c.hud.receipt({ ok: true, title: loc(lv.name), detail });
         c.hud.log({ key: 'campaign.log.lever', params: { name: locNow(lv.name) }, sev: 'info', type: 'action' });
       }
@@ -167,6 +176,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
       incidents: (r.incidents || []).map((i) => ({ name: P.INCIDENT_BY_ID[i.id]?.name, outcome: i.outcome, nature: i.nature })),
       curves: story().history(), heeded: r.heeded, pathogenPresent: r.engine ? !!r.engine.pathogenPresent : null,
       unlocks: { archive: P.ARCHIVE.afterCompletion, total: P.VARIANT_IDS.length },
+      replayOptions: { mode, ...(options.difficulty ? { difficulty: options.difficulty } : {}) },
     };
   }
 
@@ -183,11 +193,13 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
       import('../ui/campaign/cyber.js').then((m) => ctx.queue.enqueue(async () => { const pick = await m.incidentAlert(app, plugin.story, c.id); if (pick === 'desk') ctx.hud.openPanel('levers'); }));
     },
     incidentClosed(ctx, c) {
+      if (c.outcome !== 'resolved') ctx.audio?.stinger('badnews');
       const d = P.INCIDENT_BY_ID[c.id]; const ok = c.outcome === 'resolved';
       ctx.hud.log({ key: ok ? 'campaign.log.incidentOk' : 'campaign.log.incidentLate', params: { name: locNow(d?.name) }, sev: ok ? 'good' : 'bad', type: 'news' });
       ctx.hud.toast({ tone: ok ? 'success' : 'danger', title: loc(ok ? 'campaign.incident.resolved' : 'campaign.incident.unresolved'), text: loc(d?.name) });
     },
     statement(ctx, c) {
+      ctx.audio?.cue([['camera', 0], ['camera', 380, { gain: 0.6, pan: 0.4 }]]);
       ctx.hud.log({ key: `campaign.log.statement.${c.stance}`, params: { conf: Math.round((c.conf ?? 0.5) * 100) }, sev: c.stance === 'confirm' ? 'warn' : 'info', type: 'action' });
     },
     interlude(ctx, c) {
@@ -201,6 +213,33 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
     delegate: (id) => runner.delegateChapter(id),
     chapterVars: () => P.logic.variantVars(runner.state.campaign.variant),
     filterEvent: STORY_FILTER,
+    evidenceSfx: 'notify',
+    // the board opens on an even spread ("I do not know yet"), all ten chips down on every question: the player moves
+    // chips rather than first having to discover that an unfilled row does not count
+    onFresh(api) {
+      for (const ax of P.HYPOTHESIS_AXES) {
+        if (Object.keys(runner.view().board[ax.id] || {}).length) continue;
+        const n = ax.options.length; const base = Math.floor(P.BOARD_RULES.chips / n); let rest = P.BOARD_RULES.chips - base * n;
+        api.run(() => runner.setAllocation(ax.id, Object.fromEntries(ax.options.map((op) => [op.id, base + (rest-- > 0 ? 1 : 0)]))));
+      }
+    },
+    // the cue sheet (CYBER_BIBLE §9.4): the Phantom theme carries the acts; three passages have no music at all
+    scoreBeat(id, b) {
+      const x = b.music?.intensity ?? 0.3; const own = (mood, k = x) => ({ mood, intensity: k, theme: 'phantom' });
+      switch (id) {
+        case 'beat.cold-open': return { music: { mood: 'none', intensity: 0 }, place: 'empty-room', placeLevel: 0.35, cues: [{ sfx: 'notify', delay: 1400 }, { sfx: 'notify', delay: 3300, opts: { pan: 0.4, pitch: 1.06 } }, { sfx: 'notify', delay: 4300, opts: { pan: -0.5, pitch: 0.94 } }, { sfx: 'notify.swarm', delay: 5000 }] };
+        case 'beat.title': return { music: { mood: 'phantom', intensity: 0.3 }, stinger: 'question' };
+        case 'beat.two-curves': return { music: { mood: 'phantom', intensity: 0.4 } };
+        case 'beat.blind': return { music: own('crisis'), place: 'server-room', stinger: 'badnews', cues: [{ sfx: 'static', delay: 300 }] };
+        case 'beat.on-foot': return { music: { mood: 'none', intensity: 0 }, place: 'street', placeLevel: 0.7, cues: [{ sfx: 'footsteps', delay: 1200 }, { sfx: 'doorbell', line: 1, delay: 600 }] };
+        case 'beat.statement': return { music: own('tension'), place: 'press-room', cues: [{ sfx: 'camera', delay: 900 }] };
+        case 'beat.reveal': return { music: { mood: 'phantom', intensity: 0.12 }, place: 'archive', stinger: 'reveal', cues: [{ sfx: 'paper', delay: 400 }] };
+        case 'beat.day-56': return { music: { mood: 'none', intensity: 0 }, place: 'empty-room', placeLevel: 0.75, cues: [{ sfx: 'phone.ring', delay: 1600 }, { sfx: 'phone.dial', line: 1, delay: 900 }, { sfx: 'phone.answered', line: 1, delay: 2600 }] };
+        default: return { music: own(b.music?.mood === 'calm' ? 'phantom' : b.music?.mood || 'phantom'), stinger: /reversal/.test(id) ? 'badnews' : null };
+      }
+    },
+    // chapter 3 is walked door to door with no score; chapter 4 is a night on paper
+    chapterScore: (id) => (/ph-03/.test(id) ? { silent: true, place: 'street', level: 0.65 } : /ph-04/.test(id) ? { place: 'archive', level: 0.5 } : null),
     hourly: true,
     observe: (view) => ({ info: view.info }),
     pace: (day) => (day <= P.RESPONSE_END ? HOUR_PACE : QUIET_PACE),
@@ -209,6 +248,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
       for (const x of r?.verified || []) {
         const state = runner.view().integrity.find((e) => e.id === x.sys)?.assessed || 'unknown';
         ctx.hud.log({ key: 'campaign.log.verified', params: { sys: locNow(sysName(x.sys)), state: t(`campaign.integrity.state.${state}`) }, sev: state === 'trusted' ? 'good' : 'warn', type: 'intel' });
+        ctx.audio?.sfx(state === 'trusted' ? 'stamp' : 'static', { gain: state === 'trusted' ? 1 : 0.6 });   // verified by hand: a rubber stamp
         ctx.hud.toast({ tone: state === 'trusted' ? 'success' : 'warn', title: loc('campaign.toast.verified'), text: loc(() => `${locNow(sysName(x.sys))} — ${t(`campaign.integrity.state.${state}`)}`) });
       }
     },
@@ -221,6 +261,13 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
   plugin.look = () => {
     const v = runner.view(); const onPaper = (v.integrity || []).filter((e) => e.offline).length;
     return { grade: onPaper >= 2 ? 'paper' : 'phantom', amount: onPaper >= 2 ? 0.85 : 0.35 + 0.5 * Math.min(1, (v.meters.fog || 0) / 80), belief: true, handsets: true, fog: Math.min(1, (v.meters.fog || 0) / 100) };
+  };
+  // the day's music: the Phantom theme over its pulse; the commander's theme breaks when credibility collapses; after the
+  // response window (day 22 →) the room empties: no music until day 56, one telephone
+  plugin.score = (view) => {
+    const v = runner.view(); const onPaper = (v.integrity || []).filter((e) => e.offline).length;
+    if (view.day > P.RESPONSE_END) return { silent: true, place: 'empty-room', placeLevel: 0.6, noTick: true };
+    return { mood: 'phantom', theme: 'phantom', intensity: 0.2 + 0.25 * Math.min(1, (v.meters.panic || 0) / 100), confidence: (v.meters.cred ?? 100) / 100, place: onPaper >= 2 ? 'archive' : (v.meters.fog || 0) > 85 ? 'server-room' : 'ops-room', noTick: true };
   };
   plugin.story.cyber = cyber;
   plugin.story.titleKey = 'campaign.phantom.title';
@@ -238,6 +285,11 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
     hiddenActionCategories: ['cyber-director', 'info', 'cyber'],
     hiddenPanels: ['intel'],
     topbarMeters: [m('cred', 'award', 'low'), m('trust', 'heart', 'low'), m('panic', 'megaphone', 'high'), m('fog', 'eye', 'high')],
+    // one ledger: the response desk's own budget, mandate and people stand where the engine's purse would be
+    topbarResources: Object.assign([
+      { id: 'c-funds', labelKey: 'campaign.res.funds', icon: 'coins', tipKey: 'campaign.res.funds.tip', read: () => { const x = runner.view().meters; return { value: x.funds, low: x.funds < 10 }; } },
+      { id: 'c-pc', labelKey: 'campaign.res.pc', icon: 'scales', tipKey: 'campaign.res.pc.tip', read: () => { const x = runner.view().meters; return { value: x.pc, sub: '/100', low: x.pc < 10 }; } },
+    ], { replaceAll: false }),
     situation: false, objectives: false, saved: false,
     widgets: [
       { id: 'act', slot: 'left-top', create: (ctx) => ui.ActWidget(plugin.story, ctx) },

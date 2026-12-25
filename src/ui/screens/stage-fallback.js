@@ -21,7 +21,7 @@ export function createSilentAudio() {
   const noop = () => {};
   return {
     isFallback: true, unlock: async () => {}, setVolumes: noop, setMuted: noop, setMusicState: noop, sfx: noop, setAmbience: noop,
-    speak: async () => {}, stopSpeech: noop, getVoices: () => [], setVoice: noop, on: () => noop, suspend: noop, resume: noop,
+    speak: async () => {}, stopSpeech: noop, getVoices: () => [], setVoice: noop, setOutputMode: noop, setCalm: noop, setQuality: noop, on: () => noop, suspend: noop, resume: noop,
   };
 }
 

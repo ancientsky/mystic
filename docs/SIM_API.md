@@ -963,3 +963,127 @@ Tests: `tests/sim/round3.test.mjs`.
   costs) and fallbacks, and is repaid from income.
 - Invariant (tested over the scenario matrix and a fuzz of random resource states): while a game has not ended, either
   `step()` advances or some listed choice of a pending decision is accepted.
+
+## 16 Since round 4
+
+Everything here is additive. Saves from before round 4 load and continue (they have no `cf` block and no substream
+key, so they keep the old single random stream and two always-separate world lines). New games draw their randomness
+differently, so a seed does not reproduce a pre-round-4 run.
+
+### 16.1 National voice (scope of every SimEvent)
+
+In a national game every outgoing SimEvent carries `scope`: `'home'` (the home country or one of its nodes),
+`'abroad'` (another country) or `'world'` (a global aggregate). The tag is applied centrally in `emit`.
+
+- Overseas items (`abroad` / `world`) also carry `overseas: true`, `tagKey: 'sim.nat.tag.overseas'`, and, when the
+  wording would otherwise read like a home headline, a re-worded key `sim.nat.abroad.*` (same params) with the original
+  in `srcKey`. The mapping is exported as `OVERSEAS_KEYS`; every `sim.signal.*` about another country becomes
+  `sim.nat.abroad.signal`.
+- Rationing: routine overseas items (`news`, `signal`, `advisor`, `team`, not `critical`) are limited to one every
+  `OVERSEAS_GAP` (6) days; the rest are dropped (the signal itself stays in `view.signals`). Milestones, alerts,
+  variants and critical items always pass.
+- Advisors: national games use their own table (`sim.nat.adv.*`, county-level where a place is named: `county_surge`,
+  `tracing_overrun`, `county_overload`, `county_fatigue`, `county_trust`, `verify_signal`; home-level: `alert_raise`,
+  `alert_ease`, `rt_home`, `endgame_home`, `border_pressure`, `briefing_due`, `infodemic_home`, `economy_home`,
+  `confidence_low`). Of the global lines only the scope-free ones remain (`invest_surveillance`, `sequence_now`,
+  `route`, `funds_low`, `variant_update`). Events about a node carry `ci`.
+- Ticker lines are evaluated on the home aggregates; the five lines about the world (supply chains, science, travel,
+  solidarity, blame) are not used.
+- Milestones: the death milestones count deaths at home (`sim.nat.ms.deaths`, steps 10, 100, 1 000 …).
+- Phase label: `view.phaseKey` is `sim.nat.stage.<stage>` (in a global game `sim.phase.<phase>`); `view.phase` keeps
+  its old value. `view.national.stage` ∈ `NAT_STAGES` = watch → imported → sporadic → community → widespread →
+  receding → cleared (境外監測 / 境外移入 / 零星社區感染 / 社區流行 / 廣泛流行 / 疫情趨緩 / 本土清零); thresholds are in
+  `voice.js` (`natStage`). `view.national.phase` / `phaseId` (the eight narrative acts) are unchanged.
+- Threat: `view.national.threat = { scope: 'home', tension, level }` on the scale of the global threat badge. The
+  game layer computes its badge from `view.global`; in national mode it should use this instead.
+- Briefings: `summary.national.briefing = { total, inPerson, delegated }` and the same three fields in
+  `view.national.briefing`. `total` is every slot, `inPerson` the ones the commander took (`nat.brief`), `delegated`
+  the slots that passed and went out with the default line. The old `briefings` (= total) and `briefingsMissed`
+  (= delegated) remain. Labels: `sim.nat.sum.briefing.*`.
+
+### 16.2 Custom-scenario wording
+
+A ScenarioDef may set `nameKey`, `descKey`, `agentKey`, `originKey`, `syndromeKey`, `strategyKey` (strings, ≤ 160).
+Where it does not, the engine uses `sim.sc.custom.name` and `sim.sc.generic.{desc,agent,origin,syndrome,strategy}`,
+all shipped in the three locales (the five used to be `sim.sc.custom.*`, which did not exist).
+
+### 16.3 Era-gated terms
+
+`view.terms` (every game) and `eraTerms(year)` give, per term, `{ available, since, key, modernKey }`: `key` is the
+wording to show in that year, or `null` when the HUD should hide the element. `ERA_TERMS` is the table.
+
+| id | since | before that |
+|---|---|---|
+| `who` | 1948 | 1923– League of Nations Health Organisation; 1907– Office International d'Hygiène Publique; earlier: national sanitary authorities |
+| `ihr` | 1969 | 1951– International Sanitary Regulations; 1892– International Sanitary Conventions |
+| `pheic`, `emergencyCommittee` | 2007 (IHR 2005 in force) | hide |
+| `goarn` | 2000 | hide |
+| `sevenOneSeven` | 2021 | hide |
+| `infodemic` | 2003 | "Rumour and the press" |
+| `genomics` | 1995 | hide |
+| `pcr` | 1986 | 1933– virus culture and serology; earlier hide |
+| `antivirals` | 1966 | hide |
+| `icu` | 1953 | hide |
+| `fluVaccine` | 1945 | hide |
+
+The year is `era.year`, or the calendar year of the current day when there is no era.
+
+### 16.4 The counterfactual
+
+**Definition.** The shadow is the same world with a commander who never acts. In a global game governments still
+react on their own; in a national game the home territory gets no measures at all (the commander is its government),
+while the rest of the world reacts as usual. Before round 4 the national shadow had an autonomous home government,
+so an idle commander could do several times worse than "no response".
+
+**Exactness.** Until the first act (a successful `applyAction`, a resolved decision, `applyEffects`), `state.shadow`
+is the same object as `state.main`: a do-nothing run equals the shadow exactly, every day. At the first act the
+shadow is forked (a deep copy, random state included); `state.cf.fork` is that day (−1 before). Serialising writes
+both copies; a restored unforked save is re-joined on the next step.
+
+**Common random numbers.** Each core draws a node's daily randomness from a substream keyed by (game, day, node,
+stage), so after the fork both lines see the same luck wherever their states are alike. One press briefing used to
+move the 300-day toll by 15–20 % through desynchronised streams; it is now about 1 %.
+
+**What can still differ legitimately.** (a) Policy that does harm: early or long restrictions that exhaust
+compliance before the main wave, lifted measures, lost credibility. (b) Timing: a suppressed first wave leaves more
+people susceptible for a seasonal peak. (c) Residual chance, a few per cent. (d) After the fork the shadow no longer
+receives the passive drift of the player's own meters (cooperation), worth about 2 %. Baseline science (commercial
+vaccine scale-up) is now applied to both lines; it used to exist only in the shadow, which made any player who
+ignored vaccines lose to it.
+
+**Summary.** `summary.counterfactual = { deaths, shadow, diff, ratio, fork, tolerance, verdict, factors }`.
+`verdict`: `identical` (never forked), `better`, `noise` (|diff| ≤ max(25, 10 % of the shadow)), `worse`. For
+`noise` and `worse`, `factors` lists `{ id, key, m?, s? }` from: `noise`, `weaker_measures` (mean stringency below
+the shadow's), `fatigue` (mean compliance below), `overload` (more days over capacity), `trust`, `information`,
+`inaction`, `chance`. Keys `sim.cf.verdict.*`, `sim.cf.factor.*`. `savedFrac` is 0 while unforked.
+
+### 16.5 Historical replays and calibration
+
+**Replays.** An era with `historicalOutcome.days` is a replay (`replay: false` opts out). In a replay the loss rules
+(`catastrophe`, `mandate`, `collapse`, `ruin`, `fractured`, `no_confidence`, `split`) never end the run: the first
+time each would have fired, a `censure` SimEvent (`sim.censure.<trigger>`, with `trigger`) is emitted and the day is
+kept in `state.stats.censure`, `view.era.censures` and `summary.replay.censures`. A replay that runs out (`timeout`,
+`maxDays`), or whose summary is taken while it is still running, resolves to the neutral ending `record_ends`
+(tone bittersweet, outcome `record`, in `INFO_ENDINGS`); real outcomes (`extinct`, `endemic`, scripted endings) are
+unchanged. `view.era.replayUntil` is the recorded span.
+
+**Calibration.** `HISTORY_CALIBRATION[campaignId] = { over?, era?, basis }` holds engine-side corrections that
+`createGame` merges into a custom scenario with that id (`config.calibrate: false` turns it off). The history pack
+should eventually copy these values into its own definitions; until then the table applies them. Entries: SARS 2003
+(global and Taiwan), H1N1 2009 (global and Taiwan), Ebola 2014, COVID-19 2019, MERS Korea 2015, EV71 1998, dengue
+2015. 1918, 1957, 1968 and Taiwan 2021 need none. Smallpox 1967 is not calibrated: a disease that stays endemic for
+ten years needs births (new susceptibles), which the engine does not model; `susc: { mode: 'immune', scale }` (new)
+lowers the starting immunity but does not give persistence.
+
+**New knobs used by the calibration and asked for by the pack.**
+
+- `EraDef.detectDay`: the outbreak is recognised on that day at the latest (orders that need detection stop being refused).
+- `EraDef.pulses` are now the tool for scripted super-spreading (hospital clusters) as well as importation.
+- Baseline vaccine supply follows the era: rate and stock × `health.vaxCap`, commercial scale-up capped at × `vaxCap²`.
+- A research project no longer requires a prerequisite that the era denies (a 1957 vaccine needs no sequencing).
+- `vax.campaign` with `country: 'home'` (or the home country's id) in a national game covers every home node.
+- `nat.border.quarantine { days: 0|7|10|14 }`: quarantine for every arrival at full travel volume (applies where the
+  entry tier is 0; `view.national.border.arrivalQuarantineDays`).
+
+`tests/sim/histbot.mjs` replays the pack's `historicalPolicy` and measures at `targetBand.untilDay`;
+`tests/sim/round4.test.mjs` requires the median to fall within the band (×2 tolerance) and no replay to be lost.

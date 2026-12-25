@@ -31,7 +31,7 @@ const shot = async (name, once = true) => { if (once && shotsTaken.has(name)) re
 
 async function boot() {
   await page.goto(`http://localhost:${PORT}/`); await page.waitForSelector('.boot-begin', { timeout: 120000 });
-  await page.evaluate((l) => { mystic.settings.set('lang', l); mystic.settings.set('muted', true); mystic.settings.set('voiceEnabled', false); mystic.settings.set('quality', 'low'); }, LANG);
+  await page.evaluate((l) => { mystic.settings.set('calibrated', true); mystic.settings.set('lang', l); mystic.settings.set('muted', true); mystic.settings.set('voiceEnabled', false); mystic.settings.set('quality', 'low'); }, LANG);
   await page.click('.boot-begin'); await sleep(2500);
   for (let i = 0; i < 14; i++) { const playing = await page.evaluate(() => { const p = mystic.cine?.isPlaying?.(); mystic.cine?.skip?.(); return p; }); if (!playing && i > 2) break; await sleep(400); }
 }
@@ -206,7 +206,10 @@ if (TRUTH) {
   await page.evaluate(({ c, tr }) => { const all = 'abcdefgh'.split('').filter((x) => x !== tr); mystic.profile.update((d) => { d.campaigns = d.campaigns || {}; d.campaigns[c] = { seen: all, completed: 7 }; }); }, { c: CAMPAIGN, tr: TRUTH });
 }
 await page.evaluate(() => document.querySelector('[data-menu="campaigns"]')?.click());
-await page.waitForSelector('[data-campaign-start]', { timeout: 20000 }); await sleep(1200); await shot('select');
+await page.waitForSelector('[data-campaign-start]', { timeout: 20000 });
+// the select screen shows one film at a time: bring this campaign's card to the stage first
+await sleep(1500);   // the rail is redrawn once every campaign has registered
+await page.evaluate((c) => document.querySelector(`#csel-tab-${c}`)?.click(), CAMPAIGN); await page.waitForSelector(`[data-campaign-start="${CAMPAIGN}"]`, { timeout: 10000 }); await sleep(1200); await shot('select');
 if (CAMPAIGN === 'phantom' && MODE === 'national') { await page.evaluate(() => [...document.querySelectorAll('[data-campaign="phantom"] [role="radio"]')].pop()?.click()); await sleep(200); }
 await page.evaluate((c) => document.querySelector(`[data-campaign-start="${c}"]`).click(), CAMPAIGN);
 await page.waitForSelector('[data-hud="root"]', { timeout: 90000 }); await sleep(1500);

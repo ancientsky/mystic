@@ -26,9 +26,11 @@ export async function resolveCampaign(app, { given, desc, seed }) {
     def = reg.getCampaign(desc.id);
   } catch (e) { console.error('[game] campaign registry', e); }
   if (!def || def.status !== 'ready' || !def.create) throw Object.assign(new Error('hud.error.campaign'), { code: 'hud.error.campaign' });
-  const plugin = await def.create(app, { seed, options: desc.options || {}, state: desc.state ?? undefined });
+  // a restored campaign is rebuilt with the seed it was started with
+  const useSeed = desc.seed ?? (seed === undefined || seed === null ? undefined : String(seed).slice(0, 64));
+  const plugin = await def.create(app, { seed: useSeed, options: desc.options || {}, state: desc.state ?? undefined });
   if (!plugin || typeof plugin !== 'object') throw Object.assign(new Error('hud.error.campaign'), { code: 'hud.error.campaign' });
-  return { plugin, desc: { id: def.id, options: desc.options || {}, state: desc.state ?? null, marks: desc.marks || {}, hourOffset: desc.hourOffset || 0 }, def };
+  return { plugin, desc: { id: def.id, options: desc.options || {}, state: desc.state ?? null, marks: desc.marks || {}, hourOffset: desc.hourOffset || 0, seed: useSeed }, def };
 }
 
 /**
@@ -80,6 +82,20 @@ export function createCampaignHost(deps) {
     try { if (deps.render.frameFor) deps.render.frameFor(null); else deps.render.setOffset(0, 0.02); deps.render.setInteractive(true); } catch { /* renderer optional */ }
     deps.refresh();
   }
+  const timers = new Set();
+  /**
+   * A chapter that plays without music (score: { silent, place, level }): the Case File player sets its own moods, so
+   * it is handed an app whose audio keeps the score out and the chosen place in. Everything else passes through.
+   */
+  function scoredApp(score) {
+    if (!score || (!score.silent && !score.place)) return app;
+    const real = app.audio;
+    const audio = Object.create(real, {
+      setMusicState: { value: (st = {}) => real.setMusicState?.(score.silent ? { ...st, mood: 'none' } : st) },
+      setAmbience: { value: (a = {}) => real.setAmbience?.(score.place ? { kind: score.place, level: score.level ?? 0.55 } : a) },
+    });
+    return Object.create(app, { audio: { value: audio } });
+  }
   const queue = {
     enqueue,
     busy: () => deps.busy(),
@@ -123,10 +139,12 @@ export function createCampaignHost(deps) {
         let mod;
         try { mod = deps.casefile ? await deps.casefile() : await import('../casefile/index.js'); } catch (e) { warn('casefile module', e); result = { aborted: true, endingId: null, effects: [], unavailable: true }; return; }
         hud.setCine(true); deps.audio.lock?.(true);
+        const stageApp = scoredApp(opts.score);
+        if (opts.score?.silent) { try { app.audio.setMusicState?.({ mood: 'none' }); } catch { /* optional */ } }
         try {
           // a chapter the player walked away from is offered again until it has an ending: the story cannot skip it
           for (let attempt = 0; attempt < 50 && !destroyed; attempt++) {
-            result = await mod.playCaseFile(app, caseDef, {
+            result = await mod.playCaseFile(stageApp, caseDef, {
               vars: opts.vars, embedded: true, resume: marks[key] || opts.resume || undefined,
               onProgress: (s) => { try { marks[key] = plainJson(s); } catch { delete marks[key]; } opts.onProgress?.(s); deps.touch(); },
             });
@@ -161,9 +179,9 @@ export function createCampaignHost(deps) {
       },
       triggerEvent(id, o = {}) { try { const r = sim.triggerEvent ? sim.triggerEvent(deps.state(), world, id, o) : { ok: false }; dirty = true; flush(); return r; } catch (e) { warn(`triggerEvent ${id}`, e); return { ok: false }; } },
       applyHook(spec) { try { const r = sim.applyHook ? sim.applyHook(deps.state(), world, spec) : { ok: false }; dirty = true; flush(); return r ?? { ok: true }; } catch (e) { warn(`applyHook ${spec?.hook}`, e); return { ok: false }; } },
-      applyEffects(effects) {
+      applyEffects(effects, opts) {
         if (typeof sim.applyEffects !== 'function') return { ok: false, reason: 'unsupported' };
-        try { const r = sim.applyEffects(deps.state(), world, effects); dirty = true; flush(); return r ?? { ok: true }; } catch (e) { warn('applyEffects', e); return { ok: false }; }
+        try { const r = sim.applyEffects(deps.state(), world, effects, opts && typeof opts === 'object' ? { target: opts.target, source: opts.source, city: opts.city } : undefined); dirty = true; flush(); return r ?? { ok: true }; } catch (e) { warn('applyEffects', e); return { ok: false }; }
       },
     },
     hud: {
@@ -176,8 +194,17 @@ export function createCampaignHost(deps) {
       log({ key, params, sev = 'info', type = 'news', ci } = {}) { if (typeof key !== 'string') return; const e = deps.log.add({ day: deps.view().day, type, key, params, sev, ci }); if (e) hud.feed(e); },
       setQuiet: (on) => hud.setQuiet(on), setCine: (on) => hud.setCine(on),
     },
+    /**
+     * Sound a story may ask for. sfx / stinger go through the game's binding (silent in cutscenes it does not own);
+     * cue([[name, delayMs, opts], …]) plays a short timed figure (a dial, then an answer) and is dropped on destroy.
+     */
+    audio: {
+      sfx: (name, o) => { try { deps.audio.sfx?.(name, o); } catch { /* optional */ } },
+      stinger: (kind) => { try { deps.audio.stinger?.(kind); } catch { /* optional */ } },
+      cue(list) { for (const [name, delay = 0, o] of list || []) { const id = setTimeout(() => { timers.delete(id); if (!destroyed) { try { deps.audio.sfx?.(name, o); } catch { /* optional */ } } }, Math.max(0, delay)); timers.add(id); } },
+    },
     /** Renderer effects a story may ask for; all optional and feature-detected (docs/RENDER_API.md r3). */
-    fx: { glitch: (amount) => { try { deps.render.glitch?.(amount); } catch { /* optional */ } } },
+    fx: { glitch: (amount) => { try { deps.render.glitch?.(amount); hud.flicker?.(); } catch { /* optional */ } } },
     queue,
     clock: {
       day: () => deps.view().day,
@@ -199,7 +226,13 @@ export function createCampaignHost(deps) {
 
   return {
     ctx, hook,
-    start(restored) { lastHour = Math.floor(hour()); const r = hook('onStart', ctx, { restored: !!restored }); flush(); return r; },
+    start(restored) {
+      lastHour = Math.floor(hour());
+      const r0 = hook('onStart', ctx, { restored: !!restored });
+      // an hour-paced story resumes at the hour it was saved, not at midnight
+      if (restored && Number.isFinite(marks['clock:frac']) && clock.secondsPerDay?.() > 6) { clock.setFraction?.(marks['clock:frac']); lastHour = Math.floor(hour()); }
+      flush(); return r0;
+    },
     /** Sync part of the day: the plugin may apply sim calls; returns true when it changed the sim. */
     day(events) { hook('onDay', ctx, events); const d = dirty; dirty = false; return d; },
     hours,
@@ -211,11 +244,12 @@ export function createCampaignHost(deps) {
     saveBlock() {
       let state = null;
       try { state = typeof plugin.serialize === 'function' ? plugin.serialize() : null; } catch (e) { warn('serialize', e); }
-      const block = cleanCampaign({ id: desc.id, options: desc.options, state, marks, hourOffset });
+      const f = clock.fraction?.(); if (Number.isFinite(f) && clock.secondsPerDay?.() > 6) marks['clock:frac'] = Math.round(f * 1000) / 1000; else delete marks['clock:frac'];
+      const block = cleanCampaign({ id: desc.id, options: desc.options, state, marks, hourOffset, seed: desc.seed });
       if (!block) warn('state is not plain JSON or too large: saved without campaign state');
       return block;
     },
-    destroy() { if (destroyed) return; try { plugin.destroy?.(); } catch (e) { console.warn(e); } destroyed = true; },
+    destroy() { if (destroyed) return; for (const id of timers) clearTimeout(id); timers.clear(); try { plugin.destroy?.(); } catch (e) { console.warn(e); } destroyed = true; },
   };
 }
 export { sleep };

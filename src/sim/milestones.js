@@ -4,6 +4,7 @@ import { emit, logT, countryParam } from './util.js';
 
 export const MILESTONE_IDS = ['first_case', 'first_death', 'first_international', 'first_home_case', 'first_local_case', 'deaths_1e3', 'deaths_1e4', 'deaths_1e5', 'deaths_1e6', 'deaths_1e7',
   'health_collapse', 'country_contained', 'anniversary', 'second_agent', 'all_continents'];
+const HOME_DEATH_STEPS = [[10, 'deaths_10'], [100, 'deaths_100']];
 const DEATH_STEPS = [[1e3, 'deaths_1e3'], [1e4, 'deaths_1e4'], [1e5, 'deaths_1e5'], [1e6, 'deaths_1e6'], [1e7, 'deaths_1e7']];
 
 export function stepMilestones(state, world, env) {
@@ -29,7 +30,9 @@ export function stepMilestones(state, world, env) {
     }
     if (ms.f.first_local_case === undefined && state.nat.phase >= 2) once('first_local_case', { key: 'sim.ms.first_local_case' });
   }
-  for (const [x, id] of DEATH_STEPS) if (m.tot.repD >= x && ms.f[id] === undefined) once(id, { key: 'sim.ms.deaths', params: { n: x }, deaths: x });
+  const repD = hm ? state.nat.agg.repD : m.tot.repD;       // national mode: the toll at home (the world's is an overseas news item)
+  if (hm) for (const [x, id] of HOME_DEATH_STEPS) if (repD >= x && ms.f[id] === undefined) once(id, { key: 'sim.nat.ms.deaths', params: { n: x }, deaths: x, sev: 'warn' });
+  for (const [x, id] of DEATH_STEPS) if (repD >= x && ms.f[id] === undefined) once(id, { key: hm ? 'sim.nat.ms.deaths' : 'sim.ms.deaths', params: { n: x }, deaths: x });
   // a health system going under: three consecutive days above capacity (large nodes, or any node at home)
   if (m.tot.overload > 0 && ms.col.length < 40) {
     const run = ms.run || (ms.run = {});

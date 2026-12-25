@@ -31,7 +31,7 @@ export function Ticker(ctx) {
       if (!timer) pump();
     },
     idle(textKey) { if (!current && !queue.length) { setKids(line, h('span', { class: 'ticker-text' }, T(textKey))); } },
-    destroy() { alive = false; clearTimeout(timer); queue.length = 0; flag(false); },
+    destroy() { alive = false; clearTimeout(timer); queue.length = 0; },
   };
 }
 
@@ -58,7 +58,7 @@ export function AdvisorStrip(ctx) {
     push(e) { if (!alive || muted || !e) return; if (queue.some((x) => x.k === e.k) || shown?.k === e.k) return; if (queue.length >= 2) queue.shift(); queue.push(e); next(); },
     setMuted(v) { muted = !!v; if (muted) { queue.length = 0; hide(); } },
     dismiss: hide,
-    destroy() { alive = false; clearTimeout(timer); queue.length = 0; },
+    destroy() { alive = false; clearTimeout(timer); queue.length = 0; flag(false); },
   };
 }
 

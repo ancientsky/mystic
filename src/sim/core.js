@@ -12,10 +12,20 @@ let scratchA = [], scratchB = [];
 
 const zeros = (n, v = 0) => new Array(n).fill(v);
 
+// Common random numbers (since round 4): both world lines draw each node's daily randomness from a substream keyed by
+// (game key, day, node, stage), so the lines stay coupled wherever their states are similar and a difference between
+// them reflects policy rather than a desynchronised generator. Cores without `crn` (older saves) keep one stream.
+const SUB = [0, 0, 0, 0];
+function subSeed(crn, day, i, stage) {
+  let h = Math.imul(crn[0] ^ Math.imul(day + 7919, 0x9E3779B1), 0x85EBCA6B) ^ Math.imul(i * 3 + stage + 1, 0xC2B2AE35);
+  h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 13;
+  SUB[0] = h | 0; SUB[1] = Math.imul(h ^ crn[1], 0x9E3779B1) | 0; SUB[2] = (crn[1] + Math.imul(i + 1, 40503) + day) | 0; SUB[3] = 1;
+  for (let k = 0; k < 6; k++) rnd(SUB);
+}
 export function createCore(world, wc, sc, rng, originCi) {
   const n = wc.n, z = () => zeros(n);
   const core = {
-    day: 0, rng: rng.slice(), origin: originCi, mute: 0,
+    day: 0, rng: rng.slice(), crn: [rng[1] ^ 0x165667b1, rng[2] | 0], origin: originCi, mute: 0,
     S: wc.pop.slice(), NS: z(), V: z(), R: z(), H: z(), Hd: z(), D: z(), cum: z(),
     E: [z()], I: [z()], C: [z()],
     strains: [{ id: 0, parent: -1, tr: 1, esc: 0, sev: 1, born: 0, ci: originCi, det: 1, detDay: 0, tot: 0 }], nextStrain: 1,
@@ -47,7 +57,7 @@ export function createCore(world, wc, sc, rng, originCi) {
       }
     }
     else if (mode === 'immune') {
-      const imm = Math.min(0.955, 0.47 + 0.49 * (c.vaxInfra ?? 0.6)) - 0.05 * (1 - core.tru[i]);
+      const imm = (Math.min(0.955, 0.47 + 0.49 * (c.vaxInfra ?? 0.6)) - 0.05 * (1 - core.tru[i])) * (sc.susc.scale ?? 1);   // scale < 1: an era with weaker routine immunisation (round 4)
       core.V[i] = Math.round(pop * Math.max(0, imm)); core.S[i] -= core.V[i]; core.vax.doses[i] = core.V[i]; core.vax.base[i] = core.V[i];
     }
     core.NS[i] = Math.min(core.S[i], Math.round(pop * (1 - Math.min(1, frac))));
@@ -83,7 +93,8 @@ export function stepCore(core, world, env) {
   const { sc, wc, tb } = env;
   // X: optional exogenous modifiers of this world line (national mode, era rules, mystery tools); null in a plain game
   const X = (core === env.mainCore ? env.xm : env.xs) || null;
-  const n = wc.n, rng = core.rng, g = core.g, effW = tb.effW;
+  const n = wc.n, g = core.g, effW = tb.effW, crn = core.crn || null;
+  let rng = crn ? SUB : core.rng;                          // common random numbers: one substream per (day, node, stage)
   const hospSetting = sc.setting === 'hospital';
   const { S, NS, V, R, H, Hd, D, E, I, C, npi, comp, fear, asc, xTrace, xBur, xVec, xRing, xIpc, xCare, xBeds, xTx } = core;
   const strains = core.strains, K = strains.length;
@@ -100,6 +111,7 @@ export function stepCore(core, world, env) {
 
   for (let i = 0; i < n; i++) {
     const pop = wc.pop[i];
+    if (crn) subSeed(crn, core.day, i, 0);
     let act = 0;
     for (let k = 0; k < K; k++) act += E[k][i] + I[k][i];
     const hospN = H[i] + Hd[i];
@@ -199,6 +211,7 @@ export function stepCore(core, world, env) {
     tot.newInf += newInf; tot.newD += deaths; tot.hosp += H[i] + Hd[i];
   }
 
+  rng = core.rng;
   // --- spillover at the source (and a pre-detection guard so an undetected outbreak never silently dies out)
   {
     const o = core.origin; let add = 0;
@@ -232,7 +245,9 @@ export function stepCore(core, world, env) {
     }
     const airK = X && X.air !== undefined ? X.air : 1, landK = X && X.landK !== undefined ? X.landK : 1;
     const hm = X && X.src ? X.home : null, sm = hm ? X.src : null, domAll = wc.dom || null, domMul = X && X.dom ? X.dom : null;
+    if (crn) rng = SUB;
     for (let i = 0; i < n; i++) {
+      if (crn) subSeed(crn, core.day, i, 1);
       const air = wc.air[i], land = wc.land[i], dom = domAll ? domAll[i] : null;
       const brd = (npi[i * NPI_COUNT + 9] / 3) * 0.92;
       const exA = (1 - brd) * (1 - g.travelAdv) * airK, exL = (1 - brd * 0.7) * landK;
@@ -359,7 +374,8 @@ function stepVariants(core, wc, env) {
 }
 
 function stepReporting(core, world, env) {
-  const { sc, wc, tb } = env, n = wc.n, rng = core.rng, g = core.g, tot = core.tot;
+  const { sc, wc, tb } = env, n = wc.n, g = core.g, tot = core.tot, crn = core.crn || null;
+  let rng = crn ? SUB : core.rng;
   const dxF = core.dx ? 1 : 0.3, cs = world.countries;
   const X = (core === env.mainCore ? env.xm : env.xs) || null;
   const lagX = (sc.reportLag || 0) + (X && X.delay ? X.delay : 0), fake = X && X.fake ? X.fake : null;
@@ -368,6 +384,7 @@ function stepReporting(core, world, env) {
   let rep = 0, repD = 0, newRep = 0, newRepD = 0, r7 = 0, d7 = 0, t7 = 0, dead = 0, cum = 0, act = 0, aff = 0, vaxed = 0, immune = 0, strSum = 0;
   const K = core.strains.length;
   for (let i = 0; i < n; i++) {
+    if (crn) subSeed(crn, core.day, i, 2);
     const on = core.on[i], nd = core.nD[i];
     let a = wc.ascBase[i] * dxF + g.asc + core.xAsc[i];
     if (X) { if (X.asc) a += X.asc[i]; if (X.ascMul !== undefined) a *= X.ascMul; }
@@ -418,6 +435,7 @@ function stepReporting(core, world, env) {
   tot.dead = dead; tot.cum = cum; tot.act = act; tot.affected = aff; tot.vaxed = vaxed / wc.totalPop; tot.immune = immune / wc.totalPop;
   tot.str = strSum / wc.totalPop;
   if (core.detDay < 0 && rep > 0) core.detDay = core.day;
+  rng = core.rng;
   for (let k = 1; k < K; k++) {                                   // variant detection by sequencing
     const st = core.strains[k];
     if (st.det || st.tot <= 0) continue;

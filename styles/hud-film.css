@@ -1,0 +1,176 @@
+/* HUD, film grade. Loaded after hud.css / hud-panels.css: the instruments keep their layout, the look changes from a
+   dashboard of outlined boxes to sheets of smoked glass over the picture, lit from above, separated by space and
+   hairlines. Tokens: campaign-tokens.css. Everything animated here is switched off under html[data-motion='reduced']. */
+
+/* ------------------------------------------------------------------ grain and vignette shared with the picture */
+.film-grain { position: absolute; inset: -8%; z-index: 9; pointer-events: none; opacity: var(--film-grain-opacity); mix-blend-mode: overlay;
+  background-image: var(--film-grain-url, none); background-size: 180px 180px; animation: film-grain 900ms steps(6) infinite; }
+@keyframes film-grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -4%); } 60% { transform: translate(-4%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); } }
+html[data-motion='reduced'] .film-grain { animation: none; }
+html[data-film-grain='off'] .film-grain { display: none; }
+.hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--film-vignette); opacity: .55; transition: opacity 1200ms var(--ease); }
+.hud.is-cine::before { opacity: 0; }
+
+/* ------------------------------------------------------------------ glass instead of boxes */
+.hud .panel, .modal-hud.panel, .modal-hud { border: 0; border-radius: 3px; background: var(--film-glass); box-shadow: var(--film-edge), var(--film-shadow);
+  -webkit-backdrop-filter: var(--film-blur); backdrop-filter: var(--film-blur); }
+.hud .panel::before, .modal-hud::before { display: none; }
+/* one light along the top edge is all the frame a sheet of glass needs */
+.hud .panel::after, .modal-hud::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--skin-accent) 70%, white 10%) 12%, var(--film-hair-strong) 40%, transparent 92%); opacity: .7; }
+.modal-hud { position: relative; background: var(--film-glass-strong); }
+
+/* top bar: a strip of black with one hairline, figures set large, labels small and wide */
+.hud-top { background: linear-gradient(180deg, rgb(3 5 10 / .94), rgb(4 7 14 / .78) 72%, rgb(4 7 14 / 0)); border-bottom: 0; box-shadow: none; height: calc(var(--top-h) + .5rem); padding-bottom: .5rem;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hud-top::after { bottom: .5rem; background: linear-gradient(90deg, transparent, var(--film-hair-strong) 14%, var(--film-hair) 50%, var(--film-hair-strong) 86%, transparent); }
+.top-speed, .top-res { border-color: var(--film-hair); }
+.top-date-main { font-family: var(--film-display); letter-spacing: .08em; font-size: 1.06rem; }
+.top-date-sub { letter-spacing: var(--film-track-label); font-size: .74rem; text-transform: uppercase; }
+.res-label, .meter-label, .threat-label { font-size: .66rem; letter-spacing: var(--film-track-label); color: var(--ink-3); }
+.res-value, .meter-value { font-size: 1.24rem; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.res > .icon, .meter > .icon { width: 1.05rem; height: 1.05rem; opacity: .6; color: var(--skin-accent); }
+.res:hover > .icon, .meter:hover > .icon { opacity: 1; }
+.spd.is-on { background: none; color: var(--ink-1); border-color: transparent; box-shadow: inset 0 -2px 0 var(--skin-accent); border-radius: 0; }
+.spd-pause.is-paused { background: none; color: var(--amber); border-color: transparent; box-shadow: inset 0 -2px 0 var(--amber); border-radius: 0; }
+.spd { border-radius: 0; }
+
+/* left: the situation reads as a title, a curve and six figures, not a form */
+.sit-head { padding: .85rem 1.05rem .15rem; }
+.sit-head .kicker, .obj-head .kicker, .ctx .kicker, .hud .panel > header .kicker { letter-spacing: var(--film-track-kicker); font-size: .68rem; color: var(--skin-accent); text-transform: uppercase; }
+.sit-title { font-size: 1.5rem; letter-spacing: .01em; line-height: var(--film-lh-title); text-wrap: balance; }
+.sit-sub { font-weight: 500; letter-spacing: .02em; }
+.sit-chart { padding: .35rem 1.05rem 0; }
+.sit-stats { gap: 0; margin: .6rem 1.05rem .55rem; background: none; border: 0; border-top: 1px solid var(--film-hair); border-radius: 0; overflow: visible; }
+.tile { background: none; padding: .5rem .2rem .45rem 0; border-bottom: 1px solid var(--film-hair); }
+.tile-label { font-size: .64rem; letter-spacing: var(--film-track-label); }
+.tile-value { font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
+.tile-note { font-weight: 500; }
+.sit-pane { padding: .3rem .8rem .7rem; }
+.cl-row { padding: .32rem .35rem .36rem; }
+
+/* right: objectives are lines with a mark, not cards */
+.obj-head { padding: .8rem 1.05rem .3rem; }
+.obj-list { padding: 0 1.05rem .7rem; gap: 0; }
+.obj { border: 0; border-radius: 0; background: none; padding: .5rem 0 .55rem .85rem; position: relative; border-bottom: 1px solid var(--film-hair); }
+.obj:last-child { border-bottom: 0; }
+.obj::before { content: ''; position: absolute; left: 0; top: .62rem; bottom: .62rem; width: 2px; background: var(--skin-accent); opacity: .85; }
+.obj.is-urgent::before { background: var(--amber); } .obj-next::before { background: var(--green); }
+.obj h3 { font-size: 1.02rem; letter-spacing: .01em; }
+.obj-desc { font-size: .9rem; line-height: 1.5; color: var(--ink-2); }
+.ctx-name h2 { font-size: 1.5rem; line-height: var(--film-lh-title); letter-spacing: .01em; }
+.ctx-stat-label { font-size: .64rem; letter-spacing: var(--film-track-label); } .ctx-stat b { font-size: 1.3rem; }
+.ctx-intel, .var-card, .seven-step { border: 0; background: rgb(255 255 255 / .03); border-radius: 2px; }
+.ctx-h { letter-spacing: var(--film-track-kicker); font-size: .64rem; } .ctx-h::after { background: var(--film-hair); }
+
+/* bottom: the desk is a row of marks on black; the open one is lit, the rest wait */
+.hud-dock { background: linear-gradient(0deg, rgb(3 5 10 / .95), rgb(4 7 14 / .8) 62%, rgb(4 7 14 / 0)); border-top: 0; height: 4.6rem;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hud-dock::before { display: none; }
+.dock-btn { border: 0; background: none; border-radius: 0; min-width: 5.4rem; box-shadow: none; }
+.dock-btn::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: .12rem; height: 2px; background: var(--skin-accent); transform: scaleX(0); transition: transform var(--t-med) var(--film-ease); }
+.dock-btn:hover { transform: none; box-shadow: none; background: none; } .dock-btn:hover::after { transform: scaleX(.5); }
+.dock-btn.is-open { background: none; box-shadow: none; } .dock-btn.is-open::after { transform: scaleX(1); }
+.dock-btn .dock-ico { color: var(--ink-2); transition: color var(--t-fast), transform var(--t-med) var(--film-ease); } .dock-btn:hover .dock-ico, .dock-btn.is-open .dock-ico { color: var(--skin-accent); transform: translateY(-2px); }
+.dock-label { font-size: .74rem; letter-spacing: var(--film-track-label); text-transform: uppercase; color: var(--ink-2); font-weight: 700; }
+.dock-btn:hover .dock-label, .dock-btn.is-open .dock-label { color: var(--ink-1); }
+.dock-btn .hud-key { opacity: 0; transition: opacity var(--t-fast); background: none; } .hud-dock:hover .dock-btn .hud-key, .dock-btn:focus-visible .hud-key { opacity: .7; }
+.dock-util .hud-key { opacity: 0; } .hud-dock:hover .dock-util .hud-key { opacity: .6; }
+.dock-legend { border: 0; background: none; }
+.hud-ticker { background: rgb(2 4 8 / .92); border-top: 1px solid var(--film-hair); }
+.ticker-text { font-family: var(--film-serif); font-weight: 500; font-size: 1.02rem; letter-spacing: .005em; }
+
+/* small controls inside the sheets: words with an underline, not buttons */
+.hud .segmented { border: 0; background: none; padding: 0; gap: .9rem; }
+.hud .seg { flex: 0 0 auto; min-height: 1.7rem; padding: 0 .1rem; border-radius: 0; background: none; color: var(--ink-3); font-size: .78rem; letter-spacing: var(--film-track-label); text-transform: uppercase; box-shadow: inset 0 -1px 0 transparent; transition: color var(--t-fast), box-shadow var(--t-med); }
+.hud .seg:hover:not(:disabled) { background: none; color: var(--ink-1); }
+.hud .seg[aria-checked='true'], .hud .seg[aria-checked='true']:hover:not(:disabled) { background: none; color: var(--ink-1); box-shadow: inset 0 -2px 0 var(--skin-accent); }
+.mini-tabs { border-bottom-color: var(--film-hair); margin: 0 1.05rem; gap: 1.2rem; } .mini-tab { flex: 0 0 auto; padding-inline: 0; font-size: .74rem; letter-spacing: var(--film-track-label); text-transform: uppercase; }
+.mini-tab[aria-selected='true'] { color: var(--ink-1); border-bottom-color: var(--skin-accent); }
+.hud .chip { border: 0; background: rgb(255 255 255 / .06); }
+
+/* ------------------------------------------------------------------ progressive disclosure
+   Calm (nothing detected, nothing pending, threat low): the side sheets fall back and let the planet carry the frame;
+   they return on hover, focus or the first sign of trouble. */
+.hud-left, .hud-right { transition: opacity 900ms var(--film-ease), transform 900ms var(--film-ease), filter 900ms var(--film-ease); }
+.hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) .hud-left:not(:hover):not(:focus-within), .hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) .hud-right:not(:hover):not(:focus-within) { opacity: .58; filter: saturate(.6); }
+.hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) > .hud-left:not(:hover):not(:focus-within) { transform: translateX(-.5rem); }
+.hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) > .hud-right:not(:hover):not(:focus-within) { transform: translateX(.5rem); }
+.hud.is-calm .obj:not(.is-lead) .obj-desc { display: none; }
+.hud.is-calm::before { opacity: .8; }
+html[data-motion='reduced'] .hud.is-calm .hud-left, html[data-motion='reduced'] .hud.is-calm .hud-right { transform: none; }
+
+/* entrances: the sheets arrive one after another when the map comes up */
+@keyframes film-rise { from { opacity: 0; transform: translateY(.9rem); } }
+@keyframes film-slide-l { from { opacity: 0; transform: translateX(-1.4rem); } }
+@keyframes film-slide-r { from { opacity: 0; transform: translateX(1.4rem); } }
+.hud.is-entering .hud-top { animation: film-drop var(--film-in) var(--film-ease) backwards; }
+@keyframes film-drop { from { opacity: 0; transform: translateY(-.9rem); } }
+.hud.is-entering .hud-left { animation: film-slide-l var(--film-in) var(--film-ease) 140ms backwards; }
+.hud.is-entering .hud-right { animation: film-slide-r var(--film-in) var(--film-ease) 220ms backwards; }
+.hud.is-entering .hud-bottom { animation: film-rise var(--film-in) var(--film-ease) 300ms backwards; }
+.hud.is-entering .tile { animation: film-rise 520ms var(--film-ease) backwards; }
+.hud.is-entering .tile:nth-child(1) { animation-delay: 420ms; } .hud.is-entering .tile:nth-child(2) { animation-delay: 490ms; } .hud.is-entering .tile:nth-child(3) { animation-delay: 560ms; }
+.hud.is-entering .tile:nth-child(4) { animation-delay: 630ms; } .hud.is-entering .tile:nth-child(5) { animation-delay: 700ms; } .hud.is-entering .tile:nth-child(6) { animation-delay: 770ms; }
+.hud.is-entering .dock-btn { animation: film-rise 480ms var(--film-ease) backwards; }
+.hud.is-entering .dock-btn:nth-child(1) { animation-delay: 380ms; } .hud.is-entering .dock-btn:nth-child(2) { animation-delay: 430ms; } .hud.is-entering .dock-btn:nth-child(3) { animation-delay: 480ms; }
+.hud.is-entering .dock-btn:nth-child(4) { animation-delay: 530ms; } .hud.is-entering .dock-btn:nth-child(5) { animation-delay: 580ms; } .hud.is-entering .dock-btn:nth-child(6) { animation-delay: 630ms; }
+.hud.is-entering .dock-btn:nth-child(7) { animation-delay: 680ms; } .hud.is-entering .dock-btn:nth-child(8) { animation-delay: 730ms; }
+/* charts draw on from the left, as a plotter would */
+@keyframes film-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.hud.is-entering .sit-plot, .hud.is-entering .tc-canvas { animation: film-draw 1400ms var(--film-ease) 600ms backwards; }
+.db-page canvas, .db-page svg { animation: film-draw 1600ms var(--film-ease) 300ms backwards; }
+html[data-motion='reduced'] .db-page canvas, html[data-motion='reduced'] .db-page svg { animation: none; }
+html[data-motion='reduced'] .hud.is-entering * { animation: none !important; }
+/* a figure that has just changed catches the light once */
+@keyframes film-tick { from { color: #fff; text-shadow: 0 0 .9rem color-mix(in srgb, var(--skin-accent) 80%, transparent); } }
+.is-rolled { animation: film-tick 900ms var(--film-ease); }
+html[data-motion='reduced'] .is-rolled { animation: none; }
+
+/* ------------------------------------------------------------------ the decision: a scene, not a dialog */
+.backdrop-decision { background: linear-gradient(90deg, rgb(2 4 9 / 0) 26%, rgb(2 4 9 / .72) 52%, rgb(2 4 9 / .94) 78%); }
+.modal-hud.modal-decision { max-width: 44rem; border-left: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 .4rem; }
+.modal-decision::after { display: none; }
+.modal-decision .modal-head { padding: 0 1.4rem .4rem; }
+.modal-decision .modal-head .kicker { font-size: .74rem; letter-spacing: var(--film-track-kicker); text-transform: uppercase; color: var(--skin-accent); display: flex; align-items: center; gap: .8rem; }
+.modal-decision .modal-head .kicker::before { content: ''; width: 2.6rem; height: 1px; background: currentColor; opacity: .8; }
+.modal-decision.is-urgent .modal-head .kicker { color: #ff9aa4; }
+.modal-decision .modal-title { font-family: var(--film-serif); font-weight: 600; font-size: var(--film-h1); line-height: var(--film-lh-title); letter-spacing: -.005em; text-wrap: balance; text-shadow: 0 .2rem 1.6rem rgb(0 0 0 / .7);
+  animation: film-rise 760ms var(--film-ease) 120ms backwards; }
+:lang(zh) .modal-decision .modal-title, :lang(ja) .modal-decision .modal-title { letter-spacing: .04em; font-weight: 700; }
+.modal-decision .modal-body { padding: .3rem 1.4rem 1rem; }
+.dec { display: grid; gap: 1.05rem; }
+.dec-meta { padding: .2rem 0 .1rem; animation: film-rise 700ms var(--film-ease) 260ms backwards; }
+.dec-speaker { gap: .9rem; } .dec-speaker .insignia, .dec-speaker > svg, .dec-speaker > .icon { width: 3.1rem; height: 3.1rem; filter: drop-shadow(0 0 .9rem color-mix(in srgb, var(--skin-accent) 55%, transparent)); }
+.dec-speaker b { font-size: 1.08rem; letter-spacing: var(--film-track-label); text-transform: uppercase; } .dec-speaker i { font-size: .84rem; letter-spacing: .06em; }
+.dec-body { font-family: var(--film-serif); font-size: var(--film-prose); line-height: var(--film-lh-prose); color: #f1f6fb; min-height: 4.6em; text-shadow: 0 .1rem 1rem rgb(0 0 0 / .8); max-width: 40rem; }
+.dec-choices { gap: 0; border-top: 1px solid var(--film-hair-strong); }
+.dec-choice { position: relative; border: 0; border-bottom: 1px solid var(--film-hair); border-radius: 0; background: none; padding: .85rem .6rem .9rem .2rem; gap: 1rem; overflow: hidden; }
+.dec-choice::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--skin-accent-soft), transparent 78%); transform: scaleX(0); transform-origin: left; transition: transform 420ms var(--film-ease); pointer-events: none; }
+.dec-choice:hover:not(.is-off), .dec-choice:focus-visible:not(.is-off) { background: none; border-color: var(--film-hair-strong); transform: none; } .dec-choice:hover:not(.is-off)::before, .dec-choice:focus-visible:not(.is-off)::before { transform: scaleX(1); }
+.dec-choice > * { position: relative; }
+.dec-n { border: 0; width: 2rem; height: auto; font-family: var(--film-display); font-size: 1.5rem; color: var(--skin-accent); opacity: .9; }
+.dec-c-main b { font-size: 1.22rem; line-height: 1.3; letter-spacing: .005em; } .dec-hint { font-size: .98rem; line-height: 1.5; color: var(--ink-2); }
+.dec-c-side { gap: .3rem; }
+/* consequence chips: what the choice takes, and that it cannot be taken back */
+.dec-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .5rem; border-radius: 99px; font-size: .76rem; font-weight: 700; letter-spacing: .06em; white-space: nowrap; background: rgb(255 255 255 / .06); color: var(--ink-2); }
+.dec-chip .icon { width: .85rem; height: .85rem; }
+.dec-chip[data-tone='heavy'] { background: var(--amber-dim); color: #ffd9a1; } .dec-chip[data-tone='free'] { color: var(--ink-3); background: none; padding-inline: 0; }
+.dec-chip[data-tone='hold'] { background: none; color: var(--ink-3); padding-inline: 0; font-weight: 600; letter-spacing: .04em; }
+/* hold to confirm: the line fills while the button is held; letting go early takes nothing */
+.dec-choice.is-weighty .dec-hold { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--amber); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.dec-choice.is-holding .dec-hold { transform: scaleX(1); transition: transform var(--hold-ms, 900ms) linear; }
+.dec-choice.is-holding::before { transform: scaleX(1); background: linear-gradient(90deg, var(--amber-dim), transparent 78%); }
+.dec-choice.is-armed { border-bottom-color: var(--amber); } .dec-choice.is-armed .dec-chip[data-tone='hold'] { color: var(--amber); }
+.dec-picked { border: 0; border-left: 2px solid var(--green); border-radius: 0; background: linear-gradient(90deg, var(--green-dim), transparent); padding: .8rem 1rem; margin-top: .9rem; }
+.dec-outcome li { font-family: var(--film-serif); font-size: 1.06rem; line-height: 1.55; padding-left: .8rem; }
+html[data-motion='reduced'] .modal-decision .modal-title, html[data-motion='reduced'] .dec-meta { animation: none; }
+html[data-motion='reduced'] .dec-choice::before { transition: none; }
+
+/* ------------------------------------------------------------------ narrow / short viewports */
+@media (max-height: 760px) {
+  .modal-decision .modal-title { font-size: var(--film-h2); }
+  .dec { gap: .7rem; } .dec-choice { padding-block: .55rem .6rem; } .dec-c-main b { font-size: 1.08rem; } .dec-hint { font-size: .9rem; }
+  .dec-body { font-size: 1.08rem; min-height: 3.4em; }
+  .tile-value { font-size: 1.3rem; } .tile { padding-block: .32rem .3rem; }
+}

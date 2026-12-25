@@ -20,6 +20,7 @@ Source: `src/main.js`, `src/core/**`, `src/ui/kit/**`, `src/ui/screens/**`, `sty
 | `startGame(arg)` | See section 2 |
 | `saveGame(slotId)` | Async. Saves the session through `getSaveData()`; throws an error with a `code` |
 | `quitToTitle()` | Ends the session and returns to the title |
+| `captureThumb()` | A 320×180 JPEG data URL of the globe for `meta.thumbnail`, or `null` when no picture is available |
 | `onFrame(fn)` | `fn(dtSeconds)` before every render; returns `off()`. Paused while the tab is hidden |
 | `say(line, opts)` | Voice plus subtitles, section 4 |
 | `ui` | Section 5 |
@@ -49,7 +50,7 @@ session = {
 - If `startGame` throws, the player gets the error overlay and returns to the title.
 - After `destroy()`, the shell clears `#hud-root`, the letterbox, subtitles and speech.
 - `commander` is player text, at most 24 characters. Render it with `h()` or `textContent` only.
-- Save `meta` keys that are kept: `scenarioId, scenario, doctrine, difficulty, commander, dateISO, label, lang, version, outcome` (text), `day, deathsAverted, deaths, cases, playSeconds, seed` (numbers), `daily`, and `thumbnail` (PNG/JPEG/WebP data URL, 80 KB or less). Anything else is dropped.
+- Save `meta` keys that are kept: `scenarioId, scenario, doctrine, difficulty, commander, dateISO, label, lang, version, outcome, campaign` (text; `campaign` is the campaign id, used for the title's Continue card), `day, deathsAverted, deaths, cases, playSeconds, seed` (numbers), `daily`, and `thumbnail` (PNG/JPEG/WebP data URL, 80 KB or less). Anything else is dropped.
 - `payload` may be the string from `sim.serialize()` or plain JSON. Escape opens the pause menu; register your own Escape shortcut with an `enabled()` test to close a HUD panel first.
 - Autosave is up to the game: every `settings.get('autosave')` in-game days (0 = off), call `app.saveGame(app.storage.AUTOSAVE_SLOT)` and catch errors.
 
@@ -67,11 +68,19 @@ const off = app.shortcuts.register({ combo: ['1'], descKey: 'hud.speed1', group:
 ```
 
 - Keys beyond the design contract: `muted`, `voices` (`{ [lang]: voiceURI | null }`). `reducedMotion` is `'auto' | true | false`; `autosave` is `0 | 7 | 14 | 30`.
+- Sound keys: `volAmbience`, `outputMode` (`cinema | headphones | night | small`), `calmAudio`, `audioQuality` (`auto | high | low`), `radio`, `advisors`. The last two replace `profile.hud.radio` and `profile.hud.advisors`, which boot moves over once.
+- Picture keys: `quality` (`auto | low | medium | high | ultra`; `resolveQuality()` turns `auto` into a tier), `brightness` (0.8 to 1.5, a CSS filter on the globe), `grain`, `halation`, `dof`. `dof: false` strips `dof` from every shot that goes through the renderer's camera methods.
+- `calibrated` is false until the first-run sound and picture check is finished or skipped. Browser tests that start with empty storage should set it to `true` to go straight to the title.
+- Settings are stored with `_v: 2`. Version 1 data is migrated on load: `quality: 'high'`, the old default, becomes `auto`, and returning players are not shown the check.
 - Slots: `autosave`, `slot1` to `slot8`. Records are compressed, so a multi-megabyte campaign usually fits. Failures throw `StorageError` with a `code`; `ui.saveErr.<code>` is the message to show.
 - The checksum detects damage and casual edits. It is not a signature, so never trust a save for anything competitive.
 - Schema changes: bump `SCHEMA_VERSION` and call `registerMigration(from, ({ meta, payload }) => ({ meta, payload }))`.
 - `profile` data must be plain JSON up to 1 MB. The shell itself uses `commander` and `unlocked`.
 - A shortcut `group` containing a dot is treated as an i18n key for its heading in the help overlay. The newest binding for a combo wins, and none fire while a modal is open unless `allowInModal` is set.
+
+### The camera behind the menus
+
+`src/ui/screens/attract.js` owns the camera on `title`, `newgame`, `saves`, `settings`, `codex`, `credits`, `calibrate`, `daily` and `career`. It never takes it back during a session, a cutscene or any other screen. After 45 seconds without input on the title, `idle.js` shows one-line stories from the historical case files (teasers only). Any input returns to the menu, and that key press does nothing else. With reduced motion the idle mode is off.
 
 ## 4. Text, language and voice
 

@@ -42,7 +42,10 @@ export function createRunnerCampaign(app, o) {
 
   const beatOf = (id) => {
     const b = beatById.get(id); if (!b) return { id };
-    return { id, lines: b.narration || [], shots: b.shots || [], music: b.music || null, ambience: b.ambience || null, title: b.title || null, sub: b.sub || null, letterbox: b.letterbox !== false };
+    // the pack names a generic mood and room; the campaign's cue sheet (o.scoreBeat) may restate them in its own themes
+    const sc = (o.scoreBeat && o.scoreBeat(id, b)) || {};
+    return { id, lines: b.narration || [], shots: b.shots || [], music: sc.music || b.music || null, ambience: b.ambience || null, place: sc.place || b.ambience || null, placeLevel: sc.placeLevel, stinger: sc.stinger || null, cues: sc.cues || null,
+      title: b.title || null, sub: b.sub || null, letterbox: b.letterbox !== false };
   };
 
   // ------------------------------------------------------------------ commands
@@ -52,6 +55,7 @@ export function createRunnerCampaign(app, o) {
       case 'beat': ctx.queue.beat(beatOf(c.id)); break;
       case 'act': {
         const a = actById.get(c.id);
+        ctx.queue.enqueue(async () => { ctx.audio?.sfx('sub.drop', { gain: 0.7 }); });
         ctx.queue.titleCard({ kicker: loc(o.titleKey), title: a ? loc(a.name) : '', sub: a?.premise ? loc(a.premise) : '', seconds: 4.6, tone: o.kind });
         if (a) ctx.hud.log({ key: 'campaign.log.act', params: { name: locNow(a.name) }, sev: 'info', type: 'news' });
         break;
@@ -84,7 +88,7 @@ export function createRunnerCampaign(app, o) {
     if (offering === c.id) return;
     offering = c.id;
     const def = o.chapters(c.id);
-    ctx.queue.caseFile(def, { vars: c.vars, optional: !!c.optional, skipNote: c.skipNote, kicker: loc(o.titleKey) }).then((result) => {
+    ctx.queue.caseFile(def, { vars: c.vars, optional: !!c.optional, skipNote: c.skipNote, kicker: loc(o.titleKey), score: o.chapterScore ? o.chapterScore(c.id) : null }).then((result) => {
       if (offering === c.id) offering = null;
       if (destroyed || !result) return;
       if (result.delegated) { perform(o.delegate ? o.delegate(c.id) : []); ctx.save.autosave(); return; }
@@ -114,6 +118,7 @@ export function createRunnerCampaign(app, o) {
     mem.unread = Math.min(99, mem.unread + fresh.length);
     if (!ctx || runner.phase !== 'running') return;
     const first = fresh[0];
+    ctx.audio?.sfx(o.evidenceSfx || 'paper', { gain: 0.7 });
     ctx.hud.log({ key: fresh.length > 1 ? 'campaign.log.evidenceN' : 'campaign.log.evidence', params: { title: locNow(first.title), n: fresh.length }, sev: 'info', type: 'intel' });
     ctx.hud.toast({ tone: 'info', title: loc(fresh.length > 1 ? 'campaign.toast.evidenceN' : 'campaign.toast.evidence', { n: fresh.length }), text: loc(first.title), timeout: 5200 });
   }
@@ -154,7 +159,7 @@ export function createRunnerCampaign(app, o) {
     onStart(c, { restored }) {
       ctx = c;
       pace(c.sim.view());
-      if (!restored) { perform(runner.begin()); return; }
+      if (!restored) { perform(runner.begin()); if (o.onFresh) { try { o.onFresh({ run }); } catch (e) { console.warn(`[campaign:${o.id}] onFresh`, e); } } return; }
       for (const e of runner.view().evidence || []) if (!mem.seenEvidence.includes(e.id)) mem.seenEvidence.push(e.id);
       if (runner.phase === 'epilogue' || runner.phase === 'done') { c.queue.enqueue(() => finish()); return; }
       // a chapter that was open when the game was saved is offered again (its progress is in the save)

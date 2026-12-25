@@ -9,6 +9,7 @@ import { wcache } from './worldcache.js';
 import { clamp, clamp01, emit, logT, countryParam, calDate, dayDiff } from './util.js';
 import { HOOKS } from './events.js';
 import { rtFromEmas } from './news.js';
+import { natStage, natThreat } from './voice.js';
 
 const TRAVEL_K = 1.6;
 /** Cases a contact tracer can work up per day. */
@@ -27,6 +28,8 @@ const PRESET_LV = ALERT_PRESETS.map((p) => NPI_IDS.map((id) => p[id] || 0));
 /** Extra contact reduction of a formally ordered alert level (on top of the NPI preset), at full central–local cooperation. */
 export const ALERT_ENFORCE = [0, 0.05, 0.2, 0.35, 0.55];
 const ISO_MAX = 0.42;
+/** Since round 4: `border.q` days of quarantine for every arrival at FULL volume (tier 0 only) — quarantine without cutting travel. */
+export const tierOf = (b, id) => (id === 0 && b.q > 0 ? { id: 0, vol: 1, qDays: b.q } : BORDER_TIERS[id]);
 export const BORDER_TIERS = [
   { id: 0, vol: 1, qDays: 0 }, { id: 1, vol: 0.3, qDays: 7 }, { id: 2, vol: 0.1, qDays: 14 }, { id: 3, vol: 0.03, qDays: 14 },
 ];
@@ -168,7 +171,7 @@ export function nationalX(state, world, env, X) {
   const comp = hotelShare * 0.985 + (1 - hotelShare) * (0.5 + 0.5 * b.comp);   // a broken home quarantine is still half a quarantine
   const mulOf = [];
   for (const t of BORDER_TIERS) {
-    const tier = Math.max(t.id, state.natPin ? state.natPin.tier : 0) > t.id ? BORDER_TIERS[state.natPin.tier] : t;
+    const tier = Math.max(t.id, state.natPin ? state.natPin.tier : 0) > t.id ? BORDER_TIERS[state.natPin.tier] : tierOf(b, t.id);
     let prev = tier.qDays > 0 ? Math.min(0.985, 1 - Math.exp(-tier.qDays / span)) * comp : 0;
     if (b.test >= 2 && tier.qDays > 0) prev = 1 - (1 - prev) * 0.45;                       // release test
     prev = 1 - (1 - prev) * (1 - testCatch);
@@ -322,7 +325,7 @@ function stepBorder(state, world, nc, wc, X) {
   if (pin.test > 0 && b.test < 1) b.testPin = 1; else b.testPin = 0;
   let need = 0, closed = 0, volLoss = 0, totArr = 0, pressure = 0, leak = 0;
   for (const r of nc.fRegions) {
-    const t = BORDER_TIERS[Math.max(b.tiers[r] || 0, pin.tier)], arr = nc.arrivals[r];
+    const t = tierOf(b, Math.max(b.tiers[r] || 0, pin.tier)), arr = nc.arrivals[r];
     need += arr * t.vol * t.qDays; volLoss += arr * (1 - t.vol); totArr += arr; if (t.id >= 3) closed += arr;
   }
   const n = wc.n;
@@ -331,7 +334,7 @@ function stepBorder(state, world, nc, wc, X) {
     let mob = 0; for (let k = 0; k < m.strains.length; k++) mob += m.E[k][i] + m.I[k][i] * 0.6;
     if (mob <= 0) continue;
     const brd = (m.npi[i * NPI_COUNT + 9] / 3) * 0.92, raw = (mob / wc.pop[i]) * nc.flowHome[i] * TRAVEL_K * (1 - brd) * (1 - m.g.travelAdv);
-    const t = BORDER_TIERS[Math.max(b.tiers[wc.regionOf[i]] || 0, pin.tier)];
+    const t = tierOf(b, Math.max(b.tiers[wc.regionOf[i]] || 0, pin.tier));
     pressure += raw; leak += raw * (X && X.src ? X.src[i] : 1);
     if (t.qDays > 0 || b.test > 0) { const c = raw * t.vol - raw * (X && X.src ? X.src[i] : 1); if (c > 0) b.caughtAcc = (b.caughtAcc || 0) + c * (m.dx ? 0.8 : 0.3); }
   }
@@ -653,6 +656,7 @@ export function nationalView(state, world) {
   });
   return {
     home: nat.home, population: nat.pop, phase: nat.phase, phaseId: PHASE_IDS[nat.phase], phaseDay: nat.phaseDay, strategy: nat.strategy,
+    stage: natStage(nat), phaseKey: 'sim.nat.stage.' + natStage(nat), threat: natThreat(state, rtFromEmas(a.r7, a.r21, state.path.serial)),
     totals: { repCases: a.rep, repDeaths: a.repD, newCases7: Math.round(a.r7 * 7), newDeaths7: Math.round(a.d7 * 7), cases60: nat.c60, importedCaught: nat.impRep, importedCaught7: Math.round(a.imp7 * 7),
       incidence: r2(a.r7 * 7e5 / nat.pop), rt: rtFromEmas(a.r7, a.r21, state.path.serial), hospLoad: r2(a.hospMax), hospOverloadDays: nat.overDays, zeroDays: nat.zeroDays, countiesAffected: a.affected,
       vaxCoverage: r2(a.vax), trust: r2(a.trust), economy: r2(a.econ), infodemic: r2(a.info), fatigue: r2(a.fat), compliance: r2(a.comp) },
@@ -664,7 +668,7 @@ export function nationalView(state, world) {
     counties: nc.nodes.map((i, k) => ({ id: world.countries[i].id, ci: i, region: wc.regionOf[i], alert: al.lv[k], alertInForce: Math.max(al.eff[k], al.own[k]), ownAlert: al.own[k], pendingDays: al.eff[k] !== al.lv[k] ? Math.max(0, al.lax[k] - state.day) : 0,
       repCases: m.rc[i], repDeaths: m.rd[i], newCases7: Math.round(m.r7[i] * 7), incidence: r2(m.r7[i] * 7e5 / wc.pop[i]), hospLoad: r2(m.occ[i]), beds: Math.round(wc.bedCap[i] * (nat.bedMul ? nat.bedMul[k] : 1)),
       trust: r2(m.tru[i]), compliance: r2(m.comp[i]), fatigue: r2(m.fat[i]), vaxCoverage: r2(clamp01(m.vax.doses[i] / Math.max(1, wc.pop[i] - m.NS[i]))), alignment: r2(nc.align[k]) })),
-    border: { test: Math.max(b.test, pin.test > 0 ? 1 : 0), crew: b.crew, tiers: regionRisk, tierDefs: BORDER_TIERS, pinnedTier: pin.tier, hotelRooms: b.hotel, facilityBeds: b.facility, quarantineNeed: b.need, homeQuarantine: b.home,
+    border: { test: Math.max(b.test, pin.test > 0 ? 1 : 0), crew: b.crew, arrivalQuarantineDays: b.q || 0, tiers: regionRisk, tierDefs: BORDER_TIERS, pinnedTier: pin.tier, hotelRooms: b.hotel, facilityBeds: b.facility, quarantineNeed: b.need, homeQuarantine: b.home,
       load: r2(b.need / Math.max(1, b.hotel + b.facility)), compliance: r2(b.comp), caughtToday: b.caught, closedShare: r2(b.closedShare || 0), closedDays: nat.closedDays,
       gateways: (world.national?.ports || []).map((p) => ({ id: p.id, ci: p.ci, kind: p.kind, lat: p.lat, lon: p.lon, name: p.name || null })) },
     tracing: { staff: nat.trace.staff, lent: nat.trace.lent, training: nat.trace.train.reduce((x, t) => x + t.n, 0), capacityPerDay: r2(nat.trace.cap), load: r2(nat.trace.load), untracedShare: r2(nat.trace.untraced) },
@@ -673,7 +677,7 @@ export function nationalView(state, world) {
     supplies: { gauge: Math.round(meter(state, 'supply')), production: r2(nat.sup.prod), rationing: !!nat.sup.ration, rapidTests: Math.round(nat.sup.tests), antivirals: Math.round(nat.sup.antiv) },
     vaccines: { worldReady: !!m.vax.ready, stock: Math.round(nat.vx.stock), given: Math.round(nat.vx.given), coverage: r2(a.vax), efficacy: nat.vx.ve ? r2(nat.vx.ve) : null, priority: nat.vx.priority, firstDoseDay: nat.vaxDay >= 0 ? nat.vaxDay : null,
       orders: nat.vx.orders.map((o) => ({ id: o.id, source: o.kind, doses: o.doses, remaining: o.left, eta: o.done ? null : o.eta, slips: o.slips || 0, done: !!o.done, awaitingApproval: o.kind === 'domestic' && !!o.ready && !o.eua })) },
-    briefing: { dueDay: nat.brief.due, dueIn: Math.max(0, nat.brief.due - state.day), last: nat.brief.last || null, streak: nat.brief.streak, default: nat.brief.def, stances: BRIEF_STANCES, held: nat.brief.held, missed: nat.brief.missed },
+    briefing: { dueDay: nat.brief.due, dueIn: Math.max(0, nat.brief.due - state.day), last: nat.brief.last || null, streak: nat.brief.streak, default: nat.brief.def, stances: BRIEF_STANCES, total: nat.brief.held, inPerson: nat.brief.held - nat.brief.missed, delegated: nat.brief.missed, held: nat.brief.held, missed: nat.brief.missed },
     legislature: { confidence: Math.round(meter(state, 'ly')), nextSession: nat.session },
     calendar: state.calNow ? { month: state.calNow.month, year: state.calNow.year, festivals: Object.keys(state.calNow.fest), mobility: state.calNow.mob } : null,
     counterfactual: state.detect.detectDay >= 0 && a.shDead > 20 ? { savedFrac: r2(nat.savedFrac) } : null,

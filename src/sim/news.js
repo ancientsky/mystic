@@ -59,14 +59,19 @@ export function stepNews(state, world, env) {
   advisors(state, world, env);
 }
 
+// conditions read one aggregate: the world in a global game, the home territory in a national one
+const aggOf = (s) => { if (!s.nat) { const m = s.main; return { econ: m.econ, str: m.tot.str, info: m.infodemic, hosp: m.tot.hosp, r7: m.tot.r7, peak: s.stats.peakR7, d7: m.tot.d7, dref: s.path.deathRef, vaxed: m.tot.vaxed, repD: m.tot.repD, k: 1 }; }
+  const a = s.nat.agg, k = Math.max(0.002, s.nat.pop / 8e9); return { econ: a.econ, str: a.str, info: a.info, hosp: a.hosp, r7: a.r7, peak: s.nat.peakR7, d7: a.d7, dref: s.nat.deathRef, vaxed: a.vax, repD: a.repD, k }; };
 const TICKERS = [
-  ['markets', (s) => s.main.econ < 0.9], ['supply', (s) => s.main.econ < 0.82], ['schools', (s) => s.main.tot.str > 0.25], ['fatigue', (s) => s.main.tot.str > 0.3 && s.stats.daysDetected > 150],
-  ['rumors', (s) => s.main.infodemic > 0.2], ['heroes', (s) => s.main.tot.hosp > 2000], ['science', (s) => activeResearch(s).length > 0], ['travel', (s) => s.main.tot.affected > 5],
-  ['calm', (s) => s.main.tot.r7 < s.stats.peakR7 * 0.3 && s.stats.peakR7 > 100], ['panic', (s) => s.main.tot.d7 > s.path.deathRef * 0.3], ['solidarity', (s) => s.meters.sol > 0.7],
-  ['blame', (s) => s.meters.sol < 0.35], ['vaccine_queue', (s) => s.main.vax.ready && s.main.tot.vaxed < 0.3], ['memorial', (s) => s.main.tot.repD > 1e4],
+  ['markets', (s, a) => a.econ < 0.9], ['supply', (s, a) => a.econ < 0.82], ['schools', (s, a) => a.str > 0.25], ['fatigue', (s, a) => a.str > 0.3 && s.stats.daysDetected > 150],
+  ['rumors', (s, a) => a.info > 0.2], ['heroes', (s, a) => a.hosp > 2000 * a.k], ['science', (s) => activeResearch(s).length > 0], ['travel', (s) => s.main.tot.affected > 5],
+  ['calm', (s, a) => a.r7 < a.peak * 0.3 && a.peak > 100 * a.k], ['panic', (s, a) => a.d7 > a.dref * 0.3], ['solidarity', (s) => s.meters.sol > 0.7],
+  ['blame', (s) => s.meters.sol < 0.35], ['vaccine_queue', (s, a) => s.main.vax.ready && a.vaxed < 0.3], ['memorial', (s, a) => a.repD > 1e4 * a.k],
 ];
+const NAT_SKIP_TICKER = new Set(['supply', 'science', 'travel', 'solidarity', 'blame']);   // these lines are about the world
 function ticker(state) {
-  const ok = TICKERS.filter(([, f]) => f(state));
+  const agg = aggOf(state);
+  const ok = TICKERS.filter(([id, f]) => !(state.nat && NAT_SKIP_TICKER.has(id)) && f(state, agg));
   if (!ok.length) return;
   const [id] = rndPick(state.rng, ok);
   if (throttle(state, 'tk:' + id, 45)) emit(state, { type: 'news', key: 'sim.ticker.' + id, sev: 'flavor' });
@@ -109,20 +114,45 @@ let envRef = null;
 const env0 = () => envRef;
 export function mainRoute(sc) { let b = 'resp', v = -1; for (const k of Object.keys(sc.routes)) if (sc.routes[k] > v) { v = sc.routes[k]; b = k; } return b; }
 
-const NAT_SKIP_ADVICE = new Set(['deploy_now', 'idle_teams', 'research_idle', 'pheic', 'donor_conference', 'under_reporting', 'brief_overdue', 'solidarity_low', 'cold_chain', 'scale_mfg']);
+// National mode: only the scope-free global lines are kept; everything else comes from NAT_ADVICE (home and counties).
+const NAT_KEEP_ADVICE = new Set(['invest_surveillance', 'sequence_now', 'route', 'funds_low', 'variant_update']);
+const homePick = (s, w, score) => { const hm = s.nat.hm; let b = -1, bv = 0; for (let i = 0; i < hm.length; i++) { if (!hm[i]) continue; const v = score(i); if (v > bv) { bv = v; b = i; } } return b; };
+const homeRt = (s) => rtFromEmas(s.nat.agg.r7, s.nat.agg.r21, s.path.serial);
+const alertMax = (s) => { let x = 0; for (const v of s.nat.alert.lv) if (v > x) x = v; return x; };
+const NC = (w, i, extra) => ({ ...C(w, i), ...(extra || {}), __ci: i });
+// [id, who, cooldown days, cond(state, world) → params | true | falsy]   (keys sim.nat.adv.<id>; `country` is a county)
+const NAT_ADVICE = [
+  ['verify_signal', 'epi', 12, (s, w) => { const hm = s.nat.hm, ok = (x) => x.st === 'new' && s.day - x.day >= 2; const g = s.signals.find((x) => ok(x) && hm[x.ci]) || s.signals.find(ok); return g && NC(w, g.ci); }],
+  ['county_surge', 'epi', 18, (s, w) => { const m = s.main, i = homePick(s, w, (j) => (m.r7[j] > 2 && m.r7[j] > 1.5 * m.r21[j] ? m.r7[j] / (m.r21[j] + 0.5) : 0)); return i >= 0 && NC(w, i, { n: Math.round(m.r7[i] * 7) }); }],
+  ['alert_raise', 'epi', 14, (s) => since(s) >= 0 && s.nat.alert.suggested > alertMax(s) && { level: s.nat.alert.suggested }],
+  ['rt_home', 'epi', 30, (s) => { const rt = homeRt(s); return rt > 1.3 && s.nat.agg.r7 > 3 && { rt: Math.round(rt * 100) / 100 }; }],
+  ['tracing_overrun', 'epi', 45, (s, w) => { const t = s.nat.trace, a = s.nat.agg; if (!(a.r7 > 5 && t.untraced > 0.4)) return null; const m = s.main, i = homePick(s, w, (j) => m.r7[j]); return i >= 0 && NC(w, i, { pct: Math.round(t.untraced * 100) }); }],
+  ['endgame_home', 'epi', 60, (s) => since(s) > 30 && s.nat.agg.r7 * 7 < 15 && s.nat.agg.r7 > 0 && s.nat.peakR7 > 5],
+  ['alert_ease', 'epi', 30, (s) => s.nat.alert.over > 7 && { level: s.nat.alert.suggested }],
+  ['county_overload', 'logistics', 30, (s, w) => { const m = s.main, i = homePick(s, w, (j) => (m.occ[j] > 0.9 ? m.occ[j] : 0)); return i >= 0 && NC(w, i, { pct: Math.round(m.occ[i] * 100) }); }],
+  ['border_pressure', 'logistics', 30, (s) => s.nat.agg.imp7 > 3 && { n: Math.round(s.nat.agg.imp7 * 7) }],
+  ['briefing_due', 'comms', 10, (s) => since(s) >= 0 && s.day > s.nat.brief.due],
+  ['infodemic_home', 'comms', 45, (s) => s.nat.agg.info > 0.25 && { pct: Math.round(s.nat.agg.info * 100) }],
+  ['county_fatigue', 'comms', 60, (s, w) => { const m = s.main, i = homePick(s, w, (j) => (m.fat[j] > 0.5 ? m.fat[j] : 0)); return i >= 0 && NC(w, i); }],
+  ['county_trust', 'comms', 60, (s, w) => { const m = s.main; if (since(s) < 20) return null; const i = homePick(s, w, (j) => (m.tru[j] < 0.4 ? 1 - m.tru[j] : 0)); return i >= 0 && NC(w, i); }],
+  ['economy_home', 'diplomat', 70, (s) => s.nat.agg.econ < 0.86 && s.nat.agg.str > 0.35],
+  ['confidence_low', 'diplomat', 40, (s) => s.meters.conf < 0.3 && { pct: Math.round(s.meters.conf * 100) }],
+];
+for (const r of NAT_ADVICE) r.nat = true;
+const NAT_LIST = [...NAT_ADVICE, ...ADVICE.filter((r) => NAT_KEEP_ADVICE.has(r[0]))];
 function advisors(state, world, env) {
   if (state.day - (state.cd.adv ?? -99) < 2) return;
   envRef = env.wc;
-  const n = ADVICE.length, start = state.day % n;
+  const nat = !!state.nat, list = nat ? NAT_LIST : ADVICE, n = list.length, start = state.day % n;
   for (let q = 0; q < n; q++) {
-    const [id, who, cdDays, cond] = ADVICE[(start + q) % n];
-    if (state.nat && NAT_SKIP_ADVICE.has(id)) continue;
-    const last = state.cd['adv:' + id];
+    const row = list[(start + q) % n], [id, who, cdDays, cond] = row, own = nat && row.nat;
+    const ck = (own ? 'nadv:' : 'adv:') + id, last = state.cd[ck];
     if (last !== undefined && state.day - last < cdDays) continue;
     const res = cond(state, world);
     if (!res) continue;
-    state.cd['adv:' + id] = state.day; state.cd.adv = state.day;
-    emit(state, { type: 'advisor', who, key: 'sim.adv.' + id, params: res === true ? {} : res, sev: 'info' });
+    state.cd[ck] = state.day; state.cd.adv = state.day;
+    const params = res === true ? {} : { ...res }; let ci; if (params.__ci !== undefined) { ci = params.__ci; delete params.__ci; }
+    emit(state, { type: 'advisor', who, key: (own ? 'sim.nat.adv.' : 'sim.adv.') + id, params, ci, sev: 'info' });
     return;
   }
 }

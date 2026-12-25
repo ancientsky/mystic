@@ -12,6 +12,7 @@ import { createLog } from './log.js';
 import { buildSaveMeta, packSave, unpackSave, createAutosaver, cleanCommander } from './save.js';
 import { sitrepDue, sitrepData, snapshot, nextStep } from './pacing.js';
 import { createRenderBinding } from './bindings/render.js';
+import { setSkin, watchGrain } from '../ui/hud/film.js';
 import { createAudioBinding } from './bindings/audio.js';
 import { createHud, DESKS } from '../ui/hud/index.js';
 import { toneGrade } from '../ui/hud/ending.js';
@@ -78,8 +79,9 @@ export async function startGame(app, { config, save, campaign } = {}) {
 
   // ------------------------------------------------------------------ services
   const reduced = () => !!app.settings.isReducedMotion?.();
-  const pref = (k) => app.profile.get(`hud.${k}`, true) !== false;
-  const setPref = (k, v) => { app.profile.update({ hud: { [k]: !!v } }); if (k === 'advisors') hud.advisor.setMuted(!v); };
+  // 'radio' and 'advisors' live in the settings (schema in src/core/settings.js), so the settings panel and the log share them
+  const pref = (k) => app.settings.get(k) !== false;
+  const setPref = (k, v) => { app.settings.set(k, !!v); };
   const clock = createClock({ onDay: dayStep });
   clock.setSpeed(ui.speed); clock.pause('intro');
   const render = createRenderBinding({ app, world, clock, reducedMotion: reduced });
@@ -110,6 +112,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
   const hud = createHud({ app, sim, world, game, ext: plugin?.hud || null, campaignCtx: () => host?.ctx || null });
   game.hud = { highlight: hud.highlight, openPanel: hud.openPanel, closePanel: hud.closePanel, clearHighlight: hud.clearHighlight };
   hud.advisor.setMuted(!pref('advisors'));
+  offs.push(app.settings.onChange?.((k, v) => { if (k === 'advisors') hud.advisor.setMuted(!v); }) || (() => {}));
 
   const autosaver = createAutosaver({ interval: () => (ended && endStarted ? 0 : app.settings.get('autosave')), startDay: view.day, save: () => { writeSave(app.storage.AUTOSAVE_SLOT); return true; } });
 
@@ -121,6 +124,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
     let block = null;
     if (host) { block = host.saveBlock(); if (!block) throw Object.assign(new Error('hud.error.campaignSave'), { code: 'hud.error.campaignSave' }); }
     const meta = buildSaveMeta({ view, config: cfg, summary: plugin?.ownsEnding ? null : summary, playSeconds, lang: getLang(), version: app.version, label });
+    if (campDesc) meta.campaign = campDesc.id;
+    const thumb = app.captureThumb?.(); if (thumb) meta.thumbnail = thumb;                // shown on the title's Continue card
     if (plugin?.ownsEnding) delete meta.outcome;       // the engine's own ending is never shown in a story campaign
     return { meta, payload: packSave({ simText: sim.serialize(state), config: cfg, ui, log: log.toJSON(), playSeconds, campaign: block }) };
   }
@@ -186,7 +191,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     try {
       if (plugin?.look) render.setLook(safe(() => plugin.look(view)));
       render.syncDay(view, tension, !dayPassed);
-      audio.flushDay(); audio.syncDay(view, tension, { ticking: dayPassed && !view.blocked, speed: clock.getSpeed() });
+      audio.flushDay(); audio.syncDay(view, tension, { ticking: dayPassed && !view.blocked, speed: clock.getSpeed(), base: scoreBase() });
       t0 = performance.now(); if (dayPassed) bindMsSum += t0 - tb;
       hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) });
       hudErrors = 0;
@@ -226,8 +231,10 @@ export async function startGame(app, { config, save, campaign } = {}) {
   function refresh() {
     if (destroyed) return;
     view = sim.getView(state, world);
-    safe(() => { render.syncDay(view, tension, true); audio.syncDay(view, tension, {}); hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) }); });
+    safe(() => { render.syncDay(view, tension, true); audio.syncDay(view, tension, { base: scoreBase() }); hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) }); });
   }
+  /** A campaign's own musical colour and place for the day (plugin.score), or null. */
+  function scoreBase() { return plugin?.score ? safe(() => plugin.score(view)) || null : null; }
 
   // ------------------------------------------------------------------ cutscenes and built-in beats
   async function playCine(id, ctx) {
@@ -246,7 +253,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     seen.add(`beat:${id}`);
     enqueue(async () => {
       hud.closePanel(); hud.setCine(true); app.ui.letterbox(true);
-      if (Number.isInteger(ci)) render.focus(ci, { seconds: 2.2 }); else render.focus({ lat: 25, lon: view.hq?.lon ?? 10 }, { distance: 4.2, seconds: 2.4 });
+      if (Number.isInteger(ci)) render.focus(ci, { seconds: 2.2 }); else render.focus({ lat: 25, lon: view.hq?.lon ?? 10 }, { distance: 3.0, seconds: 2.4 });
       await timeout(app.say(T(key, params), { role: 'narrator', priority: 3 }), 9000);
       await sleep(500);
       app.ui.letterbox(false); hud.setCine(false);
@@ -261,8 +268,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
         const d = view.pendingDecisions[0]; const total = view.pendingDecisions.length + n; n++;
         hud.closePanel(); cancelTarget(); app.ui.letterbox(true); hud.setQuiet(true);
         render.frameFor({ right: 0.46, top: 0.11, bottom: 0.11 });   // the decision card and the letterbox bars
-        if (Number.isInteger(d.ci) && world.countries[d.ci]) render.focus(d.ci, { distance: 2.7, seconds: 1.8 });
-        audio.sfx(d.urgent ? 'alert.critical' : 'decision.open');
+        if (Number.isInteger(d.ci) && world.countries[d.ci]) render.focus(d.ci, { distance: 2.7, seconds: 1.8, dof: 0.55 });   // pull focus onto the place
+        audio.sfx(d.urgent ? 'alert.critical' : 'decision.open'); if (d.urgent) safe(() => app.audio.holdMusic?.(true));   // the score holds its breath either way
         app.bus.emit('game:decision', { decision: d });
         await hud.decision(d, { index: n, total, resolve: (choiceId) => {
           collect = [];
@@ -277,6 +284,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
       }
     } finally {
       decisionsQueued = false;
+      audio.release();   // a decision holds the score on one chord: let it go on every way out
+      render.releaseFocus();
       app.ui.letterbox(false); hud.setQuiet(false); render.frameFor(null);
       autosaver.touch();
     }
@@ -366,7 +375,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
   }
 
   offs.push(render.onPick((p) => {
-    const id = p.countryId ?? null;
+    // in a national theatre the renderer names the picked county in `alias` (a node id of the campaign's world)
+    const id = (typeof p.alias === 'string' && world.byId[p.alias] !== undefined ? p.alias : null) ?? p.countryId ?? null;
     if (targeting) { if (id && world.byId[id] !== undefined) { audio.sfx('ui.click'); cancelTarget(id); } return; }
     if (flowDepth) return;
     if (id) audio.sfx('ui.click');
@@ -433,7 +443,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
       else {
         app.ui.letterbox(true); hud.setCine(true);
         safe(() => app.renderer.setMood?.({ grade: toneGrade(summary.tone), amount: 0.9 }));
-        app.audio.setMusicState?.({ mood: summary.won ? (summary.tone === 'triumphant' ? 'victory' : 'hope') : 'defeat', intensity: 0.6 });
+        // triumph only when it was earned; a costly win gets the responders alone; a mixed ending mourns
+        app.audio.setMusicState?.(summary.won ? (summary.tone === 'triumphant' ? { mood: 'victory', intensity: 0.6, theme: null } : summary.tone === 'pyrrhic' ? { mood: 'elegy', intensity: 0.2, theme: null } : { mood: 'hope', intensity: 0.3, theme: 'responders' }) : { mood: 'defeat', intensity: summary.tone === 'catastrophic' ? 0.6 : 0.35, theme: null });
         if (view.hq) render.focus({ lat: 18, lon: view.hq.lon }, { distance: 4.6, seconds: 4 });
         await hud.endingCard(summary);
         app.ui.letterbox(false);
@@ -478,7 +489,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
   sc('F', 'hud.panel.teams', () => hud.openPanel('teams'));
   sc('I', 'hud.panel.intel', () => hud.openPanel('intel'));
   sc('G', 'hud.panel.log', () => hud.openPanel('log'));
-  sc('H', 'hud.keys.home', () => { if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 3.4 }); });
+  sc('H', 'hud.keys.home', () => { if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 2.4 }); });
   sc('C', 'hud.keys.center', () => { if (selected) render.focus(selected); }, { enabled: () => live() && !!selected });
   sc('Escape', 'hud.keys.close', () => { if (targeting) cancelTarget(); else if (hud.openPanelId()) hud.closePanel(); else if (hud.clearHighlight() || selected) select(null); },
     { enabled: () => !destroyed && (!!targeting || !!hud.openPanelId() || (!!selected && live())) });
@@ -511,6 +522,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (targeting) { const tg = targeting; targeting = null; tg.resolve(null); }
     safe(() => meta?.tutorial?.stop?.()); safe(() => cine?.skip?.()); safe(() => host?.destroy());
     for (const off of offs.splice(0)) safe(() => off?.());
+    safe(() => unskin?.());
     safe(() => hud.destroy()); safe(() => audio.destroy()); safe(() => render.destroy()); log.destroy?.();
     safe(() => app.audio.setAmbience?.({ kind: 'none', level: 0 }));
     document.documentElement.classList.remove('in-game');
@@ -532,15 +544,18 @@ export async function startGame(app, { config, save, campaign } = {}) {
   }
 
   // ------------------------------------------------------------------ first frame
+  // the story's skin: paper warmth for UNKNOWN, an unstable picture for Phantom… (styles/campaign-tokens.css)
+  const unskin = campDesc ? setSkin(campDef?.skin || campDesc.id) : null;
+  safe(() => watchGrain(app));
   try {
     render.start(view, { camera: ui.camera });
-    audio.start();
+    audio.start(view);
     hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view) });
     hud.setClock(clock.snapshot());
     for (const e of log.list('all', 4).reverse()) hud.ticker.push(e);
     hud.ticker.idle('hud.ticker.idle');
     if (ui.selected) select(ui.selected);
-    if (!ui.camera && view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 3.6, seconds: 0.01 });
+    if (!ui.camera && view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 2.4, seconds: 0.01 });
   } catch (e) { destroy(); throw e; }
   document.documentElement.classList.add('in-game');
   if (!save) metaCall('onRunStart', cfg);
@@ -561,7 +576,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
           try { app.ui.letterbox(true); await render.establishing({ lat: view.hq.lat, lon: view.hq.lon }, { seconds: 7 }); }
           finally { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); app.ui.letterbox(false); }
         }
-        if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 3.4, seconds: 1.6 });
+        if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 2.4, seconds: 1.6 });
         const tut = meta?.tutorial;
         if (!plugin && tut && safe(() => tut.shouldRun?.(cfg))) { tutorialRunning = true; safe(() => tut.start(api)); }
       });

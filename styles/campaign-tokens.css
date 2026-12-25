@@ -1,0 +1,72 @@
+/* Film layer tokens, shared by the HUD, the campaign screens and any campaign that wants to match them
+   (docs/CAMPAIGN_API.md §7b). Loaded right after tokens.css; nothing here paints by itself.
+
+   Type system
+     --film-display   titles. Orbitron carries Latin only; CJK titles fall through to the system CJK sans at 700 with
+                      wide tracking, which is how a film title card sets Chinese and Japanese.
+     --film-serif     narration, endings, letters: a book face per script. Latin: Iowan / Palatino. zh-TW: Songti /
+                      Noto Serif CJK TC / PMingLiU. ja: Hiragino Mincho / Yu Mincho. Falls back to the UI stack.
+     --font-ui        (tokens.css) instruments and labels. Rajdhani has no CJK: --cjk supplies it, JP faces first in ja.
+     numerals         .num (tabular) everywhere a figure can change in place.
+   Bundled fonts cover Basic Latin only; every CJK glyph comes from the system. The stacks below are ordered so that a
+   Traditional Chinese page never picks a Japanese or Simplified face first, and the other way round. */
+:root {
+  --film-display: var(--font-display);
+  --film-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU', serif, var(--cjk);
+  --film-track-title: .12em;      /* display titles */
+  --film-track-kicker: .34em;     /* small caps lines above a title */
+  --film-track-label: .14em;      /* instrument labels */
+  --film-lh-title: 1.12;
+  --film-lh-prose: 1.62;
+  --film-w-title: 700;
+  --film-h0: clamp(2.6rem, 5.2vw, 5rem);       /* a campaign's name on its poster, an ending */
+  --film-h1: clamp(2rem, 3.4vw, 3.2rem);       /* act cards, the decision title at its largest */
+  --film-h2: clamp(1.45rem, 2vw, 1.9rem);
+  --film-prose: clamp(1.12rem, 1.25vw, 1.3rem);
+
+  /* depth: one sheet of smoked glass, lit from above; no outlines */
+  --film-glass: linear-gradient(180deg, rgb(16 26 44 / .58), rgb(7 12 22 / .74) 46%, rgb(5 9 17 / .82));
+  --film-glass-strong: linear-gradient(180deg, rgb(18 30 50 / .82), rgb(6 10 19 / .94) 52%);
+  --film-edge: inset 0 1px 0 rgb(255 255 255 / .09), inset 0 0 0 1px rgb(150 200 240 / .045);
+  --film-shadow: 0 1.4rem 3.6rem rgb(0 0 0 / .5), 0 .2rem .6rem rgb(0 0 0 / .35);
+  --film-hair: rgb(160 205 240 / .13);
+  --film-hair-strong: rgb(170 215 245 / .3);
+  --film-blur: blur(18px) saturate(125%);
+  --film-grain-opacity: .055;     /* the renderer adds its own grain at high quality; this ties the UI to it */
+  --film-vignette: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(0 0 0 / .5));
+
+  /* motion */
+  --film-ease: cubic-bezier(.16, 1, .3, 1);
+  --film-in: 640ms;
+  --film-step: 70ms;              /* stagger between siblings */
+
+  /* the skin of the story being told: a campaign sets html[data-skin] and everything that reads these follows */
+  --skin-accent: var(--cyan);
+  --skin-accent-soft: rgb(79 216 255 / .16);
+  --skin-ink: var(--ink-1);
+  --skin-paper: none;             /* background of diegetic documents */
+  --skin-title-font: var(--film-display);
+}
+:lang(zh), :lang(ja) {
+  --film-track-title: .2em; --film-track-kicker: .4em; --film-track-label: .1em;
+  --film-lh-title: 1.28; --film-lh-prose: 1.86; --film-w-title: 700;
+}
+:lang(ja) {
+  --cjk: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Noto Sans JP', 'Noto Sans CJK JP', 'Meiryo', sans-serif;
+  --film-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif, var(--cjk);
+}
+
+/* ---- skins ---- */
+html[data-skin='unknown'] {      /* paper and forensic warmth: a case that lives in folders and specimen bags */
+  --skin-accent: #e9b872; --skin-accent-soft: rgb(233 184 114 / .16); --skin-ink: #f3ead9;
+  --skin-paper: linear-gradient(178deg, #efe6d2, #e3d7bd);
+  --film-glass: linear-gradient(180deg, rgb(38 30 22 / .52), rgb(15 12 10 / .76) 46%, rgb(9 8 8 / .84));
+  --film-hair: rgb(233 200 150 / .16); --film-hair-strong: rgb(233 200 150 / .34);
+}
+html[data-skin='phantom'] {      /* an unstable picture: cold violet, numbers that may not be numbers */
+  --skin-accent: #a99bff; --skin-accent-soft: rgb(169 155 255 / .16); --skin-ink: #e7e6f6;
+  --film-glass: linear-gradient(180deg, rgb(24 22 44 / .56), rgb(9 9 20 / .78) 46%, rgb(6 6 14 / .86));
+  --film-hair: rgb(180 170 255 / .15); --film-hair-strong: rgb(180 170 255 / .34);
+}
+html[data-skin='taiwan'] { --skin-accent: var(--green); --skin-accent-soft: var(--green-dim); }
+html[data-skin='history'] { --skin-accent: #e8c9a0; --skin-accent-soft: rgb(232 201 160 / .15); --skin-title-font: var(--film-serif); }

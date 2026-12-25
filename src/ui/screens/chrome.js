@@ -23,9 +23,9 @@ export function LanguageSwitcher(app) {
 }
 
 /** Original wordmark: emblem + letterspaced name + localized subtitle. */
-export function Wordmark({ heading = 'div', size = 'lg' } = {}) {
+export function Wordmark({ heading = 'div', size = 'lg', mark = true } = {}) {
   return h(heading, { class: ['wordmark', `wordmark-${size}`], 'aria-label': T('ui.gameTitle'), ...(heading === 'h1' ? { tabIndex: -1 } : { role: 'img' }) },
-    emblem({ class: 'wordmark-emblem' }),
+    mark && emblem({ class: 'wordmark-emblem' }),
     h('span', { class: 'wordmark-text', 'aria-hidden': 'true' },
       h('span', { class: 'wordmark-name' }, [...'MYSTIC'].map((c) => h('span', null, c))),
       h('span', { class: 'wordmark-sub' }, T('ui.gameSubtitle'))));

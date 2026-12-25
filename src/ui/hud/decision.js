@@ -34,18 +34,49 @@ export function presentDecision(ctx, d, { resolve, index = 1, total = 1 }) {
       tw, choices, error);
 
     function drawChoices() {
-      setKids(choices, ...d.choices.map((c, i) => h('button', { type: 'button', class: ['dec-choice', !c.available && 'is-off'], 'aria-disabled': c.available ? undefined : 'true', dataset: { choice: c.id, hud: `choice-${i + 1}` },
-        on: { click: () => pick(c) } },
-      h('span', { class: 'dec-n num' }, String(i + 1)),
-      h('span', { class: 'dec-c-main' }, h('b', null, T(c.labelKey, params)), c.hintKey ? h('span', { class: 'dec-hint' }, T(c.hintKey, params)) : null),
-      h('span', { class: 'dec-c-side' }, c.available ? costChips(c.cost, { showFree: false }) : h('span', { class: 'act-why' }, icon('lock'), reasonText(c.reason))))));
+      setKids(choices, ...d.choices.map((c, i) => {
+        const heavy = weighty(c);
+        const btn = h('button', { type: 'button', class: ['dec-choice', !c.available && 'is-off', heavy && 'is-weighty'], 'aria-disabled': c.available ? undefined : 'true', dataset: { choice: c.id, hud: `choice-${i + 1}` } },
+          h('span', { class: 'dec-n num' }, String(i + 1)),
+          h('span', { class: 'dec-c-main' }, h('b', null, T(c.labelKey, params)), c.hintKey ? h('span', { class: 'dec-hint' }, T(c.hintKey, params)) : null),
+          h('span', { class: 'dec-c-side' }, c.available ? [costChips(c.cost, { showFree: false }), share(c), heavy ? h('span', { class: 'dec-chip', dataset: { tone: 'hold' } }, T('hud.dec.hold')) : null] : h('span', { class: 'act-why' }, icon('lock'), reasonText(c.reason))),
+          heavy ? h('span', { class: 'dec-hold', 'aria-hidden': 'true' }) : null);
+        bindChoice(btn, c, heavy);
+        return btn;
+      }));
+    }
+
+    // a choice that takes a large part of what is left (a quarter of the funds, ten points of political capital)
+    // is confirmed by holding it down; a quick click, a number key or Enter arms it and the second one commits
+    const res0 = view.resources || {};
+    const weighty = (c) => !!c.available && ((c.cost?.funds > 0 && c.cost.funds >= Math.max(1, (res0.funds || 0) * 0.25)) || (c.cost?.pc || 0) >= 10);
+    const share = (c) => { const f = c.cost?.funds > 0 && res0.funds > 0 ? Math.round((c.cost.funds / res0.funds) * 100) : 0; return f >= 10 ? h('span', { class: 'dec-chip', dataset: { tone: f >= 25 ? 'heavy' : '' } }, T('hud.dec.share', { n: Math.min(999, f) })) : null; };
+    let armed = null; let holdTimer = 0;
+    const disarm = () => { clearTimeout(holdTimer); holdTimer = 0; for (const b of choices.querySelectorAll('.is-holding')) b.classList.remove('is-holding'); };
+    function bindChoice(btn, c, heavy) {
+      if (!heavy) { btn.addEventListener('click', () => pick(c)); return; }
+      const HOLD = 900;
+      btn.addEventListener('pointerdown', (ev) => {
+        if (chosen || ev.button > 0) return;
+        disarm(); btn.classList.add('is-holding');
+        holdTimer = setTimeout(() => { holdTimer = 0; btn.dataset.held = '1'; btn.classList.remove('is-holding'); pick(c); }, HOLD);
+      });
+      for (const type of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(type, () => { if (holdTimer) disarm(); });
+      // click without a completed hold (a tap, Enter, Space, a number key, assistive tech): arm first, commit on the next
+      btn.addEventListener('click', () => {
+        if (chosen || btn.dataset.held) return;
+        if (armed === c.id) { pick(c); return; }
+        armed = c.id; tw.skip(); uiSound('ui.click');
+        for (const b of choices.querySelectorAll('.is-armed')) b.classList.remove('is-armed');
+        btn.classList.add('is-armed'); error.hidden = false; setKids(error, document.createTextNode(t('hud.dec.armed')));
+      });
     }
 
     async function pick(c) {
       if (chosen) return;
       tw.skip();
       if (!c.available) { uiSound('ui.error'); return; }
-      chosen = true; uiSound('decision.choose');
+      chosen = true; disarm(); error.hidden = true; uiSound('decision.choose');
       let res;
       try { res = await resolve(c.id); } catch (e) { res = { ok: false, reason: 'hud.error.generic' }; }
       if (!res?.ok) { chosen = false; error.hidden = false; setKids(error, document.createTextNode(t(res?.reason || 'hud.reason.unavailable'))); return; }
@@ -66,10 +97,10 @@ export function presentDecision(ctx, d, { resolve, index = 1, total = 1 }) {
     const onKey = (ev) => {
       if (chosen) return;
       if (ev.key === ' ' || ev.key === 'Enter') { if (!tw.done?.()) { /* first press completes the text */ } tw.skip(); return; }
-      const n = Number(ev.key); if (n >= 1 && n <= d.choices.length) { ev.preventDefault(); pick(d.choices[n - 1]); }
+      const n = Number(ev.key); if (n >= 1 && n <= d.choices.length) { ev.preventDefault(); const c = d.choices[n - 1]; if (weighty(c)) choices.children[n - 1]?.click(); else pick(c); }
     };
     const modal = Modal({ title: T(d.titleKey, params), kicker: T(keyOr(`hud.dec.cat.${d.category}`, 'hud.dec.cat.ops')), size: 'lg', dismissible: false, class: ['modal-hud', 'modal-decision', d.urgent && 'is-urgent'].filter(Boolean).join(' '), body,
-      onClose: () => { modal.card.removeEventListener('keydown', onKey); tw.destroy?.(); done(); } });
+      onClose: () => { disarm(); modal.card.removeEventListener('keydown', onKey); tw.destroy?.(); done(); } });
     modal.el.classList.add('backdrop-decision');
     modal.card.addEventListener('keydown', onKey);
     modal.card.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) tw.skip(); });

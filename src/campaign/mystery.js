@@ -24,6 +24,8 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
   const story = () => plugin.story;
 
   // ---- the Evidence Board model (what src/ui/campaign/board.js draws)
+  /** The engine's purse ({ funds, pc }) while a game is running; null headless before the first view. */
+  const engineRes = () => { try { const r = story().ctx()?.sim.view()?.resources; return r && Number.isFinite(r.funds) ? { funds: r.funds, pc: r.pc } : null; } catch { return null; } };
   const board = {
     axes: P.HYPOTHESIS_AXES, chips: P.BOARD_RULES.chips, minChips: P.BOARD_RULES.commit.minChips,
     state() {
@@ -34,7 +36,8 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
         alloc: v.board, cred: v.meters.cred, proof: Math.round(v.meters.proof), proofLevels: P.BOARD_RULES.proofLevels, next,
         locked: v.phase !== 'running' || !v.mandate || v.act === 'prologue',
         commits: Object.fromEntries(Object.entries(v.commits).map(([k, c]) => [k, { option: c.option, since: t('campaign.board.since', { act: actRoman(c.act) }) }])),
-        ledger: [{ label: t('campaign.ledger.funds'), value: Math.round(v.meters.funds) }, { label: t('campaign.ledger.pc'), value: Math.round(v.meters.pc) }],
+        // one budget: the engine is the treasury (the top bar shows it); the board repeats it so a price can be judged in place
+        ledger: (() => { const r = engineRes(); return r ? [{ label: t('campaign.ledger.funds'), value: Math.round(r.funds) }, { label: t('campaign.ledger.pc'), value: Math.round(r.pc) }] : []; })(),
         unlocked: v.actions.map((a) => ({ id: a.id, axis: a.axis, name: a.name, desc: a.desc, buyable: true, done: notes.bought.includes(a.id),
           costLabel: [a.cost.funds ? t('campaign.cost.funds', { n: a.cost.funds }) : '', a.cost.pc ? t('campaign.cost.pc', { n: a.cost.pc }) : '', a.cost.days ? t('campaign.cost.days', { n: a.cost.days }) : ''].filter(Boolean).join(' · ') })),
         evidence: v.evidence.map((e) => ({ id: e.id, grade: e.grade, title: e.title, text: e.text, act: e.act, srcLabel: srcLabel(e.src), actLabel: e.act ? t('campaign.board.actN', { n: actRoman(e.act) }) : '' })),
@@ -42,9 +45,9 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
       };
     },
     setAllocation: (axis, chips) => story().run(() => runner.setAllocation(axis, chips)),
-    commit: (axis, opt) => story().run(() => runner.commit(axis, opt)),
+    commit(axis, opt) { const r = story().run(() => runner.commit(axis, opt)); if (r?.ok) story().ctx()?.audio?.sfx('stamp'); return r; },
     revoke: (axis) => story().run(() => runner.revoke(axis)),
-    buy(id) { const r = story().run(() => runner.act(id)); if (r.ok && !notes.bought.includes(id)) notes.bought.push(id); return r; },
+    buy(id) { const r = story().run(() => runner.act(id, engineRes() || {})); if (r.ok && !notes.bought.includes(id)) notes.bought.push(id); return r; },
     commitTerms(axisId, optId) {
       const key = ACT_KEY(runner.view().act); const c = P.BOARD_RULES.commit;
       return {
@@ -53,7 +56,7 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
       };
     },
     revokeTerms() { const c = P.BOARD_RULES.commit.revokeCost; return t('campaign.board.revoke.costMystery', { cred: Math.abs(c.cred), pc: Math.abs(c.pc), days: c.days }); },
-    reasonKey: (r) => (['committed', 'invalid', 'confidence', 'locked', 'funds', 'none'].includes(r) ? `campaign.reason.${r}` : 'campaign.reason.generic'),
+    reasonKey: (r) => (['committed', 'invalid', 'confidence', 'locked', 'funds', 'pc', 'none'].includes(r) ? `campaign.reason.${r}` : 'campaign.reason.generic'),
     reports() {
       return story().reports().map((r) => {
         const a = actDef(r.act); const e = r.entry || {};
@@ -91,6 +94,7 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
       ],
       stings: (r.stings || []).filter(Boolean),
       unlocks: { archive: P.CHAPTERS.map((c) => c.id), total: P.TRUTH_PACKAGES.length },
+      replayOptions: { ...(options?.difficulty ? { difficulty: options.difficulty } : {}), ...(options?.mode ? { mode: options.mode } : {}) },
     };
   }
 
@@ -100,6 +104,26 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
     delegate: (id) => runner.skipChapter(id),
     chapterVars: () => P.logic.packageVars(runner.state.campaign.pkg),
     filterEvent: STORY_FILTER,
+    // the cue sheet: the UNKNOWN theme never cadences until the truth is proved; reversals land in silence first
+    scoreBeat(id, b) {
+      const x = b.music?.intensity ?? 0.3; const own = (mood, k = x) => ({ mood, intensity: k, theme: 'unknown' });
+      switch (id) {
+        case 'beat.cold-open': return { music: { mood: 'mystery', intensity: 0.12 }, place: 'space' };
+        case 'beat.title': return { music: { mood: 'mystery', intensity: 0.3 }, stinger: 'question' };
+        case 'beat.board': return { music: { mood: 'investigation', intensity: 0.25 }, cues: [{ sfx: 'paper', delay: 800 }] };
+        case 'beat.second-point': return { music: { mood: 'mystery', intensity: 0.45 }, stinger: 'discovery' };
+        case 'beat.conviction': return { music: { mood: 'investigation', intensity: 0.55 } };
+        case 'beat.reversal-1': return { music: { mood: 'none', intensity: 0 }, place: 'empty-room', placeLevel: 0.4, stinger: 'badnews' };
+        case 'beat.reversal-2': return { music: own('crisis'), stinger: 'badnews' };
+        case 'beat.reveal': return { music: { mood: 'hope', intensity: 0.35, theme: 'unknown' }, stinger: 'reveal' };
+        case 'beat.no-reveal': return { music: { mood: 'mystery', intensity: 0.2 }, stinger: 'question' };
+        case 'beat.hearing': return { music: { mood: 'briefing', intensity: 0.4, theme: 'main' }, place: 'press-room' };
+        case 'beat.run-out': return { music: { mood: 'mystery', intensity: 0.15 }, place: 'wind-coast', placeLevel: 0.4 };
+        case 'beat.aar': return { music: { mood: 'elegy', intensity: 0.12 }, place: 'archive' };
+        case 'beat.sting': return { music: { mood: 'none', intensity: 0 }, place: 'space', stinger: 'question' };
+        default: return { music: own(b.music?.mood === 'calm' ? 'mystery' : b.music?.mood || 'mystery') };
+      }
+    },
     present: {
       checkpoint(ctx, c) {
         const a = actDef(c.act); const e = c.entry || {}; const name = a ? locNow(a.name) : '';
@@ -115,6 +139,10 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
   plugin.story.board = board;
   // globe look: the unknown-pathogen grade until the proof ladder is climbed; missing data drains colour
   plugin.look = () => { const m = runner.view().meters; const top = P.BOARD_RULES.proofLevels.length - 1; return { grade: m.proof >= top ? null : 'mystery', amount: 0.8 - 0.12 * Math.min(top, m.proof || 0), fog: Math.max(0, 0.5 - 0.12 * (m.proof || 0)) }; };
+  // the day's music: UNKNOWN theme with long silences, opening out as the proof ladder is climbed; the broken commander's
+  // theme takes over when nobody believes the desk any more
+  plugin.score = () => { const m = runner.view().meters; const top = P.BOARD_RULES.proofLevels.length - 1; const k = Math.min(1, (m.proof || 0) / top);
+    return { mood: k >= 1 ? 'investigation' : 'mystery', theme: k >= 1 ? null : 'unknown', intensity: 0.12 + 0.2 * k, confidence: Math.min((m.cred ?? 100), (m.believed ?? 100)) / 100, place: 'ops-room' }; };
   plugin.story.titleKey = 'campaign.unknown.title';
   plugin.story.act = () => { const v = runner.view(); const a = actDef(v.act); return { name: a?.name, day: v.day, from: a?.days[0] ?? 0, to: a?.days[1] ?? 0, mandate: v.mandate }; };
   const baseSerialize = plugin.serialize;

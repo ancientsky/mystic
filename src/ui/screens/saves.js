@@ -5,7 +5,7 @@ import { Button, IconButton } from '../kit/controls.js';
 import { confirmDialog } from '../kit/overlay.js';
 import { fmtCompact, fmtNum, getLangInfo, hasKey, t } from '../../i18n/index.js';
 import { Page } from './chrome.js';
-import { nameById } from './catalog.js';
+import { nameById, saveTitle } from './catalog.js';
 import { artCanvas, artKindFor } from './pathogen-art.js';
 
 export function saveErrorKey(err) { const k = `ui.saveErr.${err?.code}`; return hasKey(k) ? k : 'ui.saveErr.unknown'; }
@@ -14,7 +14,7 @@ export function download(blob, name) {
   const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-const when = (ms) => new Intl.DateTimeFormat(getLangInfo().bcp47, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ms);
+export const when = (ms) => new Intl.DateTimeFormat(getLangInfo().bcp47, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ms);
 
 /** SavesPanel(app, { mode: 'load'|'save', onDone? }) */
 export function SavesPanel(app, { mode = 'load', onDone } = {}) {
@@ -39,7 +39,7 @@ export function SavesPanel(app, { mode = 'load', onDone } = {}) {
     const m = s?.meta ?? {}; const sc = m.scenarioId ?? m.scenario;
     const info = !s ? h('div', { class: 'save-empty' }, T('ui.save.empty'))
       : s.corrupt ? h('div', { class: 'save-corrupt' }, icon('warning'), h('span', null, T('ui.save.corrupt')))
-        : h('div', { class: 'save-info' }, h('div', { class: 'save-title' }, nameById(app.catalogs, 'sc', sc)),
+        : h('div', { class: 'save-info' }, h('div', { class: 'save-title' }, saveTitle(app.catalogs, m)),
           h('div', { class: 'save-meta' }, [T('ui.dayN', { n: m.day ?? 0 }), m.doctrine && nameById(app.catalogs, 'doc', m.doctrine), m.difficulty && nameById(app.catalogs, 'diff', m.difficulty), m.commander].filter(Boolean).map((x) => h('span', null, x))),
           h('div', { class: 'save-meta save-date' }, h('span', null, T(() => when(s.savedAt)))));
     let thumb = h('div', { class: 'save-thumb' });
@@ -68,6 +68,7 @@ export function SavesPanel(app, { mode = 'load', onDone } = {}) {
   });
   const importBtn = Button({ label: T('ui.save.import'), icon: 'upload', onClick: () => file.click() });
   scope.add(app.storage.onChange(draw)); draw();
+  import('../../campaign/index.js').then((m) => m.loadCampaigns()).then(draw).catch(() => {}); // campaign names
   const note = app.storage.volatile ? T('ui.save.volatile') : T('ui.save.note', { n: fmtNum(app.storage.MANUAL_SLOTS.length) });
   return { el: h('div', { class: 'saves' }, list, h('div', { class: 'saves-foot' }, h('p', null, note), importBtn, file)), destroy: () => scope.destroy() };
 }

@@ -3,6 +3,7 @@ import { infoSummary } from './infosec.js';
 import { revealBoard } from './board.js';
 import { DIFFICULTIES, SURV_IDS } from './catalogs.js';
 import { clamp, clamp01, emit, logT } from './util.js';
+import { counterfactual, unforked } from './cf.js';
 // --- since round 2
 import { evalCondition } from './events.js';
 import { contentOf } from './registry.js';
@@ -35,6 +36,8 @@ export const INFO_ENDINGS = Object.freeze({
   phantom_dispelled: E('phantom_dispelled', 'triumphant', 'contained', ['phantom_scars', 'phantom_panic']),
   phantom_scars: E('phantom_scars', 'bittersweet', 'contained', ['phantom_dispelled', 'phantom_panic']),
   phantom_panic: E('phantom_panic', 'grim', 'catastrophe', ['phantom_scars', 'phantom_dispelled']),
+  // historical replays (round 4): the run stops where the record stops — nobody is judged for living through history
+  record_ends: E('record_ends', 'bittersweet', 'record', []),
 });
 export const CODAS = Object.freeze({
   second_pathogen: { id: 'second_pathogen', key: 'sim.coda.second_pathogen' },
@@ -63,6 +66,7 @@ export function coverageByIncome(state, world) {
 export function classifyEnding(state, world, trigger) {
   const st = state.stats, m = state.main, me = state.meters, f = state.flags;
   const saved = state.savedFrac || 0, sinceDet = state.detect.detectDay >= 0 ? state.day - state.detect.detectDay : state.day;
+  if (state.era && state.era.replay && (trigger === 'timeout' || trigger === 'record' || (LOSS_TRIGGERS.has(trigger) && trigger !== 'resigned'))) return 'record_ends';
   if (trigger === 'catastrophe') return 'catastrophe';
   if (trigger === 'collapse') return 'system_collapse';
   if (trigger === 'ruin') return 'economic_ruin';
@@ -120,6 +124,22 @@ export function endingDef(state, id) {
 
 /** Triggers after which the story is not over: the aftermath (inquiry, memorial, funding cliff) may still change how it reads. */
 const AFTERMATH_TRIGGERS = new Set(['contained', 'eliminated', 'extinct', 'endemic', 'info_cleared']);
+/**
+ * Historical replays (an era with `historicalOutcome.days`, unless `replay: false`): command cannot be lost — history
+ * itself would trip every loss rule; a replay that runs out (timeout / maxDays) ends as `record_ends`. The would-be loss is recorded once per trigger in
+ * `state.stats.censure` (summary.replay) and announced as a `censure` event.
+ */
+function held(state, trigger) {
+  const era = state.era;
+  if (!era || !era.replay) return false;
+  const cs = state.stats.censure || (state.stats.censure = {});
+  if (cs[trigger] === undefined) {
+    cs[trigger] = state.day;
+    emit(state, { type: 'censure', key: 'sim.censure.' + trigger, trigger, sev: 'warn' });
+    logT(state, 'censure', { trigger });
+  }
+  return true;
+}
 function finish(state, world, trigger, forced) {
   if (state.afterDays > 0 && !forced && AFTERMATH_TRIGGERS.has(trigger)) {
     if (!state.after) {
@@ -203,8 +223,8 @@ export function checkEnd(state, world, env) {
   if (state.nat) return checkEndNational(state, world, env);
   const m = state.main, st = state.stats, diff = DIFFICULTIES[state.config.difficulty], sc = state.path, c = state.endc;
   const detected = state.detect.detectDay >= 0, since = detected ? state.day - state.detect.detectDay : -1;
-  if (m.tot.dead >= sc.catDeaths * diff.catMult) return finish(state, world, 'catastrophe');
-  if (state.meters.conf <= 0) return finish(state, world, 'mandate');
+  if (m.tot.dead >= sc.catDeaths * diff.catMult && !held(state, 'catastrophe')) return finish(state, world, 'catastrophe');
+  if (state.meters.conf <= 0 && !held(state, 'mandate')) return finish(state, world, 'mandate');
   if (detected) {
     c.quiet = m.tot.act === 0 && m.tot.hosp === 0 && !dormant(state) ? c.quiet + 1 : 0;
     if (c.quiet >= 10) return finish(state, world, 'extinct');
@@ -212,11 +232,11 @@ export function checkEnd(state, world, env) {
     if (m.tot.overload > 0) for (let i = 0; i < n; i++) if (m.occ[i] > 0.95) over += env.wc.pop[i];
     over /= env.wc.totalPop; if (over > st.peakOverPop) st.peakOverPop = over;
     c.collapse = over >= 0.35 ? c.collapse + 1 : Math.max(0, c.collapse - 2);
-    if (c.collapse >= 50) return finish(state, world, 'collapse');
+    if (c.collapse >= 50 && !held(state, 'collapse')) return finish(state, world, 'collapse');
     c.ruin = m.econ < 0.62 ? c.ruin + 1 : Math.max(0, c.ruin - 1);
-    if (c.ruin >= 60) return finish(state, world, 'ruin');
+    if (c.ruin >= 60 && !held(state, 'ruin')) return finish(state, world, 'ruin');
     c.frac = state.meters.sol <= 0.04 ? c.frac + 1 : 0;
-    if (c.frac >= 30) return finish(state, world, 'fractured');
+    if (c.frac >= 30 && !held(state, 'fractured')) return finish(state, world, 'fractured');
     const perceived = m.tot.d7 + 0.3 * Math.max(0, state.dTrue7 - m.tot.d7);
     const calm = since >= 300 && perceived < Math.max(sc.deathRef * 0.12, 1) && perceived < st.peakD7 * 0.25 + 1 && m.tot.overload <= 2 && m.tot.str < 0.25
       && (m.tot.immune >= 0.45 || m.vax.ready || state.rtTrue < 1.05) && m.tot.t7 < st.peakT7 * 0.35 + 5;
@@ -232,18 +252,18 @@ export function checkEnd(state, world, env) {
 function checkEndNational(state, world, env) {
   const nat = state.nat, a = nat.agg, m = state.main, st = state.stats, diff = DIFFICULTIES[state.config.difficulty], c = state.endc;
   if (m.tot.t7 > st.peakT7) st.peakT7 = m.tot.t7;
-  if (a.dead >= nat.catDeaths * diff.catMult) return finish(state, world, 'catastrophe');
-  if (state.meters.conf <= 0) return finish(state, world, 'mandate');
+  if (a.dead >= nat.catDeaths * diff.catMult && !held(state, 'catastrophe')) return finish(state, world, 'catastrophe');
+  if (state.meters.conf <= 0 && !held(state, 'mandate')) return finish(state, world, 'mandate');
   nat.lyLow = meter(state, 'ly') < 8 ? nat.lyLow + 1 : 0;
-  if (nat.lyLow >= 30) return finish(state, world, 'no_confidence');
+  if (nat.lyLow >= 30 && !held(state, 'no_confidence')) return finish(state, world, 'no_confidence');
   nat.localLow = meter(state, 'local') < 12 ? nat.localLow + 1 : 0;
-  if (nat.localLow >= 21) return finish(state, world, 'split');
+  if (nat.localLow >= 21 && !held(state, 'split')) return finish(state, world, 'split');
   if (state.detect.detectDay >= 0) {
     nat.collapse = a.overPop >= 0.35 ? nat.collapse + 1 : Math.max(0, nat.collapse - 2);
     if (a.overPop > st.peakOverPop) st.peakOverPop = a.overPop;
-    if (nat.collapse >= 40) return finish(state, world, 'collapse');
+    if (nat.collapse >= 40 && !held(state, 'collapse')) return finish(state, world, 'collapse');
     nat.ruin = a.econ < 0.62 ? nat.ruin + 1 : Math.max(0, nat.ruin - 1);
-    if (nat.ruin >= 60) return finish(state, world, 'ruin');
+    if (nat.ruin >= 60 && !held(state, 'ruin')) return finish(state, world, 'ruin');
     c.quiet = m.tot.act === 0 && m.tot.hosp === 0 && !dormant(state) ? c.quiet + 1 : 0;
     if (c.quiet >= 10) return finish(state, world, 'extinct');
     // eliminated at home and no longer threatened from outside (or protected against it)
@@ -265,10 +285,10 @@ const gradeOf = (x) => (x >= 88 ? 'S' : x >= 76 ? 'A' : x >= 64 ? 'B' : x >= 52 
 export function summarize(state, world) {
   const m = state.main, sh = state.shadow, st = state.stats, me = state.meters, d = state.detect, f = state.flags;
   let endingId = state.ended ? state.ended.endingId : null, e = endingId ? endingDef(state, endingId) : null;
-  if (!endingId) { const sd = pickScripted(state, world, 'timeout', false); if (sd) { endingId = sd.id; e = sd; } else { endingId = classifyEnding(state, world, 'timeout'); e = ENDINGS[endingId]; } }
+  if (!endingId) { const sd = pickScripted(state, world, 'timeout', false); if (sd) { endingId = sd.id; e = sd; } else { endingId = classifyEnding(state, world, 'timeout'); e = ENDINGS[endingId] || INFO_ENDINGS[endingId]; } }
   if (!e) e = { id: endingId, tone: state.ended.tone || 'bittersweet', outcome: state.ended.outcome || 'endemic', titleKey: 'sim.ending.custom.title', epilogueKey: 'sim.ending.custom.epilogue', roads: [] };   // content pack not attached
   const nat = state.nat || null;
-  const saved = nat ? (nat.agg.shDead > 50 ? clamp(1 - nat.agg.dead / nat.agg.shDead, -1, 1) : (nat.agg.dead <= nat.agg.shDead ? 0.7 : 0))
+  const saved = unforked(state) ? 0 : nat ? (nat.agg.shDead > 50 ? clamp(1 - nat.agg.dead / nat.agg.shDead, -1, 1) : (nat.agg.dead <= nat.agg.shDead ? 0.7 : 0))
     : sh.tot.dead > 200 ? clamp(1 - m.tot.dead / sh.tot.dead, -1, 1) : (m.tot.dead <= sh.tot.dead ? 0.7 : 0);
   const emerge = d.emergeDay;
   const t717 = {
@@ -358,7 +378,8 @@ export function summarize(state, world) {
     board,
     national: nat ? { home: nat.home, population: nat.pop, deaths: nat.agg.dead, reportedDeaths: nat.agg.repD, infections: nat.agg.cum, reportedCases: nat.agg.rep, counterfactualDeaths: nat.agg.shDead,
       deathsPerMillion: Math.round(nat.agg.dead * 1e7 / nat.pop) / 10, hospOverloadDays: nat.overDays, vaxCoverage: Math.round(nat.agg.vax * 1000) / 1000, trust: nat.agg.trust, economy: nat.agg.econ, minEconomy: nat.minEcon > 1 ? nat.agg.econ : nat.minEcon,
-      strategy: nat.strategy, phase: nat.phase, closedDays: nat.closedDays, importedCaught: nat.impRep, briefings: nat.brief.held, briefingsMissed: nat.brief.missed, peakBurnout: nat.peakBurn,
+      strategy: nat.strategy, phase: nat.phase, closedDays: nat.closedDays, importedCaught: nat.impRep, briefings: nat.brief.held, briefingsMissed: nat.brief.missed,
+      briefing: { total: nat.brief.held, inPerson: nat.brief.held - nat.brief.missed, delegated: nat.brief.missed }, peakBurnout: nat.peakBurn,
       meters: Object.fromEntries((state.mdefs || []).map((d) => [d.id, Math.round(state.flags[d.flag] ?? d.init)])) } : null,
     customMeters: state.mdefs && !nat ? Object.fromEntries(state.mdefs.map((d) => [d.id, Math.round(state.flags[d.flag] ?? d.init)])) : null,
     coda: coda ? { ...coda } : null,
@@ -368,6 +389,8 @@ export function summarize(state, world) {
     infections: { actual: m.tot.cum, counterfactual: sh.tot.cum, reported: m.tot.rep },
     livesSaved: nat ? Math.round(nat.agg.shDead - nat.agg.dead) : Math.round(sh.tot.dead - m.tot.dead), savedFrac: Math.round(saved * 1000) / 1000,
     sevenOneSeven: t717,
+    counterfactual: counterfactual(state, nat ? nat.agg.dead : m.tot.dead, nat ? nat.agg.shDead : sh.tot.dead),
+    replay: state.era && state.era.replay ? { until: state.era.replay, censures: { ...(st.censure || {}) } } : null,
     meters: { trust: m.trust, economy: m.econ, confidence: me.conf, credibility: me.cred, solidarity: me.sol, infodemic: m.infodemic },
     stats: { ...st, policyDays: { ...st.policyDays }, vaccineCoverage: m.tot.vaxed, coverageHighIncome: covH, coverageLowIncome: covL, surveillanceLevels: ss,
       objectivesDone: state.objectives.done, objectivesFailed: state.objectives.failed, countriesAffectedTrue: m.cum.filter((x) => x > 0).length },

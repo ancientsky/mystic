@@ -4,7 +4,8 @@ import { infoView } from './infosec.js';
 import { NPI_IDS, NPI_COUNT, SURV_PROGRAMS, DIFFICULTIES } from './catalogs.js';
 import { TECH_TREE, techBlocked, researchSlots, activeResearch, techStartCost } from './tech.js';
 import { wcache } from './worldcache.js';
-import { clamp, clamp01 } from './util.js';
+import { clamp, clamp01, calDate } from './util.js';
+import { natStage, eraTerms } from './voice.js';
 import { estimate, teamStrength } from './player.js';
 import { rtFromEmas, mainRoute } from './news.js';
 import { describeDecision, authority } from './events.js';
@@ -140,7 +141,7 @@ export function getView(state, world, opts) {
     transmissibility: s.id === 0 ? 1 : (state.surv.genomics >= 2 || state.day - s.detDay > 30 ? r2(s.tr) : null), immuneEscape: s.id === 0 ? 0 : (state.day - s.detDay > 20 ? r2(s.esc) : null), severity: s.id === 0 ? 1 : (state.day - s.detDay > 40 ? r2(s.sev) : null) }));
   const hist = state.hist;
   const view = {
-    day: state.day, startISO: state.config.startISO, phase, mode: state.config.mode || 'global', ended: state.ended ? { ...state.ended } : null, blocked: state.pendingDecisions.length > 0,
+    day: state.day, startISO: state.config.startISO, phase, phaseKey: state.nat && !state.ended ? 'sim.nat.stage.' + natStage(state.nat) : 'sim.phase.' + phase, mode: state.config.mode || 'global', ended: state.ended ? { ...state.ended } : null, blocked: state.pendingDecisions.length > 0,
     scenario: sc.custom
       ? { id: sc.hidden ? (sc.publicId || 'unknown') : sc.id, nameKey: sc.nameKey, name: sc.name || null, custom: true, hidden: !!sc.hidden, difficulty: state.config.difficulty, doctrine: state.config.doctrine }
       : { id: state.config.scenarioId, nameKey: kn.identified || !sc.novel || state.config.scenarioId !== 'diseasex' ? `sim.sc.${state.config.scenarioId}.name` : 'sim.sc.diseasex.name', difficulty: state.config.difficulty, doctrine: state.config.doctrine },
@@ -183,8 +184,9 @@ export function getView(state, world, opts) {
     national: state.nat ? nationalView(state, world) : null,
     board: state.board ? boardView(state) : null,
     info: state.info ? infoView(state) : null,
+    terms: eraTerms(state.era ? state.era.year : calDate(state.config.startISO, state.day).year),
     era: state.era ? { year: state.era.year, label: state.era.label || null, techDenied: state.era.tech.deny.slice(), actionsDenied: state.era.actions.deny.slice(), surveillanceMax: { ...state.era.survMax },
-      travel: { ...state.era.travel }, info: { ...state.era.info }, health: { ...state.era.health }, historicalOutcome: state.era.historicalOutcome, beatsFired: Object.keys(state.eraBeats || {}) } : null,
+      travel: { ...state.era.travel }, info: { ...state.era.info }, health: { ...state.era.health }, historicalOutcome: state.era.historicalOutcome, replayUntil: state.era.replay || null, censures: { ...(state.stats.censure || {}) }, beatsFired: Object.keys(state.eraBeats || {}) } : null,
     customMeters: state.mdefs ? state.mdefs.map((d) => ({ id: d.id, value: Math.round(state.flags[d.flag] ?? d.init), good: d.good, flag: d.flag, name: d.name || null, nameKey: d.nameKey || null })) : null,
     calendar: state.calNow ? { month: state.calNow.month, year: state.calNow.year, festivals: Object.keys(state.calNow.fest), mobility: state.calNow.mob } : null,
     content: state.content ? { hash: state.content.hash, attached: !contentOf(state).empty } : null,

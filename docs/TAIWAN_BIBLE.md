@@ -387,10 +387,13 @@ This is a simulation data set, **not a citable source**. Baseline: end of 2023, 
 
 ### Fact check (2026-12-25)
 
-The full table, with a source for each claim, is `src/data/taiwan/factcheck.js`: 84 claims: 52 verified, 21 secondary, 11 unverified.
+The full table, with a source for each claim, is `src/data/taiwan/factcheck.js`: 91 claims: 65 verified-original, 13 verified-extract, 7 secondary, 6 unverified.
+Before the original pages could be opened it was 84 claims: 52 verified (all by extract), 21 secondary, 11 unverified.
 
-**How it was read:** through extracts from a web search service. The authoring environment cannot reach cdc.gov.tw or law.moj.gov.tw,
-so no page was opened in full. "Verified" means the authority's own page, or a peer-reviewed paper, states the claim in that extract.
+**How it was read.** "Verified-original" means the page was opened and the passage read, on cdc.gov.tw, law.moj.gov.tw, who.int, ecdc.europa.eu or
+PubMed Central. "Verified-extract" means only a search extract was seen: mohw.gov.tw and the file store behind `www.cdc.gov.tw/Uploads`
+(`sacdctwnprddata01.blob.core.windows.net`) were not reachable, and the US CDC site refuses automated readers. Each entry gives the article
+or page title and a paraphrase of 25 words or fewer.
 
 | Text corrected | Was | Now |
 |---|---|---|
@@ -399,21 +402,26 @@ so no page was opened in full. "Verified" means the authority's own page, or a p
 | False-positive TB cultures (`eleven-people-one-tube`) | 2–3% | About 1–3.5% |
 | Meningococcal disease (`nineteen-minutes-of-singing`) | One in ten die; 1–2 in ten survivors harmed | 10–15 in 100 die; one in five harmed |
 | Listeriosis incubation (`the-cold-dish`) | Usually 1–4 weeks | Often 2–3 weeks, up to about 70 days |
-| Neonatal tetanus onset (`the-seventh-day-without-a-name`) | 3–21 days | 3–14 days, about day 7 |
+| Neonatal tetanus onset (`the-seventh-day-without-a-name`) | 3–21 days, then 3–14 days | 3 days to 2 weeks, about day 6 or 7, at the latest about day 28 |
 | Pertussis vaccine in pregnancy (`quietest-cough`) | Weeks 28–36 | Weeks 27–36 |
 | Group A strep threshold (`the-fourth-operation`) | Two cases in a short period | Two of the same strain; one is often enough now |
 | 2018 measles cluster (`white_coat`) | One case with 852 contacts | More than 4,600 contacts in all |
 | Negative-pressure capacity (`codex.ward`) | About 1,100 rooms | About a thousand beds |
-| Cremation within 24 hours (`funeral_capacity`) | A rule | Usual practice |
+| Cremation within 24 hours (`funeral_capacity`) | A rule, then "as a rule" | A custom of the funeral trade; the law sets 24 hours only for category 1 diseases |
+| Botulinum antitoxin (`nine-hours-of-sky`) | One central stockpile | Held at the six CDC regional centres |
 | African swine fever (`unknown_origin_meat`) | Stopped at 2018 | Adds the first domestic case, October 2025 |
 
-**Not found, so a practitioner should read the scene** (`PRACTITIONER_REVIEW` lists the content ids): antitoxin requests; priority when
-rabies immunoglobulin is short; return to food work after typhoid; Taiwan's own flight-contact practice; legionella action levels and mist
-equipment; Hib prophylaxis at home; travellers without a yellow fever certificate; extent of dengue spraying; who pays for HIV post-exposure
-treatment after assault, and current PrEP criteria; syphilis testing at delivery; contract disputes at the airport; hospital deposits
-without papers; island transfer and malaria drug stock; CJD and *Candida auris* procedures; county counts of hospitals and beds.
+**Settled by the original pages** and taken off the practitioner list: the botulinum antitoxin route; return to food work after typhoid (three
+negatives, two for paratyphoid); hospital legionella action levels; Hib prophylaxis at home (a child under five); dengue spraying (50 metres,
+auxiliary, local government decides); costs after a sexual assault; PrEP criteria; a further syphilis test before delivery (advised at high
+risk); CJD and *Candida auris* precautions (the last by extract).
 
-Sources differ on 2015 dengue deaths (218–228), so the text says "more than two hundred". The FETP is dated 1984 in most sources, 1983 in one.
+**Left to practice, so a practitioner should read the scene** (`PRACTITIONER_REVIEW` lists the content ids): priority when rabies immunoglobulin
+is short; requesting diphtheria antitoxin; the current flight chapter of the TB manual; public mist equipment; travellers without a yellow fever
+certificate; contract disputes at the airport; hospital deposits without papers; island transfer and malaria drug stock; county counts of
+isolation hospitals and negative-pressure beds.
+
+The 2015 dengue season is given as 43,419 local cases and 228 deaths; earlier releases have lower totals, so the text says "more than two hundred".
 
 **Coordination pack, for a person with field experience to check:** division of powers under the Communicable Disease Control Act and the fines, how
 cases are assigned when residence, workplace and place of infection differ, real system screens and hand-off states, contract and budget cycles, and

@@ -4,6 +4,7 @@
 import { h, T, t, icon, cls, data, costChips, setKids, addKids } from './util.js';
 import { TopBar } from './topbar.js';
 import { Situation } from './situation.js';
+import { FilmGrain } from './film.js';
 import { Context } from './context.js';
 import { Objectives } from './objectives.js';
 import { Dock, DESKS } from './dock.js';
@@ -39,7 +40,9 @@ export function createHud(ctx) {
   if (ext.objectives === false) objectives.el.hidden = true;
   if (ext.context === false) right.el.hidden = true;
   if (ctx.ext) rightCol.prepend(slots['right-top']);
-  const el = h('div', { class: 'hud', dataset: { hud: 'root', campaign: ctx.ext ? '1' : null } }, top, top.saved, leftCol, ctx.ext ? slots['center-top'] : null, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, h('div', { class: 'hud-bottom' }, dock, ticker), hover);
+  const el = h('div', { class: 'hud', dataset: { hud: 'root', campaign: ctx.ext ? '1' : null } }, top, top.saved, leftCol, ctx.ext ? slots['center-top'] : null, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, h('div', { class: 'hud-bottom' }, dock, ticker), hover, FilmGrain());
+  // the sheets arrive one after another when the map first comes up (styles/hud-film.css)
+  el.classList.add('is-entering'); const enterTimer = setTimeout(() => el.classList.remove('is-entering'), 1800);
   if (ext.saved === false) top.saved.hidden = true;
   setKids(root, el);
   function mountWidgets() {
@@ -51,6 +54,7 @@ export function createHud(ctx) {
 
   let view = null; let meta = { threat: 0 }; let modalPanel = null; let modalId = null; let destroyed = false; let unread = 0;
   let hinted = null; let hintTimer = 0;
+  let wasCalm = null;
 
   // ---- modal panels (one at a time)
   const MODALS = { tech: TechPanel, teams: TeamsPanel, intel: IntelPanel, log: LogPanel };
@@ -129,6 +133,9 @@ export function createHud(ctx) {
     for (const w of widgets) { try { w.update?.(v); } catch (e) { console.error('[hud] widget', e); } }
     if (modalPanel?.update) modalPanel.update();
     data(el, 'threat', String(meta.threat)); data(el, 'phase', v.phase);
+    // progressive disclosure: with nothing detected or pending and a low threat the side sheets recede
+    const calm = !v.blocked && !(v.pendingDecisions?.length) && (meta.threat | 0) <= 2 && !v.ended;
+    if (calm !== wasCalm) { wasCalm = calm; el.classList.toggle('is-calm', calm); }
   }
 
   /** New log entry → ticker, advisor card, unread badge. */
@@ -159,7 +166,10 @@ export function createHud(ctx) {
     sitrep: (dataObj, summary) => SitrepPanel(ctx, dataObj, summary).modal.closed,
     endingCard: (summary) => EndingCard(ctx, summary),
     afterAction: (summary) => AfterAction(ctx, summary),
+    /** A brief loss of signal across the instruments (Phantom skin; no effect elsewhere or in reduced motion). */
+    flicker() { if (destroyed || el.classList.contains('is-signal-lost')) return; el.classList.add('is-signal-lost'); setTimeout(() => el.classList.remove('is-signal-lost'), 700); },
     destroy() {
+      clearTimeout(enterTimer);
       document.documentElement.classList.remove('hud-cine', 'hud-quiet');
       if (destroyed) return; destroyed = true;
       clearHighlight(); offLang(); offResize(); closeModalPanel();

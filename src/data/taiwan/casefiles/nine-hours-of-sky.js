@@ -28,9 +28,9 @@ export default {
     ], 'bot', T('典型的格林－巴利症候群多由下往上，且極少群聚；腸病毒常伴隨發燒，且多為不對稱。對稱、下行、清醒、無燒，加上群聚，首先要想到肉毒桿菌毒素中毒。它不會人傳人，走廊上那些人不必離開。',
       'Classic Guillain–Barré usually ascends and very rarely clusters. Enterovirus tends to bring fever and asymmetry. Symmetrical, descending, alert, afebrile and in a cluster: think of botulism. It does not pass from person to person, and the people in the corridor need not leave.',
       '典型的なギラン・バレー症候群は下から上へ進み、集団発生はごくまれです。エンテロウイルスでは発熱や左右差がよく見られます。左右対称、下行性、意識清明、無熱、そして集団発生なら、まずボツリヌス症を考えます。人から人へはうつらず、廊下の人々が離れる必要はありません。'), 'n.request'),
-    'n.request': scene(T('抗毒素由中央統一儲備，在台灣本島。它不能讓已經麻痺的肌肉醒過來，只能攔住還沒有發生的。每過一小時，就多一點攔不住。\n\n檢驗要在本島做，動物試驗需要好幾天。電話那頭的值班同仁問：「有檢驗結果嗎？」',
-      'Antitoxin is kept in the central stockpile on Taiwan proper. It cannot wake a muscle already paralysed; it can only stop what has not yet happened. Every hour, a little more is past stopping.\n\nThe tests have to be done in Taiwan, and take days. The duty officer on the phone asks: "Do you have a laboratory result?"',
-      '抗毒素は中央が一括して備蓄し、台湾本島にあります。すでに麻痺した筋肉を目覚めさせることはできず、まだ起きていない麻痺を食い止めるだけです。一時間ごとに、間に合わないものが少しずつ増えていきます。\n\n検査は本島でしかできず、何日もかかります。電話の当直が尋ねました。「検査結果はありますか」。'), [
+    'n.request': scene(T('抗毒素存放在疾管署的六個區管中心，都在台灣本島。它不能讓已經麻痺的肌肉醒過來，只能攔住還沒有發生的。每過一小時，就多一點攔不住。\n\n檢驗要在本島做，動物試驗需要好幾天。電話那頭的值班同仁問：「有檢驗結果嗎？」',
+      'Antitoxin is kept at the CDC\'s six regional centres, all of them on Taiwan proper. It cannot wake a muscle already paralysed; it can only stop what has not yet happened. Every hour, a little more is past stopping.\n\nThe tests have to be done in Taiwan, and take days. The duty officer on the phone asks: "Do you have a laboratory result?"',
+      '抗毒素は疾病管制署の六つの地域センターにあり、いずれも台湾本島です。すでに麻痺した筋肉を目覚めさせることはできず、まだ起きていない麻痺を食い止めるだけです。一時間ごとに、間に合わないものが少しずつ増えていきます。\n\n検査は本島でしかできず、何日もかかります。電話の当直が尋ねました。「検査結果はありますか」。'), [
       pick('now', 'n.sample', T('「沒有。這是臨床診斷，請現在就把抗毒素送上直升機。」', '"No. This is a clinical diagnosis. Put the antitoxin on the helicopter now."', '「ありません。臨床診断です。今すぐ抗毒素をヘリに載せてください」'), { add: { serum: 1 }, cost: { time: 1 }, points: 10 }),
       pick('wait', 'n.sample', T('「檢體先送過去，等初步結果再申請。」', '"I will send specimens first and apply once there is a preliminary result."', '「まず検体を送り、一次結果を見て申請します」'), { cost: { time: 4 } }),
     ], { mood: 'crisis' }),

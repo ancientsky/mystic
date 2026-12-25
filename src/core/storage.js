@@ -21,7 +21,7 @@ export class StorageError extends Error {
 const MIGRATIONS = {};
 export function registerMigration(fromVersion, fn) { MIGRATIONS[fromVersion] = fn; }
 
-const META_TEXT = { scenario: 64, scenarioId: 64, doctrine: 64, difficulty: 32, commander: 24, dateISO: 32, label: 80, lang: 8, version: 24, outcome: 32 };
+const META_TEXT = { scenario: 64, scenarioId: 64, doctrine: 64, difficulty: 32, commander: 24, dateISO: 32, label: 80, lang: 8, version: 24, outcome: 32, campaign: 24 };
 const META_NUM = ['day', 'deathsAverted', 'deaths', 'cases', 'playSeconds', 'seed'];
 const THUMB = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const cleanText = (s, max) => s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max);

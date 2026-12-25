@@ -1,6 +1,6 @@
 // Bootstrap: core services → loading screen → live globe → title. Exposes the `app` object phase-2 code plugs into.
 import { bus } from './core/bus.js';
-import { settings } from './core/settings.js';
+import { settings, resolveQuality, migrateHudPrefs } from './core/settings.js';
 import { storage } from './core/storage.js';
 import { profile } from './core/profile.js';
 import { createShortcuts } from './core/shortcuts.js';
@@ -13,7 +13,8 @@ import { buildCatalogs } from './ui/screens/catalog.js';
 import { createFallbackRenderer, createSilentAudio, hasWebGL2 } from './ui/screens/stage-fallback.js';
 import { startAttract, frame as frameGlobe } from './ui/screens/attract.js';
 import { BootScreen } from './ui/screens/boot.js';
-import { TitleScreen } from './ui/screens/title.js';
+import { TitleScreen, attachPhase2 } from './ui/screens/title.js';
+import { CalibrationScreen } from './ui/screens/calibrate.js';
 import { NewGameScreen } from './ui/screens/newgame.js';
 import { SavesScreen, saveErrorKey } from './ui/screens/saves.js';
 import { SettingsScreen } from './ui/screens/settings.js';
@@ -31,7 +32,7 @@ const html = document.documentElement;
 const app = {
   version: VERSION, bus, settings, storage, profile, audio: createSilentAudio(), renderer: null, world: null, sim: null,
   catalogs: buildCatalogs(null), session: null, ui: null, shortcuts: createShortcuts(),
-  isUnlocked, startGame, saveGame, quitToTitle, onFrame, say,
+  isUnlocked, startGame, saveGame, quitToTitle, onFrame, say, captureThumb,
 };
 
 /** Default gate: the first three scenarios, all doctrines, plus anything in profile `unlocked.<kind>`. Phase 2 may replace it. */
@@ -65,15 +66,40 @@ function useFallbackStage() {
 function applySetting(key) {
   const v = settings.get(key);
   if (key === 'lang') setLang(v ?? detectLang());
-  else if (key === 'quality') app.renderer?.setQuality(v);
-  else if (key.startsWith('vol')) app.audio.setVolumes({ master: settings.get('volMaster'), music: settings.get('volMusic'), sfx: settings.get('volSfx'), voice: settings.get('volVoice') });
+  else if (key === 'quality') { app.renderer?.setAutoQuality?.(v === 'auto' || v === 'low'); app.renderer?.setQuality(resolveQuality(v)); } // 'low' may still shed resolution
+  else if (key === 'outputMode') app.audio.setOutputMode?.(v);
+  else if (key === 'calmAudio') app.audio.setCalm?.(v);
+  else if (key === 'audioQuality') app.audio.setQuality?.(v);
+  else if (key === 'grain' || key === 'halation') applyFx();
+  else if (key === 'dof') { if (!v) app.renderer?.setFx?.({ dof: 0 }); }
+  else if (key === 'brightness') html.style.setProperty('--brightness', String(v));
+  else if (key.startsWith('vol')) app.audio.setVolumes({ master: settings.get('volMaster'), music: settings.get('volMusic'), sfx: settings.get('volSfx'), voice: settings.get('volVoice'), ambience: settings.get('volAmbience') });
   else if (key === 'muted') app.audio.setMuted(v);
   else if (key === 'voices') for (const [lang, uri] of Object.entries(v)) app.audio.setVoice(lang, uri);
   else if (key === 'voiceEnabled') { if (!v) app.audio.stopSpeech(); }
   else if (key === 'subtitles') { if (!v) app.ui?.subtitles.hide(); }
-  else if (key === 'reducedMotion') { html.dataset.motion = settings.isReducedMotion() ? 'reduced' : 'full'; if (settings.isReducedMotion()) app.renderer?.setFx?.({ grain: 0, ca: 0 }); }
+  else if (key === 'reducedMotion') { html.dataset.motion = settings.isReducedMotion() ? 'reduced' : 'full'; applyFx(); }
   else if (key === 'colorblind') { html.dataset.palette = v ? 'cvd' : 'default'; app.renderer?.setPalette?.(html.dataset.palette); }
   else if (key === 'uiScale') { html.style.setProperty('--ui-scale', String(v)); bus.emit('ui:resize', { w: innerWidth, h: innerHeight }); }
+}
+/** Film effects. 0 switches one off on every tier; on hands it back to the tier's own value. */
+let tiers = null;
+function applyFx() {
+  const r = app.renderer; if (!r?.setFx) return;
+  const still = settings.isReducedMotion(); const own = tiers?.[r.getQuality?.()]?.fx ?? {};
+  const on = { grain: settings.get('grain') && !still, halation: settings.get('halation'), ca: !still };
+  for (const [k, v] of Object.entries(on)) {
+    if (!v) r.setFx({ [k]: 0 });
+    else if (own[k] !== undefined) { r.setFx({ [k]: own[k] }); r.setFx({ [k]: undefined }); } // set it now, then drop the override so that a tier change picks its own
+  }
+  r.setFx({ grainMood: on.grain ? 1 : 0 });
+}
+/** Depth of field is asked for shot by shot, so the setting is applied where shots enter the renderer. */
+function gateDof(r) {
+  const flat = (p) => (settings.get('dof') || !p || typeof p !== 'object' ? p : { ...p, dof: 0 });
+  for (const name of ['flyTo', 'setCameraPose']) { const f = r[name]; if (f) r[name] = (p, ...a) => f.call(r, flat(p), ...a); }
+  for (const name of ['flyToCountry', 'flyToCounty']) { const f = r[name]; if (f) r[name] = (id, p, ...a) => f.call(r, id, flat(p), ...a); }
+  const play = r.playShots; if (play) r.playShots = (list, ...a) => play.call(r, Array.isArray(list) ? list.map(flat) : list, ...a);
 }
 const applyAll = () => Object.keys(settings.all()).forEach(applySetting);
 
@@ -103,6 +129,22 @@ async function say(line, { role = 'narrator', speaker, interrupt, priority } = {
   sub.hide(token);
 }
 
+/* ---------- Save thumbnails ---------- */
+let thumb = null;
+/** Small JPEG of the globe for save metadata, or null. In a hidden tab (autosave on leaving) the last picture is reused. */
+function captureThumb() {
+  if (!app.webgl || !app.renderer || app.renderer.isFallback || document.hidden || !canvas.width) return thumb;
+  try {
+    app.renderer.render(0); // the drawing buffer is only readable in the task that drew it
+    const c = h('canvas', { width: 320, height: 180 }); const g = c.getContext('2d');
+    const k = Math.max(320 / canvas.width, 180 / canvas.height); const w = canvas.width * k; const hh = canvas.height * k;
+    g.drawImage(canvas, (320 - w) / 2, (180 - hh) / 2, w, hh);
+    const url = c.toDataURL('image/jpeg', 0.72);
+    if (url.length < 78_000) thumb = url;
+  } catch (e) { console.warn('[thumb]', e); }
+  return thumb;
+}
+
 /* ---------- Game sessions ---------- */
 let starting = false;
 /** startGame({ config }) | startGame({ save }) | startGame('slot1') | startGame({ slotId }). Resolves to the session or null. */
@@ -118,7 +160,7 @@ async function startGame(arg) {
     } else request = arg?.config || arg?.save ? { config: arg.config, save: arg.save } : { config: arg };
     app.audio.sfx('whoosh');
     await curtain(true);
-    await endSession();
+    await endSession(); thumb = null;
     let mod;
     const url = new URL('./game/index.js', import.meta.url).href;
     try { mod = await import('./game/index.js'); } catch (e) {
@@ -174,7 +216,7 @@ function buildUi() {
     showPauseMenu: () => { if (app.session && !isModalOpen()) return PauseMenu(app); return null; },
     showHelp: () => { if (help) return; help = HelpOverlay(app); help.closed.then(() => { help = null; }); },
   };
-  for (const [name, f] of Object.entries({ title: TitleScreen, newgame: NewGameScreen, saves: SavesScreen, settings: SettingsScreen, codex: CodexScreen, credits: CreditsScreen, missing: MissingModuleScreen })) router.register(name, f);
+  for (const [name, f] of Object.entries({ title: TitleScreen, newgame: NewGameScreen, saves: SavesScreen, settings: SettingsScreen, codex: CodexScreen, credits: CreditsScreen, calibrate: CalibrationScreen, missing: MissingModuleScreen })) router.register(name, f);
 }
 function bindShortcuts() {
   const s = app.shortcuts; s.setBlocked(isModalOpen); s.attach(window);
@@ -191,7 +233,7 @@ const syncHead = () => { document.title = t('ui.gameTitle'); html.lang = getLang
 async function optional(load, name) { try { return await load(); } catch (e) { console.warn(`[boot] ${name} unavailable:`, e?.message ?? e); return null; } }
 
 async function boot() {
-  applyAll(); syncHead(); onLangChange(syncHead);
+  migrateHudPrefs(settings, profile); applyAll(); syncHead(); onLangChange(syncHead);
   html.dataset.mode = 'menu';
   buildUi(); bindShortcuts();
   settings.onChange(applySetting);
@@ -206,31 +248,33 @@ async function boot() {
   const jobs = [
     optional(() => import('./sim/index.js'), 'sim').then((m) => { app.sim = m; app.catalogs = buildCatalogs(m); step('sim', 1, 'ui.boot.stage.world'); }),
     optional(() => import('./data/world/index.js'), 'world').then(async (m) => { app.world = m ? await optional(() => m.loadWorld('./'), 'world data') : null; step('world', 1, 'ui.boot.stage.globe'); }),
-    optional(() => import('./audio/index.js'), 'audio').then((m) => { if (m) { try { app.audio = m.createAudio(); app.audio.prepare?.()?.catch?.(() => {}); } catch (e) { console.warn('[boot] audio', e); } } applyAudio(); step('audio', 1); }),
+    optional(() => import('./audio/index.js'), 'audio').then((m) => { if (m) { try { app.audio = m.createAudio({ quality: settings.get('audioQuality') }); app.audio.prepare?.()?.catch?.(() => {}); } catch (e) { console.warn('[boot] audio', e); } } applyAudio(); step('audio', 1); }),
     (async () => {
       app.webgl = hasWebGL2();
       const m = app.webgl ? await optional(() => import('./render/index.js'), 'renderer') : null;
-      if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: settings.get('quality'), assetsBase: './assets/', onProgress: (p) => step('render', Math.min(0.98, typeof p === 'number' ? p : (p?.progress ?? (p?.total ? p.loaded / p.total : 0))), 'ui.boot.stage.globe') }); } catch (e) { console.warn('[boot] renderer failed', e); } }
+      if (m) tiers = (await optional(() => import('./render/quality.js'), 'quality tiers'))?.TIERS ?? null;
+      if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: resolveQuality(settings.get('quality')), assetsBase: './assets/', onProgress: (p) => step('render', Math.min(0.98, typeof p === 'number' ? p : (p?.progress ?? (p?.total ? p.loaded / p.total : 0))), 'ui.boot.stage.globe') }); gateDof(app.renderer); } catch (e) { console.warn('[boot] renderer failed', e); } }
       if (!app.renderer) app.renderer = createFallbackRenderer(canvas);
       step('render', 1);
     })(),
   ];
-  await Promise.all(jobs);
+  await Promise.all(jobs); await attachPhase2(app);
   screen.setProgress(1, 'ui.boot.ready');
   app.renderer.on?.('contextlost', () => app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.lost') }));
-  window.addEventListener('resize', resize); resize(); applySetting('colorblind'); applySetting('reducedMotion');
+  window.addEventListener('resize', resize); resize(); for (const k of ['quality', 'colorblind', 'reducedMotion']) applySetting(k);
   last = performance.now(); requestAnimationFrame(frame); attract(true); html.classList.add('is-live');
 
   await screen.ready();
   app.audio.unlock()?.catch?.(() => {}); app.audio.sfx('impact');
   screen.destroy(); wrap.inert = true;
   animate(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).then(() => wrap.remove());
+  if (!settings.get('calibrated')) await new Promise((done) => { app.ui.router.reset('calibrate', { first: true, done }); });
   app.ui.router.reset('title');
   if (!app.webgl) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.body'), timeout: 12000 });
   if (innerWidth <= 760 && innerHeight > innerWidth) app.ui.toasts.show({ title: T('ui.portrait'), icon: 'refresh', timeout: 9000 });
   bus.emit('app:ready', app);
 }
-function applyAudio() { setUiSound((name) => app.audio.sfx(name)); for (const k of ['volMaster', 'muted', 'voices', 'voiceEnabled']) applySetting(k); }
+function applyAudio() { setUiSound((name) => app.audio.sfx(name)); for (const k of ['volMaster', 'muted', 'outputMode', 'calmAudio', 'voices', 'voiceEnabled']) applySetting(k); }
 
 /* ---------- Global error boundary & visibility ---------- */
 let booted = false;

@@ -170,6 +170,8 @@ export function deserialize(str) {
   if (n < 2 || n > 5000) fail('node count');
   checkCore(s.main, 'main', n); checkCore(s.shadow, 'shadow', n);
   rngOk(s.rng, 'state');
+  if (s.cf !== undefined && !(isObj(s.cf) && isInt(s.cf.fork) && s.cf.fork >= -1 && Object.keys(s.cf).length <= 12 && Object.values(s.cf).every(isNum))) fail('cf invalid');   // since round 4
+  for (const c of [s.main, s.shadow]) if (c.crn !== undefined && !(Array.isArray(c.crn) && c.crn.length === 2 && c.crn.every(isInt))) fail('crn invalid');
   for (const k of ['day', 'seq', 'nextTeam', 'nextSignal', 'nextDecision', 'hqCi', 'lastActionDay']) if (!isInt(s[k])) fail(k + ' invalid');
   if (s.day !== s.main.day || s.day !== s.shadow.day) fail('day mismatch');
   if (s.hqCi < 0 || s.hqCi >= n) fail('hq invalid');

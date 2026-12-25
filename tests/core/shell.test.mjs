@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { cleanName, dailyChallenge } from '../../src/ui/screens/newgame.js';
-import { buildCatalogs } from '../../src/ui/screens/catalog.js';
+import { buildCatalogs, saveTitle } from '../../src/ui/screens/catalog.js';
+import { clip, storiesFrom } from '../../src/ui/screens/idle.js';
+import { text } from '../../src/ui/kit/dom.js';
+import { HISTORY_CASEFILES } from '../../src/data/history/index.js';
 import { artKindFor } from '../../src/ui/screens/pathogen-art.js';
 import { readingTime } from '../../src/ui/kit/overlay.js';
 import { codexEntries } from '../../src/ui/screens/codex.js';
@@ -54,4 +57,24 @@ test('every literal ui.* key used by the shell exists; index.html keeps the stri
   assert.match(html, /default-src 'self'; script-src 'self'; style-src 'self';/);
   assert.ok(!/\sstyle="|\son\w+="|(src|href)="\//.test(html));
   assert.equal((html.match(/<script/g) || []).length, 1);
+});
+
+test('idle stories are short, complete, never address the player, and come from historical files only', () => {
+  const list = storiesFrom(HISTORY_CASEFILES);
+  assert.ok(list.length >= 20, `only ${list.length}`);
+  for (const s of list) for (const l of ['zh', 'en', 'ja']) {
+    const line = clip(s.teaser[l]);
+    assert.match(line, /[。！？.!?]["」』”]?$/, `${s.id}/${l}`);
+    assert.ok(line.length <= 210, `${s.id}/${l} ${line.length}`);
+    assert.doesNotMatch(line, /你|あなた|\byour?\b/i);
+  }
+  assert.deepEqual(storiesFrom([{ ...HISTORY_CASEFILES[0], kind: 'mystery' }]), []);
+});
+
+test('save titles prefer the campaign label, then the scenario, then the stored label', () => {
+  const cat = buildCatalogs(null);
+  assert.equal(text(saveTitle(cat, { campaign: 'nope', label: 'My campaign', scenarioId: 'ebola' })), 'My campaign');
+  assert.notEqual(text(saveTitle(cat, { scenarioId: 'ebola', label: 'old label' })), 'old label');
+  assert.equal(text(saveTitle(cat, { scenarioId: 'custom-x', label: 'Old save' })), 'Old save');
+  assert.equal(text(saveTitle(cat, { scenarioId: 'custom-x' })), 'custom-x');
 });

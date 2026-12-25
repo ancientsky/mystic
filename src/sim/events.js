@@ -6,6 +6,7 @@ import { NPI_INDEX, NPI_COUNT, SURV_IDS, DIFFICULTIES } from './catalogs.js';
 import { TECH_BY_ID, grantTech } from './tech.js';
 import { wcache } from './worldcache.js';
 import { clamp, clamp01, emit, logT, countryParam, calDate } from './util.js';
+import { forkShadow } from './cf.js';
 import { contentOf } from './registry.js';
 
 const OPS = ['==', '!=', '>', '>=', '<', '<='];
@@ -562,6 +563,7 @@ export function resolveDecision(state, world, decisionId, choiceId, coreDefs) {
   if (!def) { state.pendingDecisions.splice(idx, 1); return { ok: true, dismissed: true }; }   // content pack not attached: never block the game
   const ch = def?.choices.find((c) => c.id === choiceId);
   if (!ch) return { ok: false, reason: 'sim.reason.bad_params' };
+  forkShadow(state);
   const block = choiceBlock(state, world, dec, ch), forced = block && fallbackChoice(state, world, dec, def) === ch.id;
   if (block && !forced) return { ok: false, reason: block };
   state.pendingDecisions.splice(idx, 1);

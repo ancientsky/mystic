@@ -190,7 +190,7 @@ const ERA_HEALTH = ['beds', 'care', 'ipc', 'trace', 'vaxCap'];
  *   surveillance?: {max?: {program: level}}, travel?: {air?, land?}, info?: {delay?, asc?, censor?},
  *   health?: {beds?, care?, ipc?, trace?, vaxCap?}, baseline?: {vaccine?: false|day, therapeutic?: false|day, diagnostics?: bool},
  *   pulses?: [{day, to, x, days?, city?}], scriptedBeats?: [{id, day?|when?, at?, effects?, titleKey|title, bodyKey|body, sev?, cine?}],
- *   historicalOutcome?: {deaths?, cases?, days?, note?, source?}, maxDays? }   (also accepted as { year, rules: {...} })
+ *   historicalOutcome?: {deaths?, cases?, days?, note?, source?}, maxDays?, replay?: boolean, detectDay?: day }   (also accepted as { year, rules: {...} })
  * `deny` entries are exact ids or prefixes ending in '*' ("vx.*", "surv.upgrade:genomics", "cat:research", "npi:masks").
  */
 export function validateEraDef(def) {
@@ -241,6 +241,9 @@ export function validateEraDef(def) {
     survMax: sv.max ? clone(sv.max) : {}, travel: { air: tr.air ?? 1, land: tr.land ?? 1 }, info: { delay: inf.delay ?? 0, asc: inf.asc ?? 1, censor: inf.censor ?? 0 },
     health: Object.fromEntries(ERA_HEALTH.map((k) => [k, h[k] ?? 1])), baseline: { vaccine: b.vaccine ?? null, therapeutic: b.therapeutic ?? null, diagnostics: b.diagnostics ?? null },
     pulses: clone(rules.pulses || []), scriptedBeats: beats, historicalOutcome: ho ? clone(ho) : null };
+  if (rules.replay !== undefined && typeof rules.replay !== 'boolean') return { ok: false, errors: ['replay must be a boolean'] };
+  if (rules.detectDay !== undefined) { if (!(Number.isInteger(rules.detectDay) && rules.detectDay >= 0 && rules.detectDay <= 5000)) return { ok: false, errors: ['detectDay must be a day number'] }; era.detectDay = rules.detectDay; }
+  if ((rules.replay ?? true) && ho && ho.days > 0) era.replay = Math.round(ho.days);   // loss rules are held until the recorded span is over
   if (rules.label) era.label = clone(rules.label);
   if (rules.maxDays) era.maxDays = rules.maxDays;
   return { ok: true, errors: e, era };
@@ -398,7 +401,7 @@ export function validateScenarioDef(def, rng) {
   if (e.length) return { ok: false, errors: e };
   if (!sc.processes.length) delete sc.processes;
   sc.id = def.id; sc.custom = true; delete sc.randomized;
-  for (const k of ['nameKey', 'descKey', 'agentKey', 'originKey', 'syndromeKey', 'strategyKey']) if (typeof sc[k] !== 'string') sc[k] = `sim.sc.custom.${k.slice(0, -3)}`;
+  for (const k of ['nameKey', 'descKey', 'agentKey', 'originKey', 'syndromeKey', 'strategyKey']) if (typeof sc[k] !== 'string') sc[k] = k === 'nameKey' ? 'sim.sc.custom.name' : `sim.sc.generic.${k.slice(0, -3)}`;   // generic wording ships in the three locales; a def may name its own keys
   if (!Array.isArray(sc.tags)) sc.tags = [];
   if (!has(sc, 'r0Range')) sc.r0Range = [sc.r0, sc.r0];
   if (era) sc.era = era;

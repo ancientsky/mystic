@@ -1,4 +1,5 @@
 // Small shared helpers for the player layer.
+import { natScope } from './voice.js';
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const round = (x, d = 0) => { const m = 10 ** d; return Math.round(x * m) / m; };
@@ -6,6 +7,7 @@ export const round = (x, d = 0) => { const m = 10 ** d; return Math.round(x * m)
 /** Push a SimEvent (keys + params, never prose) to the outbox. */
 export function emit(state, ev) {
   for (const k of Object.keys(ev)) if (ev[k] === undefined) delete ev[k];
+  if (state.nat && state.nat.hm && !natScope(state, ev)) return ev;      // national voice: overseas chatter is rationed (voice.js)
   ev.day = state.day; ev.seq = state.seq++;
   state.outbox.push(ev);
   if (state.outbox.length > 400) state.outbox.splice(0, state.outbox.length - 400);

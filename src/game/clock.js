@@ -28,6 +28,8 @@ export function createClock({ secondsPerDay = SECONDS_PER_DAY, maxStepsPerUpdate
     },
     /** Fraction of the current day already elapsed, 0..1 (for smooth sun / transit interpolation). */
     fraction: () => (reasons.size && !keep ? 0 : Math.min(acc, 0.999)),
+    /** Restore the played part of the day from a save (hour-paced campaigns). */
+    setFraction(f) { if (Number.isFinite(f)) acc = Math.min(0.999, Math.max(0, f)); },
     /** Hour-paced campaigns: a pause keeps the part of the day already played instead of dropping it. */
     keepFraction(on) { keep = !!on; },
     getSpeed: () => speed,

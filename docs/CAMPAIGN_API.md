@@ -110,7 +110,7 @@ plugin = {
     hiddenActionCategories: ['cyber-director'],   // ActionDescriptor.cat values never listed anywhere in the HUD
     topbarMeters: [{                     // replaces the four built-in meters when given (max 5)
       id: 'cred', labelKey: '…', icon: 'award',
-      read(view) { return { value: 0.62, text: '62', tone: 'cyan' | 'green' | 'amber' | 'red', trend: -1 | 0 | 1 }; },
+      read(view) { return { value: 0.62, text: '62', tone: 'cyan' | 'green' | 'amber' | 'red', trend: 'up' | 'down' | 'flat' /* or 1 | -1 | 0 */, good?: boolean }; },
     }],
     widgets: [{                          // small persistent elements; slot: 'left-top' | 'left-bottom' | 'center-top'
       id: 'curves', slot: 'left-bottom', create(ctx) { return { el, update(view) {}, destroy() {} }; },
@@ -292,6 +292,55 @@ driver: `begin`, `tick`, `onClock`, `onSimEvents`, `onDecision`, `onChapterResul
   (`playHeadless({ id, seed, world, profile, delegate, careless, stopDay, save })`). The host takes two injection
   points for this: `deps.present()` and `deps.casefile()`.
 * Browser pass: `node tests/campaign/e2e-campaign.mjs --campaign <id> --lang <l> [--truth x] [--reload]`.
+
+## 7b Additions in phase 3b (all optional)
+
+**Registry.** `registerCampaign({ …, setup, teaserKey, keyArt, skin })`.
+* `setup(app, { options }) → Promise<object | null>` — a pre-start step (posting, scenario, year) run by the campaign
+  select *before* `startGame`. The returned object is merged into `options`; `null` means the player backed out and
+  nothing is started. `create()` must still cope with missing options (a direct `startGame`, tests): Taiwan and History
+  keep their in-`create()` picker as that fallback.
+* `teaserKey` one line under the title on the select screen; `keyArt { lat, lon, distance, tilt, grade, amount,
+  channel, glitch }` where the live globe goes behind the card; `skin` the `html[data-skin]` value while the campaign
+  runs (defaults to the id).
+
+**Plugin.**
+* `score(view) → { mood, intensity?, theme?, confidence?, place?, placeLevel?, silent?, noTick? }` — the campaign's
+  base cue. The audio binding still overrides it for crisis, mourning, collapse and earned hope; `silent: true` is a
+  music-free passage (ambience only); `confidence` (0..1) below 0.2 breaks the theme.
+* `hud.topbarResources: [{ id, labelKey, icon, tipKey, read(view) → { value, text?, sub?, low? } }]` — the campaign's
+  own ledger in the top bar; it replaces the engine's funds/political capital unless `.replaceAll === false`.
+* `onStart` may return a promise: it runs inside the serial queue and play does not begin until it settles.
+* **Do not `await ctx.queue.*` inside `onEnd`.** `onEnd` already runs inside the queue, so a queued job can only start
+  after `onEnd` returns: awaiting it deadlocks. Call the presenters directly (`debrief(app, model)`) or return
+  `{ handled: true, next }`.
+
+**ctx.**
+* `ctx.audio { sfx(name, opts), stinger(kind), cue([[name, delayMs, opts], …]) }` — timers are cleared on teardown.
+* `ctx.sim.applyEffects(effects, { target, source, city })` — the options reach `sim.applyEffects`.
+* `ctx.fx.glitch(amount)` also flickers the instruments in the Phantom skin.
+* The campaign block of a save also carries `seed`; a restored plugin's `create()` receives the seed the run began with.
+* The hour of day is restored on reload for hour-paced stories (mark `clock:frac`).
+
+**Controller and theatre.** A pick payload with `alias` (a node id of the campaign's world, set by the renderer in a
+national theatre) selects that node. The camera pose is neither saved nor restored while the renderer is in theatre
+space: the campaign's stage owns it. Choropleth values for a theatre are still pushed by the campaign's stage
+(`setTheaterValues`); the core binding only feeds the globe.
+
+**Driver** (`createRunnerCampaign`): `scoreBeat(id, beat) → { music, place, placeLevel, stinger, cues }` per beat,
+`chapterScore(id) → { silent, place, level }` under an embedded case file, `evidenceSfx`, `onFresh({ run })` once
+after `runner.begin()`, `replayOptions` (carried by the debrief's replay buttons).
+
+**Shared look** (`styles/campaign-tokens.css`, loaded after `tokens.css`): `--film-display`, `--film-serif`,
+`--film-h0/h1/h2`, `--film-prose`, tracking and line-height tokens with `:lang(zh)` / `:lang(ja)` values, `--film-glass`,
+`--film-glass-strong`, `--film-edge`, `--film-hair`, `--film-hair-strong`, `--film-blur`, `--film-shadow`,
+`--film-ease`, `--film-in`, and per-skin `--skin-accent`, `--skin-accent-soft`, `--skin-ink`, `--skin-paper`,
+`--skin-title-font` under `html[data-skin='unknown' | 'phantom' | 'taiwan' | 'history']`. `src/ui/hud/film.js` exports
+`FilmGrain()`, `setSkin(id)`, `watchGrain(app)` (honours the grain setting) and `rollNumber(el, from, to, opts)`.
+A debrief built from the `db-*` classes gets the shared ending pacing; add `is-settled` to its root to skip ahead.
+
+**Archive.** `src/campaign/archive.js` `openStartingCases(app)` unlocks the Phantom chapters that stand alone from the
+start (`ARCHIVE.fromStart`); the driver unlocks the rest on completion.
 
 ## 8 Checklist for a new campaign
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSettings, SETTINGS_KEY, DEFAULTS } from '../../src/core/settings.js';
+import { createSettings, SETTINGS_KEY, DEFAULTS, resolveQuality, migrateHudPrefs } from '../../src/core/settings.js';
 import { createProfile, PROFILE_KEY } from '../../src/core/profile.js';
 import { safeParse, safeMerge } from '../../src/core/safejson.js';
 import { createShortcuts, comboOf } from '../../src/core/shortcuts.js';
@@ -28,10 +28,11 @@ test('damaged or partially invalid settings fall back to defaults per key', () =
   const backend = shim();
   backend.setItem(SETTINGS_KEY, '{broken');
   assert.deepEqual(createSettings({ backend }).all(), { ...DEFAULTS });
-  backend.setItem(SETTINGS_KEY, '{"lang":"ja","uiScale":99,"junk":1}');
+  backend.setItem(SETTINGS_KEY, '{"_v":2,"lang":"ja","uiScale":99,"outputMode":"rave","brightness":9,"calmAudio":"yes","junk":1}');
   const s = createSettings({ backend });
   assert.equal(s.get('lang'), 'ja');
   assert.equal(s.get('uiScale'), 1);
+  assert.deepEqual([s.get('outputMode'), s.get('brightness'), s.get('calmAudio')], ['cinema', 1, false]);
   assert.equal(s.get('junk'), undefined);
 });
 
@@ -79,4 +80,34 @@ test('shortcuts: normalisation, precedence, modal blocking', () => {
   sc.handle(ev('p')); off(); sc.handle(ev('p'));
   sc.setBlocked(() => true); sc.handle(ev('p'));
   assert.deepEqual(log, ['top', 'base']);
+});
+
+test('version 1 settings migrate: old default quality becomes automatic, explicit choices stay, no first-run check', () => {
+  const load = (data) => { const backend = shim(); backend.setItem(SETTINGS_KEY, JSON.stringify(data)); return createSettings({ backend }); };
+  const old = load({ lang: 'ja', quality: 'high', volMusic: 0.3 });
+  assert.deepEqual([old.get('quality'), old.get('calibrated'), old.get('volMusic'), old.get('grain')], ['auto', true, 0.3, true]);
+  assert.equal(load({ quality: 'low' }).get('quality'), 'low');
+  assert.equal(createSettings({ backend: shim() }).get('calibrated'), false, 'a new player gets the check');
+  const backend = shim(); const s = createSettings({ backend }); s.set('quality', 'high');
+  const again = createSettings({ backend });
+  assert.deepEqual([again.get('quality'), again.get('calibrated')], ['high', false], 'version 2 data is not migrated again');
+});
+
+test('automatic quality resolves to a real tier', () => {
+  assert.equal(resolveQuality('ultra'), 'ultra');
+  assert.equal(resolveQuality('auto', { hardwareConcurrency: 2 }), 'medium');
+  assert.equal(resolveQuality('auto', { hardwareConcurrency: 16, deviceMemory: 8 }), 'high');
+  assert.equal(resolveQuality('auto', {}), 'high');
+});
+
+test('radio and advisor switches move from the profile once', () => {
+  const s = createSettings({ backend: shim() }); const p = createProfile({ backend: shim() });
+  assert.equal(migrateHudPrefs(s, p), false);
+  p.update({ hud: { radio: false, advisors: 'junk', other: 1 }, career: { xp: 3 } });
+  assert.equal(migrateHudPrefs(s, p), true);
+  assert.deepEqual([s.get('radio'), s.get('advisors')], [false, true]);
+  assert.deepEqual(p.get(), { hud: { other: 1 }, career: { xp: 3 } });
+  s.set('radio', true);
+  assert.equal(migrateHudPrefs(s, p), false);
+  assert.equal(s.get('radio'), true);
 });

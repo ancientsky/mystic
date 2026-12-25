@@ -130,7 +130,7 @@ const leftText = (hours) => { const m = Math.max(0, Math.round(hours * 60)); ret
 export function incidentAlert(app, story, id) {
   const inc = story.cyber.incidents().find((i) => i.id === id); if (!inc) return Promise.resolve(null);
   const stamp = story.cyber.stampOf(inc.startHour);
-  uiSound('ui.alert');
+  uiSound('phone.buzz');
   return card(app, {
     kicker: T('campaign.incident.kicker'), title: loc(inc.name), size: 'lg', skin: 'incident', dismissible: true,
     body: [

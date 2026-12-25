@@ -18,6 +18,10 @@ import { checkEnd, summarize as summarizeImpl, classifyEnding, ENDINGS, INFO_END
 import { getView, getTruth } from './view.js';
 import { serialize, deserialize as deserializeImpl, SAVE_VERSION } from './save.js';
 import { emit, logT, clamp } from './util.js';
+import { unforked, forkShadow, stepCf, counterfactual } from './cf.js';
+import { calibrate, HISTORY_CALIBRATION } from './calibration.js';
+export { HISTORY_CALIBRATION };
+export { ERA_TERMS, eraTerms, NAT_STAGES, OVERSEAS_KEYS, OVERSEAS_GAP } from './voice.js';
 // --- since round 2
 import { validateInfoConfig, initInfo, stepInfo, openIncident, INFO_ACTIONS, FEED_ROLES, INCIDENT_KINDS, INTEGRITY_EVENTS, NARRATIVE_KEYS, STATEMENT_STANCES, PHANTOM_MODES, ASSESSED, FEED_DEFAULT_ROLE } from './infosec.js';
 import { validateActionDef, validateEndingDef, validateObjectiveDef, validateEraDef, validateScenarioDef, validateCalendar, validateMeters } from './defs.js';
@@ -112,6 +116,8 @@ export function createGame(world, config) {
   const seed = String(cfg.seed ?? '0').slice(0, 64);
   let path;
   let scDef = cfg.scenario !== undefined && cfg.scenario !== null ? cfg.scenario : null;
+  let eraCfg = cfg.era;
+  if (scDef && typeof scDef === 'object' && cfg.calibrate !== false) { const c = calibrate(scDef, cfg.era); scDef = c.scenario; eraCfg = c.era; }   // history campaigns: see calibration.js
   // no pathogen at all (a phantom outbreak): scenario 'null' or scenarioId 'null'
   if (scDef === 'null' || (!scDef && scenarioId === 'null')) scDef = { id: 'null', base: 'sarsx', hidden: true, publicId: 'diseasex', absent: true };
   if (cfg.info !== undefined && cfg.info !== null) { const r = validateInfoConfig(cfg.info); if (!r.ok) throw badConfig(r.errors); }
@@ -143,7 +149,7 @@ export function createGame(world, config) {
     path = resolveScenario(scenarioId, rngSeed(seed, 'scenario'));
   }
   let era = path.era || null; delete path.era;
-  if (cfg.era !== undefined && cfg.era !== null) { const r = validateEraDef(cfg.era); if (!r.ok) throw badConfig(r.errors.map((m) => 'era: ' + m)); era = r.era; }
+  if (cfg.era !== undefined && cfg.era !== null) { const r = validateEraDef(eraCfg); if (!r.ok) throw badConfig(r.errors.map((m) => 'era: ' + m)); era = r.era; }
   let cal = null;
   if (cfg.calendar !== undefined && cfg.calendar !== null) { const r = validateCalendar(cfg.calendar); if (!r.ok) throw badConfig(r.errors); cal = r.calendar; }
   const start = normStart(cfg.start);
@@ -197,11 +203,12 @@ export function createGame(world, config) {
   for (let d = 0; d < path.preDays; d++) { stepCore(main, world, env); stepSociety(main, world, env); if (era) prePulses(main, world, wc, era, main.day); }
   main.mute = 0;
   for (const sd of seeds) seedInto(main, sd.ci, sd.n);
-  const shadow = JSON.parse(JSON.stringify(main));
+  const shadow = main;                                   // one line until the player first acts (cf.js: forkShadow)
   const mods = buildMods(doctrine, perks);
   const hqCi = has(world.byId, home || doc.hq) ? world.byId[home || doc.hq] : (home ? Math.max(0, resolveNode(world, home, world.national?.parent?.capital)) : 0);
   const state = {
     v: SAVE_VERSION, config: config2, path, mods, day: 0, seq: 0, rng, main, shadow, hqCi,
+    cf: { fork: -1, n: 0, strM: 0, strS: 0, compM: 0, compS: 0, overM: 0, overS: 0 },
     res: { funds: diff.funds, pc: diff.pc, income: 0 },
     meters: { conf: 0.72, cred: 0.6, sol: 0.6 },
     surv: { ebs: 0, sentinel: 0, labnet: 0, genomics: 0, wastewater: 0, border: 0, rumor: 0 }, builds: [],
@@ -348,7 +355,7 @@ export function applyEffects(state, world, effects, opts) {
   const vars = state.mdefs ? state.mdefs.map((d) => d.flag) : null;
   const errors = withVars(vars, () => validateEffects(effects, 'effects', ci >= 0));
   if (errors.length) return { ok: false, reason: 'sim.reason.bad_params', errors };
-  envOf(state, world);
+  envOf(state, world); forkShadow(state);
   const source = typeof o.source === 'string' ? o.source.slice(0, 80) : 'controller';
   applyEffectsFrom(state, world, effects, ci, source);
   logT(state, 'effects', { source, n: effects.length });
@@ -360,14 +367,16 @@ export function applyEffects(state, world, effects, opts) {
 export function step(state, world) {
   if (state.ended || state.pendingDecisions.length) return false;
   const env = envOf(state, world); env.mainCore = state.main;
+  const solo = unforked(state);
+  if (solo && state.shadow !== state.main) state.shadow = state.main;      // a restored save: re-join the two copies
   recomputeEffects(state, world);
   if (state.cal || state.nat) stepCalendar(state);
   if (state.info) stepInfo(state, world, env);
   const X = buildX(state, world, env); env.xm = X.xm; env.xs = X.xs;
   stepCore(state.main, world, env); stepSociety(state.main, world, env);
-  stepCore(state.shadow, world, env); stepSociety(state.shadow, world, env);
+  if (!solo) { stepCore(state.shadow, world, env); stepSociety(state.shadow, world, env); }
   state.day = state.main.day;
-  stepBaseline(state.main, state.path, true, state); stepBaseline(state.shadow, state.path, false, state);
+  stepBaseline(state.main, state.path, true, state); if (!solo) { stepBaseline(state.shadow, state.path, false, state); stepCf(state, env.wc); }
   if (state.era) stepEra(state, world, env);
   stepTeams(state, world);
   stepResearch(state, (ev) => emit(state, ev), (kind, data) => logT(state, kind, data));

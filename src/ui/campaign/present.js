@@ -36,16 +36,24 @@ export async function beat(app, b, { reduced = false } = {}) {
   host().append(layer);
   const offKeys = captureKeys((k) => { if (k === 'Escape') skipAll = true; nextLine?.(); });
   const offClick = on(layer, 'click', (ev) => { if (!ev.target.closest('button')) nextLine?.(); });
-  const r = app.renderer;
+  const r = app.renderer; const cueTimers = [];
   try {
     if (b.letterbox !== false) app.ui.letterbox(true);
-    if (b.music?.mood) { try { app.audio.setMusicState?.({ mood: b.music.mood, intensity: clamp(Number(b.music.intensity) || 0.3, 0, 1) }); } catch { /* audio optional */ } }
+    // the cue sheet for this beat: mood (or silence), leading theme, the room, one scored accent, timed effects
+    try {
+      const au = app.audio;
+      if (b.music?.mood) au.setMusicState?.({ mood: b.music.mood, intensity: clamp(Number(b.music.intensity) || 0, 0, 1), theme: b.music.theme ?? null });
+      if (b.place) au.setAmbience?.({ kind: b.place, level: b.place === 'none' ? 0 : clamp(Number(b.placeLevel) || 0.55, 0, 1) });
+      if (b.stinger) cueTimers.push(setTimeout(() => au.stinger?.(b.stinger), 900));
+      for (const c of b.cues || []) if (c.line == null) cueTimers.push(setTimeout(() => au.sfx?.(c.sfx, c.opts), Math.max(0, c.delay || 0)));
+    } catch { /* audio optional */ }
     const shots = (b.shots || []).filter((s) => Number.isFinite(s?.lat) && Number.isFinite(s?.lon)).map((s) => ({ lat: clamp(s.lat, -85, 85), lon: s.lon, distance: clamp(Number(s.distance) || 3, 1.3, 6.5), seconds: reduced ? 0.01 : clamp(Number(s.seconds) || 6, 1, 20) }));
     if (shots.length && r) { try { r.setInteractive?.(false); const p = r.playShots?.(shots); p?.catch?.(() => {}); } catch { /* renderer optional */ } }
     animate(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'both' });
     if (!lines.length) await Promise.race([sleep(reduced ? 1800 : 4200), new Promise((ok) => { nextLine = ok; })]);
-    for (const line of lines) {
+    for (const [li, line] of lines.entries()) {
       if (skipAll) break;
+      for (const c of b.cues || []) if (c.line === li) cueTimers.push(setTimeout(() => { try { app.audio.sfx?.(c.sfx, c.opts); } catch { /* optional */ } }, Math.max(0, c.delay || 0)));
       const gate = new Promise((ok) => { nextLine = ok; });
       let said = false;
       const speak = Promise.resolve(app.say(loc(line), { role: 'narrator', interrupt: true })).catch(() => {}).then(() => { said = true; });
@@ -54,7 +62,7 @@ export async function beat(app, b, { reduced = false } = {}) {
       else if (!skipAll) await Promise.race([sleep(420), gate]);
     }
   } finally {
-    nextLine = null; offKeys(); offClick();
+    nextLine = null; offKeys(); offClick(); for (const id of cueTimers) clearTimeout(id);
     try { r?.stopShots?.(); app.audio.stopSpeech?.(); app.ui.subtitles.hide(); } catch { /* ignore */ }
     layer.remove();
   }
@@ -87,7 +95,10 @@ export function card(app, { kicker, title, body, actions, tone, size = 'md', dis
   let modal = null;
   const buttons = list.map((a, i) => Button({ label: a.label ? asText(a.label) : T(a.labelKey), variant: a.danger ? 'danger' : a.primary ? 'primary' : 'secondary', icon: a.icon, onClick: () => modal.close(a.id), attrs: { 'data-campaign-action': String(a.id), ...(a.primary || (i === list.length - 1 && !list.some((x) => x.primary)) ? { 'data-autofocus': '' } : {}) } }));
   modal = Modal({ title: asText(title), kicker: kicker ? asText(kicker) : undefined, size, tone: tone === 'bad' ? 'danger' : undefined, dismissible, class: ['modal-hud', 'modal-campaign', 'ccard', skin && `ccard-${skin}`, cls].filter(Boolean).join(' '), body: h('div', { class: 'ccard-body', dataset: { campaign: 'card', tone: tone || '' } }, parts), actions: buttons });
-  return modal.closed.then((id) => (typeof id === 'string' ? id : null));
+  // findings are read out one by one: each line arrives with the tone of what it was worth (four checkpoint tones)
+  const toned = (Array.isArray(body) ? body : [body]).flatMap((x) => (Array.isArray(x?.report) ? x.report : [])).filter((l) => l.sfx).slice(0, 8);
+  const tones = toned.map((l, i) => setTimeout(() => { try { app.audio.sfx?.(l.sfx, { gain: 0.8 }); } catch { /* optional */ } }, 520 + i * 420));
+  return modal.closed.then((id) => { for (const x of tones) clearTimeout(x); return typeof id === 'string' ? id : null; });
 }
 
 /** Pack prose: blank lines separate paragraphs. Returns a fragment-like div. */

@@ -43,7 +43,7 @@ async function boot(page, lang) {
   await page.evaluate((l) => { try { localStorage.clear(); } catch { /* fresh context */ } void l; });
   await page.goto(BASE);
   await page.waitForFunction(() => globalThis.mystic?.ui?.router, null, { timeout: 90000 });
-  await page.evaluate((l) => { mystic.settings.set('lang', l); mystic.settings.set('muted', true); mystic.settings.set('quality', 'low'); }, lang);
+  await page.evaluate((l) => { mystic.settings.set('calibrated', true); mystic.settings.set('lang', l); mystic.settings.set('muted', true); mystic.settings.set('quality', 'low'); }, lang);
   await page.waitForSelector('.boot-begin', { timeout: 120000 });
   await page.click('.boot-begin');
   await settleCine(page);

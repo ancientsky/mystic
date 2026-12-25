@@ -17,6 +17,7 @@ export const NATIONAL_ACTIONS = Object.freeze([
   N('nat.relief', 'command', [], { cooldown: 60 }),
   N('nat.border.tier', 'border', [{ name: 'region', type: 'fregion' }, { name: 'tier', type: 'tier' }]),
   N('nat.border.testing', 'border', [{ name: 'level', type: 'btest' }], { cooldown: 7 }),
+  N('nat.border.quarantine', 'border', [{ name: 'days', type: 'qdays' }], { cooldown: 7 }),
   N('nat.border.crew', 'border', [{ name: 'level', type: 'bcrew' }], { cooldown: 7 }),
   N('nat.border.hotels', 'border', [], { cooldown: 14 }),
   N('nat.border.facility', 'border', [], { cooldown: 21 }),
@@ -119,6 +120,10 @@ export const NATIONAL_HANDLERS = {
   'nat.border.testing': {
     check: (s, w, a) => (![0, 1, 2].includes(a.level) ? R('bad_params') : nat(s).border.test === a.level ? R('already_set') : a.level > 0 && !s.main.dx ? R('need_diagnostics') : null),
     cost: (s, w, a) => ({ funds: a.level > nat(s).border.test ? Math.round(4 * a.level + popM(s) * 0.3) : 0, pc: 0 }), run: (s, w, a) => { nat(s).border.test = a.level; },
+  },
+  'nat.border.quarantine': {                               // since round 4: quarantine every arrival without cutting travel volume
+    check: (s, w, a) => (![0, 7, 10, 14].includes(a.days) ? R('bad_params') : (nat(s).border.q || 0) === a.days ? R('already_set') : null),
+    cost: (s, w, a) => ({ funds: a.days > (nat(s).border.q || 0) ? Math.round(3 + popM(s) * 0.2) : 0, pc: a.days > 0 ? 2 : 0 }), run: (s, w, a) => { nat(s).border.q = a.days; },
   },
   'nat.border.crew': {
     check: (s, w, a) => (![0, 1, 2].includes(a.level) ? R('bad_params') : nat(s).border.crew === a.level ? R('already_set') : null),
@@ -230,6 +235,7 @@ export function nationalOptions(state, world, type) {
     case 'fregion': return [{ value: 'all', labelKey: 'sim.nat.region.all' }, ...nc.fRegions.map((r) => ({ value: r, labelKey: 'sim.nat.region.item', name: world.regions[r]?.name || null, tier: n.border.tiers[r] }))];
     case 'tier': return BORDER_TIERS.map((t) => ({ value: t.id, labelKey: 'sim.nat.tier.' + t.id }));
     case 'btest': return [0, 1, 2].map((v) => ({ value: v, labelKey: 'sim.nat.btest.' + v }));
+    case 'qdays': return [0, 7, 10, 14].map((v) => ({ value: v, labelKey: 'sim.nat.qdays.' + v }));
     case 'bcrew': return [0, 1, 2].map((v) => ({ value: v, labelKey: 'sim.nat.bcrew.' + v }));
     case 'hregion': return nc.hRegions.map((r) => ({ value: r, labelKey: 'sim.nat.region.item', name: world.regions[r]?.name || null, level: n.iso.wards[r] }));
     case 'vsource': return ['a', 'b', 'pool'].map((v) => ({ value: v, labelKey: 'sim.nat.vsource.' + v }));

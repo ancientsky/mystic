@@ -62,7 +62,7 @@ export function stepSociety(core, world, env) {
     core.info[i] = clamp(x + grow + seed - x * (0.014 + 0.02 * g.rumor + 0.03 * core.xComms[i]), 0.01, 0.98);
 
     // --- weekly government decision (staggered)
-    const ruled = env.own && core === env.mainCore && env.own[i];    // national mode: the commander, not an autonomous government, sets measures here
+    const ruled = env.own && env.own[i];    // national mode: the commander, not an autonomous government, sets measures here (in both world lines: the shadow is a home country that never responds)
     if (ruled) { ecoW += core.eco[i] * wc.gdp[i]; truW += core.tru[i] * pop; infW += core.info[i] * pop; continue; }
     if (detected && (day + i) % 7 === 0) {
       const poor = (cs[i].income ?? 3) >= 4;

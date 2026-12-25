@@ -1,6 +1,7 @@
 // Adapter between the sim's static catalogs and the menus. Falls back to a minimal built-in list so menus always work.
-import { T } from '../kit/dom.js';
-import { hasKey } from '../../i18n/index.js';
+import { T, text } from '../kit/dom.js';
+import { hasKey, t } from '../../i18n/index.js';
+import { getCampaign } from '../../campaign/registry.js';
 
 const fb = (kind, id, extra = {}) => ({ id, nameKey: `ui.fb.${kind}.${id}`, descKey: `ui.fb.${kind}.${id}.d`, ...extra });
 const FALLBACK = {
@@ -26,4 +27,14 @@ export function nameById(catalogs, kind, id) {
   const list = { sc: catalogs.scenarios, doc: catalogs.doctrines, diff: catalogs.difficulties }[kind];
   const item = list.find((x) => x.id === id);
   return item ? nameOf(kind, item) : String(id ?? '—');
+}
+/** Title of a saved operation: the campaign's own name when it belongs to one, else its scenario. Player-typed text is never used. */
+export function saveTitle(catalogs, meta) {
+  return T(() => {
+    const key = meta.campaign && getCampaign(meta.campaign)?.titleKey;
+    if (key && hasKey(key)) return t(key);
+    const id = meta.scenarioId ?? meta.scenario;
+    if (meta.label && (meta.campaign || !catalogs.scenarios.some((s) => s.id === id))) return meta.label;
+    return text(nameById(catalogs, 'sc', id));
+  });
 }

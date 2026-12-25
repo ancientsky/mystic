@@ -111,7 +111,7 @@ export function plainJson(v, depth = 0) {
 export function cleanCampaign(c) {
   if (!isObj(c) || typeof c.id !== 'string' || !CAMPAIGN_ID.test(c.id)) return null;
   try {
-    const out = { id: c.id, options: plainJson(isObj(c.options) ? c.options : {}), state: plainJson(c.state ?? null), marks: plainJson(isObj(c.marks) ? c.marks : {}), hourOffset: num(c.hourOffset, -48, 48, 0) };
+    const out = { id: c.id, options: plainJson(isObj(c.options) ? c.options : {}), state: plainJson(c.state ?? null), marks: plainJson(isObj(c.marks) ? c.marks : {}), hourOffset: num(c.hourOffset, -48, 48, 0), ...(typeof c.seed === 'string' && c.seed ? { seed: c.seed.slice(0, 64) } : {}) };
     if (JSON.stringify(out).length > MAX_CAMPAIGN_CHARS) return null;
     return out;
   } catch { return null; }

@@ -9,21 +9,57 @@ const oneOf = (def, list) => ({ def, ok: (v) => list.includes(v) });
 
 export const SCHEMA = {
   lang: oneOf(null, [null, ...LANG_CODES]),                        // null = follow the browser
-  quality: oneOf('high', ['low', 'medium', 'high', 'ultra']),
+  quality: oneOf('auto', ['auto', 'low', 'medium', 'high', 'ultra']), // 'auto' = resolveQuality() now, then the renderer steps down by itself
   volMaster: unit(0.8),
   volMusic: unit(0.6),
   volSfx: unit(0.8),
   volVoice: unit(1),
+  volAmbience: unit(1),
   muted: bool(false),
+  outputMode: oneOf('cinema', ['cinema', 'headphones', 'night', 'small']),
+  calmAudio: bool(false),
+  audioQuality: oneOf('auto', ['auto', 'high', 'low']),
+  radio: bool(true),                                               // radio call-outs in the operations room
+  advisors: bool(true),                                            // advisor cards
   voiceEnabled: bool(true),
   voices: { def: {}, ok: (v) => isObject(v) && Object.keys(v).every((k) => LANG_CODES.includes(k) && (v[k] === null || (typeof v[k] === 'string' && v[k].length <= 300))) },
   subtitles: bool(true),
   reducedMotion: oneOf('auto', ['auto', true, false]),             // use isReducedMotion() for the effective value
   colorblind: bool(false),
+  brightness: { def: 1, ok: (v) => typeof v === 'number' && v >= 0.8 && v <= 1.5 },
+  grain: bool(true),
+  halation: bool(true),
+  dof: bool(true),
   uiScale: { def: 1, ok: (v) => typeof v === 'number' && v >= 0.8 && v <= 1.4 },
   autosave: oneOf(7, [0, 7, 14, 30]),                              // in-game days between autosaves, 0 = off
   tutorialDone: bool(false),
+  calibrated: bool(false),                                         // first-run sound and picture check seen or skipped
 };
+const VERSION = 2;
+/** Upgrade a stored settings object of any earlier version. Values are still validated one by one afterwards. */
+export function migrateSettings(data) {
+  const v = Number.isInteger(data._v) ? data._v : 1;
+  const out = { ...data };
+  if (v < 2) {
+    // Version 1 wrote every default with the first change and always let the renderer step down: 'high' meant automatic.
+    if (out.quality === 'high') delete out.quality;
+    out.calibrated = true; // a returning player is not stopped at the door
+  }
+  return out;
+}
+/** The render tier to start with. 'auto' is a guess from the machine; the renderer corrects it while running. */
+export function resolveQuality(q, nav = globalThis.navigator) {
+  if (q !== 'auto') return q;
+  return (nav?.hardwareConcurrency ?? 8) <= 4 || (nav?.deviceMemory ?? 8) <= 4 ? 'medium' : 'high';
+}
+/** Radio and advisor switches used to live in the profile (`hud.*`). Moves them once; returns true when it did. */
+export function migrateHudPrefs(settings, profile) {
+  const hud = profile.get('hud');
+  if (!isObject(hud) || !('radio' in hud || 'advisors' in hud)) return false;
+  for (const k of ['radio', 'advisors']) if (typeof hud[k] === 'boolean') settings.set(k, hud[k]);
+  profile.update((d) => { delete d.hud.radio; delete d.hud.advisors; if (!Object.keys(d.hud).length) delete d.hud; });
+  return true;
+}
 export const DEFAULTS = Object.freeze(Object.fromEntries(Object.entries(SCHEMA).map(([k, s]) => [k, s.def])));
 const known = (k) => Object.prototype.hasOwnProperty.call(SCHEMA, k);
 
@@ -33,12 +69,13 @@ export function createSettings({ backend = defaultBackend() } = {}) {
   try {
     const raw = backend.getItem(SETTINGS_KEY);
     if (raw) {
-      const data = safeParse(raw, { maxChars: 20_000, maxDepth: 4 });
-      if (isObject(data)) for (const k of Object.keys(data)) if (known(k) && SCHEMA[k].ok(data[k])) values[k] = data[k];
+      const parsed = safeParse(raw, { maxChars: 20_000, maxDepth: 4 });
+      const data = isObject(parsed) ? migrateSettings(parsed) : null;
+      if (data) for (const k of Object.keys(data)) if (known(k) && SCHEMA[k].ok(data[k])) values[k] = data[k];
     }
   } catch { /* damaged settings fall back to defaults */ }
 
-  const persist = () => { try { backend.setItem(SETTINGS_KEY, JSON.stringify(values)); } catch { /* quota: keep in memory */ } };
+  const persist = () => { try { backend.setItem(SETTINGS_KEY, JSON.stringify({ _v: VERSION, ...values })); } catch { /* quota: keep in memory */ } };
   const notify = (key) => { for (const fn of [...listeners]) { try { fn(key, values[key]); } catch (e) { console.error(e); } } };
 
   return {

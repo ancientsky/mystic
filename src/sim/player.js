@@ -126,6 +126,7 @@ export function stepSignals(state, world, env) {
   }
   // --- 7-1-7 bookkeeping
   const d = state.detect;
+  if (d.detectDay < 0 && m.detDay < 0 && state.era && state.era.detectDay !== undefined && day >= state.era.detectDay) { m.detDay = day; if (state.shadow.detDay < 0) state.shadow.detDay = day; }   // since round 4: a scripted recognition date
   if (d.detectDay < 0 && m.detDay >= 0) {
     d.detectDay = day; d.originSeen = firstDetected(m, n);
     const oc = d.originSeen >= 0 ? d.originSeen : m.origin;
@@ -273,6 +274,7 @@ export function stepResources(state, world, env) {
 export function stepBaseline(core, sc, isMain, state) {
   if (core.detDay < 0) return;
   const since = core.day - core.detDay, c = sc.counter;
+  const eraK = state.era && state.cf ? state.era.health.vaxCap : 1;
   if (!core.dx && since >= 40 && !sc.noDx) core.dx = 1;
   if (!core.known && since >= 50) core.known = 1;
   if (!core.srcCtl && since >= 180) core.srcCtl = 1;
@@ -280,8 +282,8 @@ export function stepBaseline(core, sc, isMain, state) {
   if (!core.vax.ready) {
     if (c.vax && since >= 35) { core.vax.ready = 1; if (isMain) state.vaxBaseVe = core.vax.ve; }
     else if (!c.vax && c.vaxBaseDay != null && core.day >= c.vaxBaseDay) {
-      core.vax.ready = 1; core.vax.ve = 0.65; core.vax.rate = 2.5e6; core.vax.stock = 2e7;
+      core.vax.ready = 1; core.vax.ve = 0.65; core.vax.rate = 2.5e6 * eraK; core.vax.stock = 2e7 * eraK;   // an era's industry (round 4): 1957 made about a tenth of today's doses
       if (isMain) { state.vaxBaseVe = 0.65; core.vax.rate *= state.vaxRateMul; emit(state, { type: 'news', key: 'sim.news.vaccine_world', sev: 'good' }); }
     }
-  } else if (!c.vax && !isMain && core.day % 30 === 0 && core.vax.rate < 1.2e7) core.vax.rate *= 1.15; // slow commercial scale-up
+  } else if (!c.vax && (!isMain || state.cf) && core.day % 30 === 0 && core.vax.rate < 1.2e7 * eraK * eraK) core.vax.rate *= 1.15; // slow commercial scale-up (since round 4 in both world lines: manufacturers do not wait for the player)
 }

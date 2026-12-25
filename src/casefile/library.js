@@ -6,6 +6,7 @@ const PACKS = [
   { id: 'history', load: () => import('../data/history/index.js') },
   { id: 'taiwan', load: () => import('../data/taiwan/casefiles/index.js') },
   { id: 'mystery', load: () => import('../data/mystery/index.js') },
+  { id: 'cyber', load: () => import('../data/cyber/index.js') },
 ];
 const inTaiwan = (e) => e.lat > 21.5 && e.lat < 26.5 && e.lon > 117.8 && e.lon < 122.5;
 /** Which shelf a case belongs to. */

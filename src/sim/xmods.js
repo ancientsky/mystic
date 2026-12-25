@@ -56,7 +56,7 @@ export function buildX(state, world, env) {
     if (ctl || k !== 1) xm.procMul = sc.processes.map((_, i) => clamp((ctl && ctl[i] !== undefined ? ctl[i] : 1) * k, 0, 4));
     if (sc.processes.some((p) => p.kind === 'mimic')) {
       xm.fake = new Array(n).fill(0); mimicReports(state.main, world, env, sx ? sx.mimic : 1, xm.fake);
-      xs.fake = new Array(n).fill(0); mimicReports(state.shadow, world, env, 1, xs.fake);
+      if (state.shadow !== state.main) { xs.fake = new Array(n).fill(0); mimicReports(state.shadow, world, env, 1, xs.fake); }
     }
   }
   return { xm, xs };
@@ -103,7 +103,7 @@ function pulse(core, world, wc, p, day) {
 export function stepEra(state, world, env) {
   const era = state.era; if (!era) return;
   const day = state.day;
-  for (const p of era.pulses) { pulse(state.main, world, env.wc, p, day); pulse(state.shadow, world, env.wc, p, day); }
+  for (const p of era.pulses) { pulse(state.main, world, env.wc, p, day); if (state.shadow !== state.main) pulse(state.shadow, world, env.wc, p, day); }
   if (!era.scriptedBeats.length) return;
   const done = state.eraBeats || (state.eraBeats = {});
   for (const b of era.scriptedBeats) {

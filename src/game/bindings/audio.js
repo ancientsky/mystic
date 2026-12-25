@@ -1,28 +1,10 @@
-// Sim → audio binding: adaptive score with hysteresis, one prioritised effect per moment, radio call-outs.
+// Sim → audio binding. The score is directed the way a film is spotted: which theme, how large, and when to be silent
+// follow from the state of the story (nextScore); one prioritised effect per moment; radio call-outs; a place per
+// scene. docs/AUDIO_API.md is the vocabulary. Every call is optional-chained: audio may be missing or locked.
 import { T } from '../../ui/kit/dom.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const q = (x) => Math.round(x * 20) / 20;
-
-/**
- * Next music state from the visible situation. Pure. prev = { mood, intensity }.
- * crisis: enter > 0.70, leave < 0.55 · tension: enter ≥ 0.30, leave < 0.22 · hope needs a receding epidemic.
- */
-export function nextMusic(prev, { tension = 0, receding = false, detected = false, pending = false } = {}) {
-  const was = prev?.mood || 'calm';
-  let mood;
-  if (tension > 0.7 || (was === 'crisis' && tension >= 0.55)) mood = 'crisis';
-  else if (detected && receding && (tension < 0.46 || (was === 'hope' && tension < 0.56))) mood = 'hope';
-  else if (tension >= 0.3 || (was === 'tension' && tension >= 0.22) || pending) mood = 'tension';
-  else mood = 'calm';
-  let intensity;
-  if (mood === 'crisis') intensity = clamp(0.45 + (tension - 0.55) * 1.25, 0.4, 1);
-  else if (mood === 'hope') intensity = clamp(0.62 - tension * 0.5, 0.3, 0.7);
-  else if (mood === 'tension') intensity = clamp(0.3 + (tension - 0.22) * 1.05, 0.3, 0.8);
-  else intensity = clamp(0.12 + tension * 1.3, 0.1, 0.5);
-  if (pending) intensity = clamp(intensity + 0.1, 0, mood === 'crisis' ? 1 : 0.85);
-  return { mood, intensity: q(intensity) };
-}
 
 const MILESTONE_SFX = { 'sim.news.pheic_declared': ['pheic', 10], 'sim.news.vaccine_approved': ['milestone', 9], 'sim.news.program_ready': ['research.done', 4, 0.7],
   'sim.news.pathogen_identified': ['research.done', 8], 'sim.news.pathogen_identified_novel': ['impact', 8], 'sim.news.operation_start': null };
@@ -66,9 +48,69 @@ export function calloutFor(ev) {
   return { key: c.key, params, prio: c.prio, every: c.every || 0 };
 }
 
+/** Reported deaths at which the score stops and mourns (each is crossed once per run). */
+export const DEATH_MARKS = [100, 1000, 10000, 100000, 1000000, 10000000];
+export const deathMark = (deaths) => { let n = 0; for (const m of DEATH_MARKS) if (deaths >= m) n++; return n; };
+
+/**
+ * The cue sheet. Pure. prev = { mood, intensity, theme }.
+ * f = { tension, receding, detected, pending, confidence 0..1, day, mournUntil, earnedUntil,
+ *       base: { mood, theme, intensity, silent } (a campaign's own colour, optional) }
+ * → { mood, intensity, theme }   (theme null = the conductor's choice; forms follow from mood × intensity:
+ *   low = solo, mid = chamber, high = full; `tension`/`crisis` play broken forms; `hope` ≥ 0.5 may go triumphant)
+ *
+ *   silence            the story asked for it (base.silent)
+ *   crisis             tension > 0.70 (leaves below 0.55); the commander's own theme, broken, when credibility is gone
+ *   elegy              for some days after a death milestone, unless the house is on fire
+ *   broken main theme  credibility collapsed (confidence < 0.2) outside a crisis
+ *   hope, full         only when earned: a real turning point in the last days and the epidemic receding
+ *   hope, chamber      receding without a turning point: relief, not triumph
+ *   tension            growth, or a decision waiting
+ *   base, solo         quiet days: the campaign's mood (calm / mystery / phantom / taiwan) at low intensity
+ */
+export function nextScore(prev, f = {}) {
+  const { tension = 0, receding = false, detected = false, pending = false, confidence = 1, day = 0, mournUntil = -1, earnedUntil = -1 } = f;
+  const base = f.base || {}; const was = prev?.mood || '';
+  if (base.silent) return { mood: 'none', intensity: 0, theme: null };
+  const baseMood = base.mood || 'calm'; const own = base.theme || null;
+  const collapsed = confidence < 0.2 || (prev?.theme === 'main' && (was === 'tension' || was === 'crisis') && confidence < 0.27);
+  const crisis = tension > 0.7 || (was === 'crisis' && tension >= 0.55);
+  if (crisis) return { mood: 'crisis', intensity: q(clamp(0.45 + (tension - 0.55) * 1.25, 0.4, 1)), theme: collapsed ? 'main' : null };
+  if (day < mournUntil) return { mood: 'elegy', intensity: q(clamp(0.1 + tension * 0.3, 0.1, 0.28)), theme: null };
+  if (collapsed) return { mood: 'tension', intensity: q(clamp(0.35 + tension * 0.5, 0.35, 0.7)), theme: 'main' };
+  const easing = detected && receding && (tension < 0.46 || (was === 'hope' && tension < 0.56));
+  if (easing) {
+    const earned = day < earnedUntil;
+    return { mood: 'hope', intensity: q(earned ? clamp(0.7 - tension * 0.4, 0.5, 0.7) : clamp(0.3 - tension * 0.2, 0.2, 0.28)), theme: earned ? null : (own && baseMood !== 'calm' ? null : 'responders') };
+  }
+  if (tension >= 0.3 || (was === 'tension' && tension >= 0.22) || pending) {
+    // a campaign keeps its own colour through moderate pressure and gives way to the pursuit music above it
+    const keep = baseMood !== 'calm' && tension < 0.5;
+    let x = clamp(0.3 + (tension - 0.22) * 1.05, 0.3, 0.8); if (pending) x = clamp(x + 0.1, 0, 0.85);
+    return keep ? { mood: baseMood, intensity: q(clamp(x, 0.3, 0.6)), theme: own } : { mood: 'tension', intensity: q(x), theme: baseMood !== 'calm' ? own : null };
+  }
+  const x = clamp((base.intensity ?? 0.12) + tension * 1.1, 0.1, baseMood === 'calm' ? 0.5 : 0.42);
+  return { mood: baseMood, intensity: q(x), theme: baseMood === 'calm' ? null : own };
+}
+
+/** The mood and level only (the first version of this contract). */
+export function nextMusic(prev, f) { const { mood, intensity } = nextScore(prev, f); return { mood, intensity }; }
+
+/** Where the scene is: the room behind the score. Pure. */
+export function placeFor(view, base) {
+  if (base?.place) return base.place;
+  const g = view?.global || {};
+  if ((g.hospitalsOverloaded || 0) >= 3) return 'hospital-night';
+  return 'ops-room';
+}
+
+const TURNING = new Set(['sim.news.vaccine_approved', 'sim.news.source_controlled']);
+const STINGER = { 'sim.news.vaccine_approved': 'resolve', 'sim.news.source_controlled': 'resolve', 'sim.news.pathogen_identified': 'discovery', 'sim.news.pathogen_identified_novel': 'reveal', 'sim.news.outbreak_detected': 'question' };
+
 export function createAudioBinding({ app, world, screen, enabled = () => true, now = () => performance.now() }) {
   const A = () => app.audio;
-  let music = { mood: '', intensity: -1 }; let quiet = false; let batch = []; let lastCall = -1e9; let locked = false;
+  let music = { mood: '', intensity: -1, theme: undefined }; let quiet = false; let batch = []; let lastCall = -1e9; let locked = false;
+  let place = ''; let marks = -1; let mournUntil = -1; let earnedUntil = -1; let pendingStinger = null; let lastDay = -1;
   const lastByKey = new Map(); const pos = { x: 0, y: 0, visible: false };
 
   function panOf(ci) {
@@ -76,12 +118,15 @@ export function createAudioBinding({ app, world, screen, enabled = () => true, n
     try { screen(c.lat, c.lon, pos); } catch { return 0; }
     return pos.visible ? clamp((pos.x / Math.max(1, globalThis.innerWidth || 1)) * 2 - 1, -1, 1) * 0.7 : 0;
   }
+  const setPlace = (kind, level = 0.5) => { if (kind !== place) { place = kind; A().setAmbience?.({ kind, level: kind === 'none' ? 0 : level }); } };
   return {
-    start() { A().setAmbience?.({ kind: 'ops-room', level: 0.5 }); },
+    start(view) { if (view) marks = deathMark(view.global?.repDeaths || 0); setPlace('ops-room'); },
     /** Queue the effect for an event; flushDay() plays the top two. */
     onEvent(ev, day) {
       if (quiet) return;
       const s = sfxFor(ev); if (s) batch.push({ ...s, ci: ev.ci });
+      if (ev && TURNING.has(ev.key)) earnedUntil = day + 14;
+      if (ev && STINGER[ev.key]) pendingStinger = STINGER[ev.key];
       const c = enabled() && !locked ? calloutFor(ev) : null;
       if (c) {
         if (c.every && day - (lastByKey.get(c.key) ?? -1e9) < c.every) return;
@@ -91,27 +136,40 @@ export function createAudioBinding({ app, world, screen, enabled = () => true, n
       }
     },
     flushDay() {
+      if (pendingStinger) { if (!locked && !quiet) A().stinger?.(pendingStinger); pendingStinger = null; }
       if (!batch.length) return;
       batch.sort((a, b) => b.prio - a.prio);
       const top = batch.slice(0, batch[0].prio >= 8 ? 1 : 2); batch = [];
       for (const s of top) A().sfx?.(s.name, { gain: s.gain, pan: Number.isInteger(s.ci) ? panOf(s.ci) : 0 });
     },
-    /** Daily score update plus the tension layers (heartbeat when it is going badly, crackle during explosive growth). */
-    syncDay(view, tension, { ticking = false, speed = 1 } = {}) {
+    /**
+     * Daily score update plus the tension layers (heartbeat when it is going badly, crackle during explosive growth).
+     * opts.base = a campaign's { mood, theme, intensity, silent, place } (docs/CAMPAIGN_API.md §7a `plugin.score`).
+     */
+    syncDay(view, tension, { ticking = false, speed = 1, base = null } = {}) {
       if (quiet || locked) return;
-      const g = view.global;
-      const next = nextMusic(music, { tension, receding: !!g.rt && g.rt.est < 0.95 && g.repCases > 50, detected: g.detected, pending: view.blocked });
-      if (next.mood !== music.mood || next.intensity !== music.intensity) { music = next; A().setMusicState?.(next); }
-      if (!ticking) return;
-      if (tension > 0.8 || view.meters.confidence < 0.2) A().sfx?.('heartbeat', { gain: clamp(0.5 + tension * 0.5, 0.5, 1) });
-      else if (speed === 1) A().sfx?.('tick', { gain: 0.22 });
+      const g = view.global; const day = view.day;
+      // a death milestone: the score stops and mourns for a few days (once per mark, never replayed after a reload)
+      const m = deathMark(g.repDeaths || 0);
+      if (marks < 0) marks = m;
+      else if (m > marks) { marks = m; mournUntil = day + 3 + m; if (day !== lastDay || ticking) A().stinger?.('loss'); }
+      lastDay = day;
+      const next = nextScore(music, { tension, receding: !!g.rt && g.rt.est < 0.95 && g.repCases > 50, detected: g.detected, pending: view.blocked, confidence: base?.confidence ?? view.meters?.confidence ?? 1, day, mournUntil, earnedUntil, base });
+      if (next.mood !== music.mood || next.intensity !== music.intensity || next.theme !== music.theme) { music = next; A().setMusicState?.(next); }
+      setPlace(next.mood === 'none' && !base?.place ? 'none' : placeFor(view, base), base?.placeLevel ?? 0.5);
+      if (!ticking || next.mood === 'none' || next.mood === 'elegy') return;      // no clockwork over silence or mourning
+      if (tension > 0.8 || (base?.confidence ?? view.meters.confidence) < 0.2) A().sfx?.('heartbeat', { gain: clamp(0.5 + tension * 0.5, 0.5, 1) });
+      else if (speed === 1 && !base?.noTick) A().sfx?.('tick', { gain: 0.22 });
       if (g.rt && g.rt.est > 1.6 && g.newCases7 > 500 && view.day % 3 === 0) A().sfx?.('geiger', { gain: 0.3 });
     },
     sfx(name, opts) { if (!quiet) A().sfx?.(name, opts); },
-    /** Hand the score to a cutscene / ending (true) or take it back (false). */
-    lock(v) { locked = !!v; if (!locked) music = { mood: '', intensity: -1 }; },
+    stinger(kind) { if (!quiet && !locked) A().stinger?.(kind); },
+    /** Release a decision hold. Safe to call on every exit path. */
+    release() { A().holdMusic?.(false); },
+    /** Hand the score and the room to a cutscene / chapter / ending (true) or take them back (false). */
+    lock(v) { locked = !!v; if (!locked) { music = { mood: '', intensity: -1, theme: undefined }; place = ''; A().holdMusic?.(false); A().setMusicState?.({ theme: null, era: 'now' }); } },
     setQuiet(v) { quiet = !!v; if (quiet) batch = []; },
-    music: () => music,
-    destroy() { batch = []; lastByKey.clear(); },
+    music: () => music, place: () => place,
+    destroy() { batch = []; lastByKey.clear(); A().holdMusic?.(false); A().setMusicState?.({ theme: null, era: 'now' }); },
   };
 }

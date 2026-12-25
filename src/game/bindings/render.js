@@ -36,7 +36,7 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
     if (has('setViewOffset')) r.setViewOffset(0, 0.02);
     r.setActiveLayer?.(layer);
     if (reducedMotion()) r.setFx?.({ pattern: 0 });
-    if (camera) r.flyTo?.({ lat: camera.lat, lon: camera.lon, distance: camera.distance, seconds: 0 });
+    if (camera && !r.isTheater?.()) r.flyTo?.({ lat: camera.lat, lon: camera.lon, distance: camera.distance, seconds: 0 });
     for (const c of view.countries) prevVax[c.ci] = c.vaxCoverage || 0;
     syncDay(view, 0, true);
   }
@@ -130,14 +130,19 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
     return true;
   }
   function select(id) { selected = id || null; R().setSelected?.(selected); }
-  function focus(target, { distance, seconds = 1.6 } = {}) {
+  /** Fly to a place. `dof` (0..1) pulls focus onto it: the rest of the frame softens (medium quality and up). */
+  function focus(target, { distance, seconds = 1.6, dof } = {}) {
     const r = R(); if (!r) return Promise.resolve(false);
     const c = typeof target === 'string' ? world.countries[world.byId[target]] : Number.isInteger(target) ? world.countries[target] : target;
     if (!c) return Promise.resolve(false);
     const secs = reducedMotion() ? 0.01 : seconds;
     if (c.id && has('flyToCountry') && distance === undefined) return Promise.resolve(r.flyToCountry(c.id, { seconds: secs })).then((ok) => ok || r.flyTo?.({ lat: c.lat, lon: c.lon, distance: 2.5, seconds: secs }));
-    return Promise.resolve(r.flyTo?.({ lat: c.lat, lon: c.lon, distance: distance ?? 2.5, seconds: secs }));
+    racked = dof > 0;
+    return Promise.resolve(r.flyTo?.({ lat: c.lat, lon: c.lon, distance: distance ?? 2.5, seconds: secs, ...(dof !== undefined && !reducedMotion() ? { dof, focus: 0.5 } : {}) }));
   }
+  let racked = false;
+  /** Let the focus go again after a decision (a short move in place back to a sharp frame). */
+  function releaseFocus() { if (!racked) return; racked = false; const r = R(); try { const p = r?.getCameraPose?.(); if (p) r.flyTo?.({ lat: p.lat, lon: p.lon, distance: p.distance, tilt: p.tilt, seconds: reducedMotion() ? 0.01 : 1.2, dof: 0 })?.catch?.(() => {}); } catch { /* optional */ } }
   /** Shift the globe sideways to make room for a card (decision modal, ending). */
   function setOffset(x, y) { if ((offset[0] !== x || offset[1] !== y) && has('setViewOffset')) { offset = [x, y]; R().setViewOffset(x, y); } }
 
@@ -158,14 +163,14 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
   /** New-game hero shot on what the player knows (never a hidden origin). Resolves false where unsupported. */
   function establishing(at, o = {}) {
     if (!has('playEstablishing') || reducedMotion() || !at) return Promise.resolve(false);
-    try { return Promise.resolve(R().playEstablishing({ lat: at.lat, lon: at.lon, distance: o.distance ?? 2.6, seconds: o.seconds ?? 9 })).catch(() => false); } catch { return Promise.resolve(false); }
+    try { return Promise.resolve(R().playEstablishing({ lat: at.lat, lon: at.lon, distance: o.distance ?? 2.2, seconds: o.seconds ?? 9 })).catch(() => false); } catch { return Promise.resolve(false); }
   }
   /** Integrity glitch: rare (at most one a day), short, never with reduced motion. */
   function glitch(amount = 0.8) { if (!has('glitch') || reducedMotion() || day === lastGlitchDay) return; lastGlitchDay = day; try { R().glitch(Math.min(1, amount), 0.14); } catch { /* optional */ } }
 
   return {
     LAYERS: LAYER_IDS, start, syncDay, onEvent, setLayer, getLayer: () => layer, select, getSelected: () => selected, focus, setOffset,
-    frameFor, establishing, glitch,
+    frameFor, establishing, glitch, releaseFocus,
     /** Campaign look: { grade, amount, belief, handsets, fog } | null. Applied on the next syncDay. */
     setLook(l) { look = l && typeof l === 'object' ? { ...l } : null; },
     skipShots() { try { R()?.stopShots?.(); } catch { /* optional */ } },
@@ -175,7 +180,7 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
     setOrigin(ci) { originCi = Number.isInteger(ci) ? ci : -1; markerSig = ''; }, getOrigin: () => originCi,
     setInteractive(v) { R().setInteractive?.(!!v); },
     legend(id) { try { return R().getLayerLegend?.(id) || null; } catch { return null; } },
-    camera() { try { const p = R().getCameraPose?.(); return p ? { lat: p.lat, lon: p.lon, distance: p.distance } : null; } catch { return null; } },
+    camera() { try { if (R().isTheater?.()) return null; /* a theatre pose is not a globe pose: the campaign's stage owns it */ const p = R().getCameraPose?.(); return p ? { lat: p.lat, lon: p.lon, distance: p.distance } : null; } catch { return null; } },
     screen(lat, lon, out) { return R().getScreenPosition?.(lat, lon, out) || out; },
     onPick(fn) { pickFns.add(fn); return () => pickFns.delete(fn); },
     onHover(fn) { hoverFns.add(fn); return () => hoverFns.delete(fn); },

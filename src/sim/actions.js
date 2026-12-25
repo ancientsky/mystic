@@ -4,6 +4,7 @@ import { SURV_PROGRAMS, SURV_IDS, TASK_IDS, POSTURES, NPI_IDS, NPI_INDEX, NPI_CO
 import { TECH_TREE, TECH_BY_ID, techBlocked, techStartCost, researchSlots, activeResearch } from './tech.js';
 import { wcache } from './worldcache.js';
 import { clamp, clamp01, emit, logT, countryParam } from './util.js';
+import { forkShadow } from './cf.js';
 import { travelDays, resolveSignal } from './player.js';
 import { authority, HOOKS, evalCondition, applyEffects } from './events.js';
 // --- since round 2
@@ -258,7 +259,17 @@ const H = {
       s.flags['policy_' + a.policy] = 1;
     },
   },
-  'vax.campaign': countryAction('uptake', 8, 90, (s) => (s.main.vax.ready ? null : R('need_vaccine'))),
+  'vax.campaign': (() => {                                 // since round 4: country 'home' (or the home country's id) = every home node at once
+    const one = countryAction('uptake', 8, 90, (s) => (s.main.vax.ready ? null : R('need_vaccine')));
+    const all = (s, a) => !!s.nat && (a.country === 'home' || a.country === s.nat.home);
+    const homes = (s) => { const out = []; for (let i = 0; i < s.nat.hm.length; i++) if (s.nat.hm[i]) out.push(i); return out; };
+    return {
+      check: (s, w, a) => (all(s, a) ? (s.main.vax.ready ? null : R('need_vaccine')) : one.check(s, w, a)),
+      cost: (s, w, a) => (all(s, a) ? { funds: Math.round(0.7 * homes(s).reduce((x, i) => x + 8 * scale(s, w, i), 0)), pc: 0 } : one.cost(s, w, a)),
+      key: (a) => a.country,
+      run: (s, w, a) => { if (all(s, a)) { for (const i of homes(s)) grant(s, 'uptake', i, 90); markCoord(s); } else one.run(s, w, a); },
+    };
+  })(),
   'comms.briefing': {
     check: () => null, cost: () => ({ funds: 1, pc: 0 }),
     run: (s, w) => {
@@ -434,6 +445,7 @@ export function applyAction(state, world, action) {
   if (!action || typeof action !== 'object') return { ok: false, reason: R('bad_params') };
   const ev = evaluate(state, world, action);
   if (ev.reason) return { ok: false, reason: ev.reason, cooldown: ev.cooldown || undefined };
+  forkShadow(state);
   state.res.funds -= ev.cost.funds; state.res.pc -= ev.cost.pc;
   state.stats.spent += ev.cost.funds; state.stats.pcSpent += ev.cost.pc;
   if (ev.def.cooldown) state.cd[ev.cdKey] = state.day;

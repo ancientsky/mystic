@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LAYER_IDS, layerValues, baseRoutes, flightList, labSites, markerList, hotspotList, glowCities, cityGlowList, dayOfYear, sunTime, transitSeconds, pulseFor, moodGrade } from '../../src/game/bindings/mappers.js';
-import { nextMusic, sfxFor, calloutFor, createAudioBinding } from '../../src/game/bindings/audio.js';
+import { nextMusic, nextScore, deathMark, sfxFor, calloutFor, createAudioBinding } from '../../src/game/bindings/audio.js';
 import { createRenderBinding } from '../../src/game/bindings/render.js';
 import { createClock } from '../../src/game/clock.js';
 import { tensionOf, threatLevel, isReceding } from '../../src/game/threat.js';
@@ -85,6 +85,22 @@ test('grading and music use hysteresis so the mood does not flicker', () => {
   assert.equal(nextMusic({ mood: 'calm' }, { tension: 0, pending: true }).mood, 'tension', 'a pending decision raises the score');
 });
 
+test('the cue sheet: silence, mourning, a broken theme, and triumph only when earned', () => {
+  const base = { tension: 0.2, detected: true, day: 50 };
+  assert.deepEqual(nextScore({}, { ...base, base: { silent: true } }), { mood: 'none', intensity: 0, theme: null });
+  assert.equal(nextScore({}, { ...base, mournUntil: 55 }).mood, 'elegy', 'a death milestone is mourned');
+  assert.equal(nextScore({}, { ...base, tension: 0.9, mournUntil: 55 }).mood, 'crisis', 'but not while the house is on fire');
+  const broken = nextScore({}, { ...base, confidence: 0.1 }); assert.equal(broken.mood, 'tension'); assert.equal(broken.theme, 'main', 'credibility collapsed: the commander\'s theme, broken');
+  assert.equal(nextScore({}, { ...base, tension: 0.9, confidence: 0.1 }).theme, 'main');
+  const relief = nextScore({}, { ...base, receding: true }); const earned = nextScore({}, { ...base, receding: true, earnedUntil: 60 });
+  assert.equal(relief.mood, 'hope'); assert.ok(relief.intensity < 0.3, 'relief is chamber-sized'); assert.equal(relief.theme, 'responders');
+  assert.equal(earned.mood, 'hope'); assert.ok(earned.intensity >= 0.5, 'a turning point opens the full orchestra'); assert.equal(earned.theme, null);
+  const quiet = nextScore({}, { tension: 0.05, base: { mood: 'mystery', theme: 'unknown', intensity: 0.12 } }); assert.equal(quiet.mood, 'mystery'); assert.equal(quiet.theme, 'unknown'); assert.ok(quiet.intensity <= 0.2, 'solo on quiet days');
+  assert.equal(nextScore({}, { tension: 0.4, base: { mood: 'phantom', theme: 'phantom' } }).mood, 'phantom', 'a campaign keeps its colour under moderate pressure');
+  const pushed = nextScore({}, { tension: 0.6, base: { mood: 'phantom', theme: 'phantom' } }); assert.equal(pushed.mood, 'tension'); assert.equal(pushed.theme, 'phantom');
+  assert.equal(deathMark(99), 0); assert.equal(deathMark(1000), 2); assert.equal(deathMark(5e7), 6);
+});
+
 test('effects and radio call-outs carry sim data only', () => {
   assert.equal(sfxFor({ type: 'alert', sev: 'critical' }).name, 'alert.critical'); assert.equal(sfxFor({ type: 'variant' }).name, 'variant');
   assert.equal(sfxFor({ type: 'milestone', key: 'sim.news.pheic_declared' }).name, 'pheic'); assert.equal(sfxFor({ type: 'news', sev: 'info' }), null); assert.equal(sfxFor(null), null);
@@ -94,8 +110,8 @@ test('effects and radio call-outs carry sim data only', () => {
 });
 
 test('audio binding: prioritised effects, rate-limited radio, toggle respected', () => {
-  const played = []; const said = []; const states = []; let radio = true; let clockMs = 0;
-  const app = { audio: { sfx: (name, o) => played.push([name, o]), setMusicState: (s) => states.push(s), setAmbience() {} }, say: (line, opts) => { said.push([line.key, line.params, opts]); return Promise.resolve(); } };
+  const played = []; const said = []; const states = []; const resets = []; const holds = []; let radio = true; let clockMs = 0;
+  const app = { audio: { sfx: (name, o) => played.push([name, o]), setMusicState: (s) => { if (s.mood) states.push(s); else resets.push(s); }, setAmbience() {}, holdMusic: (v) => holds.push(v) }, say: (line, opts) => { said.push([line.key, line.params, opts]); return Promise.resolve(); } };
   const a = createAudioBinding({ app, world, screen: (lat, lon, out) => { out.x = 100; out.y = 100; out.visible = true; return out; }, enabled: () => radio, now: () => clockMs });
   a.start();
   a.onEvent({ type: 'news', sev: 'warn', key: 'x', ci: 0 }, 1); a.onEvent({ type: 'alert', sev: 'critical', key: 'sim.news.outbreak_detected', params: { country: world.countries[0].name }, ci: 0 }, 1); a.onEvent({ type: 'team', key: 'sim.news.team_arrived', ci: 1 }, 1);
@@ -111,6 +127,8 @@ test('audio binding: prioritised effects, rate-limited radio, toggle respected',
   assert.equal(states.length, 1, 'music state is only sent when it changes'); assert.equal(states[0].mood, 'crisis');
   a.lock(true); a.syncDay(v, 0.1, {}); assert.equal(states.length, 1, 'cutscenes own the score while locked');
   a.lock(false); a.syncDay(v, 0.1, {}); assert.equal(states.length, 2);
+  assert.deepEqual(resets.at(-1), { theme: null, era: 'now' }, 'leaving a cutscene clears its theme and period sound'); assert.equal(holds.at(-1), false, 'and releases any held chord');
+  a.release(); assert.equal(holds.at(-1), false);
 });
 
 test('render binding drives a fake renderer and never throws on a minimal one', () => {
