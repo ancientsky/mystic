@@ -3,10 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateEventDef, CORE_EVENTS } from '../../src/sim/index.js';
 import { GLOBAL_EVENTS, EVENT_THEMES } from '../../src/data/events/index.js';
+import { ERA_LIGHT_EVENTS } from '../../src/data/events/light.js';
 import en from '../../src/i18n/locales/en/events.js';
 import zh from '../../src/i18n/locales/zh-TW/events.js';
 import ja from '../../src/i18n/locales/ja/events.js';
 
+/** Light pack: era variants run in history campaigns too; ticker lines have no choices. */
+const ERA = new Set(ERA_LIGHT_EVENTS.map((d) => d.id));
+const TICKERS = new Set(GLOBAL_EVENTS.filter((d) => /_tick_/.test(d.id)).map((d) => d.id));
 const LOCALES = { en, 'zh-TW': zh, ja };
 const text = (dict, key) => dict[key] ?? key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), dict);
 const byId = new Map(GLOBAL_EVENTS.map((d) => [d.id, d]));
@@ -38,8 +42,8 @@ test('at least a hundred events, all valid, all global', () => {
     const errors = Array.isArray(r) ? r : r.errors || [];
     assert.deepEqual(errors, [], d.id);
     if (r && 'ok' in r) assert.ok(r.ok, d.id);
-    assert.deepEqual(d.modes, ['global'], d.id);
-    assert.ok(d.choices.length >= 2, `${d.id}: a dilemma needs two choices`);
+    if (!ERA.has(d.id)) assert.ok(d.modes.includes('global'), d.id);
+    if (!TICKERS.has(d.id)) assert.ok(d.choices.length >= 2, `${d.id}: a dilemma needs two choices`);
     assert.deepEqual(JSON.parse(JSON.stringify(d)), d, `${d.id}: must survive a save`);
   }
 });
@@ -91,7 +95,7 @@ test('length limits: titles, bodies and choice labels', () => {
   for (const d of GLOBAL_EVENTS) {
     assert.ok(words(text(en, d.titleKey)) <= 8, d.id);
     const n = words(text(en, d.bodyKey));
-    assert.ok(n >= 60 && n <= 120, `${d.id}: ${n} words`);
+    assert.ok((TICKERS.has(d.id) || n >= 60) && n <= 120, `${d.id}: ${n} words`);
     for (const c of d.choices) assert.ok(words(text(en, c.labelKey)) <= 10, `${d.id}/${c.id}`);
   }
 });
