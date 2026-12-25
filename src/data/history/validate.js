@@ -1,0 +1,276 @@
+// Structural validator for Case Files (docs/CASEFILE_SCHEMA.md) and shared trilingual-text checks.
+// Pure JS, no DOM. Reusable by every content pack:
+//   import { validateCaseFile, validateCaseFiles, analyzeCaseFile } from '../history/validate.js'
+// All validate* functions return an array of human-readable problems; an empty array means valid.
+
+const KINDS = ['historical', 'frontline', 'mystery'];
+const MOODS = ['calm', 'tension', 'crisis', 'hope', 'elegy'];
+const TONES = ['triumphant', 'bittersweet', 'pyrrhic', 'grim', 'catastrophic'];
+const MODES = ['single', 'multi', 'order'];
+const OPS = ['>=', '<=', '==', '!=', '>', '<'];
+const POINT_KINDS = ['case', 'death', 'source', 'site', 'control'];
+const LINK_KINDS = ['case', 'contact', 'place', 'event'];
+const IMPLICIT_VARS = ['score', 'time'];
+const KANA = /[\u3040-\u309f\u30a0-\u30fa\u30fd-\u30ff]/, CJK = /[\u3040-\u30ff\u4e00-\u9fff]/;
+const MARKUP = /<\/?[a-z][^>]*>|&[a-z]+;|\]\(http/i;
+// Characters that exist only in Simplified Chinese; a cheap guard against non-Taiwan text slipping in.
+const SIMPLIFIED = /[们这个时为国产发对会后说开关进门问间见贝车长风飞马鱼鸟龙边过还远连运达选闻闭阅队阳阴际陈险隐难顾预频题颜验骤]/;
+const SIMPLIFIED_OK = /[后]/g;   // 皇后, 后冠: legitimate in Traditional text
+
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+
+/** Validate one {zh,en,ja} object. */
+export function checkText(t, where, errors, { maxLen = 4000 } = {}) {
+  if (!isObj(t)) { errors.push(`${where}: missing trilingual text`); return; }
+  for (const l of ['zh', 'en', 'ja']) {
+    const s = t[l];
+    if (typeof s !== 'string' || !s.trim()) { errors.push(`${where}.${l}: empty`); continue; }
+    if (s !== s.trim()) errors.push(`${where}.${l}: leading/trailing whitespace`);
+    if (s.length > maxLen) errors.push(`${where}.${l}: too long (${s.length})`);
+    if (MARKUP.test(s)) errors.push(`${where}.${l}: contains markup`);
+    if (/undefined|\[object|TODO|FIXME/.test(s)) errors.push(`${where}.${l}: placeholder text`);
+  }
+  const extra = Object.keys(t).filter((k) => !['zh', 'en', 'ja'].includes(k));
+  if (extra.length) errors.push(`${where}: unexpected keys ${extra.join(',')}`);
+  if (typeof t.zh === 'string') {
+    if (KANA.test(t.zh)) errors.push(`${where}.zh: contains kana`);
+    const m = t.zh.replace(SIMPLIFIED_OK, '').match(SIMPLIFIED);
+    if (m) errors.push(`${where}.zh: simplified character ${m[0]}`);
+  }
+  if (typeof t.en === 'string' && CJK.test(t.en)) errors.push(`${where}.en: contains CJK`);
+  if (typeof t.ja === 'string' && t.ja.length > 24 && !KANA.test(t.ja)) errors.push(`${where}.ja: long text without kana (untranslated?)`);
+}
+
+function checkExhibit(x, w, errors) {
+  if (!isObj(x)) { errors.push(`${w}: not an object`); return; }
+  checkText(x.title, `${w}.title`, errors);
+  const text = (t, p) => checkText(t, `${w}.${p}`, errors);
+  const latlon = (a, b, p) => { if (!(Math.abs(a) <= 90 && Math.abs(b) <= 180)) errors.push(`${w}.${p}: bad coordinates`); };
+  switch (x.type) {
+    case 'document': text(x.text, 'text'); break;
+    case 'table':
+      if (!Array.isArray(x.columns) || !x.columns.length || !Array.isArray(x.rows) || !x.rows.length) { errors.push(`${w}: empty table`); break; }
+      x.columns.forEach((c, i) => text(c, `columns[${i}]`));
+      x.rows.forEach((r, i) => {
+        if (!Array.isArray(r) || r.length !== x.columns.length) errors.push(`${w}.rows[${i}]: ${r && r.length} cells for ${x.columns.length} columns`);
+        else r.forEach((c, j) => { if (typeof c !== 'number' && typeof c !== 'string') text(c, `rows[${i}][${j}]`); else if (typeof c === 'string' && CJK.test(c)) errors.push(`${w}.rows[${i}][${j}]: untranslated string`); });
+      });
+      if (x.note) text(x.note, 'note');
+      break;
+    case 'epicurve':
+      if (!['day', 'week'].includes(x.unit)) errors.push(`${w}.unit`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(x.start || '')) errors.push(`${w}.start: not an ISO date`);
+      if (!Array.isArray(x.counts) || x.counts.length < 3 || x.counts.some((n) => !(Number.isFinite(n) && n >= 0))) errors.push(`${w}.counts`);
+      for (const [i, a] of (x.annotations || []).entries()) {
+        if (!(Number.isInteger(a.at) && a.at >= 0 && a.at < x.counts.length)) errors.push(`${w}.annotations[${i}].at out of range`);
+        text(a.label, `annotations[${i}]`);
+      }
+      break;
+    case 'map':
+      if (!Array.isArray(x.center)) { errors.push(`${w}.center`); break; }
+      latlon(x.center[0], x.center[1], 'center');
+      if (!(x.radiusKm > 0)) errors.push(`${w}.radiusKm`);
+      if (!Array.isArray(x.points) || !x.points.length) { errors.push(`${w}.points: empty`); break; }
+      x.points.forEach((p, i) => {
+        latlon(p.lat, p.lon, `points[${i}]`);
+        if (!POINT_KINDS.includes(p.kind)) errors.push(`${w}.points[${i}].kind ${p.kind}`);
+        if (p.label) text(p.label, `points[${i}].label`);
+      });
+      break;
+    case 'links': {
+      const ids = new Set();
+      for (const n of x.nodes || []) {
+        if (ids.has(n.id)) errors.push(`${w}: duplicate link node ${n.id}`);
+        ids.add(n.id); text(n.label, `nodes.${n.id}`);
+        if (!LINK_KINDS.includes(n.kind)) errors.push(`${w}.nodes.${n.id}.kind ${n.kind}`);
+      }
+      if (!ids.size || !(x.edges || []).length) errors.push(`${w}: empty link chart`);
+      (x.edges || []).forEach((e, i) => {
+        if (!ids.has(e.from) || !ids.has(e.to)) errors.push(`${w}.edges[${i}]: unresolved ${e.from}->${e.to}`);
+        if (e.label) text(e.label, `edges[${i}]`);
+      });
+      break;
+    }
+    case 'timeline':
+      if (!Array.isArray(x.items) || !x.items.length) errors.push(`${w}.items: empty`);
+      (x.items || []).forEach((it, i) => { text(it.when, `items[${i}].when`); text(it.text, `items[${i}].text`); });
+      break;
+    default: errors.push(`${w}: unknown exhibit type ${x.type}`);
+  }
+}
+
+const compare = { '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '==': (a, b) => a === b, '!=': (a, b) => a !== b, '>': (a, b) => a > b, '<': (a, b) => a < b };
+/** Evaluate a choice's `requires` against { vars, seen:Set, visited:Set }. The player may reuse this. */
+export function condsMet(conds, st) {
+  return (conds || []).every((c) => (c.seen !== undefined ? st.seen.has(c.seen) : c.visited !== undefined ? st.visited.has(c.visited)
+    : compare[c.op](Number(st.vars[c.var] ?? 0), Number(c.value))));
+}
+
+function outgoing(n) {
+  if (n.type === 'scene') return (n.choices || []).map((c) => c.to);
+  if (n.type === 'deduce') return n.wrongTo ? [n.to, n.wrongTo] : [n.to];
+  return [];
+}
+
+/**
+ * Walk every distinguishable play-through (breadth-first over node + the story state that conditions can observe).
+ * Returns reachable endings, soft-locks (a scene with no available choice) and the depth range, up to `cap` states.
+ */
+export function explore(cf, cap = 60000) {
+  const used = new Set(), usedSeen = new Set(), usedVisited = new Set();
+  for (const n of Object.values(cf.nodes)) for (const c of n.choices || []) for (const r of c.requires || []) {
+    if (r.var) used.add(r.var); if (r.seen) usedSeen.add(r.seen); if (r.visited) usedVisited.add(r.visited);
+  }
+  const endings = new Set(), nodes = new Set(), softlocks = new Set(), takenChoices = new Set();
+  const start = { id: cf.start, vars: { score: 0, time: 0, ...(cf.vars || {}) }, seen: [], visited: [], depth: 0 };
+  const queue = [start], done = new Set();
+  let truncated = false, minDepth = Infinity, maxDepth = 0;
+  for (let qi = 0; qi < queue.length; qi++) {
+    const s = queue[qi], n = cf.nodes[s.id];
+    if (!n) continue;
+    const vars = Object.fromEntries([...used].map((k) => [k, s.vars[k] ?? 0]));
+    const visited = usedVisited.has(s.id) && !s.visited.includes(s.id) ? [...s.visited, s.id].sort() : s.visited;
+    const seen = [...new Set([...s.seen, ...(n.show || []).filter((e) => usedSeen.has(e))])].sort();
+    const key = JSON.stringify([s.id, vars, seen, visited]);
+    if (done.has(key)) continue;
+    if (done.size >= cap) { truncated = true; break; }
+    done.add(key); nodes.add(s.id);
+    const push = (id, v) => queue.push({ id, vars: v, seen, visited, depth: s.depth + 1 });
+    if (n.type === 'ending') { endings.add(s.id); minDepth = Math.min(minDepth, s.depth); maxDepth = Math.max(maxDepth, s.depth); } else if (n.type === 'deduce') {
+      push(n.to, { ...vars, score: (vars.score ?? 0) + (n.points || 0) });
+      push(n.wrongTo || n.to, vars);
+    } else {
+      const open = (n.choices || []).filter((c) => condsMet(c.requires, { vars, seen: new Set(seen), visited: new Set(visited) }));
+      if (!open.length) softlocks.add(s.id);
+      for (const c of open) {
+        takenChoices.add(`${s.id}/${c.id}`);
+        const v = { ...vars };
+        for (const [k, x] of Object.entries(c.set || {})) if (used.has(k)) v[k] = x;
+        for (const [k, x] of Object.entries(c.add || {})) if (used.has(k)) v[k] = Number(v[k] ?? 0) + x;
+        if (used.has('score')) v.score = (v.score ?? 0) + (c.points || 0);
+        if (used.has('time')) v.time = (v.time ?? 0) + (c.cost?.time || 0);
+        push(c.to, v);
+      }
+    }
+  }
+  return { endings, nodes, softlocks, takenChoices, truncated, minDepth, maxDepth, states: done.size };
+}
+
+/**
+ * @param {object} cf Case File
+ * @param {{minNodes?: number, minEndings?: number, maxNodes?: number}} [opt]
+ * @returns {string[]} problems (empty = valid)
+ */
+export function validateCaseFile(cf, { minNodes = 1, maxNodes = Infinity, minEndings = 3 } = {}) {
+  const errors = [], id = cf?.id || '(no id)';
+  if (!isObj(cf)) return ['not an object'];
+  if (!/^cf\.[a-z0-9]+(-[a-z0-9]+)*$/.test(cf.id || '')) errors.push('id: must be kebab-case with prefix "cf."');
+  if (!KINDS.includes(cf.kind)) errors.push(`kind: ${cf.kind}`);
+  for (const k of ['title', 'teaser', 'pov']) checkText(cf[k], k, errors);
+  if (cf.subtitle) checkText(cf.subtitle, 'subtitle', errors);
+  if (!isObj(cf.era) || !Number.isInteger(cf.era.year)) errors.push('era.year');
+  else { checkText(cf.era.place, 'era.place', errors); if (!(Math.abs(cf.era.lat) <= 90 && Math.abs(cf.era.lon) <= 180)) errors.push('era: lat/lon'); }
+  if (!(Number.isInteger(cf.difficulty) && cf.difficulty >= 1 && cf.difficulty <= 5)) errors.push('difficulty: 1..5');
+  if (!(cf.minutes > 0)) errors.push('minutes');
+  if (!Array.isArray(cf.tags) || !cf.tags.length) errors.push('tags: empty');
+  if (cf.clock) { if (!['hour', 'day'].includes(cf.clock.unit) || !(cf.clock.budget > 0)) errors.push('clock'); checkText(cf.clock.label, 'clock.label', errors); }
+  const vars = new Set([...IMPLICIT_VARS, ...Object.keys(cf.vars || {})]);
+  for (const [k, v] of Object.entries(cf.vars || {})) if (typeof v !== 'number' || IMPLICIT_VARS.includes(k)) errors.push(`vars.${k}: must be a number and not implicit`);
+
+  const nodes = cf.nodes || {}, exhibits = cf.exhibits || {}, ids = Object.keys(nodes);
+  if (ids.length < minNodes || ids.length > maxNodes) errors.push(`nodes: ${ids.length} (expected ${minNodes}..${maxNodes})`);
+  if (!has(nodes, cf.start)) errors.push(`start: unresolved ${cf.start}`);
+  const ref = (to, w) => { if (typeof to !== 'string' || !has(nodes, to)) errors.push(`${w}: unresolved node ${to}`); };
+  const shown = new Set(), endingIds = new Set();
+  let endings = 0;
+  for (const [nid, n] of Object.entries(nodes)) {
+    const w = `nodes.${nid}`;
+    if (n.type === 'scene') {
+      checkText(n.text, `${w}.text`, errors);
+      if (n.speaker) checkText(n.speaker, `${w}.speaker`, errors);
+      if (n.mood && !MOODS.includes(n.mood)) errors.push(`${w}.mood ${n.mood}`);
+      for (const e of n.show || []) { shown.add(e); if (!has(exhibits, e)) errors.push(`${w}.show: unresolved exhibit ${e}`); }
+      if (!Array.isArray(n.choices) || !n.choices.length) errors.push(`${w}: no choices`);
+      const cids = new Set();
+      for (const c of n.choices || []) {
+        const cw = `${w}.${c.id}`;
+        if (!c.id || cids.has(c.id)) errors.push(`${cw}: missing or duplicate choice id`);
+        cids.add(c.id); checkText(c.label, `${cw}.label`, errors); ref(c.to, cw);
+        if (c.hint) checkText(c.hint, `${cw}.hint`, errors);
+        for (const k of [...Object.keys(c.set || {}), ...Object.keys(c.add || {})]) if (!vars.has(k)) errors.push(`${cw}: undeclared variable ${k}`);
+        for (const r of c.requires || []) {
+          if (r.var !== undefined) { if (!vars.has(r.var)) errors.push(`${cw}.requires: undeclared variable ${r.var}`); if (!OPS.includes(r.op)) errors.push(`${cw}.requires.op ${r.op}`); } else if (r.seen !== undefined) { if (!has(exhibits, r.seen)) errors.push(`${cw}.requires: unresolved exhibit ${r.seen}`); } else ref(r.visited, `${cw}.requires`);
+        }
+        if (c.cost?.time !== undefined && !(c.cost.time >= 0)) errors.push(`${cw}.cost.time`);
+        if (c.cost?.time && !cf.clock) errors.push(`${cw}: time cost without a clock`);
+      }
+    } else if (n.type === 'deduce') {
+      checkText(n.prompt, `${w}.prompt`, errors); checkText(n.explain, `${w}.explain`, errors); ref(n.to, w);
+      if (n.wrongTo !== undefined) ref(n.wrongTo, `${w}.wrongTo`);
+      if (!MODES.includes(n.mode)) errors.push(`${w}.mode ${n.mode}`);
+      if (!(n.points > 0)) errors.push(`${w}.points`);
+      const oids = (n.options || []).map((o) => o.id);
+      if (oids.length < 2 || new Set(oids).size !== oids.length) errors.push(`${w}.options: need >= 2 unique ids`);
+      (n.options || []).forEach((o) => checkText(o.label, `${w}.options.${o.id}`, errors));
+      const ans = n.answer || [];
+      if (!Array.isArray(ans) || !ans.length || new Set(ans).size !== ans.length || ans.some((a) => !oids.includes(a))) errors.push(`${w}.answer: invalid`);
+      if (n.mode === 'single' && ans.length !== 1) errors.push(`${w}.answer: single needs exactly 1`);
+      if (n.mode === 'order' && ans.length !== oids.length) errors.push(`${w}.answer: order must list every option`);
+      if (n.mode === 'order' && ans.every((a, i) => a === oids[i])) errors.push(`${w}: order options are already in the correct order`);
+      if (n.mode === 'multi' && ans.length === oids.length) errors.push(`${w}.answer: every option is correct (no distractor)`);
+    } else if (n.type === 'ending') {
+      endings++;
+      if (!/^e\./.test(n.id || '') || endingIds.has(n.id)) errors.push(`${w}.id: missing, malformed or duplicate ending id`);
+      endingIds.add(n.id);
+      if (!TONES.includes(n.tone)) errors.push(`${w}.tone ${n.tone}`);
+      checkText(n.title, `${w}.title`, errors); checkText(n.text, `${w}.text`, errors);
+      for (const e of n.effects || []) if (typeof e.key !== 'string' || typeof e.value !== 'number') errors.push(`${w}.effects`);
+    } else errors.push(`${w}: unknown type ${n.type}`);
+  }
+  if (endings < minEndings) errors.push(`endings: ${endings} (< ${minEndings})`);
+  for (const [eid, x] of Object.entries(exhibits)) { checkExhibit(x, `exhibits.${eid}`, errors); if (!shown.has(eid)) errors.push(`exhibits.${eid}: never shown`); }
+
+  if (has(nodes, cf.start) && ids.every((n) => outgoing(nodes[n]).every((t) => has(nodes, t)))) {
+    // Every node must be able to reach an ending (no closed loops) and be reachable in actual play, conditions included.
+    const good = new Set(ids.filter((n) => nodes[n].type === 'ending'));
+    for (let grew = true; grew;) { grew = false; for (const n of ids) if (!good.has(n) && outgoing(nodes[n]).some((t) => good.has(t))) { good.add(n); grew = true; } }
+    ids.filter((n) => !good.has(n)).forEach((n) => errors.push(`nodes.${n}: cannot reach an ending`));
+    const x = explore(cf);
+    if (x.truncated) errors.push('explore: state space too large, simplify variables');
+    else {
+      ids.filter((n) => !x.nodes.has(n)).forEach((n) => errors.push(`nodes.${n}: unreachable in play`));
+      x.softlocks.forEach((n) => errors.push(`nodes.${n}: a play-through arrives with no available choice`));
+      for (const n of ids) for (const c of nodes[n].choices || []) if (!x.takenChoices.has(`${n}/${c.id}`) && x.nodes.has(n)) errors.push(`nodes.${n}.${c.id}: choice can never be available`);
+    }
+  }
+  const d = cf.debrief;
+  if (!isObj(d)) errors.push('debrief: missing');
+  else {
+    checkText(d.history, 'debrief.history', errors);
+    if (!Array.isArray(d.lessons) || d.lessons.length < 2 || d.lessons.length > 5) errors.push('debrief.lessons: 2..5');
+    (d.lessons || []).forEach((l, i) => checkText(l, `debrief.lessons[${i}]`, errors));
+    if (!Array.isArray(d.sources) || !d.sources.length || d.sources.some((s) => typeof s !== 'string' || !s)) errors.push('debrief.sources');
+    if (d.dramatized) checkText(d.dramatized, 'debrief.dramatized', errors);
+    else if (cf.kind === 'historical') errors.push('debrief.dramatized: historical cases must declare what was invented');
+  }
+  return errors.map((e) => `${id} ${e}`);
+}
+
+/** Validate a pack: each case plus id uniqueness across the pack. */
+export function validateCaseFiles(list, opt) {
+  const errors = [], ids = new Set();
+  for (const cf of list) { if (ids.has(cf?.id)) errors.push(`duplicate case id ${cf.id}`); ids.add(cf?.id); errors.push(...validateCaseFile(cf, opt)); }
+  return errors;
+}
+
+/** Quick numbers for catalogues and reports. */
+export function analyzeCaseFile(cf) {
+  const all = Object.values(cf.nodes), by = (t) => all.filter((n) => n.type === t).length, x = explore(cf);
+  return {
+    id: cf.id, nodes: all.length, scenes: by('scene'), deduces: by('deduce'), endings: by('ending'),
+    exhibits: Object.keys(cf.exhibits || {}).length, tones: [...new Set(all.filter((n) => n.type === 'ending').map((n) => n.tone))],
+    maxScore: all.reduce((s, n) => s + (n.type === 'deduce' ? n.points : 0), 0), minSteps: x.minDepth, maxSteps: x.maxDepth,
+    chars: ['zh', 'en', 'ja'].map((l) => (JSON.stringify(cf).match(new RegExp(`"${l}":"(?:[^"\\\\]|\\\\.)*"`, 'g')) || []).reduce((s, m) => s + m.length - 7, 0)),
+  };
+}

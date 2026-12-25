@@ -1,0 +1,48 @@
+// Authoring helpers for historical content. They only expand compact notation at module load: every export of the
+// content files is plain JSON-able data exactly as described in docs/CASEFILE_SCHEMA.md.
+
+/** Trilingual text: zh-TW, English, Japanese. */
+export const T = (zh, en, ja) => ({ zh, en, ja });
+
+const NEXT = T('繼續', 'Continue', '続ける');
+
+// ---- nodes ---------------------------------------------------------------------------------------------------------
+/** opts: { speaker, mood, show } */
+export const scene = (text, choices, opts = {}) => ({ type: 'scene', mood: 'calm', ...opts, text, choices });
+/** opts: { hint, cost, requires, set, add, points } */
+export const pick = (id, to, label, opts = {}) => ({ id, label, to, ...opts });
+/** Single "continue" choice. */
+export const go = (to, label = NEXT, opts = {}) => [{ id: 'go', label, to, ...opts }];
+/** options: [id, zh, en, ja][]; opts: { points, wrongTo } */
+export const deduce = (mode, prompt, options, answer, explain, to, opts = {}) => ({
+  type: 'deduce', mode, prompt, options: options.map(([id, zh, en, ja]) => ({ id, label: T(zh, en, ja) })),
+  answer: Array.isArray(answer) ? answer : [answer], explain, points: 10, to, ...opts,
+});
+export const ending = (id, tone, title, text, effects) => ({ type: 'ending', id, tone, title, text, ...(effects ? { effects } : {}) });
+export const fx = (key, value) => ({ key, value });
+
+// ---- conditions ----------------------------------------------------------------------------------------------------
+export const gte = (v, value) => ({ var: v, op: '>=', value });
+export const lt = (v, value) => ({ var: v, op: '<', value });
+export const eq = (v, value) => ({ var: v, op: '==', value });
+export const visited = (node) => ({ visited: node });
+
+// ---- exhibits ------------------------------------------------------------------------------------------------------
+export const doc = (title, text) => ({ type: 'document', title, text });
+export const table = (title, columns, rows, note) => ({ type: 'table', title, columns, rows, ...(note ? { note } : {}) });
+/** annotations: [index, T][] */
+export const epi = (title, unit, start, counts, annotations = []) => ({
+  type: 'epicurve', title, unit, start, counts, annotations: annotations.map(([at, label]) => ({ at, label })),
+});
+/** points: [lat, lon, kind, label?, n?][] */
+export const map = (title, center, radiusKm, points) => ({
+  type: 'map', title, center, radiusKm,
+  points: points.map(([lat, lon, kind, label, n]) => ({ lat, lon, kind, ...(label ? { label } : {}), ...(n ? { n } : {}) })),
+});
+/** nodes: [id, kind, T][]; edges: [from, to, T?][] */
+export const links = (title, nodes, edges) => ({
+  type: 'links', title, nodes: nodes.map(([id, kind, label]) => ({ id, label, kind })),
+  edges: edges.map(([from, to, label]) => ({ from, to, ...(label ? { label } : {}) })),
+});
+/** items: [T when, T text][] */
+export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });
