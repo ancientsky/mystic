@@ -32,7 +32,7 @@ export default {
       'Antitoxin is kept in the central stockpile on Taiwan proper. It cannot wake a muscle already paralysed; it can only stop what has not yet happened. Every hour, a little more is past stopping.\n\nThe tests have to be done in Taiwan, and take days. The duty officer on the phone asks: "Do you have a laboratory result?"',
       '抗毒素は中央が一括して備蓄し、台湾本島にあります。すでに麻痺した筋肉を目覚めさせることはできず、まだ起きていない麻痺を食い止めるだけです。一時間ごとに、間に合わないものが少しずつ増えていきます。\n\n検査は本島でしかできず、何日もかかります。電話の当直が尋ねました。「検査結果はありますか」。'), [
       pick('now', 'n.sample', T('「沒有。這是臨床診斷，請現在就把抗毒素送上直升機。」', '"No. This is a clinical diagnosis. Put the antitoxin on the helicopter now."', '「ありません。臨床診断です。今すぐ抗毒素をヘリに載せてください」'), { add: { serum: 1 }, cost: { time: 1 }, points: 10 }),
-      pick('wait', 'n.sample', T('「檢體先送過去，等初步結果再申請。」', '"I will send specimens first and apply once there is a preliminary result."', '「まず検体を送り、一次結果を見て申請します」'), { cost: { time: 7 } }),
+      pick('wait', 'n.sample', T('「檢體先送過去，等初步結果再申請。」', '"I will send specimens first and apply once there is a preliminary result."', '「まず検体を送り、一次結果を見て申請します」'), { cost: { time: 4 } }),
     ], { mood: 'crisis' }),
     'n.sample': deduce('multi', T('抗毒素施打前，應優先留取哪些檢體？（可複選）', 'Which specimens should be collected before antitoxin is given? (Choose all that apply)', '抗毒素の投与前に、優先して採るべき検体はどれですか。（複数選択）'), [
       ['serum', '血清', 'Serum', '血清'], ['stool', '糞便', 'Stool', '便'], ['food', '剩餘的可疑食品與容器', 'Leftover suspect food and its container', '残った疑わしい食品と容器'], ['hair', '頭髮', 'Hair', '毛髪'],
@@ -43,7 +43,7 @@ export default {
       'The three patients have different surnames and different homes. You go into the old man\'s kitchen, where the windows are already taped against the storm. On the counter are three empty bowls, a pot of congee, and a vacuum pack without a label, only marker pen: "Home-made, for congee."\n\nThe neighbour\'s eyes are red. "I gave it to them. I gave away five packs."',
       '三人は姓も家も別々です。おじさんの家の台所に入ると、窓にはもう養生テープが貼られていました。流し台には空の碗が三つ、おかゆの鍋、そして表示のない真空パックが一つ。マーカーで「自家製、おかゆのお供」と書いてあります。\n\n隣のおばさんは目を赤くしていました。「私があげたんです。全部で五袋、配りました」。'), [
       pick('five', 'n.where', T('握住她的手：「另外四包，妳給了誰？」', 'Take her hand: "The other four. Who has them?"', '手を握って尋ねる。「あとの四袋は、どなたに？」'), { add: { trust: 15, ready: 1 }, cost: { time: 1 }, points: 5 }),
-      pick('seal', 'n.where', T('封存食品，請警員向她製作筆錄', 'Seal the food and have an officer take her statement', '食品を封印し、警察官に事情を聞いてもらう'), { add: { trust: -15 }, cost: { time: 7 } }),
+      pick('seal', 'n.where', T('封存食品，請警員向她製作筆錄', 'Seal the food and have an officer take her statement', '食品を封印し、警察官に事情を聞いてもらう'), { add: { trust: -15 }, cost: { time: 4 } }),
       pick('radio', 'n.where', T('請全島廣播：不要食用無標示的真空包，先冷藏保留', 'Broadcast to the whole island: do not eat unlabelled vacuum packs; keep them refrigerated', '全島放送を流す。表示のない真空パックは食べず、冷蔵して残しておくように'), { add: { ready: 1 }, cost: { time: 1 }, points: 5 }),
     ], { mood: 'tension' }),
     'n.where': scene(T('風開始有聲音了。五包裡吃掉兩包，找回兩包，還有一包搭昨天下午的船，去了台灣，在一個要回學校的大學生的背包裡。\n\n直升機的機長來電：「我只能飛一趟。側風再大就下不來。一個病人，或是兩個能坐著的。」',

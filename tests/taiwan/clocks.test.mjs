@@ -16,14 +16,39 @@ test('case file clocks: every budget can be exceeded', () => {
   assert.deepEqual(slack, []);
 });
 
-test('case file clocks: the best route still fits the budget', () => {
-  const tight = [];
-  for (const cf of TAIWAN_CASEFILES) {
-    const x = explore(cf);
-    const normal = [...x.endings].filter((id) => id !== 'e.timeout');
-    if (!normal.length) tight.push(`${cf.id}: no ending is reachable within the budget`);
+// The engine still grants an ending when the very last step overruns, so explore() alone cannot tell "arrived on time"
+// from "arrived late". Putting a free scene before every ending makes the difference visible.
+function strictCopy(cf) {
+  const isEnd = (id) => cf.nodes[id]?.type === 'ending';
+  const to = (id) => (isEnd(id) ? `pre.${id}` : id);
+  const nodes = {};
+  for (const [id, n] of Object.entries(cf.nodes)) {
+    if (n.type === 'ending') {
+      nodes[id] = n;
+      nodes[`pre.${id}`] = { type: 'scene', text: n.text, choices: [{ id: 'go', label: n.title, to: id }] };
+    } else {
+      nodes[id] = { ...n, ...(n.to ? { to: to(n.to) } : {}), ...(n.wrongTo ? { wrongTo: to(n.wrongTo) } : {}),
+        ...(n.choices ? { choices: n.choices.map((c) => ({ ...c, to: to(c.to) })) } : {}) };
+    }
   }
-  assert.deepEqual(tight, []);
+  return { ...cf, nodes };
+}
+
+test('case file clocks: every ending can be reached inside the budget', () => {
+  const late = [];
+  for (const cf of TAIWAN_CASEFILES) {
+    const x = explore(strictCopy(cf));
+    for (const [id, n] of Object.entries(cf.nodes)) if (n.type === 'ending' && !x.endings.has(id)) late.push(`${cf.id}: ${id}`);
+  }
+  assert.deepEqual(late, []);
+});
+
+test('case file clocks: no single choice spends most of the budget', () => {
+  const heavy = [];
+  for (const cf of TAIWAN_CASEFILES) for (const [id, n] of Object.entries(cf.nodes)) for (const c of n.choices || []) {
+    if ((c.cost?.time || 0) > cf.clock.budget * 0.6) heavy.push(`${cf.id}.${id}.${c.id}: ${c.cost.time} of ${cf.clock.budget}`);
+  }
+  assert.deepEqual(heavy, []);
 });
 
 test('case file clocks: running out reaches an authored timeout ending', () => {

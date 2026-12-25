@@ -11,7 +11,7 @@ export default {
     '届出には「集団感染の疑い」とあります。古い集合住宅で、六人が同時に頭痛、吐き気、嘔吐、うち一人は失神。検体採取の箱を持って出ます。向かう車の中で、先に問う価値のある三つの質問があります。それを問えば、今日、誰も死にません。'),
   pov: T('衛生局疫調人員', 'Health bureau investigator', '衛生局の疫学調査員'),
   difficulty: 2, minutes: 12, tags: ['field-craft', 'not-infectious', 'carbon-monoxide', 'environmental', 'differential'],
-  clock: { unit: 'hour', budget: 7, label: T('入夜前', 'Hours until dark', '日が暮れるまで') },
+  clock: { unit: 'hour', budget: 8, label: T('入夜前', 'Hours until dark', '日が暮れるまで') },
   vars: { trust: 30, proof: 0 },
   start: 'n.call',
   nodes: {
@@ -67,7 +67,7 @@ export default {
     'n.block': scene(T('整棟十二戶，量到第七戶時，又有一戶超標，裡面是一對夫妻和一個三歲的孩子，他們說「只是最近比較累」。\n\n里長來了，問：「要不要廣播？會不會嚇到人？」他手上有全里的鑰匙圈，也有一本住戶名冊，名冊上有二十一位獨居長者。',
       'Of the twelve flats, the seventh also reads high. Inside are a couple and a three-year-old, who say they have "just been tired lately."\n\nThe borough warden arrives. "Should we announce it? Will it frighten people?" He has a ring of keys for the whole borough, and a register. On the register are twenty-one people who live alone.',
       '十二戸を測っていくと、七戸目も基準を超えました。中にいたのは夫婦と三歳の子で、「このところ疲れているだけ」と言います。\n\n里長が来ました。「放送しますか。かえって不安になりませんか」。手には里じゅうの鍵束と、住民名簿。名簿には、一人暮らしの高齢者が二十一人います。'), [
-      pick('twentyone', 'n.message', T('今晚就把那二十一戶看完', 'Visit all twenty-one tonight', '今夜じゅうに、その二十一戸を回る'), { requires: [gte('proof', 6)], add: { trust: 20, proof: 1 }, cost: { time: 2 }, points: 5 }),
+      pick('twentyone', 'n.message', T('今晚就把那二十一戶看完', 'Visit all twenty-one tonight', '今夜じゅうに、その二十一戸を回る'), { requires: [gte('proof', 6)], add: { trust: 20, proof: 1 }, cost: { time: 3 }, points: 5 }),
       pick('broadcast', 'n.message', T('廣播並發簡訊，請民眾自己檢查', 'Broadcast and send messages asking people to check for themselves', '放送と一斉送信で、各自の確認を呼びかける'), { add: { trust: 10 }, cost: { time: 1 }, points: 3 }),
       pick('tomorrow', 'n.message', T('明天上班時間再安排', 'Arrange it tomorrow in office hours', '明日の勤務時間に手配する'), { add: { trust: -15 }, cost: { time: 1 } }),
     ], { mood: 'tension', show: ['x.block'] }),

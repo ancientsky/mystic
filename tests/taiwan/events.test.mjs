@@ -6,12 +6,13 @@ import { REGIONAL_EVENTS } from '../../src/data/taiwan/events-regional/index.js'
 import { COORDINATION_EVENTS } from '../../src/data/taiwan/events-coordination/index.js';
 import { FIELD_EVENTS } from '../../src/data/taiwan/events-field/index.js';
 import { ECOMMERCE_EVENTS } from '../../src/data/taiwan/events-ecommerce/index.js';
+import { FIELD2_EVENTS } from '../../src/data/taiwan/events-field2/index.js';
 import { TW_REGIONS } from '../../src/data/taiwan/counties.js';
 import { toEventDefs } from '../../src/data/taiwan/adapter.js';
 import { checkText } from '../../src/data/history/validate.js';
 import * as sim from '../../src/sim/events.js';
 
-const ALL = [...TAIWAN_EVENTS, ...FRONTLINE_EVENTS, ...REGIONAL_EVENTS, ...COORDINATION_EVENTS, ...FIELD_EVENTS, ...ECOMMERCE_EVENTS], ids = new Set(ALL.map((e) => e.id));
+const ALL = [...TAIWAN_EVENTS, ...FRONTLINE_EVENTS, ...REGIONAL_EVENTS, ...COORDINATION_EVENTS, ...FIELD_EVENTS, ...ECOMMERCE_EVENTS, ...FIELD2_EVENTS], ids = new Set(ALL.map((e) => e.id));
 const PH = new Set(PHASES.map((p) => p.id));
 
 test('counts: 90+ command events, 30+ frontline events, 8+ endings, unique ids', () => {

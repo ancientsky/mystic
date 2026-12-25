@@ -20,8 +20,8 @@ export default {
     'n.icu': scene(T('加護病房的燈是白的，他的手是紫的。二十四歲，阿迪，昨天還在上班。主治醫師說：「腰椎穿刺的抹片看到革蘭氏陰性雙球菌。高度懷疑侵襲性腦膜炎雙球菌感染，我已經通報了。」\n\n他的手機一直亮，螢幕上寫著「Ibu」。護理師問你，那是什麼意思。你查了一下，是「媽媽」。',
       'The light in intensive care is white and his hands are purple. Adi, twenty-four, was at work yesterday. The attending physician says: "Gram-negative diplococci on the spinal fluid smear. I strongly suspect invasive meningococcal disease, and I have reported it."\n\nHis phone keeps lighting up with the word "Ibu." The nurse asks you what it means. You look it up. It means "Mother."',
       '集中治療室の照明は白く、彼の手は紫色でした。アディ、二十四歳。昨日まで働いていました。主治医は言います。「髄液の塗抹でグラム陰性双球菌が見えました。侵襲性髄膜炎菌感染症を強く疑い、すでに届け出ました」。\n\n彼の携帯が何度も光り、「Ibu」と表示されています。看護師に意味を聞かれて調べました。「お母さん」という意味でした。'), [
-      pick('dorm', 'n.lounge', T('立刻去宿舍，並先聯絡 1955 的印尼語通譯', 'Go straight to the dormitory, booking an Indonesian interpreter from the 1955 hotline on the way', 'すぐ寮へ向かい、途中で1955ホットラインのインドネシア語通訳を手配する'), { add: { truth: 1 }, cost: { time: 1 }, points: 5 }),
-      pick('firm', 'n.lounge', T('請公司派人翻譯，直接在宿舍碰面', 'Ask the company to provide someone to interpret and meet you there', '会社に通訳を出してもらい、寮で落ち合う'), { cost: { time: 1 } }),
+      pick('dorm', 'n.lounge', T('立刻去宿舍，並先聯絡 1955 的印尼語通譯', 'Go straight to the dormitory, booking an Indonesian interpreter from the 1955 hotline on the way', 'すぐ寮へ向かい、途中で1955ホットラインのインドネシア語通訳を手配する'), { add: { truth: 1 }, cost: { time: 6 }, points: 5 }),
+      pick('firm', 'n.lounge', T('請公司派人翻譯，直接在宿舍碰面', 'Ask the company to provide someone to interpret and meet you there', '会社に通訳を出してもらい、寮で落ち合う'), { cost: { time: 6 } }),
     ], { mood: 'crisis', show: ['x.report'] }),
     'n.lounge': scene(T('宿舍交誼廳。仲介三十多歲，襯衫燙得很平，對每個問題都答得很快：「一人一床，都有照規定。」二樓的工人蘇西洛坐在塑膠椅上，臉色灰白，頸背上有一道道暗紅的痕跡。\n\n他說了好長一段話。仲介翻譯：「他說他很累，脖子睡到落枕。」',
       'The dormitory lounge. The broker is in his thirties, with a well-ironed shirt and a quick answer for everything: "One person, one bed, all by the rules." Susilo, a worker from the second floor, sits on a plastic chair, his face grey, with streaks of dark red down his neck and back.\n\nHe speaks for a long time. The broker translates: "He says he\'s tired, and he slept badly on his neck."',
@@ -51,9 +51,9 @@ export default {
     'n.roster': scene(T('救護車走了。仲介交出住宿名冊：四十八床，四十八人，整整齊齊。你走上二樓。房門口的拖鞋太多了，插座上的充電器太多了，陽台晾著的枕頭套，你數了兩遍，九十六個。\n\n有人從門縫看你，又把門關上。',
       'The ambulance has gone. The broker hands over the housing roster: forty-eight beds, forty-eight names, very tidy. You go up to the second floor. There are too many sandals at the doors and too many chargers in the sockets. On the balcony you count the pillowcases twice. Ninety-six.\n\nSomeone looks at you through a gap in the door, and closes it again.',
       '救急車が出ました。仲介業者が渡した入居名簿は、四十八台に四十八人、きれいにそろっています。二階へ上がりました。戸口のサンダルが多すぎます。コンセントの充電器も多すぎます。ベランダの枕カバーを二度数えました。九十六枚。\n\n戸のすき間から誰かがこちらを見て、また閉めました。'), [
-      pick('alone', 'n.beds', T('請仲介先下樓，用電話通譯和門後的人說話', 'Send the broker downstairs and speak through the phone interpreter to whoever is behind the door', '仲介業者に下で待ってもらい、電話通訳で戸の向こうの人と話す'), { add: { trust: 20, truth: 2 }, cost: { time: 14 }, points: 5 }),
-      pick('confront', 'n.beds', T('當場質問仲介：為什麼有九十六個枕頭套？', 'Confront the broker: why ninety-six pillowcases?', 'その場で仲介業者を問いただす。なぜ枕カバーが九十六枚あるのか'), { add: { trust: -10, truth: 2 }, cost: { time: 1 } }),
-      pick('accept', 'n.meds', T('依名冊四十八人安排預防性投藥', 'Arrange prophylaxis for the forty-eight on the roster', '名簿の四十八人に予防投薬を手配する'), { set: { truth: 0 }, cost: { time: 14 } }),
+      pick('alone', 'n.beds', T('請仲介先下樓，用電話通譯和門後的人說話', 'Send the broker downstairs and speak through the phone interpreter to whoever is behind the door', '仲介業者に下で待ってもらい、電話通訳で戸の向こうの人と話す'), { add: { trust: 20, truth: 2 }, cost: { time: 7 }, points: 5 }),
+      pick('confront', 'n.beds', T('當場質問仲介：為什麼有九十六個枕頭套？', 'Confront the broker: why ninety-six pillowcases?', 'その場で仲介業者を問いただす。なぜ枕カバーが九十六枚あるのか'), { add: { trust: -10, truth: 2 }, cost: { time: 6 } }),
+      pick('accept', 'n.meds', T('依名冊四十八人安排預防性投藥', 'Arrange prophylaxis for the forty-eight on the roster', '名簿の四十八人に予防投薬を手配する'), { set: { truth: 0 }, cost: { time: 7 } }),
     ], { mood: 'tension' }),
     'n.beds': scene(T('門後的人叫丹尼，會說一點中文。他把真正的名單拿給你看，寫在日曆背面：每一張床有兩個名字，日班一個，夜班一個。\n\n「我起來，他睡，」丹尼說，「床都是熱的。冬天很好。」他笑了一下，然後問：「阿迪會死嗎？」',
       'The person behind the door is called Dani and speaks some Chinese. He shows you the real list on the back of a calendar: two names for every bed, one for the day shift and one for the night.\n\n"I get up, he sleeps," says Dani. "The bed is always warm. In winter it\'s nice." He smiles briefly. "Is Adi going to die?"',
@@ -72,14 +72,14 @@ export default {
     'n.mother': scene(T('手機又亮了。是加護病房的護理師，把阿迪的手機帶到走廊上打給你：「他媽媽打來二十三通了。沒有人告訴她。公司說等確定再講。」\n\n通譯在線上等你開口。她先說了一句：「在我們那裡，這種電話，要先問她身邊有沒有人。」',
       'The phone lights up again. It is the nurse from intensive care, who has carried Adi\'s phone into the corridor: "His mother has called twenty-three times. No one has told her. The company says to wait until it is certain."\n\nThe interpreter is on the line, waiting for you. She speaks first: "Where I come from, with a call like this, you first ask whether someone is with her."',
       'また携帯が光りました。集中治療室の看護師が、アディの携帯を廊下に持ち出してかけてきたのです。「お母さんから二十三回も着信があります。誰も知らせていません。会社は、はっきりするまで待てと言っています」。\n\n通訳は回線の向こうで、あなたの言葉を待っています。そして先に言いました。「私の故郷では、こういう電話ではまず、そばに誰かいるかを尋ねるんです」。'), [
-      pick('ibu', 'n.meds', T('打給她，先問她身邊有沒有人，再把知道的都告訴她', 'Call her, ask first whether someone is with her, then tell her everything you know', '電話をかけ、そばに誰かいるかを尋ねてから、わかっていることをすべて伝える'), { add: { trust: 10 }, cost: { time: 1 }, points: 5 }),
+      pick('ibu', 'n.meds', T('打給她，先問她身邊有沒有人，再把知道的都告訴她', 'Call her, ask first whether someone is with her, then tell her everything you know', '電話をかけ、そばに誰かいるかを尋ねてから、わかっていることをすべて伝える'), { add: { trust: 10 }, cost: { time: 6 }, points: 5 }),
       pick('firm', 'n.meds', T('請公司儘速通知家屬', 'Ask the company to inform the family promptly', '会社に、早く家族へ知らせるよう求める'), { add: { trust: -5 } }),
     ], { mood: 'elegy' }),
     'n.meds': scene(T('衛生所的護理師帶著預防性抗生素來了。工廠經理也來了，他關心的是夜班七點能不能開工。\n\n走廊上排起隊伍，有人小聲問了一句，通譯停頓一下才翻給你聽：「他問，吃了藥，會不會被送回國？」',
       'The public health nurse arrives with prophylactic antibiotics. So does the factory manager, who would like to know whether the night shift can start at seven.\n\nA queue forms in the corridor. Someone asks a quiet question, and the interpreter hesitates before passing it on: "He asks: if I take the medicine, will I be sent home?"',
       '保健師が予防用の抗菌薬を持って到着しました。工場長も来て、夜勤が七時に始められるかを気にしています。\n\n廊下に列ができました。誰かが小声で何か尋ね、通訳は少し間を置いて訳しました。「薬を飲んだら、国に帰されますか、と聞いています」。'), [
-      pick('write', 'n.plan', T('請經理當場簽字：不扣薪、不遣返，並用印尼文貼在牆上', 'Have the manager sign on the spot: no lost pay, no repatriation, and post it on the wall in Indonesian', '工場長にその場で署名してもらう。減給も送還もしない、と。インドネシア語で壁に貼る'), { add: { trust: 20 }, cost: { time: 14 }, points: 5 }),
-      pick('say', 'n.plan', T('口頭保證「不會」，繼續發藥', 'Say "no" and go on handing out the medicine', '口頭で「いいえ」と答え、薬を配り続ける'), { add: { trust: 5 }, cost: { time: 1 } }),
+      pick('write', 'n.plan', T('請經理當場簽字：不扣薪、不遣返，並用印尼文貼在牆上', 'Have the manager sign on the spot: no lost pay, no repatriation, and post it on the wall in Indonesian', '工場長にその場で署名してもらう。減給も送還もしない、と。インドネシア語で壁に貼る'), { add: { trust: 20 }, cost: { time: 7 }, points: 5 }),
+      pick('say', 'n.plan', T('口頭保證「不會」，繼續發藥', 'Say "no" and go on handing out the medicine', '口頭で「いいえ」と答え、薬を配り続ける'), { add: { trust: 5 }, cost: { time: 6 } }),
       pick('skip', 'n.plan', T('請他去問仲介', 'Tell him to ask the broker', '仲介業者に聞くよう伝える'), { add: { trust: -15 } }),
     ], { mood: 'tension', show: ['x.links'] }),
     'n.plan': deduce('multi', T('接下來二十四小時應該做哪些事？（可複選）', 'What should be done in the next twenty-four hours? (Choose all that apply)', '今後二十四時間に行うべきことはどれですか。（複数選択）'), [

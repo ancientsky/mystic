@@ -24,8 +24,8 @@ export default {
     'n.lift': scene(T('電梯停在七樓，門開了一半又關上，像是也在猶豫。護理站的電話沒有人接。三天內六個人發燒，多半在七 A 病房，檢體都呈現新型呼吸道病毒陽性。\n\n副院長在走廊等你，已經準備好答案：「十二床，三月十二日從國外回來，十四日住院。很清楚了，就是他帶進來的。」',
       'The lift stops at the seventh floor; the doors half open and close again, as if they too were hesitating. No one answers the phone at the nurses\' station. Six people in three days have had a fever, most of them on Ward 7A, and all are positive for the novel respiratory virus.\n\nThe vice-superintendent is waiting in the corridor with an answer prepared: "Bed 12. Back from abroad on 12 March, admitted on the 14th. It is quite clear. He brought it in."',
       'エレベーターは七階で止まり、扉は半分開いてまた閉まりました。まるで迷っているようです。ナースステーションの電話には誰も出ません。三日間で六人が発熱し、全員が新型呼吸器ウイルス陽性でした。多くは7A病棟の関係者です。\n\n廊下で待っていた副院長は、もう答えを用意していました。「12床です。三月十二日に帰国、十四日に入院。はっきりしています。彼が持ち込んだんです」。'), [
-      pick('list', 'n.list', T('「請給我所有人的發病日，不是確診日。」', '"Please give me everyone\'s onset date, not the test date."', '「全員の発症日をください。確定日ではなく」'), { points: 5, cost: { time: 1 } }),
-      pick('agree', 'n.list', T('點頭，先把十二床列為指標個案', 'Nod, and enter bed 12 as the index case', 'うなずき、12床を指標症例として記入する'), { set: { blamed: 1 }, cost: { time: 1 } }),
+      pick('list', 'n.list', T('「請給我所有人的發病日，不是確診日。」', '"Please give me everyone\'s onset date, not the test date."', '「全員の発症日をください。確定日ではなく」'), { points: 5, cost: { time: 5 } }),
+      pick('agree', 'n.list', T('點頭，先把十二床列為指標個案', 'Nod, and enter bed 12 as the index case', 'うなずき、12床を指標症例として記入する'), { set: { blamed: 1 }, cost: { time: 5 } }),
     ], { mood: 'tension' }),
     'n.list': scene(T('感管師把一張手寫的表推過來。她的字很小，每個日期旁邊都有一個更小的問號。\n\n「我問了三遍，」她說，「有些人是怕請假，才說昨天開始的。」',
       'The infection control nurse slides over a handwritten sheet. Her writing is small, and beside each date is an even smaller question mark.\n\n"I asked three times," she says. "Some of them said it started yesterday only because they were afraid to take leave."',
@@ -43,7 +43,7 @@ export default {
       '12床の男性がガラス越しに手を振りました。四十四歳、金型の技術者で、九日間の出張から戻ったところです。携帯には七百件を超えるメッセージが届き、体調を気遣うものは一つもありません。\n\n「看護師さん」と、あなたを看護師だと思ってインターホン越しに言います。「8床の方に、本当に申し訳ないと伝えてもらえませんか」。'), [
       pick('tell', 'n.what', T('「現在的證據並不支持是你。我還在查。」', '"The evidence so far does not point to you. I am still looking."', '「今ある証拠は、あなただとは示していません。まだ調べています」'), { add: { trust: 15 }, points: 5 }),
       pick('silent', 'n.what', T('說你會轉達，離開', 'Say you will pass it on, and leave', '伝えます、とだけ言って離れる'), { add: { trust: -5 } }),
-      pick('press', 'n.what', T('追問他隱瞞了哪些行程', 'Press him on what he has hidden about his trip', '隠している行動がないか問いただす'), { add: { trust: -15 }, set: { blamed: 1 }, cost: { time: 1 } }),
+      pick('press', 'n.what', T('追問他隱瞞了哪些行程', 'Press him on what he has hidden about his trip', '隠している行動がないか問いただす'), { add: { trust: -15 }, set: { blamed: 1 }, cost: { time: 5 } }),
     ], { mood: 'elegy' }),
     'n.what': deduce('single', T('5B 病人從未到過七樓，放射師也沒有。要找共同來源，下一步應該查什麼？', 'The patient on 5B was never on the seventh floor, nor was the radiographer. To find a shared source, what should you look at next?', '5Bの患者も放射線技師も、七階に行ったことはありません。共通の感染源を探すには、次に何を調べるべきですか。'), [
       ['vent', '七樓的空調濾網', 'The air filters on the seventh floor', '七階の空調フィルター'],
@@ -56,14 +56,14 @@ export default {
     'n.basement': scene(T('院方給的員工名冊有一千一百人，沒有一個叫「傳送」。你問警衛，警衛指著往下的樓梯。\n\n地下二樓，鍋爐旁邊，有一間沒有窗戶的休息室。六張摺疊椅、一台共用的飲水機。門上貼著另一家公司的名字：外包人力，不在醫院名冊裡。',
       'The hospital\'s staff roster has eleven hundred names and not one of them is a porter. You ask the security guard, who points down the stairs.\n\nOn the second basement level beside the boilers is a windowless rest room: six folding chairs and one shared water dispenser. On the door is another company\'s name. Contract labour, not on the hospital\'s roster.',
       '病院から渡された職員名簿には千百人の名前がありますが、搬送担当は一人もいません。警備員に尋ねると、下り階段を指さしました。\n\n地下二階、ボイラーの隣に、窓のない休憩室がありました。折り畳み椅子が六脚と、共用の給水機が一台。扉には別の会社の名前があります。外部委託で、病院の名簿には載っていないのです。'), [
-      pick('log', 'n.log', T('請領班借看傳送紀錄本', 'Ask the supervisor for the transport log', '班長に搬送記録を見せてもらう'), { add: { leads: 1 }, cost: { time: 14 }, points: 5 }),
-      pick('sit', 'n.log', T('先坐下來，跟大家一起喝杯水', 'Sit down first and drink a cup of water with them', 'まず腰を下ろし、皆と水を一杯飲む'), { hint: T('不趕時間的樣子，需要練習', 'Looking unhurried takes practice', '急いでいないように見せるには、練習が要ります'), add: { trust: 15, leads: 1 }, cost: { time: 15 } }),
-      pick('memo', 'n.press', T('發函請院方提供外包人員資料', 'Write to the hospital requesting contractor records', '病院に公文書で委託職員の資料を求める'), { hint: T('三個工作天', 'Three working days', '三営業日かかります'), cost: { time: 36 } }),
+      pick('log', 'n.log', T('請領班借看傳送紀錄本', 'Ask the supervisor for the transport log', '班長に搬送記録を見せてもらう'), { add: { leads: 1 }, cost: { time: 6 }, points: 5 }),
+      pick('sit', 'n.log', T('先坐下來，跟大家一起喝杯水', 'Sit down first and drink a cup of water with them', 'まず腰を下ろし、皆と水を一杯飲む'), { hint: T('不趕時間的樣子，需要練習', 'Looking unhurried takes practice', '急いでいないように見せるには、練習が要ります'), add: { trust: 15, leads: 1 }, cost: { time: 7 } }),
+      pick('memo', 'n.press', T('發函請院方提供外包人員資料', 'Write to the hospital requesting contractor records', '病院に公文書で委託職員の資料を求める'), { hint: T('三個工作天', 'Three working days', '三営業日かかります'), cost: { time: 28 } }),
     ], { mood: 'calm' }),
     'n.press': scene(T('公文還在路上，新聞先到了。有人把十二床的公司名稱貼上網路。副院長傳來一份擬好的新聞稿：「本院群聚係由一名境外返國病患引起。」他只等你一句話。',
       'Your letter is still in the post when the news arrives. Someone has put the name of bed 12\'s company online. The vice-superintendent sends a draft statement: "The cluster in our hospital was caused by a patient returning from abroad." He is waiting only for a word from you.',
       '公文書が届くより先に、ニュースが広まりました。誰かが12床の会社名をネットに書いたのです。副院長から声明案が届きます。「当院のクラスターは、海外から帰国した一人の患者が原因です」。あとは、あなたの一言を待つだけです。'), [
-      pick('no', 'n.log', T('請他刪掉那一句，自己走一趟地下二樓', 'Ask him to delete that line, and go down to the basement yourself', 'その一文を消すよう求め、自分で地下二階へ行く'), { add: { leads: 1, trust: 5 }, cost: { time: 14 }, points: 5 }),
+      pick('no', 'n.log', T('請他刪掉那一句，自己走一趟地下二樓', 'Ask him to delete that line, and go down to the basement yourself', 'その一文を消すよう求め、自分で地下二階へ行く'), { add: { leads: 1, trust: 5 }, cost: { time: 6 }, points: 5 }),
       pick('yes', 'n.close', T('回覆「無意見」', 'Reply "No comment"', '「意見なし」と返信する'), { set: { blamed: 1 }, add: { trust: -20 } }),
     ], { mood: 'crisis' }),
     'n.log': scene(T('紀錄本是一本學生作業簿，藍色原子筆，每一趟都有時間、起點、終點和一個姓。你看著同一個姓在三天之內，把所有的點連了起來。\n\n「阿德喔，」領班說，「他咳很久了。可是他請一天假就扣兩天，你叫他怎麼請？」',
@@ -80,8 +80,8 @@ export default {
     'n.ade': scene(T('他在家，發燒三十九度，和母親、女兒住在一間套房。他接起電話就說：「我知道，是我對不對。我女兒今天還有去上學。」\n\n他的口罩是醫院發的，一週兩片。',
       'He is at home with a fever of 39, in a one-room flat with his mother and daughter. He says as he picks up: "I know. It was me, wasn\'t it. My daughter went to school today."\n\nHis masks were issued by the hospital: two a week.',
       '彼は自宅にいて、熱は三十九度。ワンルームに母親と娘と暮らしています。電話に出るなり言いました。「わかってます。私ですよね。娘は今日も学校に行きました」。\n\nマスクは病院からの支給で、週に二枚だったそうです。'), [
-      pick('care', 'n.scope', T('「先看醫生。你女兒的學校，我來聯絡。沒有人會公布你的名字。」', '"See a doctor first. I will call your daughter\'s school. Your name will not be made public."', '「まず受診してください。娘さんの学校には私が連絡します。お名前は公表しません」'), { add: { trust: 15, leads: 1 }, cost: { time: 1 }, points: 5 }),
-      pick('why', 'n.scope', T('「有症狀為什麼還上班？」', '"Why did you go to work with symptoms?"', '「症状があるのに、なぜ出勤したんですか」'), { add: { trust: -15 }, cost: { time: 1 } }),
+      pick('care', 'n.scope', T('「先看醫生。你女兒的學校，我來聯絡。沒有人會公布你的名字。」', '"See a doctor first. I will call your daughter\'s school. Your name will not be made public."', '「まず受診してください。娘さんの学校には私が連絡します。お名前は公表しません」'), { add: { trust: 15, leads: 1 }, cost: { time: 5 }, points: 5 }),
+      pick('why', 'n.scope', T('「有症狀為什麼還上班？」', '"Why did you go to work with symptoms?"', '「症状があるのに、なぜ出勤したんですか」'), { add: { trust: -15 }, cost: { time: 5 } }),
     ], { mood: 'elegy', show: ['x.links', 'x.time'] }),
     'n.scope': deduce('multi', T('現在該如何調整匡列與管制？（可複選）', 'How should you now adjust contacts and controls? (Choose all that apply)', '接触者の範囲と対策を、どう見直すべきですか。（複数選択）'), [
       ['log', '以紀錄本回溯十日起他接送過的所有病人與單位', 'Use the log to trace every patient and unit he served from the 10th', '記録をもとに、十日以降に彼が運んだ全患者と部署を追跡する'],

@@ -19,7 +19,7 @@ export default {
     'n.sweep': scene(T('八月的高雄，早上九點，柏油路已經開始發軟。你跟著衛生局的查核隊走完第八十戶。水桶倒扣、花盆填沙、冰箱底盤乾得發白。\n\n帶隊的大姐在孳生源清單上打了勾：「大家都很配合。可是昨天又多了兩個病人。」',
       'August in Kaohsiung. By nine in the morning the asphalt is already softening. With the city\'s inspection team you finish the eightieth house. Buckets upside down, flowerpot saucers filled with sand, the tray under the fridge bone dry.\n\nThe woman leading the team ticks her checklist. "Everyone is cooperating. And yesterday we had two more patients."',
       '八月の高雄。午前九時、アスファルトはもう柔らかくなり始めています。衛生局の調査班と一緒に八十軒目を終えました。バケツは伏せられ、鉢の皿には砂が入り、冷蔵庫の受け皿は白く乾いています。\n\n班長の女性が点検表に印をつけました。「皆さん協力的なんですよ。でも昨日、患者がまた二人増えました」。'), [
-      pick('again', 'n.index', T('陪她把另外八十戶也走完', 'Go with her through another eighty houses', '彼女と一緒に、さらに八十軒を回る'), { hint: T('穩紮穩打，兩天', 'Thorough. Two days', '着実に。二日かかります'), cost: { time: 5 }, add: { trust: 10 } }),
+      pick('again', 'n.index', T('陪她把另外八十戶也走完', 'Go with her through another eighty houses', '彼女と一緒に、さらに八十軒を回る'), { hint: T('穩紮穩打，兩天', 'Thorough. Two days', '着実に。二日かかります'), cost: { time: 4 }, add: { trust: 10 } }),
       pick('stop', 'n.index', T('在騎樓坐下，先看手上的資料', 'Sit down in the arcade and look at the data first', '軒下に腰を下ろし、まず手元の資料を見る'), { points: 5 }),
     ], { mood: 'calm' }),
     'n.index': deduce('single', T('查核八十戶，發現十二個陽性容器。布氏指數（每百戶陽性容器數）是多少？', 'Eighty houses inspected, twelve containers with larvae. What is the Breteau index (positive containers per 100 houses)?', '八十軒を調査し、ボウフラのいる容器は十二個でした。ブレトー指数（百軒あたりの陽性容器数）はいくつですか。'), [
@@ -42,13 +42,13 @@ export default {
       'You pin eleven addresses to the map. They are spread wide; the farthest two are over three kilometres apart. Aedes aegypti spends most of its life within about a hundred metres.\n\n"Mosquitoes don\'t take the metro," says the team leader. She looks at the map and falls quiet. "But people do."',
       '十一の住所を地図に留めました。大きく散らばり、最も遠い二点は三キロ以上離れています。ネッタイシマカは一生の大半を、百メートルほどの範囲で過ごします。\n\n「蚊は地下鉄に乗りませんよ」と班長が言いました。地図を見つめ、ふと黙ります。「でも、人は乗りますね」。'), [
       pick('ask', 'n.morning', T('重新打給十一個人，只問一題：早上六點你在哪裡？', 'Call all eleven again with one question: where are you at six in the morning?', '十一人全員に電話をかけ直し、一つだけ聞く。朝六時、どこにいますか'), { add: { sites: 1, trust: 5 }, cost: { time: 1 }, points: 10 }),
-      pick('spray', 'n.spray', T('十一處住家周圍全部噴藥', 'Fog around all eleven homes', '十一軒の周囲すべてに噴霧する'), { cost: { time: 5 }, add: { trust: -10 } }),
+      pick('spray', 'n.spray', T('十一處住家周圍全部噴藥', 'Fog around all eleven homes', '十一軒の周囲すべてに噴霧する'), { cost: { time: 4 }, add: { trust: -10 } }),
     ], { show: ['x.homes'], mood: 'tension' }),
     'n.spray': scene(T('兩天，三台噴霧機，一陣白煙。蚊子少了，罵聲多了。第三天早上，又有兩個人發病，都住在你沒有噴過的里。\n\n其中一位老太太在電話裡問：「我是不是不能去跳舞了？」',
       'Two days, three machines, a white cloud. Fewer mosquitoes and more complaints. On the third morning two more people are ill, both from neighbourhoods you did not spray.\n\nOne of them, an elderly woman, asks over the phone: "Does this mean I can\'t go dancing?"',
       '二日間、噴霧機三台、白い煙。蚊は減り、苦情は増えました。三日目の朝、また二人が発症します。どちらも噴霧していない里の住民でした。\n\nその一人の高齢女性が電話で尋ねました。「もう踊りに行っちゃいけないの？」'), [
       pick('dance', 'n.morning', T('「在哪裡跳舞？」', '"Where do you dance?"', '「どこで踊っているんですか」'), { add: { sites: 1 }, cost: { time: 1 }, points: 5 }),
-      pick('more', 'n.close', T('把新增的兩戶也排進噴藥名單', 'Add the two new homes to the spraying list', '新しい二軒も噴霧の予定に加える'), { cost: { time: 5 }, add: { trust: -10 } }),
+      pick('more', 'n.close', T('把新增的兩戶也排進噴藥名單', 'Add the two new homes to the spraying list', '新しい二軒も噴霧の予定に加える'), { cost: { time: 4 }, add: { trust: -10 } }),
     ], { mood: 'crisis' }),
     'n.morning': scene(T('隔天清晨五點五十分，愛河邊的廟埕前，四十幾個人跟著喇叭裡的歌抬手、轉身。空氣裡有艾草香和防蚊液的味道，還是有人一直在拍小腿。\n\n你把白天的位置重新釘上地圖，十一根針有十根落在同一個圓圈裡。',
       'At ten to six the next morning, in the forecourt of a riverside temple, some forty people raise their arms and turn to a song from a loudspeaker. There is mugwort and insect repellent in the air, and still someone keeps slapping their calves.\n\nYou pin the map again by daytime location. Ten of the eleven pins fall inside one circle.',
@@ -66,7 +66,7 @@ export default {
       '前庭はきれいでした。香炉、金亭、両側の花壇、水たまりは一滴もありません。総幹事は腕を組んで言います。「うちの廟に蚊なんかいません。隣の工事現場を見てください」。\n\n班長の懐中電灯が、廟の裏のトタンの倉庫で止まりました。鍵がかかり、扉のすき間から湿った木の匂いがします。'), [
       pick('incense', 'n.boats', T('先上香，再請教他倉庫裡放了什麼', 'Light incense first, then ask him what is kept in the shed', 'まず線香を上げ、倉庫に何があるのか教えてもらう'), { add: { trust: 15, sites: 1 }, points: 5 }),
       pick('law', 'n.boats', T('出示公文，要求立即開鎖', 'Show the official order and demand that it be opened', '公文書を示し、すぐに開けるよう求める'), { add: { trust: -15, sites: 1 } }),
-      pick('site', 'n.close', T('接受建議，去查隔壁工地', 'Take his advice and inspect the building site', '助言に従い、隣の工事現場を調べる'), { cost: { time: 5 } }),
+      pick('site', 'n.close', T('接受建議，去查隔壁工地', 'Take his advice and inspect the building site', '助言に従い、隣の工事現場を調べる'), { cost: { time: 4 } }),
     ], { mood: 'tension' }),
     'n.boats': scene(T('門打開，光線落在四艘龍舟上。六月划完之後，它們就被架在這裡，蓋著藍白帆布。屋頂有個破洞，兩個月的雨都落進了船艙。\n\n大姐掀開帆布，水面動了起來。四艘船，每一艘都像一只十二公尺長的水桶。總幹事退了一步，輕聲說：「這是神明的船。」',
       'The door opens and light falls on four dragon boats. Since the races in June they have rested here on trestles under blue and white tarpaulins. There is a hole in the roof, and two months of rain have run into the hulls.\n\nThe team leader lifts a tarpaulin, and the surface of the water moves. Four boats, each one a bucket twelve metres long. The secretary steps back and says softly: "These are the god\'s boats."',

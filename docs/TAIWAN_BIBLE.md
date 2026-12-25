@@ -152,9 +152,9 @@ letterbox closes in, the HUD disappears, there is one voice and room tone.
 
 **Two sizes**
 
-1. **Vignettes**: `FRONTLINE_EVENTS` (31), the regional pack (92, see 5.1), the field-craft pack (62, see 5.3) and the cross-border commerce chains (30, see 5.4). The coordination pack (4.3) uses the same first-person format. One screen, first person, 2–4 choices. `pov` is one of `POV_ROLES` and `region`
+1. **Vignettes**: `FRONTLINE_EVENTS` (31), the regional pack (92, see 5.1), the field-craft pack (62, see 5.3) the cross-border commerce chains (30, see 5.4) and the second field pack (108, see 5.6). The coordination pack (4.3) uses the same first-person format. One screen, first person, 2–4 choices. `pov` is one of `POV_ROLES` and `region`
    picks the camera target. They run through the normal event queue.
-2. **Case Files**: `TAIWAN_CASEFILES` (26). 10–20 minutes, with exhibits and deductions. Offered, never forced: a card on the desk
+2. **Case Files**: `TAIWAN_CASEFILES` (34). 10–20 minutes, with exhibits and deductions. Offered, never forced: a card on the desk
    (「區管中心來電，要接嗎？」). Declining gives the median outcome with no reward. They are also playable from the library.
 
 **Frequency**: one vignette for every 3 command events; at least 20 days between them; never two from the same region in a
@@ -264,10 +264,66 @@ section 8 already lists — they use existing sim profiles, meters, surveillance
 Every Case File has `clock: { unit, budget, label }`, and two properties are now tested (`tests/taiwan/clocks.test.mjs`):
 
 1. **The budget can run out.** The slowest routes must exceed it; the best route must still fit (spending exactly the budget
-   is allowed). Tune this with the cost of the dawdling choices, not by shortening the case.
+   is allowed). Tune this with the cost of the dawdling choices, not by shortening the case. Spread that cost: no single
+   choice may take more than 60% of the budget. The engine still grants an ending when the very last step overruns, so "fits"
+   is tested strictly: every ordinary ending must be reachable with the clock not yet exceeded *before* the step into it.
 2. **Running out is authored.** The engine rule is that exceeding the budget jumps to a node named `timeout`, `n.timeout` or
    `e.timeout`, and otherwise to the grimmest reachable ending. Every Case File therefore carries an `e.timeout` ending,
    written for that case, with a grim or catastrophic tone and its own effects. New Case Files must do the same.
+
+### 5.6 Gap analysis and the second field pack
+
+**Method.** A keyword scan of the Chinese text of the 384 events and 26 Case Files that existed before this pack. It counts
+mentions, not depth, and a word can appear in passing; use it to find holes, not as a quality measure.
+
+| Axis | What the scan found (before) | After (492 events, 34 Case Files) |
+|---|---|---|
+| Disease: absent from events | paratyphoid, shigellosis, amoebiasis, cholera, hepatitis B and E, HUS, Hib, meningococcal, listeriosis, CJD, tetanus, congenital rubella, Zika, yellow fever, strongyloidiasis, leprosy, latent TB, HIV, gonorrhoea, varicella, scabies, head lice, diphtheria, mumps, pneumococcal, toxoplasmosis, SFTS, *C. auris*, RSV, adenovirus | all present; listeriosis and meningococcal disease as Case Files only |
+| Disease: over-represented | influenza 12, dengue 9 | 19 and 13: still the two most common, as in life |
+| Setting: absent | respiratory care ward, postnatal centre, disability home, abattoir, camp site, concert, endurance race, eye clinic, home nursing | each at least 1 |
+| People: absent | stateless children, visually impaired, sexual assault, family violence, death before notification | each at least 1 |
+| Skill: thin | controls 2, second wave 1, reporting delay 1; dose-response, false spatial clusters, negative laboratory with strong epidemiology, RODS noise and wastewater 0 | each has its own scene in `craft-skills`, or a Case File |
+| Point of view | health nurse 8, bureau chief 11, quarantine officer 19 (investigator 112, physician 55, director 63, command 116) | 28, 20, 22 (158, 80, 68, 116) |
+| Region | 176 tagged, 27–31 in each region | 184 tagged. This gap was already even; the pack is mostly untagged so that it can run anywhere |
+| Season | 68 events tied to months or a festival | 92 |
+| Pathogen type | vector 17, zoonotic 40, enteric 48 | 25, 50, 66 |
+
+**Still thin, for a later round:** the quarantine officer; fishing-crew shore accommodation (1); hepatitis C beyond the clusters
+already written; indigenous-language interviewing; prisons outside tuberculosis and scabies; anything set in Kinmen or Matsu.
+
+**The pack.** `events-field2/` holds 108 vignettes in ten themes (`FIELD2_BY_THEME`):
+
+| Key | n | Content |
+|---|---|---|
+| `year-round` | 12 | a regional centre's year: school vaccination, severe influenza, New Year's Eve duty, varicella, lice, murine typhus, pertussis |
+| `gut-and-liver` | 11 | typhoid group, shigellosis, amoebiasis, HUS, histamine, hepatitis B and E, antitoxin |
+| `rare-notifications` | 10 | Hib, hospital legionella, CJD, AFP, congenital rubella, diphtheria, powder, port rats, a smallpox-like rash, *C. auris* |
+| `travel-and-animals` | 12 | Zika, chikungunya, malaria, yellow fever papers, strongyloidiasis, toxoplasmosis, rabies stock, SFTS, swine variant influenza, leptospirosis, *Campylobacter* |
+| `stigma-and-silence` | 13 | latent and resistant TB, a flight, a death before diagnosis, HIV, assault, syphilis, gonorrhoea, leprosy, mpox vaccine |
+| `wards-and-homes` | 9 | scabies, care-home influenza, ventilator ward, psychiatry, postnatal centre, nursery, eye clinic, home nursing |
+| `people-and-places` | 12 | abattoir, day labour, Eid, a concert, a child with no number, a masseuse's memory, a bruise, a flight at 21:45 |
+| `craft-skills` | 12 | one method or one sentence per scene |
+| `investigator-life` | 12 | first child death, a summons, timing pressure, authorship, credit, own error, retirement, a quiet Monday |
+| `long-returns` | 5 | open only when an earlier small choice set a flag |
+
+Another six chain-only events return 55 to 205 days after the choice that caused them.
+
+**Writing rules for the pack.** The third choice is usually the reasonable, tired one, and its hint says what it cost. The mistake
+belongs to a system before it belongs to a person. Nobody is a lesson: people who are poor, foreign, ill or undocumented know things
+the investigator needs. A doctor's drug choice is mentioned only at the level found in public guidance, and never with a dose.
+
+**Case Files** (tag `field-craft-2`):
+
+| Id | Structure | Subject |
+|---|---|---|
+| `cf.forty-years-of-lunches` | gate | a typhoid carrier who cooks |
+| `cf.eleven-people-one-tube` | reversal | a tuberculosis cluster made in a laboratory |
+| `cf.nineteen-minutes-of-singing` | clock | meningococcal contacts, 24 hours |
+| `cf.the-cold-dish` | deduction | listeriosis, controls, and wording a warning |
+| `cf.what-the-river-knew` | branching | vaccine-derived poliovirus in sewage |
+| `cf.the-fourth-operation` | threshold | group A streptococcus and a respected colleague |
+| `cf.the-seventh-day-without-a-name` | nonlinear | neonatal tetanus and an undocumented mother |
+| `cf.three-counties-one-mist` | retrospective | legionellosis, re-opened for an appeal |
 
 ## 6. National variables and endings
 
@@ -328,6 +384,14 @@ Sources differ on 2015 dengue deaths (218–228), so the text says "more than tw
 cases are assigned when residence, workplace and place of infection differ, real system screens and hand-off states, contract and budget cycles, and
 the island transfer procedure. The scenes simplify all of these. In the Case Files: hepatitis A and pertussis prophylaxis, and maternal vaccination.
 
+**The second field pack (5.6), for a person with field experience to check.** Confirmed against public pages of the health
+authorities: typhoid release after three consecutive negative stools, AFP specimens (two, at least 24 hours apart, within 14 days),
+meningococcal contact definition and 10-day monitoring, HIV post-exposure treatment within 72 hours, anonymous HIV partner notification.
+**Not confirmed**: which rows of a flight count as tuberculosis contacts and after how many hours, how antitoxin is requested, criteria for
+rabies immunoglobulin when stock is short, the airport procedure when a worker disputes an early termination, whether an extra
+syphilis test at delivery is current policy, and rules for legionella in decorative mist equipment. Medical and legal
+details in the eight Case Files should be read by a specialist in each disease.
+
 **The regional pack also needs people to check it:**
 
 - Community review: Amis (Ilisin, age sets, *faki*), Bunun, Truku, Tao (flying-fish season rules), Paiwan (*vuvu*), Atayal (*yaki*) and Thao details and
@@ -347,7 +411,7 @@ the island transfer procedure. The scenes simplify all of these. In the Case Fil
   `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
 - A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
   `tw.fest.*` each day.
-- Pace: 384 events (422 KB of definitions, 629 KB of text in three languages) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- Pace: 492 events (672 KB of definitions, 1.5 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
 - Scenarios map to existing sim ids through `simScenario`. **Enterovirus has no sim profile**: `cholera` is only a stand-in for
@@ -380,13 +444,14 @@ the island transfer procedure. The scenes simplify all of these. In the Case Fil
 | `events-coordination/*.js` | 53 centre–bureau events, `COUNTERPART_CAST`, `RELATION_TIERS`, `counterpartEpilogues` |
 | `events-field/*.js` | 62 field-craft events by kind of investigation, `FIELD_BY_TYPE` |
 | `events-ecommerce/*.js` | 30 events in three chains, `ECOMMERCE_BY_FAMILY` |
-| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 384 |
+| `events-field2/*.js` | 108 field events in ten themes, `FIELD2_BY_THEME` |
+| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 492 |
 | `endings-draft.js` | 11 endings |
 | `actions-draft.js`, `actions/*.js` | 64 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |
 | `scenarios-ecommerce.js` | 3 goods-of-unknown-origin scenario drafts (`ECOMMERCE_SCENARIOS`) |
 | `institutions.js` | 29 codex entries |
-| `casefiles/*.js` | 26 playable field investigations |
+| `casefiles/*.js` | 34 playable field investigations |
 | `dsl.js`, `adapter.js`, `field.js` | Notation, conversion to engine events, Case File outcome mapping |
 
 Tests: `node --test "tests/taiwan/*.test.mjs"`.

@@ -28,7 +28,7 @@ export default {
     'n.talk': scene(T('她在負壓病房接視訊，臉上的疹子從髮際往下連成一片。她的聲音很沙啞：「我回來就覺得像感冒，眼睛紅紅的，戴著口罩去看醫生。」\n\n「哪一間？」\n\n「……巷口那間小兒科。因為那邊不用排隊。」',
       'She answers the video call from a negative-pressure room, the rash running together from her hairline down. Her voice is hoarse. "When I got back I thought it was a cold. My eyes were red. I wore a mask to the doctor."\n\n"Which one?"\n\n"The children\'s clinic on the corner. There\'s never a queue there."',
       '彼女は陰圧室からビデオ通話に出ました。発疹が生え際から下へ、つながって広がっています。声はかすれていました。「帰国してから風邪だと思ったんです。目も赤くて。マスクをして病院に行きました」。\n\n「どちらの？」\n\n「……角の小児科です。あそこは並ばなくていいので」。'), [
-      pick('calm', 'n.sources', T('請她慢慢說，連搭哪一班電梯都記下來', 'Let her take her time, and note even which lift she used', 'ゆっくり話してもらい、どのエレベーターに乗ったかまで書き留める'), { add: { trust: 10, found: 1 }, cost: { time: 5 }, points: 5 }),
+      pick('calm', 'n.sources', T('請她慢慢說，連搭哪一班電梯都記下來', 'Let her take her time, and note even which lift she used', 'ゆっくり話してもらい、どのエレベーターに乗ったかまで書き留める'), { add: { trust: 10, found: 1 }, cost: { time: 4 }, points: 5 }),
       pick('fast', 'n.sources', T('只問地點與時間，立刻派車去診所', 'Ask only places and times and send a car to the clinic at once', '場所と時刻だけを聞き、すぐ診療所に車を出す'), { cost: { time: 1 }, add: { found: 1 } }),
     ], { mood: 'crisis' }),
     'n.sources': scene(T('四個地點，四種名單。航空公司說資料「下班前給」；巴士沒有名冊，只有刷卡紀錄；旅行團的群組很熱心，已經有人在問會不會賠償。\n\n診所的護理師在電話裡翻掛號簿，聲音越來越小：「那個時段……有四個寶寶來打預防針。」',
@@ -56,22 +56,22 @@ export default {
     'n.fourth': scene(T('你得告訴她，那句「太好了」說得太早。寶寶七個月大，下週要回外婆家吃團圓飯。電話那頭很久沒有聲音，只有嬰兒在笑。',
       'You have to tell her that her "thank goodness" came too soon. The baby is seven months old, and next week there is a family party at Grandma\'s. There is a long silence on the line, with only the baby laughing.',
       'その「よかった」は早すぎたと、伝えなければなりません。赤ちゃんは生後七か月、来週は祖母の家でお祝いの席があるそうです。電話の向こうは長く黙り、赤ちゃんの笑い声だけが聞こえます。'), [
-      pick('go', 'n.airline', T('「我一小時後到你家樓下，帶你們去醫院，走不經過候診室的門。」', '"I will be downstairs in an hour and take you to the hospital, by a door that avoids the waiting room."', '「一時間後に下まで伺います。待合室を通らない入口から病院へご案内します」'), { add: { trust: 15, found: 2 }, cost: { time: 8 }, points: 5 }),
+      pick('go', 'n.airline', T('「我一小時後到你家樓下，帶你們去醫院，走不經過候診室的門。」', '"I will be downstairs in an hour and take you to the hospital, by a door that avoids the waiting room."', '「一時間後に下まで伺います。待合室を通らない入口から病院へご案内します」'), { add: { trust: 15, found: 2 }, cost: { time: 7 }, points: 5 }),
       pick('tell', 'n.airline', T('說明風險，請她今天自行就醫並主動告知接觸史', 'Explain the risk and ask her to go today, telling staff in advance', '危険を説明し、今日中に事前連絡のうえ受診するよう頼む'), { add: { found: 1 }, cost: { time: 1 } }),
       pick('sms', 'n.airline', T('傳送接觸者通知簡訊，繼續下一通', 'Send the contact notice by text and move on', '接触者通知のSMSを送り、次の電話に移る'), { add: { trust: -10 } }),
     ], { mood: 'elegy' }),
     'n.airline': scene(T('下午四點，航空公司的名單到了，三百零四人，沒有電話，座位是劃位時的，不是坐下時的。你的手機震個不停。主管說：「照規定，前後兩排，加組員。其他的寫在備註。」\n\n旅行團群組裡傳來一張機上自拍。她站在走道，正在替後面第九排的團員發入境卡。',
       'At four in the afternoon the airline\'s list arrives: 304 people, no phone numbers, seats as assigned and not as taken. Your phone will not stop shaking. Your supervisor says: "By the book. Two rows either side and the crew. Put the rest in the remarks."\n\nThen a selfie from the flight appears in the tour group chat. She is standing in the aisle, handing landing cards to her group nine rows further back.',
       '午後四時、航空会社の名簿が届きました。三百四人、電話番号はなく、座席は割り当て時のもので、実際に座った席ではありません。携帯は震え続けています。上司は言いました。「規定どおり、前後二列と乗務員。残りは備考に」。\n\nそのとき、ツアーのグループに機内の写真が届きました。彼女は通路に立ち、九列後ろの客に入国カードを配っています。'), [
-      pick('photo', 'n.night', T('用照片重畫她在機上的路線，名單加上那幾排', 'Use the photograph to redraw her path in the cabin and add those rows', '写真をもとに機内での動きを描き直し、その列を名簿に加える'), { add: { found: 1 }, cost: { time: 7 }, points: 5 }),
-      pick('rule', 'n.night', T('照規定，先完成前後兩排', 'Follow the rule and finish the two rows first', '規定どおり、まず前後二列を終える'), { cost: { time: 5 } }),
-      pick('all', 'n.night', T('三百零四人全部通知', 'Notify all 304', '三百四人全員に通知する'), { hint: T('窗口會在通知完之前關上', 'The window will close before you finish', '終わる前に、窓が閉じます'), cost: { time: 17 }, add: { found: 1 } }),
+      pick('photo', 'n.night', T('用照片重畫她在機上的路線，名單加上那幾排', 'Use the photograph to redraw her path in the cabin and add those rows', '写真をもとに機内での動きを描き直し、その列を名簿に加える'), { add: { found: 1 }, cost: { time: 6 }, points: 5 }),
+      pick('rule', 'n.night', T('照規定，先完成前後兩排', 'Follow the rule and finish the two rows first', '規定どおり、まず前後二列を終える'), { cost: { time: 4 } }),
+      pick('all', 'n.night', T('三百零四人全部通知', 'Notify all 304', '三百四人全員に通知する'), { hint: T('窗口會在通知完之前關上', 'The window will close before you finish', '終わる前に、窓が閉じます'), cost: { time: 16 }, add: { found: 1 } }),
     ], { mood: 'crisis', show: ['x.links'] }),
     'n.night': scene(T('凌晨一點，檢疫站只剩下打字聲。有位接觸者對你大吼，說他明天要簽約；有位媽媽傳來兒童健康手冊的照片，問你看不看得懂。\n\n值班的替代役泡了三碗泡麵，在便利貼上寫：「學長，還有二十三個。」',
       'At one in the morning there is only the sound of typing at the quarantine station. One contact shouts that he has a contract to sign tomorrow. A mother sends a photograph of a child\'s health booklet and asks whether you can read it.\n\nThe young conscript on duty has made three bowls of instant noodles and written on a sticky note: "Twenty-three to go."',
       '午前一時、検疫所に聞こえるのはキーボードの音だけです。明日契約があると怒鳴る接触者。母子手帳の写真を送り、読めるかと尋ねる母親。\n\n当直の若い代替役が即席麺を三つ作り、付箋にこう書いてくれました。「あと二十三人です」。'), [
-      pick('last', 'n.vax', T('先打給備註欄寫著「懷孕」的那一位', 'Call the one marked "pregnant" next', '備考欄に「妊娠」とある人に、先にかける'), { add: { found: 1, trust: 5 }, cost: { time: 5 }, points: 5 }),
-      pick('order', 'n.vax', T('照座位順序一個一個打', 'Go through them in seat order', '座席順に一人ずつかける'), { cost: { time: 7 } }),
+      pick('last', 'n.vax', T('先打給備註欄寫著「懷孕」的那一位', 'Call the one marked "pregnant" next', '備考欄に「妊娠」とある人に、先にかける'), { add: { found: 1, trust: 5 }, cost: { time: 4 }, points: 5 }),
+      pick('order', 'n.vax', T('照座位順序一個一個打', 'Go through them in seat order', '座席順に一人ずつかける'), { cost: { time: 6 } }),
     ], { mood: 'calm', show: ['x.note'] }),
     'n.vax': deduce('multi', T('對於窗口內找到的健康接觸者，哪些說明是正確的？（可複選）', 'For healthy contacts found inside the window, which statements are correct? (Choose all that apply)', '期間内に見つかった健康な接触者への説明として、正しいものはどれですか。（複数選択）'), [
       ['72', '暴露後七十二小時內接種疫苗，可能預防或減輕發病', 'Vaccine within 72 hours of exposure may prevent or lessen illness', '曝露後七十二時間以内の接種で、発症を防ぐか軽くできる可能性がある'],
