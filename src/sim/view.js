@@ -16,6 +16,15 @@ import { CORE_ALL } from './corelist.js';
 import { nationalView } from './national.js';
 import { boardView } from './board.js';
 import { contentOf } from './registry.js';
+import { reservoirView } from './reservoir.js';
+import { handoffView } from './handoff.js';
+import { counterfactual } from './cf.js';
+
+/** Is the gap to the no-response line more than chance? (HUD: show a neutral readout when `significant` is false.) */
+function cfView(state) {
+  const nat = state.nat, c = counterfactual(state, nat ? nat.agg.dead : state.main.tot.dead, nat ? nat.agg.shDead : state.shadow.tot.dead);
+  return { verdict: c.verdict, significant: c.significant, readoutKey: c.readoutKey, tolerance: c.tolerance, forked: c.fork >= 0 };
+}
 
 const r2 = (x) => Math.round(x * 100) / 100;
 const logN = (x, top) => (x <= 0 ? 0 : clamp01(Math.log10(1 + x) / Math.log10(1 + top)));
@@ -182,6 +191,11 @@ export function getView(state, world, opts) {
     limits: { maxDays: state.maxDays || DIFFICULTIES[state.config.difficulty].maxDays },
     // since round 2 (null when the feature is not in play)
     national: state.nat ? nationalView(state, world) : null,
+    // since round 5 (null when the feature is not in play)
+    reservoir: state.rsv ? reservoirView(state, world) : null,
+    handoff: state.handoff ? handoffView(state, world) : null,
+    keyMap: state.keyMap ? { ...state.keyMap } : null,
+    counterfactual: cfView(state),
     board: state.board ? boardView(state) : null,
     info: state.info ? infoView(state) : null,
     terms: eraTerms(state.era ? state.era.year : calDate(state.config.startISO, state.day).year),

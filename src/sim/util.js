@@ -8,6 +8,7 @@ export const round = (x, d = 0) => { const m = 10 ** d; return Math.round(x * m)
 export function emit(state, ev) {
   for (const k of Object.keys(ev)) if (ev[k] === undefined) delete ev[k];
   if (state.nat && state.nat.hm && !natScope(state, ev)) return ev;      // national voice: overseas chatter is rationed (voice.js)
+  if (state.keyMap && typeof ev.key === 'string' && Object.prototype.hasOwnProperty.call(state.keyMap, ev.key)) ev.key = state.keyMap[ev.key];   // since round 5: a country pack's wording
   ev.day = state.day; ev.seq = state.seq++;
   state.outbox.push(ev);
   if (state.outbox.length > 400) state.outbox.splice(0, state.outbox.length - 400);

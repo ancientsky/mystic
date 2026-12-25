@@ -10,6 +10,7 @@ import { authority, HOOKS, evalCondition, applyEffects } from './events.js';
 // --- since round 2
 import { NATIONAL_ACTIONS, NATIONAL_HANDLERS, NATIONAL_HIDDEN, nationalOptions } from './national-core.js';
 import { BOARD_ACTIONS, BOARD_HANDLERS } from './board.js';
+import { RESERVOIR_ACTIONS, RESERVOIR_HANDLERS, reservoirOptions } from './reservoir.js';
 import { INFO_ACTIONS, INFO_HANDLERS, infoOptions } from './infosec.js';
 import { contentOf } from './registry.js';
 import { denied } from './defs.js';
@@ -360,8 +361,9 @@ HOOKS.pheic = (state, world) => declarePheic(state, world);
 
 const BOARD_DEFS = BOARD_ACTIONS.map((a) => Object.freeze({ ...a, nameKey: `sim.action.${a.id}.name`, descKey: `sim.action.${a.id}.desc`, params: Object.freeze(a.params), cooldown: 0, modes: BOTH }));
 const INFO_DEFS = INFO_ACTIONS.map((a) => Object.freeze({ ...a, nameKey: `sim.action.${a.id}.name`, descKey: `sim.action.${a.id}.desc`, params: Object.freeze(a.params), cooldown: 0, modes: BOTH }));
-const EXT_BY_ID = Object.fromEntries([...NATIONAL_ACTIONS, ...BOARD_DEFS, ...INFO_DEFS].map((a) => [a.id, a]));
-const EXT_H = { ...NATIONAL_HANDLERS, ...BOARD_HANDLERS, ...INFO_HANDLERS };
+const RSV_DEFS = RESERVOIR_ACTIONS.map((a) => Object.freeze({ ...a, nameKey: `sim.action.${a.id}.name`, descKey: `sim.action.${a.id}.desc`, params: Object.freeze(a.params), modes: BOTH }));
+const EXT_BY_ID = Object.fromEntries([...NATIONAL_ACTIONS, ...BOARD_DEFS, ...INFO_DEFS, ...RSV_DEFS].map((a) => [a.id, a]));
+const EXT_H = { ...NATIONAL_HANDLERS, ...BOARD_HANDLERS, ...INFO_HANDLERS, ...RESERVOIR_HANDLERS };
 const CUSTOM_PARAMS = { none: Object.freeze([]), home: Object.freeze([]), node: Object.freeze([{ name: 'country', type: 'country' }]), region: Object.freeze([{ name: 'scope', type: 'scope' }]) };
 /** Handler for a declarative ActionDef (config.extraActions). */
 function customHandler(def) {
@@ -410,6 +412,7 @@ function gate(state, def, a) {
   if (state.nat ? NATIONAL_HIDDEN.has(def.id) : def.id.startsWith('nat.')) return R('wrong_mode');
   if (def.cat === 'board' && !def.custom && !state.board) return R('wrong_mode');
   if (def.cat === 'info' && !def.custom && !state.info) return R('wrong_mode');
+  if (def.cat === 'reservoir' && !def.custom && !state.rsv) return R('wrong_mode');
   const era = state.era;
   if (era) {
     if (denied(era.actions.deny, def.id) || denied(era.actions.deny, 'cat:' + def.cat)) return R('era_unavailable');
@@ -474,7 +477,7 @@ function optionsFor(state, world, type, ctx) {
     case 'axis': return state.board ? state.board.axes.map((a) => ({ value: a.id, labelKey: 'sim.board.axis', id: a.id })) : [];
     case 'targeted': return state.board ? contentOf(state).targeted.map((t) => ({ value: t.id, labelKey: 'sim.board.targeted', id: t.id, axis: t.axis, option: t.option })) : [];
     case 'feed': case 'incident': case 'stance': return infoOptions(state, type) || [];
-    default: return (state.nat ? nationalOptions(state, world, type) : null) || (ctx ? null : null);
+    default: return reservoirOptions(type) || (state.nat ? nationalOptions(state, world, type) : null) || (ctx ? null : null);
   }
 }
 
@@ -496,7 +499,7 @@ export function listActions(state, world, scope, opts) {
   const pre = {};
   if (scope && scope.kind === 'country') { pre.country = scope.id; pre.scope = scope; } else if (scope) pre.scope = scope; else pre.scope = { kind: 'global' };
   const custom = customOf(state);
-  const all = [...ACTION_CATALOG, ...(state.nat ? NATIONAL_ACTIONS : []), ...(state.board ? BOARD_DEFS : []), ...(state.info ? INFO_DEFS : []), ...(custom ? Object.values(custom.defs) : [])];
+  const all = [...ACTION_CATALOG, ...(state.nat ? NATIONAL_ACTIONS : []), ...(state.board ? BOARD_DEFS : []), ...(state.info ? INFO_DEFS : []), ...(state.rsv ? RSV_DEFS : []), ...(custom ? Object.values(custom.defs) : [])];
   const showHidden = !!(opts && opts.includeHidden);
   for (const def of all) {
     if (def.hidden && !showHidden) continue;             // since round 3: director-only actions

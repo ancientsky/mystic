@@ -68,7 +68,7 @@ export const NATIONAL_HANDLERS = {
       if (a.level >= 3 && before < 3) emit(s, { type: 'milestone', key: 'sim.nat.news.alert.' + a.level, params: { level: a.level }, sev: 'critical', cine: 'alert_' + a.level });
       else emit(s, { type: 'news', key: 'sim.nat.news.alert_set', params: { level: a.level, days: r.delay }, sev: a.level >= 2 ? 'warn' : 'info' });
       if (s.detect.respondDay < 0 && s.detect.detectDay >= 0 && a.level >= 1) s.detect.chk.coord = s.detect.chk.coord < 0 ? s.day : s.detect.chk.coord;
-      return { ackDays: r.delay, lastToAcknowledge: r.lastNode };
+      return { ackDays: r.delay, lastToAcknowledge: r.lastNode, ...(r.declined ? { adopted: r.adopted, declined: r.declined } : {}) };
     },
   },
   'nat.strategy': {

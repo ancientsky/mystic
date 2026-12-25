@@ -89,6 +89,12 @@ function seasonFactor(sc, wc, world, i, doy) {
 }
 
 /** Advance one world line by one day. env = { sc, wc, tb, doy0, r0Mult, mutMult }. */
+/** A carrier leaves node i (long-incubation agents: the traveller is the same infected person, not a new infection). */
+function moveOut(core, k, i, q) {
+  const E = core.E[k], I = core.I[k], e = Math.min(q, E[i]);
+  E[i] -= e; I[i] -= q - e; core.S[i] += q;
+  core.C[k][i] = Math.max(0, core.C[k][i] - q); core.cum[i] = Math.max(0, core.cum[i] - q);
+}
 export function stepCore(core, world, env) {
   const { sc, wc, tb } = env;
   // X: optional exogenous modifiers of this world line (national mode, era rules, mystery tools); null in a plain game
@@ -245,6 +251,8 @@ export function stepCore(core, world, env) {
     }
     const airK = X && X.air !== undefined ? X.air : 1, landK = X && X.landK !== undefined ? X.landK : 1;
     const hm = X && X.src ? X.home : null, sm = hm ? X.src : null, domAll = wc.dom || null, domMul = X && X.dom ? X.dom : null;
+    // An agent that is carried for months does not "seed" a new infection wherever a carrier travels: the carrier relocates.
+    const relocate = sc.latent + sc.infectious > 120;
     if (crn) rng = SUB;
     for (let i = 0; i < n; i++) {
       if (crn) subSeed(crn, core.day, i, 1);
@@ -280,7 +288,9 @@ export function stepCore(core, world, env) {
               const j = lk[a], x = pass === 2 ? per * lk[a + 1] : per * lk[a + 1] * ent[j] * (hm && hm[j] ? sI : 1);
               let q = Math.floor(x); if (rnd(rng) < x - q) q++;
               const room = S[j] - NS[j]; if (q > room) q = room;
+              if (relocate) { const left = Ek[i] + I[k][i]; if (q > left) q = left; }
               if (q <= 0) continue;
+              if (relocate) { moveOut(core, k, i, q); S[j] -= q; Ek[j] += q; Ck[j] += q; core.cum[j] += q; continue; }
               S[j] -= q; Ek[j] += q; Ck[j] += q; core.cum[j] += q; core.nI[j] += q; tot.newInf += q; strains[k].tot += q;
             }
           }
@@ -292,6 +302,7 @@ export function stepCore(core, world, env) {
           else if (r < lamAir + lamLand) { r = (r - lamAir) / exL; for (let a = 0; a < land.length; a += 2) { const q = land[a]; r -= land[a + 1] * entL[q] * (hm && hm[q] ? sI : 1); if (r <= 0) { j = q; break; } } }
           else { r = (r - lamAir - lamLand) / exD; for (let a = 0; a < dom.length; a += 2) { r -= dom[a + 1]; if (r <= 0) { j = dom[a]; break; } } }
           if (j < 0 || S[j] - NS[j] <= 0) continue;
+          if (relocate) { if (E[k][i] + I[k][i] < 1) break; moveOut(core, k, i, 1); S[j]--; E[k][j]++; C[k][j]++; core.cum[j]++; continue; }
           S[j]--; E[k][j]++; C[k][j]++; core.cum[j]++; core.nI[j]++; tot.newInf++; strains[k].tot++;
         }
       }

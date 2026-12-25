@@ -256,8 +256,8 @@ export function denied(list, id) {
 }
 
 // ------------------------------------------------------------------------------------------------ ScenarioDef
-const SC_NUM = { r0: [0, 40], latent: [0, 400], incub: [0, 400], infectious: [0, 400], serial: [0, 400], presym: [0, 1], asymp: [0, 1], hosp: [0, 1], hospDays: [1, 200],
-  ifr: [0, 1], ifrPoor: [0, 1], ageSkew: [-2, 2], disp: [0, 3], waning: [0, 1e5], noso: [0, 1], spill: [0, 1e4], mut: [0, 10], seedInf: [0, 1e6], preDays: [0, 400],
+const SC_NUM = { r0: [0, 40], latent: [0, 2000], incub: [0, 2000], infectious: [0, 2000], serial: [0, 2000], presym: [0, 1], asymp: [0, 1], hosp: [0, 1], hospDays: [1, 200],
+  ifr: [0, 1], ifrPoor: [0, 1], ageSkew: [-2, 2], disp: [0, 3], waning: [0, 1e5], noso: [0, 1], spill: [0, 1e4], mut: [0, 10], seedInf: [0, 1e6], preDays: [0, 1500],
   catDeaths: [0, 1e10], deathRef: [0, 1e8], reportLag: [0, 120], catK: [0, 1], difficulty: [1, 5] };
 const SHORTHAND = ['propagated', 'spillover', 'environmental', 'vehicle', 'point-source', 'propagated+overlay'];
 const TEMPLATE = { difficulty: 3, novel: true, tags: ['novel'], r0: 2, latent: 4, incub: 5, infectious: 6, serial: 6, presym: 0.2, asymp: 0.3, hosp: 0.05, hospDays: 9, ifr: 0.005, ifrPoor: 0.012,
@@ -273,10 +273,17 @@ function vProcess(p, i, errs) {
   }
   numIn(p, 'strain', 0, 3, errs, w + '.');
   const need = (k, lo, hi) => { if (!(isNum(p[k]) && p[k] >= lo && p[k] <= hi)) errs.push(`${w}.${k} must be a number in [${lo}, ${hi}]`); };
-  if (p.kind === 'environmental' || p.kind === 'spillover') {
+  if (p.kind === 'environmental' || p.kind === 'spillover' || p.kind === 'reservoir') {
     need('rate', 0, 1e5); numIn(p, 'from', -400, 5000, errs, w + '.'); numIn(p, 'until', -400, 5000, errs, w + '.');
     if (p.season !== undefined && !(isObj(p.season) && isNum(p.season.amp) && p.season.amp >= 0 && p.season.amp <= 1 && (p.season.peak === undefined || (isNum(p.season.peak) && p.season.peak >= 0 && p.season.peak < 366)))) errs.push(`${w}.season must be {amp 0..1, peak day-of-year}`);
     if (p.kind === 'spillover') { numIn(p, 'amp', 0, 200, errs, w + '.'); numIn(p, 'growth', 0, 0.5, errs, w + '.'); numIn(p, 'amp0', 0.001, 1, errs, w + '.'); }
+    if (p.kind === 'reservoir') {
+      numIn(p, 'growth', 0, 0.5, errs, w + '.'); numIn(p, 'cap', 0.001, 1, errs, w + '.'); numIn(p, 'spread', 0, 0.5, errs, w + '.'); numIn(p, 'iatrogenic', 0, 0.05, errs, w + '.'); numIn(p, 'harvest', 0, 1, errs, w + '.');
+      if (p.prev0 !== undefined && !(isNum(p.prev0) ? p.prev0 >= 0 && p.prev0 <= 1 : Array.isArray(p.prev0) ? p.prev0.length <= 60 && p.prev0.every((x) => isNum(x) && x >= 0 && x <= 1) : isObj(p.prev0) && Object.keys(p.prev0).length <= 60 && Object.keys(p.prev0).every((x) => isNum(p.prev0[x]) && p.prev0[x] >= 0 && p.prev0[x] <= 1))) errs.push(`${w}.prev0 must be a number, an array of numbers or {nodeId: number} in [0, 1]`);
+      if (p.host !== undefined && !(typeof p.host === 'string' && /^[a-z][a-z0-9_]{0,23}$/.test(p.host))) errs.push(`${w}.host must be a short id`);
+      if (p.vaccine !== undefined && typeof p.vaccine !== 'boolean') errs.push(`${w}.vaccine must be a boolean`);
+      if (p.exposure !== undefined && !(isObj(p.exposure) && Object.keys(p.exposure).every((c) => ['hunt', 'food', 'occ', 'env'].includes(c) && isNum(p.exposure[c]) && p.exposure[c] >= 0 && p.exposure[c] <= 100))) errs.push(`${w}.exposure must be {hunt?, food?, occ?, env?} weights`);
+    }
   } else if (p.kind === 'point') {
     if (!Array.isArray(p.releases) || !p.releases.length || p.releases.length > 400) errs.push(`${w}.releases must be a non-empty array (max 400)`);
     else p.releases.forEach((r, k) => { if (!isObj(r) || !Number.isInteger(r.day) || !(isNum(r.size) && r.size > 0 && r.size <= 1e7) || (r.days !== undefined && !(Number.isInteger(r.days) && r.days >= 1 && r.days <= 400)) || (r.node !== undefined && typeof r.node !== 'string') || (r.exact !== undefined && typeof r.exact !== 'boolean') || (r.controllable !== undefined && typeof r.controllable !== 'boolean')) errs.push(`${w}.releases[${k}] must be {day, size, days?, node?, city?, exact?, controllable?}`); });

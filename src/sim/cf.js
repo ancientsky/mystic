@@ -38,9 +38,10 @@ export function stepCf(state, wc) {
  */
 export function counterfactual(state, deaths, shadowDeaths) {
   const cf = state.cf || null, diff = deaths - shadowDeaths, tol = Math.max(25, 0.1 * shadowDeaths);
-  const out = { deaths, shadow: shadowDeaths, diff, ratio: shadowDeaths > 0 ? deaths / shadowDeaths : null, fork: cf ? cf.fork : 0, tolerance: Math.round(tol), verdict: 'better', factors: [] };
-  if (cf && cf.fork < 0) { out.verdict = 'identical'; return out; }
+  const out = { deaths, shadow: shadowDeaths, diff, ratio: shadowDeaths > 0 ? deaths / shadowDeaths : null, fork: cf ? cf.fork : 0, tolerance: Math.round(tol), verdict: 'better', significant: true, readoutKey: 'sim.cf.verdict.better', factors: [] };
+  if (cf && cf.fork < 0) { out.verdict = 'identical'; out.significant = false; out.readoutKey = 'sim.cf.verdict.identical'; return out; }
   if (Math.abs(diff) <= tol) out.verdict = 'noise'; else if (diff > 0) out.verdict = 'worse';
+  out.significant = out.verdict !== 'noise'; out.readoutKey = 'sim.cf.verdict.' + out.verdict;   // since round 5: 'noise' = "on a par with doing nothing"
   if (out.verdict === 'better') return out;
   const F = (id, extra) => out.factors.push({ id, key: 'sim.cf.factor.' + id, ...(extra || {}) });
   if (out.verdict === 'noise') F('noise');

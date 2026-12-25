@@ -6,6 +6,10 @@ import { MAX_STRAINS } from './core.js';
 import { ENDINGS, INFO_ENDINGS } from './endings.js';
 import { validateEventDef } from './events.js';
 import { validateEraDef } from './defs.js';
+import { GOVERNANCE_IDS } from './governance.js';
+import { validateKeyMap } from './focus.js';
+import { RSV_LEVERS } from './reservoir.js';
+import { ROUTE_KINDS, ENTRY_KINDS, UNKNOWNS } from './handoff.js';
 
 export const SAVE_FORMAT = 'mystic-sim';
 export const SAVE_VERSION = 1;
@@ -204,5 +208,72 @@ export function deserialize(str) {
   if (s.xev !== undefined) { if (!Array.isArray(s.xev) || s.xev.length > 2000) fail('extra events invalid'); for (const d of s.xev) if (!validateEventDef(d).ok) fail('extra event invalid'); }
   if (s.ended !== null && (!isObj(s.ended) || typeof s.ended.endingId !== 'string' || !(has(ENDINGS, s.ended.endingId) || has(INFO_ENDINGS, s.ended.endingId) || s.ended.custom === 1))) fail('ended invalid');
   checkRound2(s, n);
+  checkRound5(s, n);
   return s;
+}
+
+// ------------------------------------------------------------------------------------------------ since round 5
+const KEY_RE = /^[a-z][A-Za-z0-9_.:-]{0,95}$/, REF_RE = /^@[a-z][A-Za-z0-9_.:-]{0,95}$/, NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/, TOKEN_RE = /^[A-Za-z][A-Za-z0-9_.:-]{0,47}$/;
+const TEXT_OK = (v) => typeof v === 'string' && v.length <= 240 && !/[<>\u0000-\u001f\u007f]/.test(v);
+/**
+ * Text that reaches narration from a save file: message keys must look like i18n keys, parameters must be numbers,
+ * `@key` references, or short plain strings / {zh,en,ja} names without markup. (The UI must still render as text.)
+ */
+function checkNarration(list, name, max) {
+  if (list.length > max) fail(name + ' too long');
+  for (const ev of list) {
+    if (!isObj(ev)) fail(name + ' entry invalid');
+    for (const k of Object.keys(ev)) {
+      const v = ev[k];
+      if (k === 'key' || k.endsWith('Key')) { if (typeof v !== 'string' || !KEY_RE.test(v)) fail(name + '.' + k + ' invalid'); continue; }
+      if (k === 'params') {
+        if (!isObj(v) || Object.keys(v).length > 16) fail(name + '.params invalid');
+        for (const pk of Object.keys(v)) {
+          const x = v[pk];
+          if (!NAME_RE.test(pk)) fail(name + '.params name invalid');
+          if (x === null || typeof x === 'number' || typeof x === 'boolean') continue;
+          if (typeof x === 'string') { if (x[0] === '@' ? !REF_RE.test(x) : !TEXT_OK(x)) fail(name + '.params.' + pk + ' invalid'); continue; }
+          if (!isObj(x) || Object.keys(x).length > 6 || !Object.keys(x).every((l) => ['zh', 'en', 'ja', 'key', 'id'].includes(l) && TEXT_OK(x[l]))) fail(name + '.params.' + pk + ' invalid');
+        }
+        continue;
+      }
+      if (typeof v === 'string' && !TEXT_OK(v)) fail(name + '.' + k + ' invalid');
+    }
+  }
+}
+function checkRound5(s, n) {
+  checkNarration(s.outbox, 'outbox', 400); checkNarration(s.timeline, 'timeline', 700);
+  if (s.mdefs !== undefined) { if (!Array.isArray(s.mdefs) || s.mdefs.length > 40) fail('meters invalid'); for (const d of s.mdefs) { if (!isObj(d)) fail('meter invalid'); for (const k of ['nameKey', 'descKey']) if (d[k] !== undefined && d[k] !== null && !(typeof d[k] === 'string' && KEY_RE.test(d[k]))) fail('meter key invalid'); if (d.name !== undefined && d.name !== null && !(TEXT_OK(d.name) || (isObj(d.name) && Object.values(d.name).every(TEXT_OK)))) fail('meter name invalid'); } }
+  if (s.config.focus !== undefined && !(typeof s.config.focus === 'string' && TOKEN_RE.test(s.config.focus) && s.config.mode === 'national' && s.config.home === s.config.focus)) fail('config.focus');
+  if (s.keyMap !== undefined && !validateKeyMap(s.keyMap).ok) fail('keyMap invalid');
+  if (s.nat !== undefined) {
+    if (s.nat.gov !== undefined && !GOVERNANCE_IDS.includes(s.nat.gov)) fail('governance invalid');
+    const al = s.nat.alert;
+    if (al.ask !== undefined) { numArr(al.ask, s.nat.n, 'nat.alert.ask', { int: true, min: 0 }); if (al.ask.some((x) => x > 4)) fail('alert request out of range'); }
+  }
+  for (const c of [s.main, s.shadow]) {
+    if (c.proc === undefined) continue;
+    if (!Array.isArray(c.proc) || c.proc.length > 12) fail('process state invalid');
+    for (const st of c.proc) {
+      if (!isObj(st) || Object.keys(st).length > 12) fail('process state invalid');
+      for (const k of Object.keys(st)) { const v = st[k]; if (!(v === null || isNum(v) || (k === 'p' && Array.isArray(v) && v.length <= 60 && v.every((x) => isNum(x) && x >= 0 && x <= 1)))) fail('process state invalid'); }
+    }
+  }
+  if (s.rsv !== undefined) {
+    const r = s.rsv;
+    if (!isObj(r) || !Object.keys(RSV_LEVERS).every((k) => isInt(r[k]) && r[k] >= 0 && r[k] <= RSV_LEVERS[k]) || !isInt(r.found) || !Array.isArray(r.est) || r.est.length > 12 || !isObj(r.look) || !isObj(r.since)) fail('reservoir invalid');
+    if (!r.est.every((x) => x === null || x === undefined || (isObj(x) && ['p', 'lo', 'hi', 'day'].every((k) => isNum(x[k]))))) fail('reservoir estimate invalid');
+    if (!['day', 'runs', 'cases', 'deaths'].every((k) => isNum(r.look[k])) || !(r.look.first === null || isInt(r.look.first)) || !Object.values(r.since).every(isNum)) fail('reservoir look-back invalid');
+    if (!(r.nodes === null || (Array.isArray(r.nodes) && r.nodes.length <= 60 && r.nodes.every((i) => isInt(i) && i >= 0 && i < n)))) fail('reservoir nodes invalid');
+    if (r.abroad !== undefined && r.abroad !== 0 && r.abroad !== 1) fail('reservoir invalid');
+  }
+  if (s.handoff !== undefined) {
+    const h = s.handoff;
+    if (!isObj(h) || ![h.from, h.origin].every((x) => typeof x === 'string' && TOKEN_RE.test(x)) || !isInt(h.day) || h.day < 0 || typeof h.dateISO !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(h.dateISO) || typeof h.sourceSeed !== 'string' || h.sourceSeed.length > 64) fail('handoff invalid');
+    if (!isObj(h.route) || !ROUTE_KINDS.includes(h.route.kind) || !isObj(h.route.weights) || !ENTRY_KINDS.every((k) => isNum(h.route.weights[k]) && h.route.weights[k] >= 0 && h.route.weights[k] <= 1)) fail('handoff route invalid');
+    if (!isNum(h.quality) || h.quality < 0 || h.quality > 1 || !isObj(h.known) || !Object.values(h.known).every((x) => typeof x === 'boolean' || (isNum(x) && x >= 0 && x <= 1)) || !Array.isArray(h.unknown) || !h.unknown.every((u) => UNKNOWNS.includes(u))) fail('handoff knowledge invalid');
+    if (!isObj(h.totals) || !Object.values(h.totals).every(isNum) || !isInt(h.next) || !Array.isArray(h.arrivals) || h.arrivals.length > 24 || h.next < 0 || h.next > h.arrivals.length || !isInt(h.caught) || !isInt(h.missed)) fail('handoff arrivals invalid');
+    for (const a of h.arrivals) if (!isObj(a) || !isInt(a.day) || a.day < 0 || !isInt(a.ci) || a.ci < 0 || a.ci >= n || !(a.port === null || (typeof a.port === 'string' && TOKEN_RE.test(a.port))) || !ENTRY_KINDS.includes(a.kind) || !isInt(a.n) || a.n < 1 || !isInt(a.leak) || a.leak < 0 || a.leak > a.n || (a.caught !== 0 && a.caught !== 1)) fail('handoff arrival invalid');
+    if (!(h.ending === null || (typeof h.ending === 'string' && TOKEN_RE.test(h.ending)))) fail('handoff ending invalid');
+  }
 }

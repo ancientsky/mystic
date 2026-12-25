@@ -35,9 +35,10 @@ export function sxOf(state) {
 }
 
 /** Build both modifier objects for today. Returns { xm, xs } (either may be null when nothing applies). */
+import { reservoirX } from './reservoir.js';
 export function buildX(state, world, env) {
   const wc = env.wc, n = wc.n, era = state.era || null, sc = state.path;
-  const any = era || state.nat || state.info || state.sx || state.procCtl || (sc.processes && sc.processes.some((p) => p.kind === 'mimic')) || (state.cal && state.cal.length);
+  const any = era || state.nat || state.info || state.sx || state.procCtl || state.rsv || (sc.processes && sc.processes.some((p) => p.kind === 'mimic')) || (state.cal && state.cal.length);
   if (!any) return { xm: null, xs: null };
   const xm = eraX(era, wc, {}), xs = eraX(era, wc, {});
   if (state.nat) { nationalX(state, world, env, xm); nationalXShadow(state, world, env, xs); }
@@ -54,6 +55,7 @@ export function buildX(state, world, env) {
   if (sc.processes) {
     const ctl = state.procCtl || null, k = sx ? sx.proc : 1;
     if (ctl || k !== 1) xm.procMul = sc.processes.map((_, i) => clamp((ctl && ctl[i] !== undefined ? ctl[i] : 1) * k, 0, 4));
+    if (state.rsv) { xm.rsv = reservoirX(state); if (state.rsv.abroad) xs.rsv = reservoirX(state, true); }
     if (sc.processes.some((p) => p.kind === 'mimic')) {
       xm.fake = new Array(n).fill(0); mimicReports(state.main, world, env, sx ? sx.mimic : 1, xm.fake);
       if (state.shadow !== state.main) { xs.fake = new Array(n).fill(0); mimicReports(state.shadow, world, env, 1, xs.fake); }

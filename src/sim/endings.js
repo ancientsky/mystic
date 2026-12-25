@@ -11,6 +11,8 @@ import { NATIONAL_ENDINGS } from './national-core.js';
 import { settleFixedObjectives } from './objectives.js';
 import { boardSummary } from './board.js';
 import { meter } from './national.js';
+import { reservoirSummary } from './reservoir.js';
+import { handoffSummary } from './handoff.js';
 
 const E = (id, tone, outcome, roads) => Object.freeze({ id, tone, outcome, titleKey: `sim.ending.${id}.title`, epilogueKey: `sim.ending.${id}.epilogue`, hintKey: `sim.ending.${id}.hint`, roads: Object.freeze(roads), modes: Object.freeze(['global', 'national']) });
 /** Ending catalog. tone: triumphant | bittersweet | pyrrhic | grim | catastrophic. outcome: the four contract classes. */
@@ -211,7 +213,11 @@ function checkEndInfo(state, world, env) {
 function dormant(state) {
   if (state.info && state.info.quiet === 0) return true;
   const ps = state.path.processes;
-  if (ps) for (const p of ps) if (p.kind === 'point' && p.releases.some((r) => r.day + (r.days || 1) > state.day)) return true;
+  if (ps) for (let k = 0; k < ps.length; k++) {
+    const p = ps[k];
+    if (p.kind === 'point' && p.releases.some((r) => r.day + (r.days || 1) > state.day)) return true;
+    if (p.kind === 'reservoir' && p.rate > 0 && state.main.proc && state.main.proc[k] && state.main.proc[k].a > 5e-4 && (p.until === undefined || state.day < p.until)) return true;   // the animals still carry it
+  }
   return false;
 }
 /** Daily end-condition check (after everything else has advanced). */
@@ -370,6 +376,8 @@ export function summarize(state, world) {
     ledger: hasLedger ? { ...led, hooks: Object.keys(f).filter((k) => k.startsWith('gl_') && !(k.slice(3) in led)).sort() } : null,
     aftermath: state.after ? { trigger: state.after.trigger, day: state.after.day, days: state.day - state.after.day } : null,
     info: infoSummary(state),
+    reservoir: reservoirSummary(state), handoff: handoffSummary(state, world),          // since round 5 (null when not in play)
+    governance: nat ? nat.gov || 'central' : null,
     homeSeries: nat && state.hist.hInf ? { d: state.hist.d, w: state.hist.w, reported: state.hist.hRep, reportedDeaths: state.hist.hRepD, infections: state.hist.hInf, deaths: state.hist.hDth,
       counterfactualInfections: state.hist.hsInf, counterfactualDeaths: state.hist.hsDth } : null,
     trueHistory: trueHistory(state, world),

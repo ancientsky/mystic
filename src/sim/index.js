@@ -25,7 +25,7 @@ export { ERA_TERMS, eraTerms, NAT_STAGES, OVERSEAS_KEYS, OVERSEAS_GAP } from './
 // --- since round 2
 import { validateInfoConfig, initInfo, stepInfo, openIncident, INFO_ACTIONS, FEED_ROLES, INCIDENT_KINDS, INTEGRITY_EVENTS, NARRATIVE_KEYS, STATEMENT_STANCES, PHANTOM_MODES, ASSESSED, FEED_DEFAULT_ROLE } from './infosec.js';
 import { validateActionDef, validateEndingDef, validateObjectiveDef, validateEraDef, validateScenarioDef, validateCalendar, validateMeters } from './defs.js';
-import { composeNationalWorld, createNational, stepNational, stepCalendar, NAT_METER_DEFAULTS, ALERT_PRESETS, BORDER_TIERS, BRIEF_STANCES, VAX_SOURCES, PHASE_IDS } from './national.js';
+import { composeNationalWorld, createNational, stepNational, stepCalendar, NAT_METER_DEFAULTS, ALERT_PRESETS, BORDER_TIERS, BRIEF_STANCES, VAX_SOURCES, PHASE_IDS, addMeter } from './national.js';
 import { NATIONAL_ACTIONS, NATIONAL_ENDINGS, NATIONAL_OBJECTIVES, NATIONAL_EVENTS, NATIONAL_CORE_EVENTS, stepNationalFlags } from './national-core.js';
 import { CORE_ALL } from './corelist.js';
 import { buildX, eraX, stepEra, prePulses } from './xmods.js';
@@ -51,7 +51,11 @@ export { SCENARIOS, DOCTRINES, DIFFICULTIES, PERKS, ACTION_CATALOG, TECH_TREE, N
 const ENV = new WeakMap();
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
-const RESERVED_ACTIONS = [...ACTION_CATALOG, ...NATIONAL_ACTIONS, ...BOARD_ACTIONS].map((a) => a.id);
+import { hasReservoir, newReservoir, stepReservoir, reservoirView, reservoirSummary, RESERVOIR_ACTIONS, RSV_LEVERS, RSV_HOSTS } from './reservoir.js';
+import { GOVERNANCE, GOVERNANCE_IDS } from './governance.js';
+import { composeFocusWorld, validateFocusDef, validateKeyMap, withCountry, HUB_KINDS } from './focus.js';
+import { exportHandoff as exportHandoffRaw, validateHandoff, planArrivals, seedWorldFrom, initHandoff, stepHandoff, HANDOFF_FORMAT, HANDOFF_VERSION, ROUTE_KINDS, ENTRY_KINDS, UNKNOWNS } from './handoff.js';
+const RESERVED_ACTIONS = [...ACTION_CATALOG, ...NATIONAL_ACTIONS, ...BOARD_ACTIONS, ...RESERVOIR_ACTIONS].map((a) => a.id);
 const badConfig = (details) => { const e = new Error('sim.error.bad_config'); e.details = details; return e; };
 /** Per-node flag (1 = the player holds direct authority there); null in global mode. */
 function directNodes(state, world) {
@@ -114,8 +118,12 @@ export function createGame(world, config) {
   if (!world || !Array.isArray(world.countries) || world.countries.length < 2) throw new Error('sim.error.bad_world');
   if (!has(DIFFICULTIES, difficulty) || !has(DOCTRINES, doctrine)) throw badConfig(['unknown difficulty or doctrine']);
   const seed = String(cfg.seed ?? '0').slice(0, 64);
-  let path;
-  let scDef = cfg.scenario !== undefined && cfg.scenario !== null ? cfg.scenario : null;
+  let path, ho = null;
+  if (cfg.handoff !== undefined && cfg.handoff !== null) {   // since round 5: continue an outbreak that was played elsewhere (handoff.js)
+    const r = validateHandoff(cfg.handoff); if (!r.ok) throw badConfig(r.errors);
+    ho = r.handoff; if (!scenarioId && !ho.pathogen.def) scenarioId = ho.pathogen.scenarioId;
+  }
+  let scDef = cfg.scenario !== undefined && cfg.scenario !== null ? cfg.scenario : ho && ho.pathogen.def && !cfg.scenarioId ? ho.pathogen.def : null;
   let eraCfg = cfg.era;
   if (scDef && typeof scDef === 'object' && cfg.calibrate !== false) { const c = calibrate(scDef, cfg.era); scDef = c.scenario; eraCfg = c.era; }   // history campaigns: see calibration.js
   // no pathogen at all (a phantom outbreak): scenario 'null' or scenarioId 'null'
@@ -153,10 +161,18 @@ export function createGame(world, config) {
   let cal = null;
   if (cfg.calendar !== undefined && cfg.calendar !== null) { const r = validateCalendar(cfg.calendar); if (!r.ok) throw badConfig(r.errors); cal = r.calendar; }
   const start = normStart(cfg.start);
-  const startISO = /^\d{4}-\d{2}-\d{2}$/.test(cfg.startISO || '') ? cfg.startISO : '2027-01-01';
+  const startISO = /^\d{4}-\d{2}-\d{2}$/.test(cfg.startISO || '') ? cfg.startISO : ho ? ho.dateISO : '2027-01-01';
   const perks = (Array.isArray(cfg.perks) ? cfg.perks : []).filter((p) => typeof p === 'string' && has(PERKS, p)).slice(0, 8);
-  const mode = cfg.mode === 'national' ? 'national' : 'global';
-  const home = mode === 'national' && typeof cfg.home === 'string' ? cfg.home : null;
+  // since round 5: `focus: iso3` = the national command game from that country (focus.js); the world may carry its FocusDef
+  const focus = typeof cfg.focus === 'string' && has(world.byId, cfg.focus) || (typeof cfg.focus === 'string' && world.national && world.national.home === cfg.focus) ? cfg.focus : null;
+  if (cfg.focus !== undefined && cfg.focus !== null && !focus) throw badConfig(['focus must be a country of the world']);
+  const mode = cfg.mode === 'national' || focus ? 'national' : 'global';
+  const home = mode === 'national' ? (focus || (typeof cfg.home === 'string' ? cfg.home : null)) : null;
+  const fmeta = world.national && world.national.focus && world.national.home === home ? world.national.focus : null;
+  if (cfg.governance !== undefined && cfg.governance !== null && !GOVERNANCE_IDS.includes(cfg.governance)) throw badConfig(['governance must be one of ' + GOVERNANCE_IDS.join('|')]);
+  const governance = mode === 'national' ? (cfg.governance || (fmeta && fmeta.governance) || null) : null;
+  let keyMap = fmeta && Object.keys(fmeta.keyMap || {}).length ? fmeta.keyMap : null;
+  if (cfg.keyMap !== undefined && cfg.keyMap !== null) { const r = validateKeyMap(cfg.keyMap); if (!r.ok) throw badConfig(r.errors); keyMap = { ...(keyMap || {}), ...r.keyMap }; }
   const flagPrefix = typeof cfg.flagPrefix === 'string' && /^[a-z][a-z0-9_]{0,15}$/.test(cfg.flagPrefix) ? cfg.flagPrefix : null;
   // custom meters (stored as numeric story flags, clamped 0–100); national mode always has its seven standard gauges
   let mdefs = null;
@@ -183,6 +199,17 @@ export function createGame(world, config) {
   const seeds = start && start.seeds ? start.seeds.filter(Boolean).map((x) => ({ ci: resolveNode(world, x.node, x.city), n: x.n })).filter((x) => x.ci >= 0 && x.n > 0) : [];
   if (start && start.abroad === null && seeds.length) { originCi = seeds[0].ci; originCity = null; path.seedInf = 0; path.preDays = 0; }   // the outbreak starts at home: nothing smoulders abroad
   if (start && start.preDays !== undefined) path.preDays = Math.round(start.preDays);
+  let hoPlan = null, homeSet = null;
+  if (ho) {                                              // the world's history comes from the summary, not from a fresh emergence
+    const o = resolveNode(world, ho.origin); if (o >= 0) { originCi = o; originCity = null; }
+    path.seedInf = 0; path.preDays = 0;
+    homeSet = new Set(); world.countries.forEach((c, i) => { if (home && (c.id === home || c.parent === home)) homeSet.add(i); });
+    if (homeSet.size) {
+      hoPlan = planArrivals(ho, world, seed, [...homeSet]);
+      const releases = hoPlan.filter((a) => a.leak > 0).map((a) => ({ day: a.day, size: a.leak, days: 1, exact: true, node: a.node }));
+      if (releases.length) path.processes = [...(path.processes || []), { kind: 'point', nodes: ['origin'], releases }];
+    }
+  }
   path.originId = world.countries[originCi].id; path.originCity = originCity;
   const tb = scTables(path);
   if (!(path.catDeaths > 0)) {
@@ -191,7 +218,9 @@ export function createGame(world, config) {
     path.catDeaths = Math.max(2e4, Math.round(atRisk * (path.ifr + path.ifrPoor) / 2 * (path.catK || 0.2) / 1e3) * 1e3);
     path.deathRef = Math.max(20, Math.round(path.catDeaths / 1800));
   }
+  if (!(path.deathRef > 0)) path.deathRef = Math.max(20, Math.round(path.catDeaths / 1800));   // a def may give catDeaths alone
   const config2 = { seed, scenarioId, difficulty, doctrine, startISO, perks, mode, home };
+  if (focus) config2.focus = focus;
   if (flagPrefix) config2.flagPrefix = flagPrefix;
   // an epilogue phase after containment (inquiry, memorial, funding cliff): opt-in, 30–90 days
   const afterDays = cfg.aftermath === true ? 60 : cfg.aftermath && Number.isFinite(cfg.aftermath.days) ? Math.max(0, Math.min(180, Math.round(cfg.aftermath.days))) : 0;
@@ -203,6 +232,7 @@ export function createGame(world, config) {
   for (let d = 0; d < path.preDays; d++) { stepCore(main, world, env); stepSociety(main, world, env); if (era) prePulses(main, world, wc, era, main.day); }
   main.mute = 0;
   for (const sd of seeds) seedInto(main, sd.ci, sd.n);
+  if (ho) seedWorldFrom(ho, main, world, (i) => homeSet.has(i));
   const shadow = main;                                   // one line until the player first acts (cf.js: forkShadow)
   const mods = buildMods(doctrine, perks);
   const hqCi = has(world.byId, home || doc.hq) ? world.byId[home || doc.hq] : (home ? Math.max(0, resolveNode(world, home, world.national?.parent?.capital)) : 0);
@@ -255,9 +285,21 @@ export function createGame(world, config) {
       state.coreEv = [...NATIONAL_CORE_EVENTS, ...(state.natCore ? NATIONAL_EVENTS.map((e) => e.id) : [])];
       for (const sd of seeds) if (state.nat.hm[sd.ci]) state.nat.seeded += sd.n;
       state.meters.conf = 0.7; state.natPin = { tier: 0, test: 0 };
+      if (governance && governance !== 'central') state.nat.gov = governance;
     } else { delete state.nat; delete state.natBind; }
   }
   if (cfg.info) initInfo(state, world, cfg.info);
+  if (keyMap && Object.keys(keyMap).length) state.keyMap = keyMap;
+  if (ho) initHandoff(state, world, ho, hoPlan);
+  if (hasReservoir(path)) {                               // since round 5: One Health levers over animal reservoirs
+    state.rsv = newReservoir(); const set = new Set();
+    for (const p of path.processes) if (p.kind === 'reservoir') for (const x of p.nodes || ['origin']) { const i = x === 'origin' || x.id === 'origin' ? originCi : resolveNode(world, typeof x === 'string' ? x : x.id, x.city); if (i >= 0) set.add(i); }
+    state.rsv.nodes = [...set].sort((x, y) => x - y);
+    if (state.nat && !state.rsv.nodes.some((i) => state.nat.hm[i])) {   // somebody else's animals: their measures stand, ours are out of reach
+      state.rsv.abroad = 1;
+      if (ho && ho.reservoir) for (const k of ['test', 'cull', 'move', 'advise', 'ban', 'vax']) state.rsv[k] = Math.min(RSV_LEVERS[k], ho.reservoir.levers[k]);
+    }
+  }
   if (cfg.coreEvents === false) { state.coreEv = []; delete state.natCore; }   // since round 3: no built-in events at all (a pack drives the story)
   const built = buildContent(cfg, RESERVED_ACTIONS, mdefs ? mdefs.map((d) => d.flag) : null);
   if (built.boardErrors) throw badConfig(built.boardErrors.map((m) => 'board: ' + m));
@@ -384,6 +426,8 @@ export function step(state, world) {
   stepSignals(state, world, env);
   if (state.nat) { const conf = state.meters.conf; stepResources(state, world, env); state.meters.conf = conf; stepNational(state, world, env); stepNationalFlags(state); }
   else stepResources(state, world, env);
+  if (state.rsv) stepReservoir(state, world, state.nat ? (id, x) => addMeter(state, id, x) : null);
+  if (state.handoff) stepHandoff(state, world);
   if (state.board) stepBoard(state, world);
   stepNews(state, world, env);
   stepMilestones(state, world, env);
@@ -424,3 +468,8 @@ export function resign(state, world) {
   state.meters.conf = 0; checkEnd(state, world, envOf(state, world));
   return { ok: true };
 }
+
+// ------------------------------------------------------------------------------------------------ since round 5
+/** Condense a game into a handoff for the next country (see handoff.js / SIM_API §17.3). */
+export function exportHandoff(state, world, opts) { return exportHandoffRaw(state, world, opts); }
+export { composeFocusWorld, validateFocusDef, validateKeyMap, withCountry, validateHandoff, GOVERNANCE, GOVERNANCE_IDS, HUB_KINDS, HANDOFF_FORMAT, HANDOFF_VERSION, ROUTE_KINDS, ENTRY_KINDS, UNKNOWNS, RESERVOIR_ACTIONS, RSV_LEVERS, RSV_HOSTS };

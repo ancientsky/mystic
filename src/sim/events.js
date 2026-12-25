@@ -348,7 +348,7 @@ export function applyEffects(state, world, effects, ci = -1, depth = 0) {
       case 'cast': emit(state, { type: 'cast', key: 'sim.news.cast', who: e.who, to: e.to, sev: 'info' }); break;
       case 'evidence': if (HOOKS.evidence && state.board) HOOKS.evidence(state, world, e.id, 'event'); break;
       case 'tool': if (HOOKS.tool && state.board) HOOKS.tool(state, world, e.id, e.x ?? 1); break;
-      case 'process': if (state.procCtl) { while (state.procCtl.length <= e.k) state.procCtl.push(1); state.procCtl[e.k] = clamp(state.procCtl[e.k] * e.mul, 0, 3); } break;
+      case 'process': if (!state.procCtl && state.path.processes) state.procCtl = []; if (state.procCtl) { while (state.procCtl.length <= e.k) state.procCtl.push(1); state.procCtl[e.k] = clamp(state.procCtl[e.k] * e.mul, 0, 3); } break;
       case 'news': emit(state, { type: 'news', key: e.key, params: textParams(state, world, ci), sev: e.sev || 'info', ci: ci >= 0 ? ci : undefined }); break;
       case 'npi': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { const idx = i * NPI_COUNT + NPI_INDEX[e.npi]; m.pinLv[idx] = clamp(Math.round(e.level), 0, 3); m.pinUntil[idx] = state.day + e.days; if (e.level === 0) m.npi[idx] = 0; }); break;
       case 'posture': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { m.floor[i] = clamp01(e.floor); m.floorUntil[i] = state.day + e.days; if (e.floor === 0) m.ease[i] = state.day + e.days; }); break;

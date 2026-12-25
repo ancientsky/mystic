@@ -5,7 +5,7 @@
 // Per-process state lives in `core.proc[k]` (plain JSON). Pure: no DOM, no Date, no Math.random.
 import { rndPoisson } from './rng.js';
 
-export const PROCESS_KINDS = ['environmental', 'point', 'vehicle', 'spillover', 'mimic'];
+export const PROCESS_KINDS = ['environmental', 'point', 'vehicle', 'spillover', 'mimic', 'reservoir'];
 const TWO_PI = 6.283185307179586;
 const NODE_CACHE = new WeakMap();
 
@@ -56,7 +56,7 @@ function nodesOf(world, wc, sc, k, origin) {
 }
 
 export function newProcState(sc) {
-  return (sc.processes || []).map((p) => ({ a: p.kind === 'spillover' ? (p.amp0 ?? 0.02) : 0, n: 0 }));
+  return (sc.processes || []).map((p) => (p.kind === 'reservoir' ? { a: 0, n: 0, sp: 0, iat: 0, first: null, peak: 0 } : { a: p.kind === 'spillover' ? (p.amp0 ?? 0.02) : 0, n: 0 }));
 }
 
 function infect(core, ci, x, strain) {
@@ -67,6 +67,49 @@ function infect(core, ci, x, strain) {
   core.S[ci] -= x; core.E[k][ci] += x; core.C[k][ci] += x; core.cum[ci] += x; core.nI[ci] += x;
   core.tot.newInf += x; core.strains[k].tot += x;
   return x;
+}
+
+export const EXPOSURE_CHANNELS = ['hunt', 'food', 'occ', 'env'];
+const EXPO_DEFAULT = { hunt: 0.4, food: 0.4, occ: 0.15, env: 0.05 };
+
+/**
+ * Animal reservoir (since round 5): a prevalence per listed node with logistic growth, removal (culling / zone management) and
+ * slow geographic spread; spillover to people scales with prevalence and with the open exposure channels; an optional
+ * iatrogenic route seeds a few secondary infections from people who are infected but not yet recognised.
+ * `L` = the commander's levers for this process (main line only; see reservoir.js), null = nobody intervenes.
+ */
+function stepReservoir(core, world, p, st, nodes, L, mul, strain) {
+  const n = nodes.length, rng = core.rng, cap = p.cap ?? 0.5, g0 = p.growth ?? 0.003;
+  if (!st.p || st.p.length !== n) {
+    st.p = new Array(n).fill(0);
+    if (Array.isArray(p.prev0)) for (let q = 0; q < n; q++) st.p[q] = Math.min(cap, p.prev0[q] ?? 0);
+    else if (p.prev0 && typeof p.prev0 === 'object') for (let q = 0; q < n; q++) st.p[q] = Math.min(cap, p.prev0[world.countries[nodes[q][0]].id] ?? 0);   // by node id
+    else if (n) { let b = 0; for (let q = 1; q < n; q++) if (nodes[q][1] > nodes[b][1]) b = q; st.p[b] = Math.min(cap, p.prev0 ?? 0.01); }
+  }
+  const g = g0 * (L ? L.grow : 1), rem = g0 * (L ? L.remove : 0), sp = (p.spread ?? 0.0004) * (L ? L.spread : 1);
+  let avg = 0; for (let q = 0; q < n; q++) avg += st.p[q] * nodes[q][1];
+  let expo = 0, sh = 0; const share = p.exposure || EXPO_DEFAULT;
+  for (const c of EXPOSURE_CHANNELS) { const w = share[c] || 0; sh += w; expo += w * (L ? L.exp[c] : 1); }
+  expo = sh > 0 ? expo / sh : 1;
+  let got = 0, mean = 0;
+  for (let q = 0; q < n; q++) {
+    const x = st.p[q];
+    let y = x + g * x * (1 - x / cap) - rem * x + (avg > x ? sp * (avg - x) * (1 - x / cap) : 0);
+    if (y < 2e-5 && rem > 0) y = 0; else if (y > cap) y = cap; else if (y < 0) y = 0;   // local elimination is possible only under active removal
+    st.p[q] = y; mean += y * nodes[q][1];
+    const lam = p.rate * y * nodes[q][1] * expo * mul;
+    if (lam > 0) { const k = infect(core, nodes[q][0], rndPoisson(rng, lam), strain); if (k > 0) { got += k; st.sp += k; if (st.first === null || st.first === undefined) st.first = core.day; } }
+  }
+  if (p.iatrogenic > 0) {                                  // instruments, blood and tissue from people not yet known to be infected
+    const E = core.E[strain < core.E.length ? strain : 0], I = core.I[strain < core.I.length ? strain : 0], f0 = p.iatrogenic, cut = L ? L.iatro : 1, own = L ? L.own : null;
+    for (let i = 0; i < E.length; i++) {
+      const src = E[i] + I[i], f = f0 * (own && !own[i] ? 1 : cut);          // controls reach only the commander's own health system
+      if (src > 0 && f > 0) { const k = infect(core, i, rndPoisson(rng, f * src), strain); if (k > 0) { got += k; st.iat += k; } }
+    }
+  }
+  st.a = mean; if (mean > st.peak) st.peak = mean;
+  st.n += got;
+  return got;
 }
 
 /** Advance all processes of one world line by one day. Returns the number of new infections. */
@@ -83,11 +126,12 @@ export function stepProcesses(core, world, env, X) {
     const nodes = nodesOf(world, env.wc, sc, k, core.origin);
     const strain = p.strain || 0;
     let lam = 0;
-    if (p.kind === 'environmental' || p.kind === 'spillover') {
+    if (p.kind === 'environmental' || p.kind === 'spillover' || p.kind === 'reservoir') {
       if (p.from !== undefined && day < p.from) continue;
       if (p.until !== undefined && day >= p.until) continue;
       let season = 1;
       if (p.season && p.season.amp) season = Math.max(0, 1 + p.season.amp * Math.cos(TWO_PI * (doy - (p.season.peak || 0)) / 365));
+      if (p.kind === 'reservoir') { total += stepReservoir(core, world, p, st, nodes, X && X.rsv ? X.rsv[k] : null, ctl * season, strain); continue; }
       if (p.kind === 'spillover') {                                          // amplifier host: logistic growth of the animal epidemic
         const g = p.growth ?? 0.04, capA = Math.min(1, ctl);
         st.a += g * st.a * (1 - st.a) - (ctl < 1 ? (1 - ctl) * 0.08 * st.a : 0);

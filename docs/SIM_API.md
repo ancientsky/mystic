@@ -1087,3 +1087,221 @@ lowers the starting immunity but does not give persistence.
 
 `tests/sim/histbot.mjs` replays the pack's `historicalPolicy` and measures at `targetBand.untilDay`;
 `tests/sim/round4.test.mjs` requires the median to fall within the band (×2 tolerance) and no replay to be lost.
+
+## 17 Since round 5: outbreaks that start abroad
+
+Three additive features for the `src/data/abroad/**` campaign family: the national game from any country (§17.1), animal
+reservoirs with long incubation (§17.2), and the handoff into another country's game (§17.3). Small follow-ups are in §17.4.
+Everything is opt-in: games that use none of it, and their saves, are unchanged. New exports of `src/sim/index.js`:
+`composeFocusWorld, validateFocusDef, validateKeyMap, withCountry, GOVERNANCE, GOVERNANCE_IDS, HUB_KINDS, exportHandoff,
+validateHandoff, HANDOFF_FORMAT, HANDOFF_VERSION, ROUTE_KINDS, ENTRY_KINDS, UNKNOWNS, RESERVOIR_ACTIONS, RSV_LEVERS, RSV_HOSTS`.
+Tests: `tests/sim/round5.test.mjs`.
+
+### 17.1 Focus-country mode
+
+```js
+const world = sim.composeFocusWorld(baseWorld, FOCUS_DEF);          // pure; keep it and pass it to every call, like the Taiwan world
+const state = sim.createGame(world, { focus: 'JPN', scenario, seed, meters, extraEvents, nationalCore: false, ... });
+```
+
+`config.focus = iso3` is the national command game (§14.1) with that country as home: it implies `mode: 'national'`,
+`home: iso3`. All national machinery applies unchanged: the home voice of §16.1 (advisor `sim.nat.adv.*`, threat, stage
+`view.phaseKey = sim.nat.stage.*`, overseas items rationed and worded as overseas), alert levels, border tiers, tracing,
+isolation, supplies, vaccines, briefings, the seven home gauges. `focus` alone on the base world works with no pack at
+all (the country is one unit); `composeFocusWorld` adds the pack's structure.
+
+**FocusDef** (validated; `composeFocusWorld` throws `Error('sim.error.bad_focus')` with `.errors`):
+
+| field | meaning |
+|---|---|
+| `id` | iso3 of a country of the world, or a new id together with `country` |
+| `governance` | `'central'` (default) \| `'request'` \| `'devolved'` \| `'federal'` \| `'citystate'`, see below |
+| `regions` | optional, 2–60 entries; omit for a single unit |
+| `regions[].id, name, pop` | unique id (not a country id, 2–16 chars), display name (string or `{zh,en,ja}`), population |
+| `regions[].hubs` | `['airport','seaport','fishing','coldchain']` or `{kind: weight}`: ports of entry. International links are shared out by airport/seaport weight; all four kinds are entry points for handoffs (§17.3) |
+| `regions[].adj` | neighbouring region ids → commuting links, gravity-weighted by population |
+| `regions[].mix` | `{regionId: weight}` explicit mixing (1 ≈ 100,000 effective travellers a day); every region also keeps a thin link to the most populous one |
+| `regions[].align` | 0..1 political distance from the centre (default: a stable hash of the id). High = slow to follow, quick to reopen |
+| `regions[].*` | optional per-capita overrides (`beds, icu, docs, urban, trust, ghs, gov, medAge, wash, vaxInfra, climate, lat, lon, gdp`); everything else is inherited from the country |
+| `labels` | free dictionary for the HUD, `{ anyId: text \| {zh,en,ja} \| {key} }` (max 80; no markup). Returned as `view.national.focus.labels`; the engine does not interpret it |
+| `keyMap` | `{ engineKey: packKey }` wording overrides, see below |
+| `country` | only when the base world lacks the country (Singapore and Hong Kong are not in the 176-country world): `{ like: 'MYS', name, pop, gdp?, region, lat, lon, air: {iso3: weight}, land?: {iso3: weight}, …profile overrides }`. `like` copies another country's profile; air weights are relative link strengths (existing links are 0.1–0.4) |
+
+`sim.withCountry(world, id, country)` adds such a country to any world, e.g. to the base world before
+`composeNationalWorld(base, taiwanTable)` so that the receiving game also has it.
+
+**Labels and wording.** The gauges take pack names through the existing `config.meters`
+(`[{ id: 'ly', name: {zh,en,ja}, init }, { id: 'local', … }]`; ids `ly, local, intl, supply, data, burn, priv` keep their
+mechanics, see §14.1). Engine text that names Taiwanese institutions is replaced with `keyMap` (in the FocusDef or
+`config.keyMap`, max 300 entries, source keys must start with `sim.`): the engine swaps the key of every emitted
+`SimEvent`, and the UI must apply `view.keyMap` in its own `t()` for static keys (action names, gauge names, endings).
+Engine keys whose zh-TW text names a Taiwanese institution: `sim.action.nat.alert.desc, sim.action.nat.local.summit.desc,
+sim.action.nat.ly.report.{name,desc}, sim.action.nat.budget.special.desc, sim.action.nat.supply.ration.desc,
+sim.action.nat.supply.requisition.desc, sim.reason.need_legislature, sim.nat.meter.ly, sim.nat.news.operation_start,
+sim.nat.news.session, sim.nat.news.special_budget, sim.nat.news.county_preempt, sim.nat.adv.county_surge,
+sim.nat.adv.confidence_low, sim.censure.no_confidence, sim.ending.nat_overrun.epilogue, sim.ending.nat_split.epilogue,
+sim.ending.nat_no_confidence.{epilogue,hint}` and the built-in events `sim.ev.nat_*` (drop those with
+`nationalCore: false`, or all built-in events with `coreEvents: false`).
+
+**Governance models** (`sim.GOVERNANCE[id]`; `config.governance` overrides the FocusDef; stored as `state.nat.gov`,
+absent = `central`, which is exactly the Taiwan behaviour):
+
+| id | how an alert order becomes measures | numbers |
+|---|---|---|
+| `central` | the centre orders, regions comply after an acknowledgement delay that grows as `local` falls | enforce ×1 |
+| `request` | measures are requests without penalties: issued fast, little resentment, but they bind less; trust in the regions drifts up while they are in force | enforce ×0.62, delay ×0.4, cost of overshooting ×0.4, `local`/`ly` losses ×0.7/×0.8 |
+| `devolved` | each region rolls whether to follow an upward order: chance = 0.2 + 0.7·local/100 − 0.35·(align − 0.5) + 0.3 if its own numbers justify the level, +0.12 per week waiting. Decliners keep the request pending and reconsider weekly | enforce ×0.95, pre-emption cost ×0.4 |
+| `federal` | the centre only recommends. States take up a recommendation on their own politics (chance falls with `align`), tighten on their own numbers (cautious states first) and relax early when they see no reason (reluctant states first), at no political cost to the centre | enforce ×0.9, `local` losses ×0.5 |
+| `citystate` | orders are in force the same day and bind hard; overshooting costs more, and trust erodes slowly under level ≥ 2 | enforce ×1.12, delay 0, overshoot ×1.4, `ly`/`local` losses ×0.5 |
+
+Easing is always taken up at once. `applyAction({type:'nat.alert'})` returns `{ ackDays, lastToAcknowledge, adopted,
+declined: [regionIds] }` under `devolved`/`federal`. News: `sim.gov.news.{declined,adopt,own,ease}`; counters in
+`state.flags`: `gov.declined, gov.adopt, gov.own, gov.ease` (usable in event conditions). With a single unit use
+`central`, `request` or `citystate` (under the other two the one unit simply refuses now and then).
+Display strings: `sim.gov.model.<id>.{name,desc}`.
+
+**View / summary additions** (national games, Taiwan included):
+
+- `view.national.focus = { id, name, units, labels, pack }`
+- `view.national.governance = { id, adopt: 'order'|'roll'|'own', enforce, binding }`
+- `view.national.per100k = { cases, deaths, newCases7, newDeaths7, hospitalised }` (reported figures; `summary.national.deathsPerMillion` already existed)
+- `view.national.counties[].asked`: the level the centre has asked for and the region has not (yet) taken up; `.alignment` now honours `align`
+- `view.keyMap`, `summary.governance`
+
+### 17.2 Animal reservoirs, long incubation, look-back, iatrogenic route
+
+A new process kind (§14.4) for agents that live in animals. It is abstract and host-agnostic: the scenario supplies the
+numbers, the engine knows nothing about any particular agent.
+
+```js
+processes: [{ kind: 'reservoir', host: 'cervid',            // label only: cervid|avian|swine|bovine|bat|rodent|camelid|mink (else "animals")
+  nodes: [{ id: 'US-MW', w: 3 }, { id: 'CAN', w: 1 }],      // where the animals are; w = relative size of the human–animal interface
+  prev0: 0.04,                                               // initial prevalence: number (in the heaviest node), array (node order), or {nodeId: p}
+  growth: 0.004, cap: 0.5,                                   // logistic growth of prevalence per day, ceiling
+  spread: 0.0006,                                            // per-day pull of each node towards the weighted mean (geographic spread)
+  rate: 1.2,                                                 // human infections per day at prevalence 1, all exposure open (× node share)
+  exposure: { hunt: 0.5, food: 0.4, occ: 0.1, env: 0 },      // shares of the exposure channels
+  iatrogenic: 0.0005,                                        // new infections per infected-but-unrecognised person per day (0 = no such route)
+  harvest: 0.3,                                              // how much hunting/harvest holds prevalence down (matters when it is banned)
+  vaccine: false,                                            // is an animal vaccine available (poultry: true)
+  season: { amp, peak }, from, until, strain }]
+```
+
+Fast hosts (poultry, pigs) are the same model with `growth` ≈ 0.05–0.1. Dynamics run in both world lines; the levers act
+on the main line only, so the shadow is "nobody intervened".
+
+**Levers** (actions of category `reservoir`, present only when the scenario has a reservoir; `sim.RSV_LEVERS` gives the
+maximum level of each; state in `state.rsv`, mirrored as numeric flags `rsv.<lever>`):
+
+| action | effect | price |
+|---|---|---|
+| `rsv.test {level 0–3}` | surveillance: a weekly prevalence estimate with a range that narrows with the level (none at level 0 unless prevalence passes ~12%: die-offs). Level ≥ 2 makes removal 30% more effective and avoids scattering animals | funds |
+| `rsv.cull {level 0–2}` | removal at 0.9 / 1.8 × the growth rate; level 2 also manages the zone (environmental exposure ×0.7) | confidence and `local` every week; without level-2 testing or a movement ban, spread ×1.3 (perturbation) |
+| `rsv.move {on}` | movement ban: geographic spread ×0.15 | local economy, `local` |
+| `rsv.advise {level 0–2}` | advisory: hunting/handling and food exposure down by up to 45% / 50% × a trust-dependent compliance; level 2 adds protective equipment (occupational −60%) | funds |
+| `rsv.ban {on}` | close the season and the market: hunting exposure ×0.35, food ×0.15 | confidence, local trust; prevalence grows `1 + harvest` times faster unless culling replaces the hunters |
+| `rsv.iatro {level 0–2}` | instrument reprocessing / donor deferral: iatrogenic route ×0.4 / ×0.08, only in the commander's own territory in a national game | funds; level 2 drains `supply` |
+| `rsv.vax {on}` | animal vaccination (only if `vaccine: true`): growth ×0.4 | surveillance reads 25% low with a wider range; solidarity (trade) |
+| `rsv.lookback` | look-back case finding, see below (cooldown 45 days) | funds |
+
+The existing `process` effect of the events DSL (`{op:'process', k, mul}`) multiplies the spillover of process `k`, so
+story events can open or close exposure as well.
+
+**Long incubation.** `latent`, `incub`, `infectious`, `serial` now accept up to 2000 days (`preDays` up to 1500). When
+`latent + infectious > 120` travellers are relocated instead of seeding a new infection at the destination, so an agent
+that does not spread between people does not multiply by travel. A recognised case then lags infection by a year or
+more: the reported series stays empty while people are already infected.
+
+**Look-back.** `rsv.lookback` re-reads past records: a share (40% + 10% per testing level, +15% with a diagnostic) of the
+symptomatic cases and deaths that were never reported enters the reported series at once, the outbreak counts as
+detected if it was not, and `sim.rsv.news.lookback {cases, deaths, days}` says how far back the first infection lies.
+`view.reservoir.lookback = { day, runs, cases, deaths, earliestInfectionDay }`.
+
+**What the commander sees**: `view.reservoir = { items: [{ k, host, hostKey, animalVaccine, iatrogenicRoute, estimate:
+{ prevalence, low, high, day, ageDays } | null }], levers, leverMax, foundDay, lookback }`. The true prevalence is never
+in the view. News: `sim.rsv.news.{found,rising,cleared,lookback,lookback_none}`. Flags for story content (updated weekly):
+`rsv.found, rsv.cleared, rsv.prev` (estimated %, 0 = unknown), `rsv.look, rsv.look_cases`; director-only truth:
+`rsv.truth` (%), `rsv.spill`, `rsv.iat`. Debrief: `summary.reservoir = { actual, counterfactual: { peakPrevalence,
+finalPrevalence, spillover, iatrogenic }, lookback, foundDay }`. A game with a live reservoir does not end as "extinct"
+while animals still carry the agent.
+
+### 17.3 Handoff
+
+```js
+const handoff = sim.exportHandoff(abroadState, abroadWorld, { target: 'TWN', route: 'product', quality: intel / 100,
+  seeds: { fixed: [{ county: 'TW-TPE', n: 2, day: 10 }], jitter: 3 }, flags: { lots_shared: 1 } });
+// store / transmit as JSON; on the way back in:
+const r = sim.validateHandoff(JSON.parse(text));                  // { ok, errors, handoff } — strict, size-limited, never executed
+const tw = sim.createGame(taiwanWorld, { mode: 'national', home: 'TWN', seed, handoff: r.handoff, ...taiwanPackConfig });
+```
+
+**`exportHandoff(state, world, opts?)`** works on a running or finished game, global or focus. Options:
+
+| option | default |
+|---|---|
+| `target` | `'TWN'`: used only to size the default importation pattern from today's prevalence and links |
+| `route` | kind or `{ kind, weights }`. Kinds: `air, sea, fishing, coldchain, product, mixed`; each has default weights over the entry kinds `airport, seaport, fishing, coldchain`. Default `air`, or `coldchain` if the scenario has a reservoir |
+| `seeds` | `{ arrivals (1–24), mean, k, max, window: [from, to], jitter, fixed }`. Defaults: `arrivals` = expected infected travellers over the window + 1, `mean` ≥ 1, `k` = the scenario's dispersion, window days 2–16. `fixed: [{ node\|county, n, day? }]` names places and sizes outright (only the day wobbles by ±`jitter`) |
+| `quality` | 0..1 information quality; default derived from what the exporting game established (detected, diagnostic, agent identified, credibility, routes known, openness of the origin country) |
+| `flags` | extra numeric flags; flags under the game's `flagPrefix`, `rsv.*` and `gov.*` are carried automatically |
+
+**The object** (plain JSON, a few kB; `format: 'mystic-handoff'`, `version: 1`):
+
+```
+{ format, version, seed, from, origin, day, dateISO,
+  pathogen: { scenarioId, def | null,              // custom scenarios travel as a full ScenarioDef, re-based to the handoff day
+              known: { identified, dx, vaccine, treatment, r0, incubation, cfr, routes },   // booleans / knowledge 0..1
+              unknown: [ 'agent'|'r0'|'incubation'|'cfr'|'routes'|'diagnostic'|'vaccine'|'treatment'|'reservoir'|'iatrogenic' ] },
+  world: { fields: ['cum','E','I','H','R','D','rc','rd','V','r7','d7','t7'], countries: { iso3: [...] }, totals, affected },
+  route: { kind, weights }, seeds, info: { quality, detected, importsPerDay },
+  reservoir: { levers, found } | null, flags, ending }
+```
+
+Sub-national units fold into their country (rows, process nodes, reservoir prevalence), so the object does not depend
+on the exporting world's regions. In the scenario def, finished releases and vehicles are dropped, the rest is shifted to
+the new day zero, and reservoirs carry today's prevalence as `prev0: {nodeId: p}`.
+
+**`createGame(world, { handoff })`** (throws `bad_config` with the validation errors):
+
+- **Pathogen**: `handoff.pathogen.def` (or the stock `scenarioId`) unless the config names its own `scenario` /
+  `scenarioId`, which wins (a Taiwan ruleset may substitute its own def). No fresh emergence: `seedInf` and `preDays` are zero.
+- **World**: every foreign country starts from its summary row (compartments, reported series, weekly averages) and
+  simply continues. Countries the receiving world lacks are skipped (see `withCountry`). Whatever the exporting game had
+  in the home country is ignored: the planned arrivals are the home seeds, so hand off before the agent is established there.
+- **Calendar**: `startISO` defaults to `handoff.dateISO`.
+- **Arrivals** (national games): `seeds.arrivals` introductions, each with a day in the window, an entry kind drawn from
+  the route weights, a port of that kind from `world.national.ports` (weighted by `arrivals`; `coldchain` falls back to
+  venues of kind `coldchain`/`market`, then seaports), and a size (heavy-tailed for low `k`). Deterministic in
+  (game seed, handoff). In Taiwan: `air` → Taoyuan/Kaohsiung/Songshan/Taichung, `sea` → Keelung/Kaohsiung/Taichung,
+  `fishing` → Donggang (Pingtung)/Nanfang'ao (Yilan), `coldchain` → the market venue until the Taiwan table lists cold-chain hubs.
+- **Detection at entry**: each arrival is found with probability (0.08 + 0.75·quality) × (1 with a diagnostic, else 0.55).
+  Found arrivals are isolated (15% leak), reported as imported cases with `sim.ho.news.caught`, and mark the outbreak as
+  detected. The others seed silently.
+- **Knowledge**: the commander inherits `known` scaled by `quality` (routes capped below "established": that is confirmed
+  locally); a known agent is identified within days. A day-0 briefing item `sim.ho.news.briefing` states the situation abroad.
+- **Reservoir abroad**: if no reservoir node is at home, the exporting country's levers stay as they were in both world
+  lines and the animal levers answer `sim.reason.no_authority`; `rsv.iatro` and `rsv.lookback` remain the commander's.
+- **Flags**: every carried flag as `ho.<name>`, plus `ho.active, ho.day, ho.quality` (0–100), `ho.detected`,
+  `ho.route.<kind>`, `ho.unknown.<item>`, and during play `ho.caught`, `ho.missed`.
+
+`view.handoff = { from, origin, sourceDay, dateISO, route: { kind, key, weights }, information: { quality, band, key,
+detectedAbroad }, known, unknown: [{ id, key }], worldAtHandoff, intercepted: [{ day, node, ci, port, kind, n }],
+interceptedCount, endingAbroad }` never lists silent arrivals; `summary.handoff` lists the whole plan. State lives in
+`state.handoff` and is validated on load like the rest of the save. Display keys: `sim.ho.route.*`, `sim.ho.entry.*`,
+`sim.ho.quality.{low,mid,high}`, `sim.ho.unknown.*`.
+
+A pack that resolves its own handoff (arrival day, seeds per county, intel) passes the result through `opts`:
+`seeds.fixed` + `window`/`jitter` for the seeds, `quality: intel / 100`, `route.kind`, and its Taiwan-side meters,
+surveillance levels and flags through the ordinary `start` block of the receiving config.
+
+### 17.4 Follow-ups
+
+- **Narration text from saves.** On load, every `outbox` and `timeline` entry is checked: message keys must look like
+  i18n keys, parameter names like identifiers, parameter values must be numbers, `@key` references, or short plain strings /
+  `{zh,en,ja}` names without `<`, `>` or control characters; gauge names likewise. A save that fails is rejected
+  (`sim.save.invalid`). The UI must still render all text as text.
+- **Significance of the counterfactual.** `summary.counterfactual` gains `significant` (false for `noise` and `identical`)
+  and `readoutKey` (`sim.cf.verdict.<verdict>`; `noise` is the neutral "on a par with no response" line). The same is
+  available during play as `view.counterfactual = { verdict, significant, readoutKey, tolerance, forked }`, so the HUD can
+  show the neutral readout instead of a number whenever `significant` is false.
+- A scenario def that gives `catDeaths` without `deathRef` now gets a derived `deathRef` (such games could not be saved).

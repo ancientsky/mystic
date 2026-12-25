@@ -10,6 +10,7 @@ import { clamp, clamp01, emit, logT, countryParam, calDate, dayDiff } from './ut
 import { HOOKS } from './events.js';
 import { rtFromEmas } from './news.js';
 import { natStage, natThreat } from './voice.js';
+import { GOVERNANCE, govOf, requestAlert, stepGovernance } from './governance.js';
 
 const TRAVEL_K = 1.6;
 /** Cases a contact tracer can work up per day. */
@@ -44,7 +45,7 @@ export const PHASE_IDS = ['pre-arrival', 'first-imported', 'first-cluster', 'com
 const WCACHE = new WeakMap();
 const mflag = (state, id) => state.natBind[id];
 export const meter = (state, id) => { const f = state.natBind[id]; return f === undefined ? 50 : (state.flags[f] ?? 50); };
-export function addMeter(state, id, x) { const f = state.natBind[id]; if (f !== undefined) state.flags[f] = clamp((state.flags[f] ?? 50) + x, 0, 100); }
+export function addMeter(state, id, x) { const f = state.natBind[id]; if (x < 0 && state.nat && state.nat.gov) x *= GOVERNANCE[state.nat.gov]?.meter[id] ?? 1; if (f !== undefined) state.flags[f] = clamp((state.flags[f] ?? 50) + x, 0, 100); }
 
 // ------------------------------------------------------------------------------------------------ world composition
 /**
@@ -120,7 +121,7 @@ function ncache(state, world) {
   for (let i = 0; i < n; i++) if (!hm[i] && fMembers[regOf[i]]) fMembers[regOf[i]].push(i);
   const hRegions = [...new Set(nodes.map((i) => regOf[i]).filter(Boolean))].sort();
   let pop = 0, gdp = 0; for (const i of nodes) { pop += wc.pop[i]; gdp += wc.gdp[i]; }
-  c = { home: state.config.home, hm, nodes, flowHome, fRegions, fMembers, hRegions, arrivals, pop, gdp, align: nodes.map((i) => hash01('align:' + world.countries[i].id)) };
+  c = { home: state.config.home, hm, nodes, flowHome, fRegions, fMembers, hRegions, arrivals, pop, gdp, align: nodes.map((i) => (typeof world.countries[i].align === 'number' ? clamp01(world.countries[i].align) : hash01('align:' + world.countries[i].id))) };
   WCACHE.set(world, c);
   return c;
 }
@@ -191,11 +192,11 @@ export function nationalX(state, world, env, X) {
   // Scaled by how traceable the pathogen is (pre-/asymptomatic spread escapes it) and by how many cases are found at all.
   const tb = env.tb, keepUp = tr.load <= 1 ? 1 : 1 / (tr.load * Math.sqrt(tr.load));
   const isoBase = ISO_MAX * clamp(tb.traceability / 0.32, 0.35, 1.5) * isoQ * keepUp * (m.dx ? 1 : 0.45) * (nat.strategy === 'zero' ? 1.1 : 1) * (priv > 50 ? 1 - 0.4 * (priv - 50) / 50 : 1);
-  const coop = 0.6 + 0.4 * meter(state, 'local') / 100;
+  const coop = 0.6 + 0.4 * meter(state, 'local') / 100, G = govOf(state);
   for (let k = 0; k < nc.nodes.length; k++) {
     const i = nc.nodes[k], lv = Math.max(nat.alert.eff[k], nat.alert.own[k]);
     iso[i] = Math.min(0.6, isoBase * Math.min(1, 0.55 + m.asc[i] * 1.5));
-    red[i] = 1 - ALERT_ENFORCE[lv] * coop * (1 - 0.45 * m.fat[i]);          // a legal order with fines binds more than advice
+    red[i] = 1 - Math.min(0.9, ALERT_ENFORCE[lv] * G.enforce) * coop * (1 - 0.45 * m.fat[i]);          // a legal order with fines binds more than advice
     capT[i] = (sat * (m.r7[i] + 1)) / wc.capTrace[i];
     tti[i] = ttiMul;
     beds[i] = (nat.bedMul ? nat.bedMul[k] : 1) * (burn > 60 ? 1 - 0.25 * Math.min(1, (burn - 60) / 40) : 1);
@@ -274,7 +275,9 @@ function suggestAlert(nat, nc, m) {
 function stepAlert(state, world, nc, wc) {
   const nat = state.nat, al = nat.alert, m = state.main, day = state.day, local = meter(state, 'local');
   al.suggested = suggestAlert(nat, nc, m);
-  let mx = 0; for (let k = 0; k < nat.n; k++) if (al.lv[k] > mx) mx = al.lv[k];
+  const G = govOf(state);
+  let mx = 0; for (let k = 0; k < nat.n; k++) { const v = Math.max(al.lv[k], al.ask ? al.ask[k] : 0); if (v > mx) mx = v; }   // what the centre has asked for counts as its position
+  if (G.trust) for (let k = 0; k < nat.n; k++) if (Math.max(al.eff[k], al.own[k]) >= 2) { const i = nc.nodes[k]; m.tru[i] = clamp(m.tru[i] + G.trust, 0.05, 0.95); }
   // pending orders reach each county after its acknowledgement delay
   for (let k = 0; k < nat.n; k++) {
     if (al.eff[k] !== al.lv[k] && day >= al.lax[k]) al.eff[k] = al.lv[k];
@@ -282,24 +285,33 @@ function stepAlert(state, world, nc, wc) {
   }
   // the centre lags or overshoots its own criteria
   if (mx < al.suggested) { al.under++; if (al.under > 7) { state.meters.cred = clamp01(state.meters.cred - 0.0025 * (al.suggested - mx)); addMeter(state, 'ly', -0.25); } } else al.under = 0;
-  if (mx >= al.suggested + 2) { al.over++; state.meters.conf = clamp01(state.meters.conf - 0.0012 * (mx - al.suggested - 1)); addMeter(state, 'local', -0.12); } else al.over = 0;
+  if (mx >= al.suggested + 2) { al.over++; state.meters.conf = clamp01(state.meters.conf - 0.0012 * G.over * (mx - al.suggested - 1)); addMeter(state, 'local', -0.12 * G.over); } else al.over = 0;
   // counties: pre-empt when the centre lags and cooperation is poor; drag their feet on orders they see no reason for
-  if (day % 7 === 3 && state.detect.detectDay >= 0) {
+  if (day % 7 === 3 && state.detect.detectDay >= 0 && G.adopt !== 'order') {
+    stepGovernance(state, G, al, local, (k) => nc.align[k], (k) => wantLv(m, wc, nc.nodes[k]), (k, lv, kind) => {
+      al.lv[k] = lv; al.eff[k] = lv; al.lax[k] = day;
+      state.flags['gov.' + kind] = (state.flags['gov.' + kind] || 0) + 1;
+      emit(state, { type: 'news', key: 'sim.gov.news.' + kind, params: { country: countryParam(world, nc.nodes[k]), level: lv }, ci: nc.nodes[k], sev: kind === 'ease' ? 'warn' : 'info', pulse: 'alert' });
+    });
+  }
+  if (day % 7 === 3 && state.detect.detectDay >= 0 && G.preempt > 0) {
     for (let k = 0; k < nat.n; k++) {
-      const i = nc.nodes[k], inc = m.r7[i] * 7e5 / wc.pop[i];
-      const want = inc > 12 ? 3 : inc > 1.5 ? 2 : m.r7[i] * 7 >= 1 ? 1 : 0, cur = Math.max(al.eff[k], al.own[k]);
+      const i = nc.nodes[k];
+      const want = wantLv(m, wc, i), cur = Math.max(al.eff[k], al.own[k]);
       // a county acts on its own when the centre is behind its own criteria, or sooner when relations are poor
       const p = local < 40 ? (45 - local) / 60 + 0.4 * nc.align[k] : al.under > 7 || want >= cur + 2 ? 0.3 + 0.4 * nc.align[k] : 0;
       if (want > cur && p > 0 && rnd(state.rng) < p) {
         al.own[k] = cur + 1; al.ownUntil[k] = day + 21;
         const wgt = Math.max(0.15, Math.min(1.5, 10 * wc.pop[i] / nc.pop));               // a rebuke from a big city weighs more
-        addMeter(state, 'local', (local < 40 ? -2 : -1.2) * wgt); addMeter(state, 'ly', -0.5 * wgt); state.meters.conf = clamp01(state.meters.conf - 0.006 * wgt); state.meters.cred = clamp01(state.meters.cred - 0.003 * wgt);
+        const wg = wgt * G.preempt; addMeter(state, 'local', (local < 40 ? -2 : -1.2) * wg); addMeter(state, 'ly', -0.5 * wg); state.meters.conf = clamp01(state.meters.conf - 0.006 * wg); state.meters.cred = clamp01(state.meters.cred - 0.003 * wg);
         state.flags['nat.preempt'] = (state.flags['nat.preempt'] || 0) + 1;
         emit(state, { type: 'news', key: 'sim.nat.news.county_preempt', params: { country: countryParam(world, i), level: al.own[k] }, ci: i, sev: 'warn', pulse: 'alert' });
       }
     }
   }
 }
+
+const wantLv = (m, wc, i) => { const inc = m.r7[i] * 7e5 / wc.pop[i]; return inc > 12 ? 3 : inc > 1.5 ? 2 : m.r7[i] * 7 >= 1 ? 1 : 0; };
 
 /** Overwrite the measures in force at home: alert presets, county pre-emption and pinned orders; the border is run by tiers. */
 function enforce(state, nc) {
@@ -586,8 +598,14 @@ HOOKS.natVar = (state, world, name) => {
 /** Set the alert level over a list of home-node slots; each county acknowledges after a friction-dependent delay. */
 export function orderAlert(state, world, slots, level) {
   const nat = state.nat, nc = ncache(state, world), al = nat.alert, local = meter(state, 'local');
-  const base = local >= 80 ? 0 : local >= 50 ? 2 * (80 - local) / 30 : 2 + 4 * (50 - Math.max(20, local)) / 30;
-  let last = 0, lastK = -1;
+  const G = govOf(state), wc = wcache(world);
+  const base = (local >= 80 ? 0 : local >= 50 ? 2 * (80 - local) / 30 : 2 + 4 * (50 - Math.max(20, local)) / 30) * G.delay;
+  let last = 0, lastK = -1, declined = null;
+  if (G.adopt !== 'order') {                             // the centre can only ask: each region answers for itself
+    const r = requestAlert(state, G, al, slots, level, local, (k) => nc.align[k], (k) => wantLv(state.main, wc, nc.nodes[k]));
+    slots = r.yes; declined = r.no.map((k) => world.countries[nc.nodes[k]].id);
+    if (r.no.length) { state.flags['gov.declined'] = (state.flags['gov.declined'] || 0) + r.no.length; emit(state, { type: 'news', key: 'sim.gov.news.declined', params: { n: r.no.length, total: r.yes.length + r.no.length, level }, sev: 'warn' }); }
+  }
   for (const k of slots) {
     const up = level > al.lv[k];
     al.lv[k] = level;
@@ -596,7 +614,7 @@ export function orderAlert(state, world, slots, level) {
     if (d > last) { last = d; lastK = k; }
   }
   al.last = state.day;
-  return { delay: last, lastNode: lastK >= 0 ? world.countries[nc.nodes[lastK]].id : null };
+  return { delay: last, lastNode: lastK >= 0 ? world.countries[nc.nodes[lastK]].id : null, ...(declined ? { adopted: slots.length, declined } : {}) };
 }
 export function homeSlots(state, world, scope) {
   const nc = ncache(state, world), wc = wcache(world);
@@ -645,6 +663,7 @@ export function setStrategy(state, world, s) {
 const r2 = (x) => Math.round(x * 100) / 100;
 export function nationalView(state, world) {
   const nat = state.nat, nc = ncache(state, world), wc = wcache(world), m = state.main, a = nat.agg, b = nat.border, al = nat.alert, pin = state.natPin || { tier: 0, test: 0 };
+  const G = govOf(state);
   let mx = 0; for (const v of al.lv) if (v > mx) mx = v;
   const s = nat.pop / 23.4e6; let clusters = 0; for (const i of nc.nodes) if (m.r7[i] * 7 >= 3) clusters++;
   const untr = a.r7 * nat.trace.untraced;
@@ -655,6 +674,8 @@ export function nationalView(state, world) {
       incidence: r2(inc), suggestedTier: inc > 80 ? 3 : inc > 15 ? 2 : inc > 1.5 ? 1 : 0 };
   });
   return {
+    focus: focusView(state, world, nat, nc), governance: { id: G.id, adopt: G.adopt, enforce: G.enforce, binding: G.adopt === 'order' && G.enforce >= 1 },
+    per100k: { cases: r2(a.rep * 1e5 / nat.pop), deaths: r2(a.repD * 1e5 / nat.pop), newCases7: r2(a.r7 * 7e5 / nat.pop), newDeaths7: r2(a.d7 * 7e5 / nat.pop), hospitalised: r2(a.hosp * 1e5 / nat.pop) },
     home: nat.home, population: nat.pop, phase: nat.phase, phaseId: PHASE_IDS[nat.phase], phaseDay: nat.phaseDay, strategy: nat.strategy,
     stage: natStage(nat), phaseKey: 'sim.nat.stage.' + natStage(nat), threat: natThreat(state, rtFromEmas(a.r7, a.r21, state.path.serial)),
     totals: { repCases: a.rep, repDeaths: a.repD, newCases7: Math.round(a.r7 * 7), newDeaths7: Math.round(a.d7 * 7), cases60: nat.c60, importedCaught: nat.impRep, importedCaught7: Math.round(a.imp7 * 7),
@@ -665,7 +686,7 @@ export function nationalView(state, world) {
     alert: { level: mx, suggested: al.suggested, underDays: al.under, overDays: al.over,
       criteria: { clusters, untracedPerDay: r2(untr), untracedShare: r2(nat.trace.untraced), casesPerDay: r2(a.r7), level2: untr >= 0.3 || a.r7 * 7 >= 3, level3: clusters >= 3 || untr >= 10 * s, level4: a.r7 >= 100 * s && nat.trace.untraced > 0.5 },
       presets: ALERT_PRESETS },
-    counties: nc.nodes.map((i, k) => ({ id: world.countries[i].id, ci: i, region: wc.regionOf[i], alert: al.lv[k], alertInForce: Math.max(al.eff[k], al.own[k]), ownAlert: al.own[k], pendingDays: al.eff[k] !== al.lv[k] ? Math.max(0, al.lax[k] - state.day) : 0,
+    counties: nc.nodes.map((i, k) => ({ id: world.countries[i].id, ci: i, region: wc.regionOf[i], alert: al.lv[k], asked: al.ask ? al.ask[k] : 0, alertInForce: Math.max(al.eff[k], al.own[k]), ownAlert: al.own[k], pendingDays: al.eff[k] !== al.lv[k] ? Math.max(0, al.lax[k] - state.day) : 0,
       repCases: m.rc[i], repDeaths: m.rd[i], newCases7: Math.round(m.r7[i] * 7), incidence: r2(m.r7[i] * 7e5 / wc.pop[i]), hospLoad: r2(m.occ[i]), beds: Math.round(wc.bedCap[i] * (nat.bedMul ? nat.bedMul[k] : 1)),
       trust: r2(m.tru[i]), compliance: r2(m.comp[i]), fatigue: r2(m.fat[i]), vaxCoverage: r2(clamp01(m.vax.doses[i] / Math.max(1, wc.pop[i] - m.NS[i]))), alignment: r2(nc.align[k]) })),
     border: { test: Math.max(b.test, pin.test > 0 ? 1 : 0), crew: b.crew, arrivalQuarantineDays: b.q || 0, tiers: regionRisk, tierDefs: BORDER_TIERS, pinnedTier: pin.tier, hotelRooms: b.hotel, facilityBeds: b.facility, quarantineNeed: b.need, homeQuarantine: b.home,
@@ -682,5 +703,10 @@ export function nationalView(state, world) {
     calendar: state.calNow ? { month: state.calNow.month, year: state.calNow.year, festivals: Object.keys(state.calNow.fest), mobility: state.calNow.mob } : null,
     counterfactual: state.detect.detectDay >= 0 && a.shDead > 20 ? { savedFrac: r2(nat.savedFrac) } : null,
   };
+}
+/** Focus-country meta for the HUD: whose game this is, its labels and how many units it has (since round 5). */
+function focusView(state, world, nat, nc) {
+  const f = world.national && world.national.focus && world.national.home === nat.home ? world.national.focus : null;
+  return { id: nat.home, name: (world.national && world.national.home === nat.home && world.national.parent ? world.national.parent.name : world.countries[nc.nodes[0]].name) || null, units: nat.n, labels: f ? f.labels : {}, pack: !!f };
 }
 export { ncache as nationalCache, mflag };
