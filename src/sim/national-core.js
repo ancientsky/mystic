@@ -253,7 +253,7 @@ export const NATIONAL_ENDINGS = Object.freeze([
   NE('nat_long_grind', 'grim', 'endemic', 70, { all: [V('home.deathsPerMillion', '>=', 900)] }, ['nat_soft_landing', 'nat_endured', 'nat_overrun']),
   NE('nat_vaccine_scramble', 'grim', 'endemic', 65, { all: [V('nat.vaxLagDays', '>=', 150), V('home.vaxCoverage', '<', 0.4), V('home.deathsPerMillion', '>=', 150)] }, ['nat_soft_landing', 'nat_zero', 'nat_long_grind']),
   NE('nat_zero', 'triumphant', 'contained', 60, { all: [V('home.deathsPerMillion', '<', 25), { flag: 'nat.coexist', op: '==', x: 0 }, V('nat.peakBurn', '<', 60), V('nat.closedDays', '<', 300), V('home.repCases', '>', 0)] }, ['nat_fortress', 'nat_burnout', 'nat_soft_landing']),
-  NE('nat_soft_landing', 'triumphant', 'endemic', 55, { all: [{ flag: 'nat.coexist' }, V('home.vaxCoverage', '>=', 0.65), V('home.hospOverloadDays', '<', 10), V('home.trust', '>=', 0.42), V('home.deathsPerMillion', '<', 500)] }, ['nat_zero', 'nat_long_grind', 'nat_vaccine_scramble']),
+  NE('nat_soft_landing', 'triumphant', 'endemic', 55, { all: [{ flag: 'nat.coexist' }, V('home.vaxCoverage', '>=', 0.48), V('home.hospOverloadDays', '<', 10), V('home.trust', '>=', 0.42), V('home.deathsPerMillion', '<', 500)] }, ['nat_zero', 'nat_long_grind', 'nat_vaccine_scramble']),
   NE('nat_burnout', 'pyrrhic', 'contained', 50, { all: [V('home.deathsPerMillion', '<', 200), V('nat.peakBurn', '>=', 60)] }, ['nat_zero', 'nat_soft_landing', 'nat_endured']),
   NE('nat_fortress', 'pyrrhic', 'contained', 45, { all: [V('home.deathsPerMillion', '<', 100), V('nat.closedDays', '>=', 300)] }, ['nat_zero', 'nat_soft_landing', 'nat_hollow']),
   NE('nat_endured', 'bittersweet', 'endemic', 0, { all: [] }, ['nat_soft_landing', 'nat_zero', 'nat_long_grind']),

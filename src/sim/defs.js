@@ -93,6 +93,7 @@ export function validateActionDef(def0) {
   textOrKey(def, 'nameKey', 'name', e, true); textOrKey(def, 'descKey', 'desc', e, false);
   if (!modesOk(def.modes)) e.push('modes must be an array of global|national');
   numIn(def, 'cooldown', 0, 3650, e); numIn(def, 'maxUses', 1, 1e6, e);
+  if (def.hidden !== undefined && typeof def.hidden !== 'boolean') e.push('hidden must be boolean');
   if (def.cost !== undefined && (!isObj(def.cost) || [def.cost.funds, def.cost.pc].some((x) => x !== undefined && !(isNum(x) && x >= 0 && x <= 1e6)))) e.push('cost must be {funds?, pc?}');
   if (def.costScale !== undefined && !['none', 'node'].includes(def.costScale)) e.push('costScale must be none|node');
   const target = def.target ?? 'none';

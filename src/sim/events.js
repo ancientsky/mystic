@@ -352,6 +352,7 @@ export function applyEffects(state, world, effects, ci = -1, depth = 0) {
       case 'npi': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { const idx = i * NPI_COUNT + NPI_INDEX[e.npi]; m.pinLv[idx] = clamp(Math.round(e.level), 0, 3); m.pinUntil[idx] = state.day + e.days; if (e.level === 0) m.npi[idx] = 0; }); break;
       case 'posture': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { m.floor[i] = clamp01(e.floor); m.floorUntil[i] = state.day + e.days; if (e.floor === 0) m.ease[i] = state.day + e.days; }); break;
       case 'seed': {
+        if (state.path.absent) break;                      // there is no pathogen to seed
         const list = scopeList(state, world, ci, e.scope || 'target') || [], wcp = wcache(world).pop;
         let tot = 0; if (e.scope === 'home') for (const i of list) tot += wcp[i];       // 'home': x in total, spread by population
         each(list, n, (i) => {
@@ -465,8 +466,9 @@ function eligible(state, world, def, ignoreCooldown) {
 
 /** Daily tick: follow-ups first, then at most one new event when the pacing timer allows. */
 export function stepEvents(state, world, coreDefs) {
-  const ev = state.events;
-  if (state.pendingDecisions.length) return;
+  const ev = state.events, opt = state.evOpt || null, max = opt ? opt.max : 1;
+  if (state.pendingDecisions.length && !(opt && opt.overlap)) return;
+  let fired = 0;
   for (let i = 0; i < ev.queue.length; i++) {
     const q = ev.queue[i];
     if (q.day > state.day) continue;
@@ -478,11 +480,11 @@ export function stepEvents(state, world, coreDefs) {
         if (q.ci >= 0 && evalCondition(state, world, def.target.where, q.ci)) ci = q.ci;
         else { ci = pickTarget(state, world, def); if (ci === -2 && q.ci >= 0) ci = q.ci; }
       }
-      if (ci !== -2) { fire(state, world, def, ci); return; }
+      if (ci !== -2) { fire(state, world, def, ci); if (++fired >= max) return; }
     }
     i--;
   }
-  if (state.day < ev.nextAt) return;
+  if (fired || state.pendingDecisions.length || state.day < ev.nextAt) return;
   const core = state.coreEv ? coreDefs.filter((d) => state.coreEv.includes(d.id)) : coreDefs;
   const xev = xevOf(state);
   const defs = xev.length ? core.concat(xev) : core;
@@ -506,6 +508,23 @@ export function stepEvents(state, world, coreDefs) {
   if (xev.length) ev.sinceCore = core.includes(pool[k]) ? 0 : (ev.sinceCore || 0) + 1;
   fire(state, world, pool[k], tg[k]);
   ev.nextAt = state.day + (pace ? pace.gap[0] + rndInt(state.rng, pace.gap[1] - pace.gap[0] + 1) : xev.length ? 7 + rndInt(state.rng, 8) : 11 + rndInt(state.rng, 12));
+}
+
+/** Fire one event immediately (controller request). Returns false when it is unknown or not eligible now. */
+export function fireNow(state, world, id, qci, coreDefs) {
+  const def = getEventDef(state, id, coreDefs);
+  if (!def || !eligible(state, world, def, true)) return false;
+  let ci = -1;
+  if (def.target) { if (qci >= 0 && evalCondition(state, world, def.target.where, qci)) ci = qci; else { ci = pickTarget(state, world, def); if (ci === -2 && qci >= 0) ci = qci; } }
+  if (ci === -2) return false;
+  fire(state, world, def, ci);
+  return true;
+}
+/** applyEffects with a named source for the `outcome` events it may emit. */
+export function applyEffectsFrom(state, world, effects, ci, source) {
+  CTX.event = source; CTX.choice = undefined;
+  applyEffects(state, world, effects, ci);
+  CTX.event = undefined;
 }
 
 /** Decision as presented to the UI: choices with availability. */

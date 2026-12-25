@@ -99,6 +99,7 @@ export function initInfo(state, world, c) {
   }
   if (c.narrative) { const a = c.narrative, nar = info.nar; for (const k of ['r', 'gen', 'sat', 'decay', 'amp', 'half']) if (a[k] !== undefined) nar[k] = a[k]; if (a.blame) nar.blame = 1; if (a.seed) seedBelief(state, world, -1, a.seed); }
   info.phantom = c.phantom || null;
+  { const l = nodesOf(state, world, null), pop = world.countries; let t = 0; if (l) for (const i of l) t += pop[i].pop || 0; else for (const c0 of pop) t += c0.pop || 0; info.popM = t / 1e6; }
   for (const x of c.incidents || []) info.sched.push({ day: x.day, kind: x.kind, days: x.days || 14, sev: x.sev ?? 1, feed: typeof x.feed === 'string' ? x.feed : null, node: resolveNode(world, x.node) });
   for (const x of c.batches || []) info.batches.push({ day: x.day, n: Math.round(x.n), node: resolveNode(world, x.node), feed: typeof x.feed === 'string' ? x.feed : null });
 }
@@ -172,13 +173,17 @@ function narrative(state, world, k, x, ci) {
   }
   return true;
 }
+/** Confidence of a statement as a probability 0.5–1: accepts 50–100 (percent) or 0.5–1; anything else means "not stated" (0.75). */
+const confOf = (c) => (typeof c === 'number' && Number.isFinite(c) ? clamp(c > 1 ? c / 100 : c, 0.5, 1) : 0.75);
 function statement(state, world, stance, conf) {
   if (!STATEMENT_STANCES.includes(stance)) return false;
   const info = infoOf(state), me = state.meters, absent = !!state.path.absent, real = !absent && state.main.tot.cum > 0;
-  if (info.st.length < 200) info.st.push({ day: state.day, stance, conf: clamp01(conf ?? 0.5), real: real ? 1 : 0 });
-  // a statement moves the narrative at once; whether it was right is settled by the facts (see getSummary().info.statements)
-  if (stance === 'deny') { info.nar.counter = clamp01(info.nar.counter + 0.2 * me.cred); if (real) me.cred = clamp01(me.cred - 0.06); }
-  else if (stance === 'confirm') { seedBelief(state, world, -1, 0.05); if (!real) me.cred = clamp01(me.cred - 0.05); else me.cred = clamp01(me.cred + 0.02); }
+  const p = confOf(conf), k = (p - 0.5) * 4;                 // 0 at "50 %", 1 at the old fixed strength (75 %), 2 at "certain"
+  if (info.st.length < 200) info.st.push({ day: state.day, stance, conf: Math.round(p * 100) / 100, real: real ? 1 : 0 });
+  // A statement moves the narrative at once, in proportion to how firmly it is made; a firm statement that the facts
+  // contradict costs credibility in the same proportion (quadratic scoring: see getSummary().info.statements).
+  if (stance === 'deny') { info.nar.counter = clamp01(info.nar.counter + 0.2 * k * me.cred); if (real) me.cred = clamp01(me.cred - 0.06 * k * k); }
+  else if (stance === 'confirm') { seedBelief(state, world, -1, 0.05 * k); me.cred = clamp01(me.cred + (real ? 0.02 * k : -0.05 * k * k)); }
   else if (stance === 'verifying') { info.nar.counter = clamp01(info.nar.counter + 0.06); me.cred = clamp01(me.cred + 0.01); }
   else { seedBelief(state, world, -1, 0.01); me.cred = clamp01(me.cred - 0.01); }
   return true;
@@ -342,7 +347,8 @@ export const INFO_HANDLERS = {
     cost: () => ({ funds: 0, pc: 2 }),
     run: (s, w, a) => { const q = s.info.inc.find((x) => x.id === a.incident); q.st = 1; q.until = Math.min(q.until, s.day + 3); narrative(s, w, 'counter', 1, -1); },
   },
-  'info.statement': { check: (s, w, a) => (STATEMENT_STANCES.includes(a.stance) ? null : R('bad_params')), cost: () => ({ funds: 0, pc: 1 }), run: (s, w, a) => { statement(s, w, a.stance, 0.5); } },
+  'info.statement': { check: (s, w, a) => (STATEMENT_STANCES.includes(a.stance) && (a.conf === undefined || (typeof a.conf === 'number' && a.conf >= 50 && a.conf <= 100)) ? null : R('bad_params')), cost: () => ({ funds: 0, pc: 1 }),
+    run: (s, w, a) => { statement(s, w, a.stance, a.conf); } },   // conf: optional 50–100 (%), default 75
 };
 export function infoOptions(state, type) {
   const info = state.info; if (!info) return null;
@@ -369,7 +375,11 @@ export function infoView(state) {
 export function infoSummary(state) {
   const info = state.info; if (!info) return null;
   const real = !state.path.absent && state.main.tot.cum > 0;
-  const st = info.st.map((s) => ({ day: s.day, stance: s.stance, conf: s.conf, correct: s.stance === 'confirm' ? !!s.real : s.stance === 'deny' ? !s.real : null }));
+  // quadratic (Brier) scoring of confirm / deny: score = 1 − (outcome − conf)², so 0.75 for a coin-flip claim either way,
+  // 1 for a certain claim that was right and 0 for a certain claim that was wrong
+  const st = info.st.map((s) => { const correct = s.stance === 'confirm' ? !!s.real : s.stance === 'deny' ? !s.real : null;
+    return { day: s.day, stance: s.stance, conf: s.conf, correct, score: correct === null ? null : Math.round((1 - Math.pow((correct ? 1 : 0) - s.conf, 2)) * 1000) / 1000 }; });
+  const scored = st.filter((x) => x.score !== null), popM = info.popM || 0, pm = (x) => (popM > 0 ? Math.round(x / popM * 100) / 100 : null);
   return {
     pathogenPresent: real, phantom: info.phantom,
     fabricated: info.fabTot, purged: info.purged, stillInCounts: info.fab.reduce((a, x) => a + x, 0),
@@ -377,6 +387,8 @@ export function infoSummary(state) {
     incidents: info.inc.map((q) => ({ id: q.id, kind: q.kind, start: q.start, end: q.until, seen: !!q.seen, status: ['active', 'contained', 'resolved'][q.st] })),
     narrative: { peak: +info.nar.peak.toFixed(3), final: +(info.nar.mean || 0).toFixed(3) },
     harm: { ...info.harm, stock: +info.harm.stock.toFixed(1), attrition: +info.harm.attrition.toFixed(3) },
-    statements: st,
+    statements: st, calibration: scored.length ? Math.round(scored.reduce((a, x) => a + x.score, 0) / scored.length * 100) : null,
+    popM: Math.round(popM * 1000) / 1000, population: Math.round(popM * 1e6),   // the people the narrative could reach: the home country, or the world
+    harmPerMillion: { deaths: pm(info.harm.deaths), visits: pm(info.harm.visits), violence: pm(info.harm.violence) },
   };
 }

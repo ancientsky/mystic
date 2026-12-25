@@ -1,5 +1,6 @@
 // End conditions, the ending classifier (many endings, not all happy) and summarize() for the After-Action Review.
 import { infoSummary } from './infosec.js';
+import { revealBoard } from './board.js';
 import { DIFFICULTIES, SURV_IDS } from './catalogs.js';
 import { clamp, clamp01, emit, logT } from './util.js';
 // --- since round 2
@@ -99,9 +100,11 @@ function scriptedEndings(state) {
 }
 function pickScripted(state, world, trigger, immediateOnly) {
   state.endTrigger = trigger;
+  const idle = state.stats.actions < 5;
   let hit = null;
   for (const d of scriptedEndings(state)) {
     if (immediateOnly && !d.immediate) continue;
+    if (idle && d.tone === 'triumphant') continue;        // since round 3: nobody earns a triumph by watching (cf. `dismissed` in global mode)
     if (d.triggers ? !d.triggers.includes(trigger) : trigger.startsWith('info_') || (LOSS_TRIGGERS.has(trigger) && !DARK_TONES.has(d.tone))) continue;   // a lost run never earns a bright ending by default; information-emergency triggers must be asked for by name   // a lost run never earns a bright ending by default
     if (evalCondition(state, world, d.when, -1)) { hit = d; break; }
   }
@@ -132,12 +135,14 @@ function finish(state, world, trigger, forced) {
   }
   const sd = forced || pickScripted(state, world, trigger, false);
   if (sd) {
+    if (state.board && state.board.rules.defer) revealBoard(state, world);
     state.ended = { trigger, day: state.day, endingId: sd.id, tone: sd.tone, outcome: sd.outcome, custom: 1 };
     settleFixedObjectives(state, world);
     logT(state, 'end', { ending: sd.id, trigger });
     emit(state, { type: 'end', key: sd.titleKey || 'sim.ending.custom.title', title: sd.title, endingId: sd.id, tone: sd.tone, outcome: sd.outcome, trigger, sev: sd.tone === 'triumphant' || sd.tone === 'bittersweet' ? 'good' : 'critical', cine: 'ending' });
     return;
   }
+  if (state.board && state.board.rules.defer) revealBoard(state, world);
   const id = trigger.startsWith('info_') ? infoEnding(state, trigger === 'info_timeout' ? 'timeout' : trigger) : classifyEnding(state, world, trigger), e = ENDINGS[id] || INFO_ENDINGS[id];
   settleFixedObjectives(state, world);
   state.ended = { trigger, day: state.day, endingId: id, tone: e.tone, outcome: e.outcome };

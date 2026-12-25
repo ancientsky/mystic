@@ -872,3 +872,79 @@ levers), eras, validators, hidden truths and the board, hooks, the information l
 and ledger, catalogs and milestones. `tests/sim/natbot.mjs` exports `taiwanWorld`, `taiwanConfig`, `playNational`
 (strategies passive, open, mitigate, eliminate). Measured on the build machine: 1.4–1.6 ms per global day (213 nodes),
 0.5–0.6 ms per national day (Taiwan world), +0.1 ms with the information layer.
+
+---
+
+## 15 Since round 3
+
+Additive again: defaults are unchanged unless stated under "behaviour changes". Old saves load.
+
+### 15.1 Options
+
+| option | effect |
+|---|---|
+| `config.coreEvents: false` | no built-in event ever fires, in either mode (global core events, national events). Objectives, milestones and news are unaffected. Stored as `state.coreEv = []`. |
+| `config.pacing.first: true` | the **first** random slot (day 6–11 by default, whatever the gap) is moved into `pacing.gap`. The same random draw is rescaled, so the random stream is unchanged. Implied by `coreEvents: false`. Opt-in because moving that slot changes the course of existing campaigns (the mystery runner's seeded tests depend on it). |
+| `config.pacing.maxEventsPerDay` (1–20, default 1) | up to this many due queued / triggered events fire on one day, in queue order (first queued, first fired). A random event is drawn only on a day when none of them fired and nothing is pending. `gap` is now optional in `pacing`. |
+| `config.pacing.overlap: true` | due queued events fire even while a decision is pending, and `triggerEvent(state, world, id, { now: true })` fires an event at once without a step → `{ ok: true, fired: true }`, or `{ ok: false, reason }` when it is unknown / not eligible (`sim.reason.wrong_mode` without `overlap`). Decisions accumulate in `pendingDecisions` in firing order; `step` still waits until all are resolved. |
+| `config.board.deferVerdicts: true` | act boundaries still take the calibration snapshot and emit `sim.board.news.checkpoint`, but no commitment is judged and no `vindicated` / `refuted` (or drift) is issued. Everything is judged once, at `revealBoard(state, world)` → `{ ok, verdicts }` or automatically when the game ends. Credibility for a right answer still depends on the act in which it was committed. |
+| `ActionDef.hidden: true` | the action works through `applyAction` but `listActions` leaves it out unless called as `listActions(state, world, scope, { includeHidden: true })`. |
+| `getView(state, world, { debug: true })` | adds `board.evidence[].supports` and `board.suggested`. **The normal view no longer contains either** (they gave away evidence weights and the engine's own reading). |
+
+### 15.2 `applyEffects(state, world, effects, { source?, target?, city? })`
+
+Applies an effect list (the same DSL as `EventDef.effects`, at most 40 effects) directly, for controllers and campaign
+runners that used hidden "director" actions. It is validated with the event validator (unknown ops, forbidden keys,
+target variables without a `target` are rejected: `{ ok: false, reason: 'sim.reason.bad_params', errors }`), runs
+through the same code path as event effects (difficulty scaling of adverse effects included), draws `chance` rolls from
+the game's generator, bumps `state.seq` and writes a timeline entry `{ kind: 'effects', source, n }`. `source` (≤ 80
+chars, default `'controller'`) appears as `event` on any `outcome` SimEvent. `target` is a node id for `t.*` variables
+and target scopes; scope `'home'` needs no target in national mode. Nothing but the resulting state is stored, so saves
+and determinism are unaffected.
+
+### 15.3 Effect scope `home`
+
+`scope: 'home'` on `add | set | mul | npi | posture | seed | grant | vax | surv | reveal | conceal` addresses every
+node of the player's country in national mode (in global mode it falls back to the event target). `seed` with scope
+`home` places `x` infections in total, spread by population. A `seed` effect does nothing in a game without a pathogen
+(`scenario: 'null'`).
+
+### 15.4 Statements with confidence
+
+`info.statement { stance, conf? }`: `conf` is an optional number 50–100 (percent; default 75). The event effect
+`{ op: 'statement', stance, conf }` accepts 50–100 or 0.5–1. With `k = (conf − 50) / 25` (0 at 50 %, 1 at 75 %, 2 at
+100 %): a denial adds `0.2·k·credibility` counter-messaging and costs `0.06·k²` credibility if a pathogen is in fact
+circulating; a confirmation seeds `0.05·k` belief and moves credibility by `+0.02·k` if true, `−0.05·k²` if false. A
+50 % statement therefore moves nothing and risks nothing.
+`summary.info.statements[] = { day, stance, conf (0.5–1), correct, score }` with the quadratic score
+`1 − (outcome − conf)²` (0.75 for any 50 % claim, 1 for a certain claim that was right, 0 for a certain one that was
+wrong; `null` for verifying / silent), `summary.info.calibration` = mean score × 100.
+`summary.info.popM` / `population` are the people the narrative could reach (home country in national mode, else the
+world) and `summary.info.harmPerMillion = { deaths, visits, violence }`.
+
+### 15.5 Leak audit
+
+- `listActions`: `team.deploy` used to pre-fill `country` with the true origin. It now uses what the player can know:
+  the first place the outbreak was seen, else the node with most reported cases, else a neutral default (first home
+  node / first country). A test moves the true origin and requires the listing to be byte-identical.
+- The "pathogen identified" milestone named the true origin country; it now names the place of first detection.
+- `view.board`: `supports` and `suggested` moved behind `{ debug: true }` (15.1).
+- `view.info` shows assessments only (round 2). `getTruth` and `summarize` remain the only places with hidden truth.
+
+### 15.6 After-action series (confirmation)
+
+`summary.homeSeries` (national mode; true and reported cases and deaths at home, and the counterfactual) and
+`summary.trueHistory` (both modes) are produced for every national game, including resigned ones; shapes in 14.3.
+Games saved before round 2 gain the series from the day they are loaded.
+
+### 15.7 Behaviour changes
+
+- A scripted ending with tone `triumphant` (national endings and pack endings) cannot be earned with fewer than five
+  player actions, mirroring `dismissed` in global mode. The next matching ending is used.
+- `nat_soft_landing` requires 48 % coverage instead of 65 %: coverage is capped by willingness (about 50 % at trust 0.5),
+  which made the ending unreachable.
+- `view.board` lost `supports` / `suggested` (15.1).
+- An event-effect `statement` with `conf: 0.5` (the cyber helper's default) now has no immediate effect; pass the
+  intended confidence.
+
+Tests: `tests/sim/round3.test.mjs`.

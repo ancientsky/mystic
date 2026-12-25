@@ -1,4 +1,5 @@
 // MYSTIC simulation engine — public API (see docs/SIM_API.md). Pure JS, deterministic, no DOM, no Date, no Math.random.
+import { revealBoard as revealBoardImpl } from './board.js';
 import { rngSeed, rndPick, rndInt } from './rng.js';
 import { SCENARIOS, resolveScenario } from './scenarios.js';
 import { DOCTRINES, DIFFICULTIES, PERKS, NPIS, SURV_PROGRAMS, POSTURES, TEAM_TASKS, VAX_POLICIES, buildMods } from './catalogs.js';
@@ -31,6 +32,7 @@ import { stepMilestones, MILESTONE_IDS, ANOMALY_IDS } from './milestones.js';
 import { resolveNode, PROCESS_KINDS } from './process.js';
 import { contentOf } from './registry.js';
 import { validateCondition, validateEffects, EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, HOOKS } from './events.js';
+import { withVars, fireNow, applyEffectsFrom } from './events.js';
 
 export { SCENARIOS, DOCTRINES, DIFFICULTIES, PERKS, ACTION_CATALOG, TECH_TREE, NPIS, SURV_PROGRAMS, POSTURES, TEAM_TASKS, VAX_POLICIES,
   ENDINGS, INFO_ENDINGS, CODAS, MEDAL_IDS, OBJECTIVE_IDS, CORE_EVENTS, EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS,
@@ -221,13 +223,19 @@ export function createGame(world, config) {
   // --- since round 2: optional blocks (absent in a plain game, so old saves and new plain saves look alike)
   if (era) { state.era = era; state.mods.rdSpeed *= era.tech.speed; if (era.maxDays) state.maxDays = era.maxDays; }
   if (cal) state.cal = cal;
-  if (cfg.info) initInfo(state, world, cfg.info);
   if (flagPrefix) state.flagPrefix = flagPrefix;
   if (mdefs) { state.mdefs = mdefs; for (const d of mdefs) state.flags[d.flag] = d.init; }
   if (cfg.pacing !== undefined && cfg.pacing !== null) {
     const p = cfg.pacing, g = p && p.gap;
-    if (!p || !Array.isArray(g) || g.length !== 2 || !g.every((x) => Number.isInteger(x) && x >= 1 && x <= 365) || g[1] < g[0]) throw badConfig(['pacing must be {gap: [min, max], idle?}']);
-    state.pace = { gap: [g[0], g[1]], idle: Number.isInteger(p.idle) && p.idle >= 1 && p.idle <= 60 ? p.idle : 2 };
+    if (!p || typeof p !== 'object' || (g !== undefined && (!Array.isArray(g) || g.length !== 2 || !g.every((x) => Number.isInteger(x) && x >= 1 && x <= 365) || g[1] < g[0]))) throw badConfig(['pacing must be {gap?: [min, max], idle?, maxEventsPerDay?, overlap?}']);
+    if (p.maxEventsPerDay !== undefined && !(Number.isInteger(p.maxEventsPerDay) && p.maxEventsPerDay >= 1 && p.maxEventsPerDay <= 20)) throw badConfig(['pacing.maxEventsPerDay must be 1..20']);
+    if (g) {
+      state.pace = { gap: [g[0], g[1]], idle: Number.isInteger(p.idle) && p.idle >= 1 && p.idle <= 60 ? p.idle : 2 };
+      // since round 3: with `pacing.first` (or `coreEvents: false`) the first random slot honours the gap too (same random draw,
+      // rescaled: the stream is unchanged). Opt-in, because moving that slot changes the course of existing campaigns.
+      if (p.first === true || cfg.coreEvents === false) state.events.nextAt = g[0] + (state.events.nextAt - 6) % (g[1] - g[0] + 1);
+    } else if (mode === 'national') state.pace = { gap: [4, 7], idle: 2 };
+    if ((p.maxEventsPerDay || 1) > 1 || p.overlap) state.evOpt = { max: p.maxEventsPerDay || 1, overlap: p.overlap ? 1 : 0 };
   } else if (mode === 'national') state.pace = { gap: [4, 7], idle: 2 };
   if (typeof cfg.maxDays === 'number' && cfg.maxDays >= 20 && cfg.maxDays <= 5000) state.maxDays = Math.round(cfg.maxDays);
   if (start && start.maxDays) state.maxDays = Math.round(clamp(start.maxDays, 20, 5000));
@@ -242,6 +250,8 @@ export function createGame(world, config) {
       state.meters.conf = 0.7; state.natPin = { tier: 0, test: 0 };
     } else { delete state.nat; delete state.natBind; }
   }
+  if (cfg.info) initInfo(state, world, cfg.info);
+  if (cfg.coreEvents === false) { state.coreEv = []; delete state.natCore; }   // since round 3: no built-in events at all (a pack drives the story)
   const built = buildContent(cfg, RESERVED_ACTIONS, mdefs ? mdefs.map((d) => d.flag) : null);
   if (built.boardErrors) throw badConfig(built.boardErrors.map((m) => 'board: ' + m));
   if (built.boardDef) state.board = createBoard(built.boardDef);
@@ -311,7 +321,37 @@ export function triggerEvent(state, world, id, opts) {
   if (typeof id !== 'string' || !(CORE_ALL.some((d) => d.id === id) || contentOf(state).xev.some((d) => d.id === id))) return { ok: false, reason: 'sim.reason.unknown_event' };
   if (state.events.queue.length >= 64) return { ok: false, reason: 'sim.reason.busy' };
   const ci = typeof o.target === 'string' ? resolveNode(world, o.target, o.city) : -1;
+  if (o.now) {                                             // since round 3: fire at once, even while another decision is pending (needs pacing.overlap)
+    if (!state.evOpt || !state.evOpt.overlap) return { ok: false, reason: 'sim.reason.wrong_mode' };
+    envOf(state, world);
+    const fired = fireNow(state, world, id, ci, CORE_ALL);
+    if (fired) state.seq++;
+    return fired ? { ok: true, fired: true } : { ok: false, reason: 'sim.reason.not_applicable' };
+  }
   state.events.queue.push({ id, day: state.day + Math.max(0, Math.min(2000, Math.round(o.delay || 0))), ci });
+  state.seq++;
+  return { ok: true };
+}
+
+/**
+ * Apply an effect list directly (since round 3): the controller-side counterpart of an event's `effects`.
+ * Validated with the EventDef effect validator; deterministic (a `chance` draws from the game's own generator) and
+ * recorded in the timeline. opts: { source?: string (shown on `outcome` events and in the timeline), target?: node id, city? }.
+ * Returns { ok } or { ok: false, reason, errors }.
+ */
+export function applyEffects(state, world, effects, opts) {
+  const o = opts || {};
+  if (state.ended) return { ok: false, reason: 'sim.reason.game_over' };
+  if (!Array.isArray(effects) || effects.length > 40) return { ok: false, reason: 'sim.reason.bad_params', errors: ['effects must be an array of at most 40 effects'] };
+  const ci = typeof o.target === 'string' ? resolveNode(world, o.target, o.city) : -1;
+  if (typeof o.target === 'string' && ci < 0) return { ok: false, reason: 'sim.reason.bad_params', errors: ['unknown target'] };
+  const vars = state.mdefs ? state.mdefs.map((d) => d.flag) : null;
+  const errors = withVars(vars, () => validateEffects(effects, 'effects', ci >= 0));
+  if (errors.length) return { ok: false, reason: 'sim.reason.bad_params', errors };
+  envOf(state, world);
+  const source = typeof o.source === 'string' ? o.source.slice(0, 80) : 'controller';
+  applyEffectsFrom(state, world, effects, ci, source);
+  logT(state, 'effects', { source, n: effects.length });
   state.seq++;
   return { ok: true };
 }
@@ -359,10 +399,12 @@ export function deserialize(str, content) {
 export function attachContent(state, content) { return attachImpl(state, content, RESERVED_ACTIONS); }
 
 export function applyAction(state, world, action) { return applyActionImpl(state, world, action); }
-export function listActions(state, world, scope) { return listActionsImpl(state, world, scope); }
+export function listActions(state, world, scope, opts) { return listActionsImpl(state, world, scope, opts); }
 export function previewAction(state, world, action) { return previewImpl(state, world, action); }
 export function resolveDecision(state, world, decisionId, choiceId) { return resolveImpl(state, world, decisionId, choiceId, CORE_ALL); }
 export function summarize(state, world) { return summarizeImpl(state, world); }
+/** Judge all standing board commitments now (the reveal of a `deferVerdicts` board). Returns { ok, verdicts }. */
+export function revealBoard(state, world) { if (!state.board || state.ended) return { ok: false, reason: 'sim.reason.wrong_mode' }; const n = revealBoardImpl(state, world); state.seq++; return { ok: true, verdicts: n }; }
 
 /** Return and clear queued SimEvents (news, alerts, decisions, milestones…). */
 export function drainOutbox(state) { const out = state.outbox; state.outbox = []; return out; }

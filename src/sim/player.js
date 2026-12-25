@@ -189,7 +189,7 @@ function identify(state, world) {
   else for (const k of ['r0', 'inc', 'cfr', 'routes']) kn[k] = Math.max(kn[k], 0.2);
   if (sc.counter.vax && !m.vax.ready) { m.vax.ready = 1; state.vaxBaseVe = m.vax.ve; if (state.vaxPolicySet) m.vax.policy = state.vaxPolicySet; }
   if (sc.counter.tx && !m.tx.ready) m.tx.ready = 1;
-  emit(state, { type: 'milestone', key: sc.novel ? 'sim.news.pathogen_identified_novel' : 'sim.news.pathogen_identified', params: { agent: '@' + sc.agentKey, country: countryParam(world, m.origin) }, sev: 'critical', cine: 'identified' });
+  emit(state, { type: 'milestone', key: sc.novel ? 'sim.news.pathogen_identified_novel' : 'sim.news.pathogen_identified', params: { agent: '@' + sc.agentKey, country: countryParam(world, state.detect.originSeen >= 0 ? state.detect.originSeen : m.origin) }, sev: 'critical', cine: 'identified' });
   logT(state, 'identified', {});
 }
 

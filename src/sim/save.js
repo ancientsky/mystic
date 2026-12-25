@@ -93,6 +93,7 @@ function checkRound2(s, n) {
   if (s.pace !== undefined && (!isObj(s.pace) || !Array.isArray(s.pace.gap) || s.pace.gap.length !== 2 || !s.pace.gap.every((x) => isInt(x) && x >= 1) || s.pace.gap[1] < s.pace.gap[0] || !isInt(s.pace.idle) || s.pace.idle < 1)) fail('pacing invalid');
   if (s.coreEv !== undefined && !strs(s.coreEv, 200)) fail('core event list invalid');
   if (s.maxDays !== undefined && (!isNum(s.maxDays) || s.maxDays < 1)) fail('maxDays invalid');
+  if (s.evOpt !== undefined && (!isObj(s.evOpt) || !isInt(s.evOpt.max) || s.evOpt.max < 1 || s.evOpt.max > 20)) fail('event options invalid');
   if (s.afterDays !== undefined && (!isInt(s.afterDays) || s.afterDays < 0 || s.afterDays > 180)) fail('afterDays invalid');
   if (s.after !== undefined && (!isObj(s.after) || typeof s.after.trigger !== 'string' || !isInt(s.after.day) || !isInt(s.after.until))) fail('aftermath invalid');
   if (s.flagPrefix !== undefined && (typeof s.flagPrefix !== 'string' || !/^[a-z][a-z0-9_]{0,15}$/.test(s.flagPrefix))) fail('flagPrefix invalid');

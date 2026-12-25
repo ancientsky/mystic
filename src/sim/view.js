@@ -118,7 +118,8 @@ function buildTech(state) {
 }
 
 /** Fog-of-war filtered snapshot. Cached until the state changes. */
-export function getView(state, world) {
+export function getView(state, world, opts) {
+  if (opts && opts.debug) { const v = { ...getView(state, world) }; if (state.board) v.board = boardView(state, true); return v; }   // since round 3: evidence weights only on request
   const stamp = state.day + ':' + state.seq + ':' + state.stats.actions + ':' + state.stats.decisions + ':' + state.pendingDecisions.length + ':' + (contentOf(state).empty ? 0 : 1);
   const hit = VIEW_CACHE.get(state);
   if (hit && hit.stamp === stamp) return hit.view;

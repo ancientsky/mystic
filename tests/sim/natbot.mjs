@@ -58,7 +58,7 @@ export function playNational(world, cfg, strategy, opts = {}) {
     if (strategy !== 'passive') {
       const n = st.nat, v = d % 7 === 0 ? sim.getView(st, world).national : null, det = st.detect.detectDay >= 0;
       if (d === 1) { act(st, world, { type: 'surv.upgrade', program: 'border' }); act(st, world, { type: 'surv.upgrade', program: 'labnet' }); act(st, world, { type: 'nat.supply.production' }); }
-      const exit = n.agg.vax >= 0.6 && n.vx.given > 0;
+      const exit = n.agg.vax >= 0.45 && n.vx.given > 0;
       if (det && strategy === 'eliminate' && exit) {                                  // the way out: vaccinated, reopen in steps
         if (n.strategy !== 'coexist') act(st, world, { type: 'nat.strategy', strategy: 'coexist' });
         if (d % 21 === 0 && Object.values(n.border.tiers).some((t) => t > 0)) act(st, world, { type: 'nat.border.tier', region: 'all', tier: Math.max(0, Math.max(...Object.values(n.border.tiers)) - 1) });

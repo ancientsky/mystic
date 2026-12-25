@@ -470,13 +470,24 @@ function optionsFor(state, world, type, ctx) {
  * What can be done now. `scope` (optional) = { kind:'country'|'region'|'global', id? } pre-fills country / scope params.
  * Each descriptor's first enumerable parameter is expanded into `options[]` with per-option availability and cost.
  */
-export function listActions(state, world, scope) {
+/** Where the outbreak is as far as the player can know: the first place it was seen, else the most reported node, else a neutral default. */
+function knownFocus(state, world) {
+  const m = state.main, d = state.detect;
+  if (d.originSeen >= 0) return d.originSeen;
+  let best = -1; for (let i = 0; i < m.rc.length; i++) if (m.rc[i] > 0 && (best < 0 || m.rc[i] > m.rc[best])) best = i;
+  if (best >= 0) return best;
+  const home = state.nat ? HOOKS.homeList(state, world) : null;
+  return home && home.length ? home[0] : 0;
+}
+export function listActions(state, world, scope, opts) {
   const out = [];
   const pre = {};
   if (scope && scope.kind === 'country') { pre.country = scope.id; pre.scope = scope; } else if (scope) pre.scope = scope; else pre.scope = { kind: 'global' };
   const custom = customOf(state);
   const all = [...ACTION_CATALOG, ...(state.nat ? NATIONAL_ACTIONS : []), ...(state.board ? BOARD_DEFS : []), ...(state.info ? INFO_DEFS : []), ...(custom ? Object.values(custom.defs) : [])];
+  const showHidden = !!(opts && opts.includeHidden);
   for (const def of all) {
+    if (def.hidden && !showHidden) continue;             // since round 3: director-only actions
     const g = gate(state, def, null);
     if (g === R('wrong_mode')) continue;
     const d = { id: def.id, cat: def.cat, nameKey: def.nameKey, descKey: def.descKey, params: def.params.map((p) => ({ ...p })), cooldownDays: def.cooldown };
@@ -492,7 +503,7 @@ export function listActions(state, world, scope) {
       const opts = optionsFor(state, world, enumP.type) || [];
       const fill = {};
       if (second) { const so = optionsFor(state, world, second.type) || []; if (so.length) fill[second.name] = ['level', 'tier', 'alert'].includes(second.type) ? 1 : so[0].value; }
-      if (def.id === 'team.deploy' && !base.country) base.country = world.countries[state.main.origin].id;
+      if (def.id === 'team.deploy' && !base.country) base.country = world.countries[knownFocus(state, world)].id;   // never the hidden true origin
       d.options = opts.map((o) => {
         const ev = evaluate(state, world, { ...base, ...fill, [enumP.name]: o.value });
         return { ...o, available: !ev.reason, reason: ev.reason || undefined, cost: ev.cost, cooldown: ev.cooldown || undefined };

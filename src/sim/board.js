@@ -107,6 +107,8 @@ export function validateBoardDef(def) {
     if (!isObj(def.toolMap) || Object.keys(def.toolMap).some((k) => !idOk(k) || !mech.has(def.toolMap[k]))) e.push('toolMap must be {toolClass: mechanism}'); else toolMap = { ...def.toolMap };
   }
   if (def.role !== undefined && !idOk(def.role)) e.push('role must be an id');
+  if (def.deferVerdicts !== undefined && typeof def.deferVerdicts !== 'boolean') e.push('deferVerdicts must be boolean');
+  if (def.deferVerdicts) r.defer = 1;
   if (e.length) return { ok: false, errors: e };
   return { ok: true, errors: e, board: { axes, rules: r, role: def.role || null, toolMap }, evidence, targeted };
 }
@@ -206,16 +208,17 @@ export function applyTool(state, world, tool, x = 1) {
 HOOKS.tool = (state, world, tool, x) => applyTool(state, world, tool, x);
 
 /** Checkpoint at the end of an act: calibration snapshot, verdicts on commitments, drift for having committed to nothing. */
-function checkpoint(state, world, act) {
+function checkpoint(state, world, act, final) {
   const b = state.board, r = b.rules, truth = truthOf(state), idx = Math.min(4, act - 1);
   const snap = { act, day: state.day, brier: {}, points: 0 };
   let n = 0, sum = 0;
   for (const A of b.axes) { if (!has(truth, A.id)) continue; const s = brier(b, A.id, truth[A.id]); snap.brier[A.id] = Math.round(s * 1000) / 1000; sum += s; n++; }
   snap.points = n ? Math.round(r.calibrationScale * (1 - sum / n) * 10) / 10 : 0;
-  b.points += snap.points; b.checks.push(snap);
+  if (!final) { b.points += snap.points; b.checks.push(snap); }
   let any = false;
   for (const A of b.axes) {
     const c = b.committed[A.id]; if (!c) continue; any = true;
+    if (r.defer && !final) continue;                       // verdicts wait for the reveal
     if (c.verdict || !has(truth, A.id)) continue;
     const ok = truth[A.id] === c.opt;
     c.verdict = ok ? 'right' : 'wrong'; c.judged = state.day; b.verdicts++;
@@ -225,6 +228,7 @@ function checkpoint(state, world, act) {
     emit(state, { type: 'board', key: ok ? 'sim.board.news.vindicated' : 'sim.board.news.refuted', axis: A.id, option: c.opt, verdict: c.verdict, sev: ok ? 'good' : 'critical', cine: ok ? undefined : 'refuted' });
     logT(state, 'verdict', { axis: A.id, ok: ok ? 1 : 0 });
   }
+  if (final) return;
   if (!any && r.drift[idx]) { state.meters.cred = clamp01(state.meters.cred + r.drift[idx]); emit(state, { type: 'board', key: 'sim.board.news.drift', act, sev: 'warn' }); }
   emit(state, { type: 'board', key: 'sim.board.news.checkpoint', params: { act }, act, sev: 'info' });
 }
@@ -237,6 +241,18 @@ export function stepBoard(state, world) {
   const r = b.rules; b.nextFind = state.day + r.discover[0] + Math.floor(rnd(state.rng) * (r.discover[1] - r.discover[0] + 1));
   const pool = contentOf(state).evidence.filter((it) => b.ev[it.id] === undefined && it.surface && it.act <= b.act && exists(state, it) && srcReady(state, it.src));
   if (pool.length) discover(state, world, pool[Math.floor(rnd(state.rng) * pool.length)].id, 'auto');
+}
+
+/**
+ * The reveal: judge every standing commitment now (since round 3). Called at the end of a game whose board has
+ * `deferVerdicts`, or by the controller through `revealBoard`. Idempotent. Returns the number of verdicts given.
+ */
+export function revealBoard(state, world) {
+  const b = state.board; if (!b || state.ended && b.revealed) return 0;
+  const before = b.verdicts;
+  checkpoint(state, world, b.act, true);
+  b.revealed = 1;
+  return b.verdicts - before;
 }
 
 /** Final calibration (called by summarize; never part of the view). */
@@ -315,7 +331,7 @@ export const BOARD_HANDLERS = {
 };
 
 /** Board block of getView. Contains nothing derived from the truth except verdicts already delivered. */
-export function boardView(state) {
+export function boardView(state, debug) {
   const b = state.board; if (!b) return null;
   const c = contentOf(state), r = b.rules;
   let next = null; if (!r.actFlag) for (const d of r.actDays) if (d > state.day) { next = d; break; }
@@ -323,8 +339,8 @@ export function boardView(state) {
     axes: b.axes.map((A) => ({ id: A.id, options: A.options.slice(), chips: { ...(b.chips[A.id] || {}) }, probs: Object.fromEntries(A.options.map((o, i) => [o, Math.round(probs(b, A.id)[i] * 100) / 100])),
       committed: b.committed[A.id] ? { option: b.committed[A.id].opt, day: b.committed[A.id].day, act: b.committed[A.id].act, verdict: b.committed[A.id].verdict } : null, lockedUntil: (b.lock[A.id] || 0) > state.day ? b.lock[A.id] : null })),
     rules: { chips: r.chips, minChips: r.minChips }, act: b.act, nextCheckpointDay: next,
-    evidence: b.order.map((id) => { const it = c.evidence.find((x) => x.id === id); return { id, day: b.ev[id], grade: it ? it.grade : null, src: it ? it.src : null, supports: it ? it.supports : null }; }),
-    suggested: suggested(state),
+    evidence: b.order.map((id) => { const it = c.evidence.find((x) => x.id === id); return { id, day: b.ev[id], grade: it ? it.grade : null, src: it ? it.src : null, ...(debug ? { supports: it ? it.supports : null } : {}) }; }),
+    ...(debug ? { suggested: suggested(state) } : {}),   // weights and the engine's own reading are debug-only (since round 3)
     targeted: c.targeted.map((t) => { const cm = b.committed[t.axis]; const open = !!cm && cm.opt === t.option; return { id: t.id, axis: t.axis, option: t.option, tool: t.tool, cost: t.cost, unlocked: open, lastUsed: b.used[t.id] ?? null }; }),
     verdicts: { right: b.right, wrong: b.wrong }, checkpoints: b.checks.length, contentAttached: !c.empty,
   };
