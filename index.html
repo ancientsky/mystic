@@ -2,8 +2,9 @@
 <html lang="zh-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'none'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types mystic-sw">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="build" content="dev">
 <meta name="referrer" content="no-referrer">
 <title>MYSTIC：疫戰指揮</title>
 <meta name="description" content="A cinematic 3D outbreak-response command simulation built on real epidemiology. 以真實流行病學為基礎的 3D 疫情指揮模擬遊戲。">
@@ -21,11 +22,12 @@
 <meta property="og:locale:alternate" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preload" href="./assets/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fonts/orbitron-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./styles/tokens.css">
+<link rel="stylesheet" href="./styles/fonts-cjk.css">
 <link rel="stylesheet" href="./styles/campaign-tokens.css">
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/components.css">
@@ -41,6 +43,7 @@
 <link rel="stylesheet" href="./styles/campaign.css">
 <link rel="stylesheet" href="./styles/campaign-film.css">
 <link rel="stylesheet" href="./styles/national.css">
+<link rel="stylesheet" href="./styles/type.css">
 </head>
 <body>
 <canvas id="globe" aria-hidden="true"></canvas>

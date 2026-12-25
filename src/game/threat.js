@@ -4,6 +4,8 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** 0..1 tension from what the commander can see: spread, growth, reach, hospital overload and a slipping mandate. */
 export function tensionOf(view) {
   if (!view) return 0;
+  // a national game is judged on the home territory (SIM_API §16.1), not on the world
+  const nt = view.national?.threat; if (nt && Number.isFinite(nt.tension)) return clamp01(nt.tension);
   const g = view.global || {}; const m = view.meters || {};
   const mandate = clamp01((0.45 - (m.confidence ?? 1)) / 0.35);
   if (!g.detected) {
@@ -23,6 +25,7 @@ export function tensionOf(view) {
 
 /** Threat level 0..5 (labels hud.threat.N). Before detection it never exceeds 1. */
 export function threatLevel(view, tension = tensionOf(view)) {
+  const nt = view?.national?.threat; if (nt && Number.isFinite(nt.level)) return Math.max(0, Math.min(5, Math.round(nt.level)));
   if (!view?.global?.detected) return view?.phase === 'signals' || tension > 0.05 ? 1 : 0;
   if (view.ended) return Math.min(5, 2 + Math.floor(tension * 3.999));
   return Math.min(5, 2 + Math.floor(clamp01(tension) * 3.999));
@@ -30,6 +33,8 @@ export function threatLevel(view, tension = tensionOf(view)) {
 
 /** True when the visible epidemic is clearly receding (used for the "hope" palette and score). */
 export function isReceding(view) {
+  const nat = view?.national?.totals;
+  if (nat && view.national.threat) { const r = nat.rt && typeof nat.rt === 'object' ? nat.rt.est : nat.rt; return Number.isFinite(r) && r < 0.95 && (nat.repCases || 0) > 50; }
   const g = view?.global;
   if (!g?.detected || !g.rt) return false;
   return g.rt.est < 0.95 && (g.doubling ? g.doubling.est < 0 : true) && g.repCases > 50;

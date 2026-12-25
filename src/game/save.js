@@ -145,3 +145,17 @@ export function createAutosaver({ interval, save, startDay = 0 }) {
     isDirty: () => dirty, lastDay: () => lastDay,
   };
 }
+
+/**
+ * Rebuild a sim state from a save with its content definitions attached again (they are never stored in a save).
+ * pluginContent: a campaign plugin's `content` (wins); events: the optional global pack module
+ * ({ GLOBAL_EVENTS, MEME_EVENTS }) for an ordinary game — the meme pack only when the save carries its flag.
+ */
+export function restoreSim(sim, simText, pluginContent, events) {
+  if (pluginContent) return sim.deserialize(simText, pluginContent);
+  const G = events && Array.isArray(events.GLOBAL_EVENTS) ? events.GLOBAL_EVENTS : null;
+  if (!G) return sim.deserialize(simText);
+  const state = sim.deserialize(simText, { extraEvents: G });
+  if (state.flags?.meme && Array.isArray(events.MEME_EVENTS)) return sim.deserialize(simText, { extraEvents: [...G, ...events.MEME_EVENTS] });
+  return state;
+}

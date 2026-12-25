@@ -1,0 +1,15 @@
+/* CJK typography. Loaded last: it gives Chinese and Japanese titles a face with the presence Orbitron has in Latin.
+   Stacks are in tokens.css. The bundled faces (fonts-cjk.css, generated) hold every character the game shows; a character
+   added since the last `npm run build:fonts` falls back to the system Ming face without moving the layout. */
+@font-face { font-family: 'Mystic Serif Fallback'; font-weight: 100 900; ascent-override: 88%; descent-override: 12%; line-gap-override: 0%; unicode-range: U+3000-30ff, U+3400-9fff, U+f900-faff, U+ff00-ffef;
+  src: local('Songti TC Bold'), local('STSongti-TC-Bold'), local('Hiragino Mincho ProN W6'), local('HiraMinProN-W6'), local('Yu Mincho Demibold'), local('YuMincho-Demibold'), local('Noto Serif CJK TC Bold'), local('Noto Serif TC Bold'), local('Noto Serif CJK JP Bold'), local('Microsoft JhengHei Bold'), local('MicrosoftJhengHeiBold'), local('PingFang TC Semibold'), local('PingFangTC-Semibold'); }
+
+html:lang(zh), html:lang(ja) { --film-display: var(--title-font); --cine-serif: var(--cjk-title); }
+
+/* Title roles in every module. Small labels, buttons and running text stay on the sans stack. */
+:is(:lang(zh), :lang(ja)) :is(.wordmark-sub, .title-tagline, .continue-name, .page-title, .calib-title, .idle-line, .dossier-name h2, .center-card h1,
+  .modal-ending .modal-title, .cf-card h1, .cf-board-head h2, .arc-dossier h2, .ns-title, .ns-detail-title, .rv-heading h1, .db-page h2,
+  .cine-title-plain .cine-title-text, .cine-title-elegy .cine-title-text, .cine-dateline b) { font-family: var(--title-font); }
+html:is(:lang(zh), :lang(ja))[data-skin='history'] { --skin-title-font: var(--title-serif); }
+:is(:lang(zh), :lang(ja)) :is(.modal-decision .modal-title, .db-title, .db-truth-name, .csel-teaser) { font-family: var(--title-serif); }
+:is(:lang(zh), :lang(ja)) :is(.cine-quote, .cine-dedication p) { font-family: var(--cjk-title); }

@@ -47,10 +47,16 @@
   --chart-grid: rgb(140 190 230 / .1);
 
   /* Type */
-  --cjk: 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+/* System sans for running text, one platform at a time: macOS / iOS, Windows, Android / ChromeOS / Linux. The Japanese
+     order is in campaign-tokens.css. */
+  --cjk: 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'Heiti TC', sans-serif;
+  /* Titles: the bundled Ming faces (fonts-cjk.css), then the system's best Ming under the same metrics (type.css) */
+  --cjk-title: 'Mystic Serif TC', 'Mystic Serif Fallback', 'Songti TC', serif;
   --font-ui: 'Rajdhani', var(--cjk);
   --font-body: 'Rajdhani', var(--cjk);
   --font-display: 'Orbitron', 'Rajdhani', var(--cjk);
+  --title-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, var(--cjk-title);
+  --title-font: 'Orbitron', 'Rajdhani', var(--cjk-title);
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, var(--cjk);
   --fs-xs: .9rem;
   --fs-sm: 1.02rem;

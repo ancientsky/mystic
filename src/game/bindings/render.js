@@ -29,9 +29,11 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
   const offRenderer = app.bus.on('renderer:changed', () => { subscribe(); markerSig = ''; mood = { grade: '', amount: 0 }; });
   subscribe();
 
+  let eraYear = 0;
   function start(view, { camera } = {}) {
     const r = R();
     doy0 = dayOfYear(view.startISO); day = view.day;
+    eraYear = Number.isFinite(view.era?.year) ? view.era.year : 0;
     r.stopShots?.(); r.setInteractive?.(true); r.setAutoRotate?.(false);
     if (has('setViewOffset')) r.setViewOffset(0, 0.02);
     r.setActiveLayer?.(layer);
@@ -47,7 +49,7 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
     day = view.day; pulsesToday = 0;
     r.setCountryValues?.(layer, layerValues(view, layer));
     r.setHotspots?.(hotspotList(view, world));
-    if (force || day - lastFlightDay >= 2) { lastFlightDay = day; r.setFlights?.(flightList(view, world, routes)); }
+    if (force || day - lastFlightDay >= 2) { lastFlightDay = day; r.setFlights?.(eraYear && eraYear < 1930 ? [] : flightList(view, world, routes)); }   // no air routes before airlines
     if (has('setCityGlows') && (force || day - lastGlowDay >= 3)) { lastGlowDay = day; r.setCityGlows(cityGlowList(view, cities, glows)); }
     let sig = `${originCi}|${view.surveillance?.labnet?.level || 0}`;
     for (const t of view.teams) sig += `|${t.id}${t.status[0]}${t.ci}`;
@@ -70,7 +72,8 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
     const baseFog = Math.max(0, Math.min(1, look?.fog ?? 0));
     for (const c of view.countries) {
       const st = c.stringency > 1 ? c.stringency / 100 : (c.stringency || 0);
-      if (st > 0.25) { lights[c.id] = Math.min(1, (st - 0.25) / 0.6); any = true; }
+      if (eraYear && eraYear < 1930) { lights[c.id] = eraYear < 1900 ? 1 : 0.8; any = true; }      // before electric cities: the night side stays dark
+      else if (st > 0.25) { lights[c.id] = Math.min(1, (st - 0.25) / 0.6); any = true; }
       const known = c.repCases > 0 || c.status === 'signal';
       const f = Math.max(known && (c.intel || 0) < 1 ? 0.45 - 0.3 * (c.intel || 0) : 0, known ? baseFog * 0.8 : 0);
       if (f > 0.05) { fog[c.id] = f; any = true; }

@@ -1,5 +1,7 @@
 // End of run, built-in versions: an ending card (used when no cutscene module is present) and an after-action
 // review (used when the meta module does not provide one). Both read the sim Summary only.
+import { CounterfactualBlock } from '../campaign/counterfactual.js';
+import { counterfactualOf } from '../../campaign/counterfactual.js';
 import { h, T, t, icon, fmtNum, fmtPct, fmtCompact, big, Bar, countryName, fmtDate } from './util.js';
 import { Plot } from './charts.js';
 import { Modal } from '../kit/overlay.js';
@@ -23,7 +25,8 @@ export function EndingCard(ctx, summary) {
       h('div', { class: 'end-figures' },
         h('div', null, h('b', { class: 'num' }, T(() => big(Math.round(summary.livesSaved)))), h('span', null, T(summary.livesSaved < 0 ? 'hud.end.livesLost' : 'hud.end.livesSaved'))),
         h('div', null, h('b', { class: 'num' }, T(() => big(Math.round(summary.deaths.actual)))), h('span', null, T('hud.end.deaths'))),
-        h('div', null, h('b', { class: 'num' }, T(() => fmtNum(summary.days))), h('span', null, T('hud.end.days')))));
+        h('div', null, h('b', { class: 'num' }, T(() => fmtNum(summary.days))), h('span', null, T('hud.end.days')))),
+      CounterfactualBlock(counterfactualOf(summary), { compact: true }));
     const modal = Modal({ title: T(summary.titleKey), kicker: T(`sim.tone.${summary.tone}`), size: 'lg', dismissible: false, class: `modal-hud modal-ending tone-${summary.tone}`, body, actions: [go], onClose: () => { tw.destroy(); done(); } });
     modal.el.classList.add('backdrop-ending');
     modal.card.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) tw.skip(); });
@@ -74,7 +77,7 @@ export function AfterAction(ctx, summary) {
             summary.truth?.r0 != null ? h('div', { class: 'kv' }, h('span', { class: 'kv-k' }, T('hud.aar.r0')), h('b', { class: 'num' }, fmtNum(summary.truth.r0, 2))) : null,
             summary.truth?.ifr != null ? h('div', { class: 'kv' }, h('span', { class: 'kv-k' }, T('hud.aar.ifr')), h('b', { class: 'num' }, fmtPct(summary.truth.ifr, 2))) : null)),
         h('section', null, h('h3', { class: 'ctx-h' }, T('hud.aar.scorecard')), h('div', { class: 'mrows' }, comp),
-          h('h3', { class: 'ctx-h' }, T('hud.sit.tab.seven')), h('div', { class: 'seven-steps' }, step('detect', s717.detectDays, s717.met?.detect), step('notify', s717.notifyDays, s717.met?.notify), step('respond', s717.respondDays, s717.met?.respond)),
+          ...(summary.terms?.sevenOneSeven?.key === null || (summary.config?.era?.year || 9999) < 2021 ? [] : [h('h3', { class: 'ctx-h' }, T('hud.sit.tab.seven')), h('div', { class: 'seven-steps' }, step('detect', s717.detectDays, s717.met?.detect), step('notify', s717.notifyDays, s717.met?.notify), step('respond', s717.respondDays, s717.met?.respond))]),
           medals.length ? [h('h3', { class: 'ctx-h' }, T('hud.aar.medals')), h('div', { class: 'aar-medals' }, medals.map((m) => h('span', { class: 'medal', title: T(`sim.medal.${m}.desc`) }, icon('award'), T(`sim.medal.${m}.name`))))] : null)),
       h('div', { class: 'aar-cols' },
         h('section', null, h('h3', { class: 'ctx-h' }, T('hud.aar.decisions')),

@@ -14,10 +14,10 @@ export function LogPanel(ctx) {
   const list = h('ol', { class: 'log-list' });
   function draw() {
     const items = game.log.list(filter, 180);
-    setKids(list, ...(items.length ? items.map((e) => h('li', { class: 'log-item', dataset: { tone: SEV_TONE[e.s] || 'mute', kind: e.c } },
+    setKids(list, ...(items.length ? items.map((e) => h('li', { class: ['log-item', e.o && 'is-overseas'], dataset: { tone: SEV_TONE[e.s] || 'mute', kind: e.c } },
       h('span', { class: 'log-day num' }, game.dateOf(e.d)),
       e.t === 'advisor' ? insignia(e.w || 'epi') : icon(SEV_ICON[e.s] || 'info', { class: 'log-icon' }),
-      h('p', { class: 'log-text' }, e.t === 'advisor' ? h('b', null, T(`sim.advisor.${e.w || 'epi'}`), ' · ') : e.tk ? h('b', null, T(e.tk, e.tp), ' › ') : null, T(e.k, e.p)),
+      h('p', { class: 'log-text' }, e.t === 'advisor' ? h('b', null, T(`sim.advisor.${e.w || 'epi'}`), ' · ') : e.tk ? h('b', null, T(e.tk, e.tp), ' › ') : e.o ? h('span', { class: 'tag-overseas' }, T('sim.nat.tag.overseas')) : null, T(e.k, e.p)),
       Number.isInteger(e.ci) && world.countries[e.ci] ? h('button', { type: 'button', class: 'link-btn', on: { click: () => { uiSound('ui.click'); modal.close(); game.select(world.countries[e.ci].id, { fly: true }); } } }, icon('target'), T('hud.jump')) : null))
       : [h('li', { class: 'hud-empty' }, T('hud.log.empty'))]));
   }

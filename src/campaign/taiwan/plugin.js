@@ -1,6 +1,7 @@
 // 「指揮中心」 Taiwan Command as a campaign plugin (docs/CAMPAIGN_API.md). The director: cold open, one act per
 // epidemic phase, frontline Case Files offered at the right moments, scenario objectives, the ending and the cast.
 // Pure logic: everything visible goes through ctx.queue / ctx.hud or through the injected `ui` (browser only).
+import { counterfactualOf, homePopM } from '../counterfactual.js';
 import { fieldEffects } from '../../data/taiwan/field.js';
 import { REGION_CAST, castEpilogues } from '../../data/taiwan/events-regional/cast.js';
 import { counterpartEpilogues } from '../../data/taiwan/events-coordination/cast.js';
@@ -147,7 +148,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       stats: {
         deaths: nat.deaths ?? summary.deaths?.actual ?? 0, reportedDeaths: nat.reportedDeaths ?? 0, infections: nat.infections ?? 0, reportedCases: nat.reportedCases ?? 0,
         counterfactualDeaths: nat.counterfactualDeaths ?? summary.deaths?.counterfactual ?? null, deathsPerMillion: nat.deathsPerMillion ?? 0, hospOverloadDays: nat.hospOverloadDays ?? 0,
-        vaxCoverage: nat.vaxCoverage ?? 0, trust: nat.trust ?? 0, economy: nat.minEconomy ?? nat.economy ?? 1, closedDays: nat.closedDays ?? 0, briefings: nat.briefings ?? 0, briefingsMissed: nat.briefingsMissed ?? 0,
+        vaxCoverage: nat.vaxCoverage ?? 0, trust: nat.trust ?? 0, economy: nat.minEconomy ?? nat.economy ?? 1, closedDays: nat.closedDays ?? 0, briefing: nat.briefing && typeof nat.briefing === 'object' ? { total: nat.briefing.total | 0, inPerson: nat.briefing.inPerson | 0, delegated: nat.briefing.delegated | 0 } : null, briefings: nat.briefings ?? 0, briefingsMissed: nat.briefingsMissed ?? 0,
         peakBurnout: nat.peakBurnout ?? 0, decisions: summary.stats?.decisions ?? 0, actions: summary.stats?.actions ?? 0,
       },
       meters: Object.entries(nat.meters || {}).map(([id, value]) => ({ id, value: Math.round(value) })),
@@ -155,6 +156,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       acts: st.acts.map((a) => ({ phase: a.phase, day: a.day, name: PHASES[a.phase]?.name || null })),
       cases: st.cf.done.map((d) => ({ ...d, title: caseById.get(d.id)?.title || null })),
       cast, counterparts, series: seriesOf(summary), history: scenario.history || null,
+      cf: counterfactualOf(summary, homePopM(ctx.sim.world, 'TWN')),
     };
   }
 

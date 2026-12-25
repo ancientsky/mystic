@@ -3,8 +3,9 @@ import { bus } from './core/bus.js';
 import { settings, resolveQuality, migrateHudPrefs } from './core/settings.js';
 import { storage } from './core/storage.js';
 import { profile } from './core/profile.js';
+import { createPwa, isSlowConnection } from './core/pwa.js';
 import { createShortcuts } from './core/shortcuts.js';
-import { setLang, getLang, getLangInfo, detectLang, t, onLangChange } from './i18n/index.js';
+import { setLang, getLang, getLangInfo, detectLang, t, hasKey, onLangChange } from './i18n/index.js';
 import { h, T, text, animate } from './ui/kit/dom.js';
 import { setUiSound } from './ui/kit/sound.js';
 import { createToasts, createSubtitles, readingTime, isModalOpen, Modal, confirmDialog } from './ui/kit/overlay.js';
@@ -174,6 +175,8 @@ async function startGame(arg) {
     bus.emit('session:start', app.session);
     return app.session;
   } catch (e) {
+    // A save that fails validation is a bad file, not a crash.
+    if (e?.code === 'sim.save.invalid') { console.warn('[save] refused:', e.message); await quitToTitle(); app.audio.sfx('ui.error'); toasts.show({ tone: 'critical', title: T('sim.save.invalid') }); return null; }
     showFatal(e, { app, recoverable: true }); await quitToTitle();
     return null;
   } finally { starting = false; curtain(false); }
@@ -239,21 +242,22 @@ async function boot() {
   settings.onChange(applySetting);
   app.ui.router.onChange((name) => frameGlobe(app, name)); bus.on('ui:resize', () => { if (!app.session) frameGlobe(app, app.ui.router.current()); });
   globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => applySetting('reducedMotion'));
-  const screen = BootScreen(app); const wrap = h('div', { class: 'screen-wrap' }, screen.el); $('screen-root').append(wrap);
+  const slow = isSlowConnection(); const lite = slow && settings.get('quality') === 'auto'; const audioQ = lite && settings.get('audioQuality') === 'auto' ? 'low' : settings.get('audioQuality');
+  const screen = BootScreen(app, { note: lite ? 'ui.boot.lite' : slow ? 'ui.boot.slow' : null }); const wrap = h('div', { class: 'screen-wrap' }, screen.el); $('screen-root').append(wrap);
   $('preboot')?.remove();
 
   // Weighted progress: catalogs 10 %, world data 15 %, audio 5 %, renderer assets 70 %.
   const part = { sim: 0, world: 0, audio: 0, render: 0 }; const weight = { sim: 0.1, world: 0.15, audio: 0.05, render: 0.7 };
-  const step = (k, v, key) => { part[k] = Math.max(part[k], v); screen.setProgress(Object.keys(part).reduce((a, x) => a + part[x] * weight[x], 0), key); };
+  const step = (k, v, key) => { part[k] = Math.max(part[k], v); screen.part(k, part[k]); screen.setProgress(Object.keys(part).reduce((a, x) => a + part[x] * weight[x], 0), key); };
   const jobs = [
     optional(() => import('./sim/index.js'), 'sim').then((m) => { app.sim = m; app.catalogs = buildCatalogs(m); step('sim', 1, 'ui.boot.stage.world'); }),
     optional(() => import('./data/world/index.js'), 'world').then(async (m) => { app.world = m ? await optional(() => m.loadWorld('./'), 'world data') : null; step('world', 1, 'ui.boot.stage.globe'); }),
-    optional(() => import('./audio/index.js'), 'audio').then((m) => { if (m) { try { app.audio = m.createAudio({ quality: settings.get('audioQuality') }); app.audio.prepare?.()?.catch?.(() => {}); } catch (e) { console.warn('[boot] audio', e); } } applyAudio(); step('audio', 1); }),
+    optional(() => import('./audio/index.js'), 'audio').then((m) => { if (m) { try { app.audio = m.createAudio({ quality: audioQ }); app.audio.prepare?.()?.catch?.(() => {}); } catch (e) { console.warn('[boot] audio', e); } } applyAudio(); step('audio', 1); }),
     (async () => {
       app.webgl = hasWebGL2();
       const m = app.webgl ? await optional(() => import('./render/index.js'), 'renderer') : null;
       if (m) tiers = (await optional(() => import('./render/quality.js'), 'quality tiers'))?.TIERS ?? null;
-      if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: resolveQuality(settings.get('quality')), assetsBase: './assets/', onProgress: (p) => step('render', Math.min(0.98, typeof p === 'number' ? p : (p?.progress ?? (p?.total ? p.loaded / p.total : 0))), 'ui.boot.stage.globe') }); gateDof(app.renderer); } catch (e) { console.warn('[boot] renderer failed', e); } }
+      if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: resolveQuality(settings.get('quality')), assetsBase: './assets/', onProgress: (p, key) => step('render', Math.min(0.98, p), hasKey(key ?? '') ? key : 'ui.boot.stage.globe') }); gateDof(app.renderer); } catch (e) { console.warn('[boot] renderer failed', e); } }
       if (!app.renderer) app.renderer = createFallbackRenderer(canvas);
       step('render', 1);
     })(),
@@ -271,8 +275,26 @@ async function boot() {
   if (!settings.get('calibrated')) await new Promise((done) => { app.ui.router.reset('calibrate', { first: true, done }); });
   app.ui.router.reset('title');
   if (!app.webgl) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.body'), timeout: 12000 });
+  else if (app.renderer.isFallback) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.failed'), timeout: 0, action: { label: T('ui.reload'), onClick: () => location.reload() } });
   if (innerWidth <= 760 && innerHeight > innerWidth) app.ui.toasts.show({ title: T('ui.portrait'), icon: 'refresh', timeout: 9000 });
   bus.emit('app:ready', app);
+  startPwa({ light: slow });
+}
+/* ---------- Offline play and updates ---------- */
+/** An update is offered on the title only, never during an operation, and is used only when the player accepts it. */
+function startPwa({ light }) {
+  const toasts = app.ui.toasts; const later = globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 3000);
+  app.pwa = createPwa({
+    canUpdate: () => !app.session && !starting && app.ui.router.current() === 'title' && html.dataset.cine !== 'on',
+    onUpdate: (apply) => toasts.show({ title: T('ui.update.title'), message: T('ui.update.body'), icon: 'refresh', timeout: 0, action: { label: T('ui.update.apply'), onClick: async () => {
+      if (app.session || starting) return; // started a game with the notice still open: it comes back on the next title
+      if (!(await apply()).ok) toasts.show({ tone: 'warning', title: T('ui.update.tabs') });
+    } } }),
+    onOfflineReady: () => { if (!app.session) toasts.show({ tone: 'success', title: T('ui.offline.ready') }); },
+    warmOptions: () => ({ lang: getLang(), light, hd: !light && ['high', 'ultra'].includes(app.renderer.getQuality?.()) }),
+  });
+  app.ui.router.onChange(() => app.pwa.check()); bus.on('session:end', () => app.pwa.check());
+  later(() => app.pwa.start());
 }
 function applyAudio() { setUiSound((name) => app.audio.sfx(name)); for (const k of ['volMaster', 'muted', 'outputMode', 'calmAudio', 'voices', 'voiceEnabled']) applySetting(k); }
 

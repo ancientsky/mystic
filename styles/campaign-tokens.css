@@ -2,17 +2,18 @@
    (docs/CAMPAIGN_API.md §7b). Loaded right after tokens.css; nothing here paints by itself.
 
    Type system
-     --film-display   titles. Orbitron carries Latin only; CJK titles fall through to the system CJK sans at 700 with
-                      wide tracking, which is how a film title card sets Chinese and Japanese.
+     --film-display   titles. Orbitron carries Latin; Chinese and Japanese use the bundled Ming faces (--cjk-title in
+                      tokens.css, applied by type.css) with wide tracking, as on a film title card.
      --film-serif     narration, endings, letters: a book face per script. Latin: Iowan / Palatino. zh-TW: Songti /
-                      Noto Serif CJK TC / PMingLiU. ja: Hiragino Mincho / Yu Mincho. Falls back to the UI stack.
+                      Noto Serif CJK TC, then the bundled face (never PMingLiU, a bitmap at text sizes).
+                      ja: Hiragino Mincho / Yu Mincho, then the bundled face.
      --font-ui        (tokens.css) instruments and labels. Rajdhani has no CJK: --cjk supplies it, JP faces first in ja.
      numerals         .num (tabular) everywhere a figure can change in place.
-   Bundled fonts cover Basic Latin only; every CJK glyph comes from the system. The stacks below are ordered so that a
+   Instruments, labels and running text take their CJK glyphs from the system. The stacks below are ordered so that a
    Traditional Chinese page never picks a Japanese or Simplified face first, and the other way round. */
 :root {
   --film-display: var(--font-display);
-  --film-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', 'PMingLiU', serif, var(--cjk);
+  --film-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', var(--cjk-title), var(--cjk);
   --film-track-title: .12em;      /* display titles */
   --film-track-kicker: .34em;     /* small caps lines above a title */
   --film-track-label: .14em;      /* instrument labels */
@@ -25,7 +26,7 @@
   --film-prose: clamp(1.12rem, 1.25vw, 1.3rem);
 
   /* depth: one sheet of smoked glass, lit from above; no outlines */
-  --film-glass: linear-gradient(180deg, rgb(16 26 44 / .58), rgb(7 12 22 / .74) 46%, rgb(5 9 17 / .82));
+  --film-glass: linear-gradient(180deg, rgb(14 23 40 / .7), rgb(7 12 22 / .8) 46%, rgb(5 9 17 / .86));
   --film-glass-strong: linear-gradient(180deg, rgb(18 30 50 / .82), rgb(6 10 19 / .94) 52%);
   --film-edge: inset 0 1px 0 rgb(255 255 255 / .09), inset 0 0 0 1px rgb(150 200 240 / .045);
   --film-shadow: 0 1.4rem 3.6rem rgb(0 0 0 / .5), 0 .2rem .6rem rgb(0 0 0 / .35);
@@ -52,8 +53,9 @@
   --film-lh-title: 1.28; --film-lh-prose: 1.86; --film-w-title: 700;
 }
 :lang(ja) {
-  --cjk: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Noto Sans JP', 'Noto Sans CJK JP', 'Meiryo', sans-serif;
-  --film-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif, var(--cjk);
+  --cjk: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+  --cjk-title: 'Mystic Serif JP', 'Mystic Serif Fallback', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --film-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', var(--cjk-title), var(--cjk);
 }
 
 /* ---- skins ---- */

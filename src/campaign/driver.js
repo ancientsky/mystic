@@ -19,6 +19,8 @@
 //     debrief: (ctx, model) => Promise<next>,
 //     state,                            driver state from a save
 //   }) → plugin (docs/CAMPAIGN_API.md §3) with `.story` for the campaign's panels
+import { playEpilogue } from './epilogue.js';
+import { counterfactualOf } from './counterfactual.js';
 import { loc, locNow } from './loc.js';
 
 const MAX_HISTORY = 400;
@@ -104,7 +106,7 @@ export function createRunnerCampaign(app, o) {
     if (concluded || destroyed) return;
     concluded = true;
     let model = null;
-    try { model = o.conclude(ctx.sim.summarize()); } catch (e) { console.error(`[campaign:${o.id}] conclude`, e); }
+    try { const sum = ctx.sim.summarize(); model = o.conclude(sum); if (model && !model.cf) model.cf = counterfactualOf(sum); } catch (e) { console.error(`[campaign:${o.id}] conclude`, e); }
     mem.result = model;
     ctx.finish(model ? { endingId: model.endingId, tone: model.tone } : null);
   }
@@ -199,8 +201,10 @@ export function createRunnerCampaign(app, o) {
       ctx = c;
       let model = mem.result;
       if (!model) { try { model = o.conclude(summary); concluded = true; mem.result = model; } catch (e) { console.error(e); } }
+      if (model && !model.cf) { try { model.cf = counterfactualOf(summary); } catch { /* optional */ } }
       if (!model) return { handled: true, next: 'title' };
       let next = 'title';
+      if (model) await playEpilogue(app, model, { summary });
       try { next = await o.debrief(c, model, api); } catch (e) { console.error(`[campaign:${o.id}] debrief`, e); }
       return { endingId: model.endingId, tone: model.tone, handled: true, next: next || 'title' };
     },

@@ -1,17 +1,53 @@
 {
-  "name": "MYSTIC: Outbreak Command",
+  "name": "MYSTIC 疫戰指揮",
   "short_name": "MYSTIC",
-  "description": "A cinematic 3D outbreak-response command simulation built on real epidemiology.",
+  "description": "以真實流行病學為基礎的 3D 疫情指揮模擬。A cinematic 3D outbreak-response command simulation built on real epidemiology.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#05080f",
   "theme_color": "#05080f",
-  "categories": ["games", "education"],
+  "categories": [
+    "games",
+    "education"
+  ],
   "icons": [
-    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" },
-    { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "lang": "zh-TW",
+  "dir": "ltr",
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }

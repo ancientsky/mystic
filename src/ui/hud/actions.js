@@ -3,6 +3,7 @@
 // from the current scope or from a click on the globe, and the last step shows cost / availability from previewAction.
 import { h, T, t, icon, costChips, reasonText, Pips, sig, countryName, regionName, fmtNum, setKids, addKids } from './util.js';
 import { ProgressRing } from '../kit/display.js';
+import { getLang, hasKey } from '../../i18n/index.js';
 import { uiSound } from '../kit/sound.js';
 
 export const CAT_ICON = { surveillance: 'radar', field: 'users', npi: 'shield', health: 'hospital', research: 'flask', vaccine: 'syringe', comms: 'megaphone', governance: 'scales' };
@@ -18,9 +19,24 @@ function catalogFor(sim, type) {
     case 'program': return sim.SURV_PROGRAMS.map((x) => ({ value: x.id, labelKey: x.nameKey, descKey: x.descKey }));
     case 'level': return [0, 1, 2, 3].map((v) => ({ value: v, labelKey: `sim.level.${v}` }));
     case 'advisory': return [0, 1, 2].map((v) => ({ value: v, labelKey: `sim.advisory.${v}` }));
+    // national parameters (SIM_API §13): fixed lists the engine does not expand for a second step
+    case 'alert': return [0, 1, 2, 3, 4].map((v) => ({ value: v, labelKey: `sim.nat.alert.${v}` }));
+    case 'strategy': return ['zero', 'coexist', 'none'].map((v) => ({ value: v, labelKey: `sim.nat.strategy.${v}` }));
+    case 'tier': return (sim.BORDER_TIERS || []).map((x) => ({ value: x.id, labelKey: `sim.nat.tier.${x.id}` }));
+    case 'btest': case 'bcrew': return [0, 1, 2].map((v) => ({ value: v, labelKey: `sim.nat.${type}.${v}` }));
+    case 'qdays': return [0, 7, 10, 14].map((v) => ({ value: v, labelKey: `sim.nat.qdays.${v}` }));
+    case 'vsource': return ['a', 'b', 'pool'].map((v) => ({ value: v, labelKey: `sim.nat.vsource.${v}` }));
+    case 'vpriority': return (sim.VAX_PRIORITIES || []).map((v) => ({ value: v, labelKey: `sim.nat.vpriority.${v}` }));
+    case 'stance': return (sim.BRIEF_STANCES || []).map((v) => ({ value: v, labelKey: `sim.nat.stance.${v}` }));
+    case 'toggle': return [1, 0].map((v) => ({ value: v, labelKey: `sim.toggle.${v}` }));
     default: return [];
   }
 }
+/** A pack action has no keys: its name and description are trilingual objects ({ zh, en, ja }). */
+const tri = (o) => () => { const l = getLang(); const k = l === 'zh-TW' ? 'zh' : l; return String(o?.[k] ?? o?.en ?? o?.zh ?? ''); };
+const nameOf = (d) => (d.nameKey ? T(d.nameKey) : d.name && typeof d.name === 'object' ? T(tri(d.name)) : T('hud.act.order'));
+const descOf = (d) => (d.descKey ? T(d.descKey) : d.desc && typeof d.desc === 'object' ? T(tri(d.desc)) : '');
+const pickLabel = (type) => (hasKey(`hud.act.pick.${type}`) ? T(`hud.act.pick.${type}`) : hasKey(`national.desk.param.${type}`) ? T(`national.desk.param.${type}`) : T('hud.act.pick.option'));
 const DESC_FOR = { program: (v) => `sim.surv.${v}.desc`, task: (v) => `sim.task.${v}.desc`, npi: (v) => `sim.npi.${v}.desc`, policy: (v) => `sim.vaxpol.${v}.desc`, tech: (v) => `sim.tech.${v}.desc` };
 
 /**
@@ -66,11 +82,11 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
   const setStep = (d, chosen) => { wizard.set(d.id, { chosen }); update(true); };
   async function finish(d, sc, chosen) { wizard.delete(d.id); await game.perform(baseAction(d, sc, chosen), d); update(true); }
   async function pickCountry(d, sc, chosen, last) {
-    const id = await game.pickTarget({ titleKey: d.nameKey });
+    const id = await game.pickTarget({ titleKey: d.nameKey || 'hud.act.order' });
     if (!id) { update(true); return; }
     if (last) await finish(d, sc, { ...chosen, country: id }); else setStep(d, { ...chosen, country: id });
   }
-  const refuse = (d, reason, cooldown) => { uiSound('ui.error'); game.notify({ tone: 'warning', title: T(d.nameKey), message: reasonText(reason, cooldown) }); };
+  const refuse = (d, reason, cooldown) => { uiSound('ui.error'); game.notify({ tone: 'warning', title: nameOf(d), message: reasonText(reason, cooldown) }); };
 
   function optionButton(d, sc, p, o, chosen, last) {
     const action = { ...baseAction(d, sc, chosen), [p.name]: o.value };
@@ -85,7 +101,7 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
       title: !avail ? reasonText(reason, cooldown) : descKey ? T(descKey) : undefined,
       on: { click: () => { if (!avail) { refuse(d, reason, cooldown); return; } uiSound('ui.click'); const next = { ...chosen, [p.name]: o.value }; if (last) finish(d, sc, next); else setStep(d, next); } },
     },
-    h('span', { class: 'act-opt-main' }, h('span', { class: 'act-opt-label' }, T(o.labelKey, o.params)), pips,
+    h('span', { class: 'act-opt-main' }, h('span', { class: 'act-opt-label' }, o.name && typeof o.name === 'object' && !o.params ? T(tri(o.name)) : T(o.labelKey, o.params)), pips,
       o.status && h('span', { class: ['tag', `tag-${o.status}`] }, T(`sim.teamst.${o.status}`))),
     h('span', { class: 'act-opt-side' }, !avail ? h('span', { class: 'act-why' }, reasonText(reason, cooldown)) : last ? costChips(cost, { showFree: false }) : icon('chevronRight')));
   }
@@ -104,17 +120,17 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
     const ring = d.cooldown && d.cooldownDays ? ProgressRing({ value: d.cooldown / d.cooldownDays, size: 2.1, tone: 'amber', text: () => String(d.cooldown), label: T('hud.reason.cooldown', { n: d.cooldown }) }) : null;
     const head = h('header', { class: 'act-head' },
       h('span', { class: 'act-icon' }, icon(CAT_ICON[d.cat] || 'target')),
-      h('div', { class: 'act-title' }, h('h4', null, T(d.nameKey)),
+      h('div', { class: 'act-title' }, h('h4', null, nameOf(d)),
         picked.length ? h('div', { class: 'act-crumbs' }, picked.map((p) => h('span', { class: 'chip chip-sel' }, crumb(p, chosen[p.name]))),
           h('button', { type: 'button', class: 'link-btn', dataset: { akey: `${d.id}|back` }, on: { click: () => { wizard.delete(d.id); update(true); } } }, T('hud.act.restart'))) : null),
       ring);
-    const body = h('div', { class: 'act-body' }, h('p', { class: 'act-desc' }, T(d.descKey)));
+    const body = h('div', { class: 'act-body' }, h('p', { class: 'act-desc' }, descOf(d)));
     if (step && step.type !== 'country') {
       const firstEnum = d.params.find((p) => p.type !== 'country' && p.type !== 'scope');
       let opts = step === firstEnum && d.options ? d.options : catalogFor(sim, step.type);
       let hidden = 0;
       if (opts.length > maxOptions) { const on = opts.filter((o) => o.available !== false); const keep = (on.length ? on : opts).slice(0, maxOptions); hidden = opts.length - keep.length; opts = keep; }
-      addKids(body, h('div', { class: 'act-step' }, T(`hud.act.pick.${step.type}`)),
+      addKids(body, h('div', { class: 'act-step' }, pickLabel(step.type)),
         opts.length ? h('div', { class: ['act-opts', (step.type === 'level' || step.type === 'advisory') && 'act-opts-row'] }, opts.map((o) => optionButton(d, sc, step, o, chosen, last)))
           : h('p', { class: 'act-why' }, reasonText(d.reason || 'sim.reason.no_options')),
         hidden > 0 ? h('p', { class: 'act-more' }, T('hud.act.more', { n: hidden })) : '');

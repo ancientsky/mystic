@@ -20,6 +20,7 @@ export function classify(ev) {
 export function toEntry(ev) {
   if (!ev || typeof ev.key !== 'string') return null;
   const e = { d: ev.day | 0, t: String(ev.type || 'news'), k: ev.key, s: SEVS.has(ev.sev) ? ev.sev : 'info', c: classify(ev) };
+  if (ev.overseas === true) e.o = 1;                 // national games: an item from abroad (SIM_API §16.1)
   if (ev.params && typeof ev.params === 'object') e.p = ev.params;
   if (Number.isInteger(ev.ci) && ev.ci >= 0) e.ci = ev.ci;
   if (ev.type === 'advisor' && typeof ev.who === 'string') e.w = ev.who;
@@ -79,6 +80,7 @@ export function sanitizeLog(list) {
     const p = cleanParams(e.p); if (p) c.p = p;
     if (Number.isInteger(e.ci) && e.ci >= 0 && e.ci < 100000) c.ci = e.ci;
     if (typeof e.w === 'string') c.w = e.w.slice(0, 16);
+    if (e.o === 1) c.o = 1;
     if (typeof e.tk === 'string' && KEY_OK.test(e.tk)) { c.tk = e.tk; const tp = cleanParams(e.tp); if (tp) c.tp = tp; }
     out.push(c);
   }

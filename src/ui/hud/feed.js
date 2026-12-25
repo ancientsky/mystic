@@ -11,8 +11,8 @@ export function Ticker(ctx) {
     h('span', { class: 'ticker-tag' }, h('i', { class: 'ticker-dot' }), T('hud.ticker.live')), day, line, count);
   const queue = []; let timer = 0; let current = null; let alive = true;
   function show(e) {
-    current = e; data(el, 'tone', SEV_TONE[e.s] || 'mute');
-    txt(day, game.dateOf(e.d)); setKids(line, h('span', { class: 'ticker-text' }, e.tk ? h('b', null, T(e.tk, e.tp), ' › ') : null, T(e.k, e.p)));
+    current = e; data(el, 'tone', SEV_TONE[e.s] || 'mute'); cls(el, 'is-overseas', !!e.o);
+    txt(day, game.dateOf(e.d)); setKids(line, h('span', { class: 'ticker-text' }, e.tk ? h('b', null, T(e.tk, e.tp), ' › ') : e.o ? h('span', { class: 'tag-overseas' }, T('sim.nat.tag.overseas')) : null, T(e.k, e.p)));
     txt(count, queue.length ? `+${queue.length}` : '');
   }
   function pump() {
@@ -26,6 +26,7 @@ export function Ticker(ctx) {
     push(e) {
       if (!alive || !e) return;
       if (e.t === 'advisor' || e.t === 'decisionResult') return;
+      if (e.o && e.s !== 'crit' && e.s !== 'critical' && queue.length >= 2) return;      // overseas items stay sparse: never a backlog of them
       if (queue.length >= 6) { const i = queue.findIndex((x) => x.s === 'flavor' || x.s === 'info'); queue.splice(i >= 0 ? i : 0, 1); }
       queue.push(e); txt(count, current ? `+${queue.length}` : '');
       if (!timer) pump();

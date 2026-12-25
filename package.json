@@ -8,6 +8,7 @@
     "serve": "node scripts/serve.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "build:vendor": "node scripts/build-vendor.mjs",
+    "build:fonts": "node scripts/build-fonts.mjs",
     "build:geo": "python3 scripts/build-geo.py"
   },
   "devDependencies": {
@@ -15,6 +16,7 @@
     "@fontsource/orbitron": "^5.3.1",
     "@fontsource/rajdhani": "^5.3.1",
     "esbuild": "^0.28.2",
+    "subset-font": "^2.10.0",
     "three": "^0.170.0"
   }
 }

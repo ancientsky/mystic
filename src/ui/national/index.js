@@ -1,4 +1,5 @@
 // Browser-side presenters of the national campaigns (docs/NATIONAL_CAMPAIGN.md). Loaded lazily with a campaign.
+import { playEpilogue } from '../../campaign/epilogue.js';
 import { T } from '../kit/dom.js';
 import { card } from '../campaign/present.js';
 import { createStage } from './stage.js';
@@ -14,7 +15,7 @@ export function presenters(app, { kind, stage, national = true, replay }) {
     stage,
     hud: (model) => (national ? nationalHud({ model, stage }) : globalHistoryHud({ model, stage })),
     orders: (ctx, model) => card(app, { kicker: T(`${kind}.orders.kicker`), title: T(`${kind}.orders.title`), body: ordersBody(model), size: 'lg', class: 'nd-orders', actions: [{ id: 'ok', labelKey: `${kind}.orders.begin`, primary: true, icon: 'play' }] }),
-    debrief: (ctx, model) => showNationalDebrief(app, model, { replay }),
+    debrief: async (ctx, model) => { await playEpilogue(app, model, { year: model.year, lat: model.origin?.lat, lon: model.origin?.lon }); return showNationalDebrief(app, model, { replay }); },
   };
 }
 

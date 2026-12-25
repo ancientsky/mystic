@@ -1,5 +1,6 @@
 // Persisted, validated player settings (`mystic.settings.v1`).
 import { safeParse, isObject, defaultBackend } from './safejson.js';
+import { isSlowConnection } from './pwa.js';
 
 export const SETTINGS_KEY = 'mystic.settings.v1';
 const LANG_CODES = ['zh-TW', 'en', 'ja'];
@@ -47,9 +48,10 @@ export function migrateSettings(data) {
   }
   return out;
 }
-/** The render tier to start with. 'auto' is a guess from the machine; the renderer corrects it while running. */
+/** The render tier to start with. 'auto' is a guess from the machine and the connection; the renderer corrects it while running. */
 export function resolveQuality(q, nav = globalThis.navigator) {
   if (q !== 'auto') return q;
+  if (isSlowConnection(nav)) return 'low';
   return (nav?.hardwareConcurrency ?? 8) <= 4 || (nav?.deviceMemory ?? 8) <= 4 ? 'medium' : 'high';
 }
 /** Radio and advisor switches used to live in the profile (`hud.*`). Moves them once; returns true when it did. */

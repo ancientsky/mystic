@@ -23,6 +23,8 @@ jobs:
           mkdir _site
           rsync -a --exclude='.git*' --exclude='node_modules' --exclude='tests' --exclude='scripts' --exclude='docs' --exclude='dev' --exclude='_site' --exclude='package*.json' ./ _site/
           touch _site/.nojekyll
+          node scripts/build-sw.mjs _site
+          mkdir -p _site/dev && cp -r dev/audio-demo.html dev/audio-demo.js dev/audio-demo.css dev/audio-lab.js dev/audio-r1 _site/dev/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

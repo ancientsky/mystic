@@ -7,6 +7,8 @@ import { createHistoryPlugin } from '../../src/campaign/history/plugin.js';
 import { HISTORY_STRINGS } from '../../src/campaign/history/strings.js';
 import { HISTORY_CARD } from '../../src/campaign/history/strings-card.js';
 import { readFileSync, readdirSync } from 'node:fs';
+import * as SHIPPED_EVENTS_EN from '../../src/i18n/locales/en/events.js';
+const SHIPPED_EVENT_TEXT = SHIPPED_EVENTS_EN.default || Object.values(SHIPPED_EVENTS_EN)[0] || {};
 
 const PLAYABLE = ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021'];
 const src = (dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(new URL(dir + f, import.meta.url), 'utf8')).join('\n');
@@ -49,7 +51,7 @@ for (const id of PLAYABLE) {
     assert.equal(built.config.coreEvents, false);
     assert.equal(built.span, spanOf(built.campaign));
     checkTables(built.strings, `HISTORY_TEXT ${id}`);
-    for (const ev of built.content.extraEvents) for (const k of [ev.titleKey, ev.bodyKey, ...(ev.choices || []).map((c) => c.labelKey)]) if (typeof k === 'string') assert.ok(built.strings.en[k] !== undefined, `event text ${k}`);
+    for (const ev of built.content.extraEvents) for (const k of [ev.titleKey, ev.bodyKey, ...(ev.choices || []).map((c) => c.labelKey)]) if (typeof k === 'string') assert.ok(built.strings.en[k] !== undefined || SHIPPED_EVENT_TEXT[k] !== undefined, `event text ${k}`);   // light events use the shipped locale
     const mk = (state) => createHistoryPlugin({ built, seed: state ? 'another-seed' : 'h', state, world: national ? world : null, loadCase: loadCaseFile });
 
     const plugin = mk();

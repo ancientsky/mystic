@@ -59,7 +59,11 @@ export async function buildHistoryContent(campaignId) {
   if (!c || c.status !== 'playable') throw Object.assign(new Error('history.error.locked'), { code: 'history.error.locked' });
   const span = spanOf(c);
   const sim = clone(c.sim);
-  const content = { extraEvents: sim.extraEvents || [] };
+  // the light events carry their own era conditions, so a replay only ever sees the variants that fit its year
+  let light = [];
+  try { light = (await import('../../data/events/index.js')).EVENT_THEMES?.light || []; } catch { /* the pack is optional */ }
+  const own = new Set((sim.extraEvents || []).map((e) => e.id));
+  const content = { extraEvents: [...(sim.extraEvents || []), ...light.filter((e) => !own.has(e.id))] };
   delete sim.extraEvents;
   // the pack's own decision events only: the engine's built-in dilemmas are written for the present day
   const config = { ...sim, coreEvents: false, maxDays: Math.max(60, span + 45), ...content };

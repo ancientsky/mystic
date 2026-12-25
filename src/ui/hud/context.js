@@ -146,7 +146,7 @@ export function Context(ctx) {
       p.__lines = lineSig;
       const kv = (k, val, tone) => h('div', { class: 'kv' }, h('span', { class: 'kv-k' }, t(k)), h('b', { class: tone ? `is-${tone}` : '' }, val));
       setKids(p.lines, 
-        kv('hud.ctx.pheic', g.pheic.active ? t('hud.ctx.pheicOn', { date: dateOf(v, g.pheic.declaredDay) }) : g.pheic.endedDay >= 0 ? t('hud.ctx.pheicEnded') : g.pheic.committeeDay >= 0 ? t('hud.ctx.pheicCommittee') : t('hud.ctx.pheicOff'), g.pheic.active ? 'red' : ''),
+        v.terms?.pheic && v.terms.pheic.key === null ? null : kv('hud.ctx.pheic', g.pheic.active ? t('hud.ctx.pheicOn', { date: dateOf(v, g.pheic.declaredDay) }) : g.pheic.endedDay >= 0 ? t('hud.ctx.pheicEnded') : g.pheic.committeeDay >= 0 ? t('hud.ctx.pheicCommittee') : t('hud.ctx.pheicOff'), g.pheic.active ? 'red' : ''),
         kv('hud.ctx.advisory', t(`sim.advisory.${g.travelAdvisory || 0}`)),
         kv('hud.ctx.vaccine', g.vaccine.ready ? t('hud.ctx.vaccineOn', { ve: fmtPct(g.vaccine.efficacy, 0), rate: fmtCompact(g.vaccine.dosesPerDay, 1) }) : t('hud.ctx.vaccineOff'), g.vaccine.ready ? 'green' : ''),
         kv('hud.ctx.policy', t(`sim.vaxpol.${g.vaccine.policy}.name`)),

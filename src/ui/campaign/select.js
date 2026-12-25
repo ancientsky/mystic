@@ -29,8 +29,14 @@ const two = (n) => String(n).padStart(2, '0');
 export function CampaignSelectScreen(app) {
   const scope = createScope(); watchGrain(app);
   const chosen = {};                                // campaignId → { optionId: value }
-  const stills = new Map();                         // campaignId → data: URL of the key art once it has been on screen
-  let starting = false; let current = null; let flyTimer = 0; let stillTimer = 0; let gone = false;
+  // campaignId → data: URL of the key art once it has been on screen; remembered between visits so the rail is never
+  // blank twice (only our own JPEG thumbnails are ever read back)
+  const STILLS_KEY = 'mystic.campaign.stills';
+  const okStill = (u) => typeof u === 'string' && u.length < 90000 && u.startsWith('data:image/jpeg;base64,');
+  const stills = new Map();
+  try { const raw = JSON.parse(localStorage.getItem(STILLS_KEY) || '{}'); for (const k of Object.keys(raw || {}).slice(0, 12)) if (/^[a-z0-9-]{2,24}$/.test(k) && okStill(raw[k])) stills.set(k, raw[k]); } catch { /* none yet */ }
+  const keepStills = () => { try { localStorage.setItem(STILLS_KEY, JSON.stringify(Object.fromEntries(stills))); } catch { /* full or unavailable */ } };
+  let starting = false; let touched = false; let current = null; let flyTimer = 0; let stillTimer = 0; let gone = false;
   const r = () => app.renderer;
   const call = (fn) => { try { return fn(); } catch { return undefined; } };
   const reduced = () => !!app.settings.isReducedMotion?.();
@@ -81,7 +87,7 @@ export function CampaignSelectScreen(app) {
   function tabOf(def, index) {
     const still = stills.get(def.id);
     return h('button', { type: 'button', class: ['csel-tab', def.status !== 'ready' && 'is-coming'], id: `csel-tab-${def.id}`, role: 'tab', 'aria-selected': String(current === def.id), 'aria-controls': `csel-panel-${def.id}`, tabIndex: current === def.id ? 0 : -1,
-      dataset: { campaignTab: def.id, accent: def.accent }, on: { click: () => focusOn(def.id, true), pointerenter: () => focusOn(def.id, false), focus: () => focusOn(def.id, false) } },
+      dataset: { campaignTab: def.id, accent: def.accent }, on: { click: () => { touched = true; focusOn(def.id, true); }, pointerenter: () => { touched = true; focusOn(def.id, false); }, focus: () => focusOn(def.id, false) } },
     still ? h('img', { class: 'csel-still', src: still, alt: '' }) : h('span', { class: 'csel-still csel-still-blank', 'aria-hidden': 'true' }, icon(def.glyph)),
     h('span', { class: 'csel-tab-no num', 'aria-hidden': 'true' }, two(index + 1)),
     h('span', { class: 'csel-tab-text' }, h('span', { class: 'csel-tab-tag' }, T(def.taglineKey)), h('b', null, T(def.titleKey))));
@@ -98,7 +104,7 @@ export function CampaignSelectScreen(app) {
     if (a.glitch && !still) setTimeout(() => { if (!gone && current === def.id) call(() => r().glitch?.(0.6)); }, 2200);
     // once the shot has settled, keep a still of it for this campaign's tab
     clearTimeout(stillTimer);
-    stillTimer = setTimeout(() => { if (gone || current !== def.id) return; const url = call(() => app.captureThumb?.()); if (url && stills.get(def.id) !== url) { stills.set(def.id, url); drawRail(); } }, still ? 400 : 3900);
+    stillTimer = setTimeout(() => { if (gone || current !== def.id) return; const url = call(() => app.captureThumb?.()); if (okStill(url) && stills.get(def.id) !== url) { stills.set(def.id, url); keepStills(); drawRail(); } }, still ? 400 : 3900);
   }
 
   function drawStage() {
@@ -125,7 +131,7 @@ export function CampaignSelectScreen(app) {
     if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') n = (i + 1) % list.length; else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') n = (i - 1 + list.length) % list.length;
     else if (ev.key === 'Home') n = 0; else if (ev.key === 'End') n = list.length - 1;
     if (n < 0) return;
-    ev.preventDefault(); focusOn(list[n].id, false); rail.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+    ev.preventDefault(); touched = true; focusOn(list[n].id, false); rail.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
   });
   function draw() {
     const list = listCampaigns();
@@ -138,7 +144,9 @@ export function CampaignSelectScreen(app) {
   scope.add(onLangChange(() => redraw()));
   call(() => r()?.setInteractive?.(false)); call(() => r()?.setAutoRotate?.(false)); call(() => r()?.stopShots?.());
   draw();
-  loadCampaigns().then(() => { if (!gone) redraw(); });
+  // until every campaign has registered, the stage shows whichever came first: settle on the first in play order
+  // unless the player has already chosen one
+  loadCampaigns().then(() => { if (gone) return; if (!touched) { current = null; draw(); } else redraw(); });
   const page = Page({ app, title: T('campaign.select.title'), kicker: T('campaign.select.kicker'), class: 'page-wide page-campaigns' }, stage, rail);
   page.el.append(h('div', { class: 'csel-shade', 'aria-hidden': 'true' }), FilmGrain());
   queueMicrotask(() => { uiSound('ui.open'); stage.querySelector('[data-campaign-start]')?.focus({ preventScroll: true }); });

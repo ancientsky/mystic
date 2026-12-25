@@ -39,7 +39,7 @@ export function Situation(ctx) {
       series.push({ name: T('hud.sit.projection'), x: pr.x, y: pr.est, color: '--chart-2', dash: [4, 3], width: 1.3 });
       vlines.push({ x: view.day, color: '--ink-3' });
     }
-    const p = view.global.pheic; if (p.declaredDay >= 0) vlines.push({ x: p.declaredDay, color: '--amber', label: 'PHEIC' });
+    const p = view.global.pheic; if (p.declaredDay >= 0 && view.terms?.pheic?.key !== null) vlines.push({ x: p.declaredDay, color: '--amber', label: 'PHEIC' });
     plot.draw({ series, bands, vlines, log: scale === 'log', xMin: Math.max(0, (view.sevenOneSeven.detected ?? 0) - 6), fmtX: (d) => fmtDate(d, view.startISO), fmtY: (v) => (v < 10 ? fmtNum(v, 1) : fmtCompact(v, 1)), empty: T(g.detected ? 'hud.sit.noData' : 'hud.sit.empty') });
     txt(chartNote, t(rates && level > 0 ? 'hud.sit.noteFan' : 'hud.sit.note'));
   }

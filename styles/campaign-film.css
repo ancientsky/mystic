@@ -193,3 +193,22 @@ html[data-motion='reduced'] .ax { animation: none; }
 /* left column: a campaign's widget keeps its full height; the situation sheet takes what is left and scrolls inside */
 .hud-leftcol > .hud-slot:not(.hud-slot-lb) { flex: 0 0 auto; }
 .hud-leftcol > .hud-left { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--film-hair-strong) transparent; }
+
+/* the counterfactual: one quiet block in every debrief */
+.cfb { margin: 1.6rem 0 0; padding: 1.1rem 0 0; border-top: 1px solid var(--film-hair); max-width: 46rem; text-align: left; }
+.cfb-kicker { font-family: var(--film-display); font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2); }
+.cfb-verdict { margin: .45rem 0 .7rem; font-family: var(--film-serif); font-size: 1.2rem; line-height: 1.5; color: var(--ink-1); }
+.cfb[data-verdict='worse'] .cfb-verdict { color: #ffb4a8; } .cfb[data-verdict='better'] .cfb-verdict { color: #b9f0d2; }
+.cfb-figs { display: flex; gap: 2.4rem; flex-wrap: wrap; margin-bottom: .7rem; }
+.cfb-fig { display: grid; gap: .1rem; } .cfb-fig b { font-size: 1.7rem; font-weight: 700; color: var(--ink-1); } .cfb-fig span { font-size: .82rem; color: var(--ink-2); } .cfb-fig i { font-style: normal; font-size: .82rem; color: var(--skin-accent, var(--cyan)); }
+.cfb-factors, .cfb-censures ul { margin: 0 0 .6rem; padding-left: 1.1rem; color: var(--ink-1); font-size: .95rem; line-height: 1.55; }
+.cfb-censures { margin-top: .8rem; } .cfb-censures .num { color: var(--ink-2); margin-right: .3em; }
+.cfb-note { margin: 0; font-size: .8rem; color: var(--ink-2); }
+.cfb.is-compact .cfb-verdict { font-size: 1.05rem; } .cfb.is-compact .cfb-fig b { font-size: 1.3rem; }
+
+/* long debrief pages scroll inside the frame instead of running under the footer */
+.debrief .db-page { max-height: calc(100vh - 11rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--film-hair-strong) transparent; }
+.debrief .db-page.db-ending { overflow: visible; max-height: none; }
+.nd-record .cfb, .nd-versus .cfb { max-width: none; margin-top: 1rem; padding-top: .8rem; }
+.nd-record .cfb.is-compact { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
+.nd-record .cfb.is-compact .cfb-kicker, .nd-record .cfb.is-compact .cfb-note { grid-column: 1 / -1; }

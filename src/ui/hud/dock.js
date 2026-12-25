@@ -22,7 +22,7 @@ export function Dock(ctx) {
   const ext = ctx.ext || {};
   const hiddenDesks = new Set(Array.isArray(ext.hiddenDesks) ? ext.hiddenDesks : []);
   const desks = [...DESKS.filter((d) => !hiddenDesks.has(d.id)),
-    ...(Array.isArray(ext.dockDesks) ? ext.dockDesks : []).filter((d) => d && typeof d.id === 'string' && typeof d.create === 'function').slice(0, 3).map((d) => ({ id: d.id, cats: [], custom: d, labelKey: d.labelKey, icon: d.icon }))];
+    ...(Array.isArray(ext.dockDesks) ? ext.dockDesks : []).filter((d) => d && typeof d.id === 'string' && typeof d.create === 'function').slice(0, 8).map((d) => ({ id: d.id, cats: [], custom: d, labelKey: d.labelKey, icon: d.icon }))];
   const deskById = (id) => desks.find((x) => x.id === id);
   let customPart = null;
   const deskBtns = desks.map((desk, i) => {

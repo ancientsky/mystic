@@ -54,7 +54,7 @@ export function createHud(ctx) {
 
   let view = null; let meta = { threat: 0 }; let modalPanel = null; let modalId = null; let destroyed = false; let unread = 0;
   let hinted = null; let hintTimer = 0;
-  let wasCalm = null;
+  let wasCalm = null; let lastEra = '';
 
   // ---- modal panels (one at a time)
   const MODALS = { tech: TechPanel, teams: TeamsPanel, intel: IntelPanel, log: LogPanel };
@@ -136,6 +136,15 @@ export function createHud(ctx) {
     // progressive disclosure: with nothing detected or pending and a low threat the side sheets recede
     const calm = !v.blocked && !(v.pendingDecisions?.length) && (meta.threat | 0) <= 2 && !v.ended;
     if (calm !== wasCalm) { wasCalm = calm; el.classList.toggle('is-calm', calm); }
+    // era-gated terms and look (SIM_API §16.3): hide what the year does not have, dress the instruments for it
+    const yr = Number.isFinite(v.era?.year) ? v.era.year : 0; const tm = v.terms || {};
+    const eraSig = `${yr}|${tm.pheic?.key === null ? 1 : 0}${tm.sevenOneSeven?.key === null ? 1 : 0}${tm.genomics?.key === null ? 1 : 0}`;
+    if (eraSig !== lastEra) {
+      lastEra = eraSig;
+      el.classList.toggle('no-pheic', tm.pheic?.key === null); el.classList.toggle('no-717', tm.sevenOneSeven?.key === null); el.classList.toggle('no-genomics', tm.genomics?.key === null);
+      const look = !yr ? '' : yr < 1930 ? 'gaslight' : yr < 1990 ? 'typed' : '';
+      if (look) document.documentElement.dataset.era = look; else delete document.documentElement.dataset.era;
+    }
   }
 
   /** New log entry → ticker, advisor card, unread badge. */
@@ -170,6 +179,7 @@ export function createHud(ctx) {
     flicker() { if (destroyed || el.classList.contains('is-signal-lost')) return; el.classList.add('is-signal-lost'); setTimeout(() => el.classList.remove('is-signal-lost'), 700); },
     destroy() {
       clearTimeout(enterTimer);
+      delete document.documentElement.dataset.era;
       document.documentElement.classList.remove('hud-cine', 'hud-quiet');
       if (destroyed) return; destroyed = true;
       clearHighlight(); offLang(); offResize(); closeModalPanel();

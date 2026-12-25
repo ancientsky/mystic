@@ -127,8 +127,21 @@ Charts plot one point per index starting at `x0`; `null` leaves a gap. Chart col
 
 ## 7. Styling
 
-Load order: `tokens.css`, `base.css`, `components.css`, `screens.css`. Add a stylesheet for the HUD in `index.html` after these. Use the tokens (`--cyan`, `--amber`, `--red`, `--green`, `--ink-1..3`, `--glass`, `--s-1..8`, `--fs-*`, `--z-*`), and size in `rem` so that the interface-size setting applies.
+Load order: `tokens.css`, `fonts-cjk.css`, `base.css`, `components.css`, `screens.css`, other sheets, and `type.css` last (it assigns the title faces). Use the tokens (`--cyan`, `--amber`, `--red`, `--green`, `--ink-1..3`, `--glass`, `--s-1..8`, `--fs-*`, `--z-*`), and size in `rem` so that the interface-size setting applies.
 
 - `html[data-palette='cvd']` swaps the alert and chart colours. Read colours for canvas with `cssColor('--red')` at draw time.
 - `html[data-motion='reduced']` shortens CSS animation; `animate()` and the kit honour it too.
 - Utilities: `.panel`, `.bracketed`, `.letterbox.is-on`, `.kicker`, `.num`, `.mono`, `.sr-only`, `.tone-cyan|amber|red|green`.
+
+### Chinese and Japanese type
+
+- Titles use `var(--title-font)`: Orbitron for Latin and digits, then the bundled Ming face (`Mystic Serif TC` for zh-TW, `Mystic Serif JP` for ja). Other tokens: `--cjk-title` (the Ming face alone), `--cjk` (system sans for body text, chosen per platform). A new title class goes into the selector list in `styles/type.css`.
+- The faces contain only the characters the game uses. After adding text run `npm run build:fonts` (downloads two originals on the first run, checks their hashes, fails above 1.2 MiB). A missing character falls back to a system font, and the tests report it.
+- Both faces have one weight. Do not ask for a synthetic bold.
+
+## 8. Boot, offline and updates
+
+- `app.pwa`: `{ start(), check(), canInstall(), install(), onInstallable(fn) }`. Updates are offered on the title only. See `docs/OFFLINE.md`.
+- `BootScreen(app, { note })` has `part(name, 0..1)` for the checklist: `sim`, `world`, `audio`, `render`.
+- New files need no registration: the deploy step lists everything in the site. A new third-party file must be added to `docs/ASSETS.md`, or the tests fail.
+- Security rules for all client code are in `docs/SECURITY.md`; `tests/core/security.test.mjs` enforces them.

@@ -18,12 +18,13 @@ export function SettingsPanel(app) {
   const preview = (lang) => { if (S.get('voiceEnabled')) app.audio.speak(t(`ui.settings.sample.${lang}`), { lang, role: 'narrator', interrupt: true })?.catch?.(() => {}); };
   const tab = (build) => () => { tabScope.destroy(); tabScope = createScope(); return h('div', null, build()); };
   // The check covers the whole screen, so it is only offered outside a running operation.
+  const install = () => { if (app.session || !app.pwa) return null; const el = h('div', null, row('install', Button({ label: T('ui.settings.installBtn'), icon: 'download', onClick: () => app.pwa.install() }))); el.hidden = !app.pwa.canInstall(); tabScope.add(app.pwa.onInstallable((v) => { el.hidden = !v; })); return el; };
   const calibrate = () => !app.session && row('calibrate', Button({ label: T('ui.settings.calibrateBtn'), icon: 'monitor', onClick: () => app.ui.router.go('calibrate') }));
 
   const general = tab(() => [
     row('lang', Segmented({ label: label('lang'), value: getLang(), onChange: (v) => S.set('lang', v), options: LANGS.map((l) => ({ value: l.code, label: l.label, lang: l.bcp47 })) }), false),
     row('autosave', seg('autosave', [0, 7, 14, 30], (v) => (v ? T('ui.nDays', { n: v }) : T('ui.off')))),
-    row('advisors', tog('advisors')), calibrate(),
+    row('advisors', tog('advisors')), calibrate(), install(),
     row('reset', Button({ label: T('ui.settings.resetBtn'), variant: 'danger', icon: 'trash', onClick: resetAll }))]);
   const audio = tab(() => {
     const hint = h('div', { class: 'row-hint' }); const say = (v) => setText(hint, T(`ui.mode.${v}.d`)); say(S.get('outputMode'));

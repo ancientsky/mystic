@@ -7,6 +7,7 @@ import { Button, Segmented } from '../kit/controls.js';
 import { icon } from '../kit/icons.js';
 import { uiSound } from '../kit/sound.js';
 import { FilmGrain, rollNumber } from '../hud/film.js';
+import { CounterfactualBlock } from './counterfactual.js';
 import { t, fmtNum } from '../../i18n/index.js';
 import { loc, locNow } from '../../campaign/loc.js';
 import { paragraphs } from './present.js';
@@ -61,7 +62,8 @@ const PAGES = {
     const col = (key, list, extra) => h('section', { class: 'db-evcol', dataset: { col: key } }, h('h3', null, T(`campaign.debrief.${key}`, { n: list.length })),
       list.length ? h('ul', null, list.map((e) => h('li', null, gradeChip(e.grade), h('div', null, h('b', null, loc(e.title)), extra && e.debunk ? h('p', null, loc(e.debunk)) : null)))) : h('p', { class: 'ev-empty' }, T('campaign.debrief.none')));
     return h('div', { class: 'db-page db-evidence' }, h('div', { class: 'db-kicker' }, T('campaign.debrief.evKicker')), h('h2', null, T('campaign.debrief.evTitle', { found: model.clues.length, total: model.clues.length + model.missed.length })),
-      h('div', { class: 'db-evcols' }, col('clues', model.clues), col('missed', model.missed), col('herrings', model.herrings, true)));
+      h('div', { class: 'db-evcols' }, col('clues', model.clues), col('missed', model.missed), col('herrings', model.herrings, true)),
+      CounterfactualBlock(model.cf, { compact: true }));
   },
   response(model) {
     const tl = model.tools; const st = model.statements || [];

@@ -9,7 +9,7 @@ import { getLang, t, fmtDate, hasKey } from '../i18n/index.js';
 import { createClock, SPEEDS } from './clock.js';
 import { tensionOf, threatLevel, isReceding } from './threat.js';
 import { createLog } from './log.js';
-import { buildSaveMeta, packSave, unpackSave, createAutosaver, cleanCommander } from './save.js';
+import { restoreSim, buildSaveMeta, packSave, unpackSave, createAutosaver, cleanCommander } from './save.js';
 import { sitrepDue, sitrepData, snapshot, nextStep } from './pacing.js';
 import { createRenderBinding } from './bindings/render.js';
 import { setSkin, watchGrain } from '../ui/hud/film.js';
@@ -50,12 +50,17 @@ export async function startGame(app, { config, save, campaign } = {}) {
   // ------------------------------------------------------------------ state
   let state; let cfg;
   if (save) {
-    state = plugin?.content ? sim.deserialize(restored.simText, plugin.content) : sim.deserialize(restored.simText, world);
+    // event definitions are not stored in a save: the same content is attached again (restoreSim)
+    state = restoreSim(sim, restored.simText, plugin ? plugin.content || null : null, plugin ? null : mods.events);
     cfg = { ...state.config, commander: restored.config.commander || cleanCommander(save.meta?.commander), daily: restored.config.daily };
   } else {
     const c = simConfigOf(config);
     const extra = Array.isArray(c.extraEvents) ? c.extraEvents : !plugin && Array.isArray(mods.events?.GLOBAL_EVENTS) ? mods.events.GLOBAL_EVENTS : undefined;
-    state = sim.createGame(world, { ...c, ...(extra ? { extraEvents: extra } : {}), ...(plugin?.config || {}) });
+    let made = { ...c, ...(extra ? { extraEvents: extra } : {}) };
+    // Meme Mode (非正史): an explicit opt-in for the ordinary game only — config.meme: true
+    const memeAsked = config?.meme === true || /^MEME-/.test(String(config?.seed ?? '')) || (() => { try { return !!app.meta?.meme?.isMemeRun?.(config); } catch { return false; } })();
+    if (!plugin && memeAsked && typeof mods.events?.withMemeMode === 'function') made = mods.events.withMemeMode(made);
+    state = sim.createGame(world, { ...made, ...(plugin?.config || {}) });
     cfg = { ...state.config, commander: cleanCommander(config?.commander), daily: !!config?.daily };
   }
   if (campDesc) cfg.campaign = { id: campDesc.id, options: campDesc.options };
@@ -264,7 +269,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
   async function runDecisions() {
     try {
       let n = 0;
-      while (!destroyed && view.pendingDecisions.length) {
+      // once the run is over nothing can be decided any more: an open question must not stand between the player and the ending
+      while (!destroyed && !view.ended && view.pendingDecisions.length) {
         const d = view.pendingDecisions[0]; const total = view.pendingDecisions.length + n; n++;
         hud.closePanel(); cancelTarget(); app.ui.letterbox(true); hud.setQuiet(true);
         render.frameFor({ right: 0.46, top: 0.11, bottom: 0.11 });   // the decision card and the letterbox bars
@@ -412,7 +418,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     enqueue(() => endFlow(false, result ?? null));
   }
   const leave = (next) => {
-    if (next === 'retry') setTimeout(() => app.startGame({ config: plugin ? { campaign: cfg.campaign, difficulty: cfg.difficulty, commander: cfg.commander, seed: `${Date.now().toString(36)}` } : { ...state.config, commander: cfg.commander, daily: cfg.daily, extraEvents: undefined } }), 0);
+    if (next === 'retry') setTimeout(() => app.startGame({ config: plugin ? { campaign: cfg.campaign, difficulty: cfg.difficulty, commander: cfg.commander, seed: `${Date.now().toString(36)}` } : { ...state.config, commander: cfg.commander, daily: cfg.daily, extraEvents: undefined, meme: !!state.flags?.meme } }), 0);
     else if (next && typeof next === 'object' && next.campaign?.id) setTimeout(() => app.startGame({ config: { difficulty: cfg.difficulty, commander: cfg.commander, seed: `${Date.now().toString(36)}`, ...next } }), 0);
     else if (next !== 'stay') setTimeout(() => app.quitToTitle(), 0);
   };

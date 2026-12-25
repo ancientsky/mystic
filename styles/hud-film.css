@@ -93,7 +93,7 @@ html[data-film-grain='off'] .film-grain { display: none; }
    Calm (nothing detected, nothing pending, threat low): the side sheets fall back and let the planet carry the frame;
    they return on hover, focus or the first sign of trouble. */
 .hud-left, .hud-right { transition: opacity 900ms var(--film-ease), transform 900ms var(--film-ease), filter 900ms var(--film-ease); }
-.hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) .hud-left:not(:hover):not(:focus-within), .hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) .hud-right:not(:hover):not(:focus-within) { opacity: .58; filter: saturate(.6); }
+.hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) .hud-left:not(:hover):not(:focus-within), .hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) .hud-right:not(:hover):not(:focus-within) { opacity: .82; filter: saturate(.55) brightness(.92); }
 .hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) > .hud-left:not(:hover):not(:focus-within) { transform: translateX(-.5rem); }
 .hud.is-calm:not(.is-cine):not(.is-quiet):not(.is-targeting) > .hud-right:not(:hover):not(:focus-within) { transform: translateX(.5rem); }
 .hud.is-calm .obj:not(.is-lead) .obj-desc { display: none; }
@@ -174,3 +174,29 @@ html[data-motion='reduced'] .dec-choice::before { transition: none; }
   .dec-body { font-size: 1.08rem; min-height: 3.4em; }
   .tile-value { font-size: 1.3rem; } .tile { padding-block: .32rem .3rem; }
 }
+
+/* national games: an item from abroad is quieter than home news, and says where it is from */
+.tag-overseas { display: inline-block; margin-right: .5em; padding: 0 .4em; border: 1px solid var(--film-hair-strong); border-radius: 2px; font-family: var(--font-mono, monospace); font-size: .72em; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); vertical-align: .08em; }
+.hud-ticker.is-overseas .ticker-text, .log-item.is-overseas .log-text { color: var(--ink-2); font-style: italic; }
+.log-item.is-overseas .log-icon { opacity: .55; }
+
+/* era-gated instruments (view.terms): what the year does not have is not on the desk */
+.hud.no-717 .mini-tab[data-tab='seven'] { display: none; }
+.hud.no-genomics .mini-tab[data-tab='variants'] { display: none; }
+
+/* era looks for historical replays. gaslight (before 1930): warm lamp light, telegram ticker; typed (1930–1989): paper-white accents */
+html[data-era='gaslight'] { --cyan: #e9c27c; --cyan-dim: rgb(233 194 124 / .16); --skin-accent: #e9c27c; --skin-accent-soft: rgb(233 194 124 / .18); --film-glass: rgb(24 17 10 / .62); --film-glass-strong: rgb(20 14 8 / .82); --film-hair: rgb(233 194 124 / .16); --film-hair-strong: rgb(233 194 124 / .32); }
+html[data-era='gaslight'] .hud { filter: sepia(.22) saturate(.9); }
+html[data-era='gaslight'] .hud-ticker .ticker-text, html[data-era='typed'] .hud-ticker .ticker-text { font-family: var(--font-mono, 'JetBrains Mono', monospace), var(--cjk, sans-serif); font-size: .86rem; letter-spacing: .06em; text-transform: uppercase; }
+html[data-era='gaslight'] .hud-ticker .ticker-text::after { content: ' — STOP'; opacity: .5; letter-spacing: .2em; }
+html[data-era='gaslight'] .hud-ticker .ticker-tag { visibility: hidden; }
+html[data-era='gaslight'] .film-vignette, html[data-era='gaslight'] .hud::after { --film-vignette: radial-gradient(ellipse at center, transparent 45%, rgb(30 16 4 / .55) 100%); }
+html[data-era='typed'] { --cyan: #d9dfd2; --cyan-dim: rgb(217 223 210 / .14); --skin-accent: #d9dfd2; }
+
+/* narrow frames (1280 wide): the four meters never lose their last figure — the income hint and bars give way first */
+@media (max-width: 1340px) { .hud-top .res[data-hud='res-funds'] .res-sub { display: none; } .hud-top .res, .hud-top .meter { padding: 0 .32rem; gap: .3rem; } .top-meters { flex: 0 0 auto; overflow: visible; } }
+
+/* AA: small labels on glass use the second ink, never the third (measured 2.9:1 → ≥ 4.5:1) */
+.hud .obj-tally, .hud .mini-tab, .hud .ctx-stat-label, .hud .kv-k, .hud .ctx-h, .hud .obj-days, .hud .obj-desc, .hud .tile-label, .hud .tile-sub, .hud .res-sub, .hud .cl-head, .hud .pane-intro, .hud .sit-note, .hud .seg-btn, .hud .ticker-day { color: var(--ink-2); }
+.hud .mini-tab[aria-selected='true'], .hud .seg-btn[aria-checked='true'] { color: var(--ink-1); }
+.hud .tag { color: var(--ink-1); }

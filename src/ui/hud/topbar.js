@@ -129,6 +129,7 @@ export function TopBar(ctx) {
     }
     if (!useExt) for (const m of meters) {
       const val = v.meters[m.id] ?? 0;
+      if (m.id === 'infodemic') { const tk = v.terms?.infodemic; const k = tk && tk.available === false && typeof tk.key === 'string' ? tk.key : 'hud.meter.infodemic'; if (m.labelKey !== k) { m.labelKey = k; const lab = m.el.querySelector('.meter-label'); if (lab) lab.textContent = t(k); } }   // before 2003: "rumour and the press"
       if (m.lastDay !== v.day) { if (v.day < m.lastDay) m.hist.length = 0; m.lastDay = v.day; m.hist.push(val); if (m.hist.length > 8) m.hist.shift(); }
       const d = val - m.hist[0]; const dir = d > 0.012 ? 'up' : d < -0.012 ? 'down' : 'flat';
       txt(m.value, fmtPct(val, 0)); data(m.arrow, 'dir', dir);

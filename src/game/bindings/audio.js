@@ -41,10 +41,19 @@ const CALLOUTS = {
   'sim.adv.mandate_risk': { key: 'hud.radio.mandate', pick: [], prio: 2, every: 60 },
 };
 /** Radio call-out for a SimEvent: { key, params, prio, every } or null. Params are sim data only, never player text. */
+const WORD = /^[\p{L}\p{N} .,'’()\-·]{1,48}$/u;
+function speakable(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (typeof v === 'string') return WORD.test(v) ? v : undefined;
+  if (v && typeof v === 'object' && !Array.isArray(v)) { const o = {}; for (const l of ['zh', 'en', 'ja']) { if (typeof v[l] !== 'string' || !WORD.test(v[l])) return undefined; o[l] = v[l]; } return o; }
+  return undefined;
+}
 export function calloutFor(ev) {
   const c = ev && CALLOUTS[ev.key]; if (!c) return null;
   const params = {};
-  for (const k of c.pick) if (ev.params && ev.params[k] !== undefined) params[k] = ev.params[k];
+  // spoken lines never carry free text from a (possibly imported) save: numbers pass, a name must be one of the
+  // engine's own trilingual name objects or a short plain word, everything else is dropped
+  for (const k of c.pick) { const v = ev.params?.[k]; const ok = speakable(v); if (ok !== undefined) params[k] = ok; }
   return { key: c.key, params, prio: c.prio, every: c.every || 0 };
 }
 

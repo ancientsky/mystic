@@ -2,6 +2,7 @@
 // real history behind the scenario. History: the verdict, "history and you" in three columns with the record's own
 // range, counting basis and fact-check status, your chapter decisions, and what the people of that year lacked.
 // Resolves 'title' | 'retry' | { campaign: { id, options } }.
+import { CounterfactualBlock } from '../campaign/counterfactual.js';
 import { h, T, on, trapFocus, animate } from '../kit/dom.js';
 import { Button } from '../kit/controls.js';
 import { icon } from '../kit/icons.js';
@@ -42,8 +43,9 @@ const TAIWAN = {
         stat(t('national.debrief.infections'), big(s.infections), t('national.debrief.reported', { n: big(s.reportedCases) })),
         s.counterfactualDeaths != null ? stat(t('national.debrief.shadowDeaths'), big(s.counterfactualDeaths), t('national.debrief.shadowNote')) : null,
         stat(t('national.debrief.overload'), fmtNum(s.hospOverloadDays)), stat(t('national.debrief.trust'), fmtPct(s.trust, 0)), stat(t('national.debrief.economy'), fmtPct(s.economy, 0), t('national.debrief.economyNote')),
-        stat(t('national.debrief.briefings'), fmtNum(s.briefings), s.briefingsMissed ? t('national.debrief.briefingsMissed', { n: s.briefingsMissed }) : null), stat(t('national.debrief.vax'), fmtPct(s.vaxCoverage, 0)),
+        ...(s.briefing ? [stat(t('sim.nat.sum.briefing.total'), fmtNum(s.briefing.total)), stat(t('sim.nat.sum.briefing.inPerson'), fmtNum(s.briefing.inPerson)), stat(t('sim.nat.sum.briefing.delegated'), fmtNum(s.briefing.delegated))] : [stat(t('national.debrief.briefings'), fmtNum(s.briefings), s.briefingsMissed ? t('national.debrief.briefingsMissed', { n: s.briefingsMissed }) : null)]), stat(t('national.debrief.vax'), fmtPct(s.vaxCoverage, 0)),
         m.grade ? stat(t('national.debrief.grade'), m.grade, m.score != null ? t('national.debrief.score', { n: m.score }) : null) : null),
+      CounterfactualBlock(m.cf, { compact: true }),
       chart(m.series, t('taiwan.debrief.record.title')),
       h('div', { class: 'nd-meters' }, m.meters.map((x) => h('span', { class: 'chip' }, h('i', null, hasKey(`sim.nat.meter.${x.id}`) ? t(`sim.nat.meter.${x.id}`) : x.id), h('b', { class: 'num' }, String(x.value))))));
   },
@@ -80,6 +82,7 @@ function versus(m) {
       m.record.uncertainty ? h('p', null, h('b', null, t('history.versus.uncertainty')), ' ', txt(m.record.uncertainty)) : null,
       h('p', null, h('b', null, t('history.versus.factcheck')), ' ', t('history.versus.factcheckCounts', { verified: fc.verified, secondary: fc.secondary, memory: fc.memory })),
       h('p', { class: 'nd-model' }, T('history.versus.model'))),
+    CounterfactualBlock(m.cf),
     chart(m.series, t('history.versus.title')));
 }
 const HISTORY = {
@@ -147,7 +150,7 @@ export function showNationalDebrief(app, model, { replay } = {}) {
       if (ev.key === 'ArrowRight') { ev.preventDefault(); if (pages[i] !== 'next') go(i + 1); } else if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(i - 1); }
     }, true);
     try { app.ui.toasts?.clear?.(); } catch { /* optional */ }
-    try { app.ui.letterbox(false); app.audio.setMusicState?.({ mood: model.tone === 'triumphant' ? 'hope' : model.tone === 'catastrophic' || model.tone === 'grim' ? 'aftermath' : 'briefing', intensity: 0.35 }); } catch { /* optional */ }
+    try { app.ui.letterbox(false); app.audio.setMusicState?.({ mood: model.tone === 'triumphant' ? 'hope' : model.tone === 'catastrophic' || model.tone === 'grim' ? 'elegy' : 'briefing', intensity: 0.35 }); } catch { /* optional */ }
     animate(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: 'both' });
     go(0);
   });

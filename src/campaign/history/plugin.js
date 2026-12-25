@@ -1,6 +1,7 @@
 // 「歷史重演」 History as a campaign plugin (docs/CAMPAIGN_API.md): one recorded epidemic, replayed under the rules of
 // its year. The pack's beats are the chapters; the debrief sets the run beside the record, with the pack's caveats.
 // Pure logic: everything visible goes through ctx.queue / ctx.hud or the injected `ui` (browser only).
+import { counterfactualOf, homePopM } from '../counterfactual.js';
 import { clone, clamp, paragraphsOf, seriesOf } from '../taiwan/common.js';
 import { T } from '../../ui/kit/dom.js';
 
@@ -107,10 +108,11 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     const fc = { verified: 0, secondary: 0, memory: 0 };
     for (const f of built.factcheck) if (fc[f.confidence] !== undefined) fc[f.confidence]++;
     return {
-      kind: 'history', campaignId: 'history', id: c.id, year: c.era.year, eraLabel: c.era.label, title: c.title, subtitle: c.subtitle, national,
+      kind: 'history', campaignId: 'history', id: c.id, year: c.era.year, origin: (() => { try { const n = origin(); return n && Number.isFinite(n.lat) ? { lat: n.lat, lon: n.lon } : null; } catch { return null; } })(), eraLabel: c.era.label, title: c.title, subtitle: c.subtitle, national,
       endingId: `hist.${lost ? 'lost' : verdict}`, tone, verdict, lost, early, engineEnding: lost ? summary.endingId || null : null, engineTitle: lost ? summary.title || summary.titleKey || null : null, trigger: summary.trigger || null,
       days: view.day, span: built.span,
       compare: { history: hist, you, shadow },
+      cf: counterfactualOf(summary, national ? homePopM(ctx.sim.world, 'TWN') : null), recordEnds: summary.endingId === 'record_ends',
       record: { cases: c.historicalOutcome?.cases || null, deaths: c.historicalOutcome?.deaths || null, duration: c.historicalOutcome?.duration || null, uncertainty: c.historicalOutcome?.uncertainty || null, sources: (c.historicalOutcome?.sources || []).slice(0, 8) },
       factcheck: { counts: fc, total: built.factcheck.length, entries: built.factcheck.map((f) => ({ field: f.field, claim: f.claim, claimText: f.claimText || null, urls: Array.isArray(f.urls) ? f.urls.filter((u) => typeof u === 'string').slice(0, 4) : [], confidence: f.confidence, note: f.note })) },
       unavailable: (c.eraRules?.unavailable || []).slice(0, 24), eraNote: c.eraRules?.note || null, victory: c.victory || null,
