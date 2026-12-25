@@ -62,6 +62,8 @@ export function stepSociety(core, world, env) {
     core.info[i] = clamp(x + grow + seed - x * (0.014 + 0.02 * g.rumor + 0.03 * core.xComms[i]), 0.01, 0.98);
 
     // --- weekly government decision (staggered)
+    const ruled = env.own && core === env.mainCore && env.own[i];    // national mode: the commander, not an autonomous government, sets measures here
+    if (ruled) { ecoW += core.eco[i] * wc.gdp[i]; truW += core.tru[i] * pop; infW += core.info[i] * pop; continue; }
     if (detected && (day + i) % 7 === 0) {
       const poor = (cs[i].income ?? 3) >= 4;
       let s = Math.pow(T, 0.8) * (0.3 + 0.7 * wc.resp[i]) * wc.stance[i] * (1 - 0.35 * f) - 0.3 * Math.max(0, 0.8 - core.eco[i]);

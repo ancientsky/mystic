@@ -27,6 +27,16 @@ export const TW_METERS = [
   { id: 'burn', init: 20, good: 'low', name: { zh: '第一線耗竭', en: 'Frontline burnout', ja: '現場の疲弊' } },
   { id: 'priv', init: 15, good: 'low', name: { zh: '隱私爭議', en: 'Privacy backlash', ja: 'プライバシーへの反発' } },
 ];
+/** Working relationship centre <-> local bureaus, one signed counter per region: flag `tw.rel.<region>`, start 0. */
+export const REL_FLAG = (region) => `tw.rel.${region.replace(/^tw_/, '')}`;
+const REL = 'tw.rel.@';                                  // placeholder in fx/cond ("rel+1", "rel>=2"); E() fills in the event's region
+const bindRel = (n, region, id) => {
+  if (Array.isArray(n)) n.forEach((x) => bindRel(x, region, id));
+  else if (n && typeof n === 'object') {
+    for (const k of ['name', 'flag']) if (n[k] === REL) { if (!region) throw new Error(`${id}: rel needs a region`); n[k] = REL_FLAG(region); }
+    Object.values(n).forEach((x) => bindRel(x, region, id));
+  }
+};
 const METERS = new Set(TW_METERS.map((m) => m.id));
 const TV = { trust: 't.trust', fat: 't.fatigue', econ: 't.econ', info: 't.infodemic', alert: 't.alert', hcw: 't.hcw' };
 const GV = { conf: 'confidence', cred: 'credibility', funds: 'funds', pc: 'pc' };
@@ -75,6 +85,7 @@ function token(raw) {
   if (TV[k]) return { op: 'add', v: TV[k], x, scope: SCOPE[sc || 'h'] };
   if (GV[k]) return { op: 'add', v: GV[k], x };
   if (METERS.has(k)) return { op: 'flag', name: `tw.m.${k}`, x, add: true };
+  if (k === 'rel') return { op: 'flag', name: REL, x, add: true };
   if (k === 'seed') return { op: 'seed', x, scope: SCOPE[sc || 't'] };
   if (k === 'team') return { op: 'team', x };
   if (k === 'vstock') return { op: 'vax', stock: x };
@@ -92,7 +103,7 @@ export function cond(src) {
       const m = /^([\w.]+)(>=|<=|==|!=|>|<)([\w.-]+)$/.exec(b);
       if (!m) throw new Error(`cond: cannot parse "${tk}"`);
       const x = Number.isNaN(+m[3]) ? m[3] : +m[3];
-      n = m[1].startsWith('m.') ? { flag: `tw.${m[1]}`, op: m[2], x } : { v: GV[m[1]] || m[1], op: m[2], x };
+      n = m[1] === 'rel' ? { flag: REL, op: m[2], x } : m[1].startsWith('m.') ? { flag: `tw.${m[1]}`, op: m[2], x } : { v: GV[m[1]] || m[1], op: m[2], x };
     }
     return neg ? { not: n } : n;
   });
@@ -131,7 +142,7 @@ function describeTrigger(ev) {
 
 /**
  * Event. phases "1-3" or "2"; types "respiratory contact". o: { c: 'TPE NWT', r: 'south', fest, months, when, tags, w, once,
- * chain, pick, by, urgent, speaker, pov, note }.
+ * chain, pick, by, urgent, speaker, pov, cast, note }.
  */
 export function E(id, phases, types, o, title, body, choices) {
   const [a, b] = phases.split('-').map(Number);
@@ -146,10 +157,11 @@ export function E(id, phases, types, o, title, body, choices) {
     },
     weight: o.chain ? 0 : (o.w ?? 1), once: o.once !== false, chainOnly: !!o.chain, urgent: !!o.urgent,
     speaker: o.speaker || 'advisor',
-    ...(o.pov ? { pov: o.pov } : {}), ...(o.r ? { region: `tw_${o.r}` } : {}), ...(o.note ? { note: o.note } : {}),
+    ...(o.pov ? { pov: o.pov } : {}), ...(o.r ? { region: `tw_${o.r}` } : {}), ...(o.cast ? { cast: o.cast.split(' ') } : {}), ...(o.note ? { note: o.note } : {}),
     title: L(title), body: L(body), choices,
   };
   for (const c of ev.choices) if (c.followUp) c.followUp.id = `tw.${c.followUp.id}`;
+  bindRel([ev.trigger.conditions, ev.choices.map((c) => [c.effects, c.requires])], o.r, id);
   ev.trigger.description = describeTrigger(ev);
   return ev;
 }

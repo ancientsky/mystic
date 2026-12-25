@@ -2,7 +2,7 @@
 import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, timeline, map } from '../../history/dsl.js';
 
 export default {
-  id: 'cf.nine-hours-of-sky', kind: 'frontline',
+  id: 'cf.nine-hours-of-sky', kind: 'frontline', structure: 'reversal',
   era: { year: 2029, place: T('連江縣，馬祖列島', 'Matsu Islands, Lienchiang County', '連江県、馬祖列島'), lat: 26.16, lon: 119.95 },
   title: T('最後九小時的天空', 'Nine Hours of Sky', '残り九時間の空'),
   subtitle: T('一架直升機，三個病人', 'One helicopter, three patients', 'ヘリ一機、患者三人'),

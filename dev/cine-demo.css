@@ -1,0 +1,7 @@
+#demo-panel { position: fixed; right: 0; top: 0; bottom: 0; width: 15rem; z-index: 90; overflow: auto; padding: .6rem; display: grid; gap: .35rem; align-content: start; background: rgb(4 8 16 / .88); border-left: 1px solid rgb(140 190 230 / .2); font-size: .85rem; }
+#demo-panel[hidden] { display: none; }
+#demo-panel button { text-align: left; padding: .3rem .5rem; border: 1px solid rgb(140 190 230 / .2); border-radius: 3px; color: #dce9f5; }
+#demo-panel button:hover { border-color: #4fd8ff; }
+#demo-panel h2 { font-size: .85rem; color: #4fd8ff; margin-top: .5rem; }
+html[data-cine] #demo-panel { opacity: .08; }
+html[data-cine] #demo-panel:hover { opacity: 1; }

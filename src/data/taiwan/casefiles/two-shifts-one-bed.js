@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, links, doc } fr
 
 const D = T('日班', 'Day', '日勤'), Nn = T('夜班', 'Night', '夜勤');
 export default {
-  id: 'cf.two-shifts-one-bed', kind: 'frontline',
+  id: 'cf.two-shifts-one-bed', kind: 'frontline', structure: 'branching',
   era: { year: 2028, place: T('台中市，某工業區宿舍', 'A factory dormitory, Taichung', '台中市、ある工業区の寮'), lat: 24.2, lon: 120.6 },
   title: T('兩班一床', 'Two Shifts, One Bed', '二交代、一つのベッド'),
   subtitle: T('翻譯漏掉的那個字', 'The word that was lost in translation', '訳されなかった一言'),

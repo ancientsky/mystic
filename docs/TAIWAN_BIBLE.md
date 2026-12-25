@@ -87,6 +87,38 @@ pathogen: it is right for a mild variant after vaccination and wrong for the fir
 `local` moves through events, `tw.act.weekly_22`, and whether orders came with notice. Render friction as delay: the order
 leaves Taipei, and each county acknowledges in turn. The last to acknowledge is the story.
 
+**The coordination pack** (`COORDINATION_EVENTS`: 49 regional events and 4 callbacks) makes this relationship the drama. Rules for writing it:
+
+- Both sides are right about something. The bureau has the residents, the magistrate, the phones and five staff. The centre has the overview, the
+  standards, the other counties and Taipei on the line. About a quarter of the events are told by a bureau chief or a health station nurse
+  (`pov: 'bureau_chief' | 'health_nurse'`).
+- In law the central authority sets policy and local authorities carry it out; during a command-centre activation it directs them. The drama
+  is in what the text leaves open: shared cases, contact range, naming, fines, closure, who speaks.
+- No event has a villain. Parties are never named, and the election event asks for one rule that both camps dislike equally.
+- Some events have no good answer (`co_ce_ten_nurses`, `co_ea_password`), and some end well with no one noticing (`co_kp_hengchun_car`).
+
+**Two scales.** `local` (0–100) is the national climate. `tw.rel.<region>` is the working relationship between one regional centre and its bureaus:
+a signed counter that starts at 0 and is not clamped. In the DSL it is written `rel+1` in effects and `rel>=2` in conditions; `E()` fills in the region.
+
+| Value | Tier (`RELATION_TIERS`) | What it opens |
+|---|---|---|
+| −4 or less | broken off | cold event; the counterpart's bad epilogue |
+| −3, −2 | letters only | cold event: two press releases, three visits to one door, a letter after the funeral |
+| −1 to 1 | working terms | nothing special |
+| 2 to 4 | a call gets through | payoff event: an early warning, a confession, three phone calls and no letter |
+| 5 or more | picks up at 2 a.m. | the same, and the counterpart's good epilogue (from 2) |
+
+Every cold event has one choice worth +3 (go in person, apologise, do it together), so a broken relationship can always be mended, at a price in pride.
+
+**Agreements** are named flags `tw.f.co_*`. Four of them come back, two in another region: `co_days_rule` (Taipei → Penghu), `co_household_rule`
+(East → Miaoli), `co_one_visit` and `co_who_by_when` (South). The others are free for the HUD, codex or endings to use.
+
+**Counterparts** (`COUNTERPART_CAST`): Su (New Taipei), Fan (Miaoli), Hsiao-Chi (Taichung), Hou (a southern county), Yen (Penghu), Pan (Taitung).
+`counterpartEpilogues(flags, region)` gives one closing line each, chosen by the final relationship. Show it beside `castEpilogues`.
+
+Suggested HUD: six short lines from the centre to its bureaus on the map, brighter as `relationTier` rises. Suggested engine effect, not
+implemented: an order reaches a warm region one day sooner and a cold one two days later.
+
 ### 4.4 The Legislative Yuan
 Every ~90 days a session: budget, contracts, one question the player would rather not answer. `ly` rises with honesty and
 published contracts, falls with surprises. All caucuses are generic.
@@ -120,9 +152,9 @@ letterbox closes in, the HUD disappears, there is one voice and room tone.
 
 **Two sizes**
 
-1. **Vignettes**: `FRONTLINE_EVENTS` (31). One screen, first person, 2–4 choices. `pov` is one of `POV_ROLES` and `region`
+1. **Vignettes**: `FRONTLINE_EVENTS` (31) and the regional pack (92, see 5.1). The coordination pack (4.3) uses the same first-person format. One screen, first person, 2–4 choices. `pov` is one of `POV_ROLES` and `region`
    picks the camera target. They run through the normal event queue.
-2. **Case Files**: `TAIWAN_CASEFILES` (8). 10–20 minutes, with exhibits and deductions. Offered, never forced: a card on the desk
+2. **Case Files**: `TAIWAN_CASEFILES` (17). 10–20 minutes, with exhibits and deductions. Offered, never forced: a card on the desk
    (「區管中心來電，要接嗎？」). Declining gives the median outcome with no reward. They are also playable from the library.
 
 **Frequency**: one vignette for every 3 command events; at least 20 days between them; never two from the same region in a
@@ -145,6 +177,43 @@ Seeds are capped at 80 so that one bad night in the field matters without decidi
 Missing a true contact adds to `contactsMissed`; isolating everyone adds to `burnout`. Must be skippable and have a no-timer mode.
 
 **Return**: cut back on a detail (a paper bag, a wet umbrella), then show the change on the national map.
+
+### 5.1 The six regional centres
+
+`REGIONAL_EVENTS` holds events that could only happen in one region. Taipei has 16, North, Central, South and Kaohsiung–Pingtung 15 each,
+East 16. `pov: 'centre_director'` marks a decision at the director's desk (26); the others are first-person field scenes (66).
+Six Case Files carry a `region-<id>` tag:
+
+| Region | Case File | Question |
+|---|---|---|
+| Taipei | `twelve-hour-pass` | Three tuberculosis patients who never met |
+| North | `air-shower` | Rubella in a wafer plant, and who must not catch it |
+| Central | `silent-water-meter` | Avian influenza found through a water meter |
+| South | `green-juice` | Eosinophilic meningitis and a wrong first suspect |
+| Kaohsiung–Pingtung | `seventh-day-wind` | Melioidosis after a typhoon: water or wind? |
+| East | `cut-off-valley` | Two outbreaks behind a broken bridge, one helicopter seat |
+
+Three more are joint investigations across counties (tag `joint-investigation`): `four-small-numbers` (hepatitis A, two or three cases in each
+of four counties), `quietest-cough` (pertussis in a newborn, three bureaus) and `the-call-no-one-made` (a blame-free review of a contact lost
+between two lists).
+
+**Recurring staff.** `REGION_CAST` has three fictional people per region (18). An event's `cast` lists the ids on stage. Each person
+has one flag for a good outcome and one for a bad one, set by choices. At the end of a run, call
+`castEpilogues(state.flags, posting)` and show one line per person as part of the credits; without a posting it returns all 18. `good`
+wins if both flags are set, and `open` is used if neither is. Keep each person's voice as described in `voice`.
+
+### 5.2 Posting: choose your home centre
+
+At campaign start, after the scenario and before difficulty, the camera passes over the six centres. Each has a card from
+`REGION_PROFILES`: name, tagline, text, risks, strengths. The player picks one, or "no posting".
+
+- `toEventDefs(events, { posting: 'tw_east' })` multiplies the weight of first-person events: ×3 for the home region, ×0.5 for the
+  others (`POSTING`). Command events and unposted games are unchanged, and nothing becomes unreachable.
+- The posting is a point of view, not a power. The player still commands the whole country and no region is "easier".
+- Offer the home region's Case File first. In 5's frequency rule, two vignettes in a row from the home region are allowed.
+- **Suggested, not implemented**: a small bonus (home region's `trust` starts 0.03 higher) and a matching cost (when the home region is in
+  crisis, `burn` rises one extra point a week, because these are your own people). Show both on the card.
+- Store the chosen id in the save's metadata. Saves do not contain event definitions, so the same posting must be passed when loading.
 
 ## 6. National variables and endings
 
@@ -201,10 +270,22 @@ sites and Chinese Wikipedia could not be opened directly. **Have a person check 
 the notification deadlines (they change by announcement), mpox's current category, Nipah's 2026 listing date, and the dates in action notes.
 Sources differ on 2015 dengue deaths (218–228), so the text says "more than two hundred". The FETP is dated 1984 in most sources, 1983 in one.
 
+**Coordination pack, for a person with field experience to check:** division of powers under the Communicable Disease Control Act and the fines, how
+cases are assigned when residence, workplace and place of infection differ, real system screens and hand-off states, contract and budget cycles, and
+the island transfer procedure. The scenes simplify all of these. In the Case Files: hepatitis A and pertussis prophylaxis, and maternal vaccination.
+
+**The regional pack also needs people to check it:**
+
+- Community review: Amis (Ilisin, age sets, *faki*), Bunun, Truku, Tao (flying-fish season rules), Paiwan (*vuvu*), Atayal (*yaki*) and Thao details and
+  names; Hakka romanisation; the Japanese text.
+- Ritual descriptions: Yimin, Lukang, Yanshui, Xigang, Donggang (interval and next date), Keelung and Toucheng.
+- Clinical wording: melioidosis, scrub typhus, rubella in pregnancy, *Angiostrongylus*, tuberculosis contact thresholds.
+- Numbers inside scenes (staff, beds, distances, prices, passengers) are invented for the scene unless listed above.
+
 ## 8. Integration notes
 
 ### Sim
-- `toEventDefs([...TAIWAN_EVENTS, ...FRONTLINE_EVENTS], { homeScope })` returns `{ defs, locales }`. Pass `defs` as
+- `toEventDefs(ALL_TAIWAN_EVENTS, { homeScope, posting })` returns `{ defs, locales }`. Pass `defs` as
   `config.extraEvents` with `mode: 'national', home: 'TWN'`, merge `locales` into i18n, and check `state.xevSkipped`.
 - **Needs engine work: a `home` effect scope.** Without it the adapter falls back to `all`, which also changes foreign nodes.
 - **Needs engine work**: replace the node `TWN` with the 22 from `buildTaiwan(geo).nodes`. National imports
@@ -212,7 +293,7 @@ Sources differ on 2015 dengue deaths (218–228), so the text says "more than tw
   `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
 - A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
   `tw.fest.*` each day.
-- Pace: 147 events need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- Pace: 292 events (422 KB of definitions, 629 KB of text in three languages) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
 - Scenarios map to existing sim ids through `simScenario`. **Enterovirus has no sim profile**: `cholera` is only a stand-in for
@@ -241,11 +322,14 @@ Sources differ on 2015 dengue deaths (218–228), so the text says "more than tw
 | `index.js`, `counties.js`, `links.js`, `ports.js`, `calendar.js` | Nodes, links, regions, 13 ports, 27 venues, 13 festivals |
 | `events-draft.js`, `events/*.js` | 116 command events |
 | `events-frontline.js` | 31 field vignettes, `POV_ROLES` |
+| `events-regional/*.js` | 92 regional events, `REGION_CAST`, `castEpilogues`, `REGION_PROFILES`, `POSTING` |
+| `events-coordination/*.js` | 53 centre–bureau events, `COUNTERPART_CAST`, `RELATION_TIERS`, `counterpartEpilogues` |
+| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 292 |
 | `endings-draft.js` | 11 endings |
 | `actions-draft.js`, `actions/*.js` | 64 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |
 | `institutions.js` | 29 codex entries |
-| `casefiles/*.js` | 8 playable field investigations |
+| `casefiles/*.js` | 17 playable field investigations |
 | `dsl.js`, `adapter.js`, `field.js` | Notation, conversion to engine events, Case File outcome mapping |
 
 Tests: `node --test "tests/taiwan/*.test.mjs"`.

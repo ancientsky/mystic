@@ -1,0 +1,135 @@
+// HUD root: builds the in-game interface inside app.ui.hudRoot and keeps it in step with the sim view.
+// Components are plain { el, update(view) } objects; everything is written through cached setters so a day tick
+// touches only what changed.
+import { h, T, t, icon, cls, data, costChips } from './util.js';
+import { TopBar } from './topbar.js';
+import { Situation } from './situation.js';
+import { Context } from './context.js';
+import { Objectives } from './objectives.js';
+import { Dock, DESKS } from './dock.js';
+import { Ticker, AdvisorStrip, Receipt, TargetBanner, HoverLabel } from './feed.js';
+import { LogPanel, IntelPanel, SitrepPanel } from './panels.js';
+import { TechPanel } from './tech.js';
+import { TeamsPanel } from './teams.js';
+import { presentDecision } from './decision.js';
+import { EndingCard, AfterAction } from './ending.js';
+import { onLangChange } from '../../i18n/index.js';
+
+export { DESKS };
+export const PANEL_IDS = Object.freeze(['tech', 'teams', 'intel', 'log', 'layers', ...DESKS.map((d) => d.id)]);
+
+export function createHud(ctx) {
+  const { app, game } = ctx;
+  const root = app.ui.hudRoot;
+  const top = TopBar(ctx); const left = Situation(ctx); const right = Context(ctx); const objectives = Objectives(ctx); const dock = Dock(ctx);
+  const ticker = Ticker(ctx); const advisor = AdvisorStrip(ctx); const receipt = Receipt(); const hover = HoverLabel(ctx);
+  const target = TargetBanner({ onCancel: () => game.cancelTarget() });
+  const stateChip = h('div', { class: 'hud-state', hidden: true, role: 'status' });
+  const hint = h('div', { class: 'hud-coach', hidden: true, role: 'status' });
+  const rightCol = h('div', { class: 'hud-right' }, objectives, right);
+  const el = h('div', { class: 'hud', dataset: { hud: 'root' } }, top, top.saved, left, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, h('div', { class: 'hud-bottom' }, dock, ticker), hover);
+  root.replaceChildren(el);
+
+  let view = null; let meta = { threat: 0 }; let modalPanel = null; let modalId = null; let destroyed = false; let unread = 0;
+  let hinted = null; let hintTimer = 0;
+
+  // ---- modal panels (one at a time)
+  const MODALS = { tech: TechPanel, teams: TeamsPanel, intel: IntelPanel, log: LogPanel };
+  function closeModalPanel() { const m = modalPanel; modalPanel = null; modalId = null; m?.modal.close(); }
+  function openPanel(id, arg) {
+    if (destroyed || !id) return false;
+    if (id.startsWith('dock:')) id = id.slice(5);
+    if (MODALS[id]) {
+      if (modalId === id) return true;
+      closeModalPanel(); dock.closeSheet(); dock.toggleLayers(false);
+      const p = MODALS[id](ctx, arg); modalPanel = p; modalId = id;
+      if (id === 'log') { unread = 0; dock.setLogBadge(0); }
+      game.onPanel?.(id, true);
+      p.modal.closed.then(() => { if (modalPanel === p) { modalPanel = null; modalId = null; } game.onPanel?.(id, false); });
+      return true;
+    }
+    if (id === 'layers') { dock.toggleLayers(true); return true; }
+    if (id === 'situation' || id === 'context' || id === 'objectives') { highlight(id, { seconds: 2.4 }); return true; }
+    if (id === 'seven' || id === 'variants' || id === 'countries') { left.showTab(id); highlight('situation', { seconds: 2 }); return true; }
+    return dock.openSheet(id);
+  }
+  function closePanel(id) {
+    if (!id) { closeModalPanel(); dock.closeSheet(); dock.toggleLayers(false); return true; }
+    if (id.startsWith('dock:')) id = id.slice(5);
+    if (modalId === id) { closeModalPanel(); return true; }
+    if (id === 'layers') { dock.toggleLayers(false); return true; }
+    if (dock.isOpen() === id) { dock.closeSheet(); return true; }
+    return false;
+  }
+  const openPanelId = () => modalId || dock.isOpen() || (dock.layersOpen() ? 'layers' : null);
+
+  // ---- onboarding highlight: accepts a data-hud name or a CSS selector
+  function find(selector) {
+    if (!selector) return null;
+    if (selector instanceof Element) return selector;
+    try { return document.querySelector(/^[\w:-]+$/.test(selector) ? `[data-hud="${selector}"]` : selector); } catch { return null; }
+  }
+  function clearHighlight() { clearTimeout(hintTimer); hintTimer = 0; if (hinted) { hinted.classList.remove('is-hinted'); hinted = null; } hint.hidden = true; }
+  /** highlight(selector, { text?: T()|string, seconds? }) → clear(); highlight(null) clears. */
+  function highlight(selector, { text: label, seconds = 0 } = {}) {
+    clearHighlight();
+    const node = find(selector); if (!node) return () => {};
+    hinted = node; node.classList.add('is-hinted');
+    if (label) { hint.replaceChildren(icon('info'), h('span', null, label)); hint.hidden = false; }
+    if (seconds > 0) hintTimer = setTimeout(clearHighlight, seconds * 1000);
+    return clearHighlight;
+  }
+
+  // ---- clock / state chip
+  function setClock(snap) {
+    top.setClock(snap);
+    const reason = snap.paused ? (snap.user ? 'paused' : null) : null;
+    stateChip.hidden = !reason;
+    if (reason) stateChip.replaceChildren(icon('pause'), h('span', null, T('hud.state.paused')), h('kbd', { class: 'key hud-key' }, T('ui.key.space')));
+    data(el, 'clock', snap.paused ? 'paused' : 'run');
+  }
+
+  function update(v, m) {
+    if (destroyed) return;
+    view = v; meta = m || meta;
+    top.update(v, meta); left.update(v); objectives.update(v); right.update(v); dock.update(v);
+    if (modalPanel?.update) modalPanel.update();
+    data(el, 'threat', String(meta.threat)); data(el, 'phase', v.phase);
+  }
+
+  /** New log entry → ticker, advisor card, unread badge. */
+  function feed(entry) {
+    if (destroyed || !entry) return;
+    if (entry.t === 'advisor') advisor.push(entry); else ticker.push(entry);
+    if (modalId === 'log') modalPanel.update();
+    else if (entry.s === 'warn' || entry.s === 'bad' || entry.s === 'critical') { unread = Math.min(99, unread + 1); dock.setLogBadge(unread); }
+  }
+
+  const offLang = onLangChange(() => { if (view && !destroyed) { update(view, meta); dock.refreshScope(); dock.drawLayers(); } });
+  const offResize = app.bus.on('ui:resize', () => left.redraw());
+
+  return {
+    el, update, feed, setClock, openPanel, closePanel, openPanelId, highlight, clearHighlight,
+    receipt: (r) => receipt.show(r),
+    actionReceipt({ ok, descriptor, cost, reason, detail }) {
+      receipt.show({ ok, title: T(descriptor?.nameKey || 'hud.act.order'), detail: ok ? detail || T('hud.act.done') : T(reason || 'hud.reason.unavailable'), chips: ok ? costChips(cost, { showFree: false }) : [] });
+    },
+    target, hover, advisor, ticker, dock, left, right,
+    setSelection() { if (view) { right.update(view); left.update(view); dock.refreshScope(); } },
+    setTargetMode(on, label) { cls(el, 'is-targeting', on); if (on) { closePanel(); target.show(label); } else target.hide(); },
+    setCine(on) { cls(el, 'is-cine', on); cls(document.documentElement, 'hud-cine', on); if (on) hover.set(null); },
+    setQuiet(on) { cls(el, 'is-quiet', on); cls(document.documentElement, 'hud-quiet', on); },
+    decision: (d, opts) => presentDecision(ctx, d, opts),
+    sitrep: (dataObj, summary) => SitrepPanel(ctx, dataObj, summary).modal.closed,
+    endingCard: (summary) => EndingCard(ctx, summary),
+    afterAction: (summary) => AfterAction(ctx, summary),
+    destroy() {
+      document.documentElement.classList.remove('hud-cine', 'hud-quiet');
+      if (destroyed) return; destroyed = true;
+      clearHighlight(); offLang(); offResize(); closeModalPanel();
+      for (const c of [top, left, right, objectives, dock, ticker, advisor, receipt, hover]) c.destroy?.();
+      root.replaceChildren();
+    },
+  };
+}
+export { t };

@@ -2,6 +2,9 @@
 import { rnd, rndWeighted } from './rng.js';
 import { TECH_BY_ID } from './tech.js';
 import { clamp01, emit, logT, countryParam } from './util.js';
+import { evalCondition, readVar } from './events.js';
+import { contentOf } from './registry.js';
+import { NATIONAL_OBJECTIVES, NATIONAL_KEEP_OBJECTIVES } from './national-core.js';
 
 const survSum = (s) => s.surv.ebs + s.surv.sentinel + s.surv.labnet + s.surv.genomics + s.surv.wastewater + s.surv.border;
 const detected = (s) => s.detect.detectDay >= 0;
@@ -56,8 +59,49 @@ const TPL = [
 export const OBJECTIVE_IDS = TPL.map((t) => t.id);
 const BY_ID = Object.fromEntries(TPL.map((t) => [t.id, t]));
 
+// --- since round 2: declarative objectives (ObjectiveDef) from the national core and from config.extraObjectives
+function defsOf(state) {
+  const x = contentOf(state).xobj, mode = state.config.mode || 'global';
+  const base = state.nat && state.natCore ? NATIONAL_OBJECTIVES : [];
+  return (x.length ? base.concat(x) : base).filter((d) => !d.modes || d.modes.includes(mode));
+}
+const defOf = (state, id) => defsOf(state).find((d) => d.id === id) || null;
+function pickNode(state, world, t) {
+  const cand = []; for (let i = 0; i < world.countries.length; i++) if (evalCondition(state, world, t.where, i)) cand.push(i);
+  if (!cand.length) return -2;
+  if (t.pick === 'max' || t.pick === 'min') { const sg = t.pick === 'max' ? 1 : -1; let b = cand[0], bv = -Infinity; for (const i of cand) { const v = sg * (Number(readVar(state, world, i, t.by)) || 0); if (v > bv) { bv = v; b = i; } } return b; }
+  return cand[Math.floor(rnd(state.rng) * cand.length)];
+}
+/** Verdict of a declarative objective today: 'done' | 'fail' | null. `hold` = days the done-condition must hold in a row. */
+function checkDef(state, world, o, def) {
+  if (def.fail && evalCondition(state, world, def.fail, o.ci)) return 'fail';
+  if (evalCondition(state, world, def.done, o.ci)) { o.held = (o.held || 0) + 1; if (o.held >= (def.hold || 1) && !def.fixed) return 'done'; } else o.held = 0;
+  return null;
+}
+function activate(state, world, def, ci) {
+  const ob = state.objectives, days = def.days || 0;
+  const o = { id: ob.nextId++, tpl: def.id, def: 1, ci, start: state.day, deadline: days ? state.day + Math.max(2, days) : 999999, base: 0, params: null,
+    titleKey: def.titleKey || 'sim.obj.custom.title', descKey: def.descKey || 'sim.obj.custom.desc', reward: def.reward || {}, held: 0 };
+  if (def.fixed) o.fixed = 1;
+  if (def.title) o.title = def.title; if (def.desc) o.desc = def.desc;
+  ob.active.push(o); ob.last[def.id] = state.day;
+  emit(state, { type: 'objective', key: 'sim.news.objective_new', status: 'new', objective: o.id, tpl: o.tpl, titleKey: o.titleKey, title: o.title,
+    params: { title: o.title ? '' : '@' + o.titleKey, days: days || 0, ...(ci >= 0 ? { country: countryParam(world, ci) } : {}) }, sev: 'info' });
+  return o;
+}
+/** Resolve the scenario's standing goals when the run ends (called by endings.js). */
+export function settleFixedObjectives(state, world) {
+  const ob = state.objectives;
+  for (let i = ob.active.length - 1; i >= 0; i--) {
+    const o = ob.active[i]; if (!o.fixed) continue;
+    const def = defOf(state, o.tpl);
+    const ok = def ? (!(def.fail && evalCondition(state, world, def.fail, o.ci)) && (evalCondition(state, world, def.done, o.ci) || (def.atDeadline === 'done' && !def.hold))) : false;
+    ob.active.splice(i, 1); finish(state, world, o, ok);
+  }
+}
+
 function finish(state, world, o, ok) {
-  const ob = state.objectives, tpl = BY_ID[o.tpl], r = tpl.reward;
+  const ob = state.objectives, tpl = BY_ID[o.tpl] || { reward: o.reward || {} }, r = tpl.reward;
   const params = { ...(o.params || {}), title: '@' + o.titleKey, ...(o.ci >= 0 ? { country: countryParam(world, o.ci) } : {}) };
   if (ok) {
     ob.done++;
@@ -66,7 +110,8 @@ function finish(state, world, o, ok) {
     emit(state, { type: 'objective', key: 'sim.news.objective_done', status: 'done', objective: o.id, tpl: o.tpl, titleKey: o.titleKey, params, reward: r, sev: 'good' });
   } else {
     ob.failed++;
-    state.meters.conf = clamp01(state.meters.conf - 0.02); state.meters.cred = clamp01(state.meters.cred - 0.01);
+    const k = state.nat || o.fixed ? 0.5 : 1;             // national rolling goals are requests from the floor, not promises
+    state.meters.conf = clamp01(state.meters.conf - 0.02 * k); state.meters.cred = clamp01(state.meters.cred - 0.01 * k);
     emit(state, { type: 'objective', key: 'sim.news.objective_failed', status: 'failed', objective: o.id, tpl: o.tpl, titleKey: o.titleKey, params, sev: 'warn' });
   }
   logT(state, 'objective', { tpl: o.tpl, ok: ok ? 1 : 0, ci: o.ci });
@@ -75,15 +120,31 @@ function finish(state, world, o, ok) {
 export function stepObjectives(state, world) {
   const ob = state.objectives;
   for (let i = ob.active.length - 1; i >= 0; i--) {
-    const o = ob.active[i], tpl = BY_ID[o.tpl];
-    let res = tpl ? tpl.check(state, world, o) : 'fail';
-    if (!res && state.day >= o.deadline) res = tpl.atDeadline || 'fail';
+    const o = ob.active[i], tpl = BY_ID[o.tpl], def = o.def ? defOf(state, o.tpl) : null;
+    if (o.def && !def) continue;                           // content pack not attached: leave it pending rather than fail it
+    let res = def ? checkDef(state, world, o, def) : tpl ? tpl.check(state, world, o) : 'fail';
+    if (!res && state.day >= o.deadline) res = (def || tpl).atDeadline || 'fail';
     if (res) { ob.active.splice(i, 1); finish(state, world, o, res === 'done'); }
   }
-  if (ob.active.length >= 3 || state.day < ob.nextAt) return;
+  const defs = defsOf(state);
+  // standing goals of the scenario (`fixed`): active from the moment their offer condition holds, outside the three rolling slots
+  for (const def of defs) {
+    if (!def.fixed || ob.last[def.id] !== undefined || (def.offer && !evalCondition(state, world, def.offer, -1))) continue;
+    activate(state, world, def, -1);
+  }
+  let rolling = 0; for (const o of ob.active) if (!o.fixed) rolling++;
+  if (rolling >= 3 || state.day < ob.nextAt) return;
   ob.nextAt = state.day + 3;
   const cand = [], w = [];
+  for (const def of defs) {
+    if (def.fixed || def.weight === 0 || ob.active.some((o) => o.tpl === def.id)) continue;
+    const last = ob.last[def.id]; if (last !== undefined && state.day - last < (def.cooldown ?? 45)) continue;
+    if (def.offer && !evalCondition(state, world, def.offer, -1)) continue;
+    if (evalCondition(state, world, def.done, -1) && !def.target) continue;                     // already true: not a goal
+    cand.push([def, null]); w.push(def.weight ?? 3);
+  }
   for (const tpl of TPL) {
+    if (state.nat && !NATIONAL_KEEP_OBJECTIVES.has(tpl.id)) continue;
     if (ob.active.some((o) => o.tpl === tpl.id)) continue;
     const last = ob.last[tpl.id]; if (last !== undefined && state.day - last < 45) continue;
     const off = tpl.offer(state, world); if (!off) continue;
@@ -91,6 +152,12 @@ export function stepObjectives(state, world) {
   }
   if (!cand.length) return;
   const [tpl, off] = cand[rndWeighted(state.rng, w)];
+  if (off === null) {
+    const ci = tpl.target ? pickNode(state, world, tpl.target) : -1;
+    if (ci === -2) return;
+    activate(state, world, tpl, ci); ob.nextAt = state.day + 4 + Math.floor(rnd(state.rng) * 5);
+    return;
+  }
   const o = { id: ob.nextId++, tpl: tpl.id, ci: off.ci ?? -1, start: state.day, deadline: state.day + Math.max(2, off.days), base: off.base ?? 0, params: off.params || null,
     titleKey: `sim.obj.${tpl.id}.title`, descKey: `sim.obj.${tpl.id}.desc`, reward: tpl.reward };
   ob.active.push(o); ob.last[tpl.id] = state.day; ob.nextAt = state.day + 4 + Math.floor(rnd(state.rng) * 5);

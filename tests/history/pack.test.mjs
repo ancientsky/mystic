@@ -1,0 +1,147 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { HISTORY_CASEFILES as CASES, HISTORY_CAMPAIGNS as CAMPS } from '../../src/data/history/index.js';
+import { validateCaseFile, validateCampaign } from '../../src/data/history/validate.js';
+import { validateScenarioDef, validateEraDef, createGame, step, resolveDecision, getView, ACTION_CATALOG, NATIONAL_ACTIONS, TECH_TREE } from '../../src/sim/index.js';
+import { bestWorld } from '../sim/fixture.mjs';
+import { taiwanWorld } from '../sim/natbot.mjs';
+
+const ids = (x) => (Array.isArray(x) ? x.map((y) => y.id) : Object.keys(x));
+const taiwan = CASES.filter((c) => (c.tags || []).includes('taiwan'));
+
+test('pack size', () => {
+  assert.ok(CASES.length >= 20); assert.ok(CAMPS.length >= 10);
+  assert.ok(taiwan.length >= 10, `taiwan ${taiwan.length}`); assert.ok(CASES.length - taiwan.length >= 10);
+  for (const l of [CASES, CAMPS]) assert.equal(new Set(l.map((x) => x.id)).size, l.length);
+});
+for (const c of CASES) test(`case ${c.id}`, () => assert.deepEqual(validateCaseFile(c, { minNodes: 15, maxNodes: 40, minEndings: 3, requireStructure: true }), []));
+test('weekly and daily curves span plausible lengths', () => {   // guards against yearly data in a weekly chart
+  for (const c of CASES) for (const [k, x] of Object.entries(c.exhibits)) if (x.kind === 'epicurve') assert.ok(['day', 'week'].includes(x.unit) && !/每年|年度/.test(x.title.zh), `${c.id} ${k}`);
+});
+test('validator rejects broken cases', () => {
+  const c = structuredClone(CASES[0]);
+  c.nodes[c.start].choices[0].to = 'n.nowhere'; assert.notDeepEqual(validateCaseFile(c), []);
+  const d = structuredClone(CASES[0]); d.title.ja = ''; assert.notDeepEqual(validateCaseFile(d), []);
+  assert.notDeepEqual(validateCaseFile(CASES[0], { minNodes: 41 }), []);
+});
+const known = new Set([...ids(ACTION_CATALOG), ...ids(NATIONAL_ACTIONS), ...ids(TECH_TREE)]);
+const isKnown = (x) => { const b = x.split(':')[0]; return known.has(b) || (b.endsWith('*') && [...known].some((k) => k.startsWith(b.slice(0, -1)))); };
+for (const c of CAMPS) {
+  test(`campaign ${c.id}: structure and ids`, () => {
+    assert.deepEqual(validateCampaign(c), []);
+    const r = c.eraRules, used = [...(r.unavailable || []), ...Object.keys(r.weakened || {}), ...(r.enabled || [])];
+    assert.deepEqual(used.filter((x) => !isKnown(x)), []);
+    const words = c.briefing.en.split(/\s+/).length; assert.ok(words >= 120 && words <= 200, `briefing ${words} words`);
+  });
+  test(`campaign ${c.id}: loads and runs in the engine`, async () => {
+    assert.deepEqual(validateScenarioDef(c.sim.scenario).errors, []); assert.deepEqual(validateEraDef(c.sim.era).errors, []);
+    const world = c.sim.home === 'TWN' ? (await taiwanWorld()).world : await bestWorld();
+    const st = createGame(world, { seed: 'history', ...c.sim });
+    for (let d = 0; d < 30 && !st.ended; d++) {
+      for (const p of [...st.pendingDecisions]) resolveDecision(st, world, p.id, getView(st, world).pendingDecisions.find((x) => x.id === p.id).choices.find((x) => x.available).id);
+      assert.equal(step(st, world), true);
+    }
+  });
+}
+test('validateCampaign rejects broken campaigns', () => {
+  const c = structuredClone(CAMPS[0]); c.beats.length = 2; c.pathogen.r0 = 99; assert.equal(validateCampaign(c).length, 2);
+});
+test('every node and ending is reachable in the real player engine', async () => {
+  const { explore } = await import('../../src/casefile/engine.js');
+  for (const c of CASES) {
+    const x = explore(c); assert.equal(x.truncated, false, c.id);
+    assert.deepEqual(Object.keys(c.nodes).filter((k) => !x.nodes.has(k)), [], c.id);
+  }
+});
+test('clocked cases apply real time pressure', async () => {
+  const { explore } = await import('../../src/casefile/engine.js');
+  for (const c of CASES.filter((x) => x.clock)) {
+    const x = explore(c);
+    assert.ok(x.timeouts.size > 0, `${c.id}: no route runs out of time`);          // the slowest routes must not fit
+    assert.ok(x.maxTime <= c.clock.budget, `${c.id}: budget not enforced`);
+    const tones = [...x.endings].map((e) => c.nodes[e].tone);
+    assert.ok(tones.some((t) => t === 'triumphant' || t === 'bittersweet'), `${c.id}: no good ending fits the clock`);
+    assert.ok(['timeout', 'n.timeout', 'e.timeout'].some((k) => c.nodes[k]), `${c.id}: no authored timeout node`);
+  }
+});
+test('no two neighbours on a shelf are built the same way', async () => {
+  const { shelfOf } = await import('../../src/casefile/library.js');
+  const { STRUCTURES } = await import('../../src/data/history/validate.js');
+  const shelves = {};
+  for (const c of CASES) {
+    assert.ok(STRUCTURES.includes(c.structure), `${c.id}: structure ${c.structure}`);
+    (shelves[shelfOf(c)] ??= []).push(c);
+  }
+  for (const [shelf, list] of Object.entries(shelves)) {
+    for (let i = 1; i < list.length; i++) {
+      assert.notEqual(list[i].structure, list[i - 1].structure, `${shelf}: ${list[i - 1].id} and ${list[i].id} are both ${list[i].structure}`);
+    }
+    assert.ok(new Set(list.map((c) => c.structure)).size >= Math.min(3, list.length), `${shelf}: too few distinct structures`);
+  }
+});
+test('fact-check list is well formed and points at real cases', async () => {
+  const { FACTCHECK, factcheckSummary } = await import('../../src/data/history/factcheck.js');
+  const known = new Set([...CASES.map((c) => c.id), ...CAMPS.map((c) => c.id)]);
+  assert.ok(FACTCHECK.length >= 60);
+  for (const f of FACTCHECK) {
+    assert.ok(known.has(f.caseId), `unknown id ${f.caseId}`);
+    assert.ok(['verified', 'secondary', 'memory'].includes(f.confidence), `${f.caseId} ${f.confidence}`);
+    for (const k of ['field', 'claim', 'note']) assert.ok(typeof f[k] === 'string' && f[k].length > 3, `${f.caseId}.${k}`);
+  }
+  const s = factcheckSummary(); assert.equal(s.verified + s.secondary + s.memory, s.total);
+  for (const c of CASES.filter((x) => x.kind === 'historical' || x.kind === 'frontline')) {
+    assert.ok(FACTCHECK.some((f) => f.caseId === c.id), `${c.id}: no fact-check entry`);
+  }
+});
+test('every beat becomes a valid decision event, with text for every key', async () => {
+  const { buildCampaignEvents, unmappedHints } = await import('../../src/data/history/events.js');
+  const { HISTORY_TEXT } = await import('../../src/data/history/text.js');
+  const { validateEventDef } = await import('../../src/sim/index.js');
+  assert.deepEqual(unmappedHints(CAMPS), [], 'advisory hints with no engine mapping');
+  const seen = new Set();
+  for (const c of CAMPS) {
+    const { events, beats, text } = buildCampaignEvents(c);
+    assert.ok(events.length >= 6, `${c.id}: ${events.length} decision events`);
+    assert.equal(beats.length, events.length);
+    for (const e of events) {
+      const r = validateEventDef(e); assert.deepEqual(r.errors ?? [], [], `${c.id} ${e.id}`);
+      assert.equal(seen.has(e.id), false, `duplicate event id ${e.id}`); seen.add(e.id);
+      assert.ok(e.choices.length >= 2 && e.choices.length <= 4, `${c.id} ${e.id}: ${e.choices.length} choices`);
+      assert.ok(e.choices.some((ch) => ch.effects.length > 0), `${c.id} ${e.id}: no choice has any effect`);
+      for (const k of [e.titleKey, e.bodyKey, ...e.choices.map((ch) => ch.labelKey)]) {
+        const t = HISTORY_TEXT[k]; assert.ok(t && t.zh && t.en && t.ja, `missing text for ${k}`);
+      }
+    }
+    for (const b of beats) assert.ok(b.day !== undefined || b.when !== undefined, `${c.id} ${b.id}: no trigger`);
+  }
+});
+test('campaigns carry their decision events into the sim config and declare a status', () => {
+  for (const c of CAMPS) {
+    assert.ok(['draft', 'playable'].includes(c.status), `${c.id}: status ${c.status}`);
+    assert.equal(c.sim.extraEvents.length, c.sim.era.scriptedBeats.length, c.id);
+    const ids = new Set(c.sim.extraEvents.map((e) => e.id));
+    for (const b of c.sim.era.scriptedBeats) {
+      const trig = (b.effects || []).find((e) => e.op === 'trigger');
+      assert.ok(trig && ids.has(trig.id), `${c.id} ${b.id}: beat does not fire a known event`);
+    }
+  }
+});
+test('a playable campaign reaches its own beats in the engine', async () => {
+  const playable = CAMPS.filter((c) => c.status === 'playable');
+  assert.ok(playable.length >= 4);
+  const c = playable.find((x) => x.sim.home === 'TWN') || playable[0];
+  const world = c.sim.home === 'TWN' ? (await taiwanWorld()).world : await bestWorld();
+  const st = createGame(world, { seed: 'history', ...c.sim });
+  assert.deepEqual(st.xevSkipped ?? [], [], 'events rejected by the engine');
+  const fired = new Set();
+  const last = Math.max(...c.beats.map((b) => b.trigger.day || 0));
+  for (let d = 0; d < last + 30 && !st.ended; d++) {
+    for (const p of [...st.pendingDecisions]) {
+      fired.add(p.eventId);
+      const v = getView(st, world).pendingDecisions.find((x) => x.id === p.id);
+      resolveDecision(st, world, p.id, v.choices.find((x) => x.available).id);
+    }
+    step(st, world);
+  }
+  assert.ok([...fired].some((id) => c.sim.extraEvents.some((e) => e.id === id)), `${c.id}: no campaign decision fired`);
+});

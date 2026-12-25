@@ -3,8 +3,9 @@ import { SCENARIOS } from './scenarios.js';
 import { DOCTRINES, DIFFICULTIES, NPI_COUNT, SURV_IDS, TASK_IDS } from './catalogs.js';
 import { TECH_BY_ID } from './tech.js';
 import { MAX_STRAINS } from './core.js';
-import { ENDINGS } from './endings.js';
+import { ENDINGS, INFO_ENDINGS } from './endings.js';
 import { validateEventDef } from './events.js';
+import { validateEraDef } from './defs.js';
 
 export const SAVE_FORMAT = 'mystic-sim';
 export const SAVE_VERSION = 1;
@@ -20,6 +21,7 @@ const fail = (msg) => { throw new SaveError(msg); };
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 const isInt = (x) => Number.isInteger(x);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 export function serialize(state) {
   return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, state });
@@ -63,14 +65,85 @@ function checkCore(c, name, n) {
 }
 
 function checkScenario(p) {
-  if (!isObj(p) || typeof p.id !== 'string' || !SCENARIOS[p.id]) fail('scenario invalid');
-  for (const k of ['r0', 'latent', 'incub', 'infectious', 'serial', 'hosp', 'hospDays', 'ifr', 'ifrPoor', 'catDeaths', 'deathRef']) if (!isNum(p[k]) || !(p[k] > 0)) fail('scenario.' + k + ' invalid');
-  for (const k of ['presym', 'asymp', 'ageSkew', 'disp', 'waning', 'noso', 'spill', 'mut']) if (!isNum(p[k]) || p[k] < 0) fail('scenario.' + k + ' invalid');
+  if (!isObj(p) || typeof p.id !== 'string' || !(has(SCENARIOS, p.id) || (p.custom === true && /^[a-z0-9][a-z0-9_.-]{1,63}$/i.test(p.id)))) fail('scenario invalid');
+  for (const k of ['latent', 'incub', 'infectious', 'serial', 'hosp', 'hospDays', 'ifr', 'ifrPoor', 'catDeaths', 'deathRef']) if (!isNum(p[k]) || !(p[k] > 0)) fail('scenario.' + k + ' invalid');
+  if (!isNum(p.r0) || p.r0 < 0 || (!p.custom && !(p.r0 > 0))) fail('scenario.r0 invalid');
+  if (p.processes !== undefined && (!Array.isArray(p.processes) || p.processes.length > 12 || !p.processes.every((x) => isObj(x) && typeof x.kind === 'string'))) fail('scenario.processes invalid');
+  if (p.agents !== undefined && (!Array.isArray(p.agents) || p.agents.length > 2 || !p.agents.every((x) => isObj(x) && isNum(x.tr) && isNum(x.sev) && isNum(x.seed) && typeof x.node === 'string'))) fail('scenario.agents invalid');
+  if (p.truth !== undefined && (!isObj(p.truth) || !Object.values(p.truth).every((x) => typeof x === 'string'))) fail('scenario.truth invalid');
+  if (p.tools !== undefined && (!isObj(p.tools) || !Object.values(p.tools).every(isNum))) fail('scenario.tools invalid');
+  if (!Array.isArray(p.origins)) fail('scenario.origins invalid');
+  for (const k of ['presym', 'asymp', 'disp', 'waning', 'noso', 'spill', 'mut']) if (!isNum(p[k]) || p[k] < 0) fail('scenario.' + k + ' invalid');
+  if (!isNum(p.ageSkew) || p.ageSkew < -2 || p.ageSkew > 2) fail('scenario.ageSkew invalid');
   if (p.hosp > 1 || p.ifr > 1 || p.asymp > 1 || p.presym > 1 || p.r0 > 40 || p.latent < 0.3 || p.infectious < 0.3) fail('scenario range');
   if (!isObj(p.routes) || !isObj(p.counter) || !Array.isArray(p.tags) || !p.tags.every((t) => typeof t === 'string')) fail('scenario blocks');
   for (const r of ['resp', 'air', 'contact', 'fecal', 'vector', 'fluid']) if (!isNum(p.routes[r]) || p.routes[r] < 0 || p.routes[r] > 1) fail('scenario.routes');
   if (p.counter.vax !== null && !isObj(p.counter.vax)) fail('scenario.counter');
   if (p.season != null && (!isObj(p.season) || !isNum(p.season.amp))) fail('scenario.season');
+}
+
+/** Optional blocks added in round 2 (absent in older saves). */
+function checkRound2(s, n) {
+  const strs = (a, max) => Array.isArray(a) && a.length <= max && a.every((x) => typeof x === 'string' && x.length <= 80);
+  if (s.era !== undefined) { if (!isObj(s.era) || !isObj(s.era.tech) || !isObj(s.era.actions) || !isObj(s.era.travel) || !isObj(s.era.info) || !isObj(s.era.health) || !isObj(s.era.baseline) || !isObj(s.era.survMax) || !Array.isArray(s.era.pulses) || !Array.isArray(s.era.scriptedBeats)) fail('era invalid');
+    const r = validateEraDef({ year: s.era.year, tech: s.era.tech, actions: s.era.actions, surveillance: { max: s.era.survMax }, travel: s.era.travel, info: s.era.info, health: s.era.health, pulses: s.era.pulses, scriptedBeats: s.era.scriptedBeats, ...(s.era.historicalOutcome ? { historicalOutcome: s.era.historicalOutcome } : {}) });
+    if (!r.ok) fail('era invalid'); }
+  if (s.cal !== undefined && (!Array.isArray(s.cal) || s.cal.length > 100 || !s.cal.every((f) => isObj(f) && typeof f.id === 'string' && isObj(f.dates) && isNum(f.before) && isNum(f.after) && isNum(f.mobility)))) fail('calendar invalid');
+  if (s.mdefs !== undefined && (!Array.isArray(s.mdefs) || s.mdefs.length > 60 || !s.mdefs.every((d) => isObj(d) && typeof d.id === 'string' && typeof d.flag === 'string' && !BAD.has(d.flag) && isNum(d.init)))) fail('meters invalid');
+  if (s.pace !== undefined && (!isObj(s.pace) || !Array.isArray(s.pace.gap) || s.pace.gap.length !== 2 || !s.pace.gap.every((x) => isInt(x) && x >= 1) || s.pace.gap[1] < s.pace.gap[0] || !isInt(s.pace.idle) || s.pace.idle < 1)) fail('pacing invalid');
+  if (s.coreEv !== undefined && !strs(s.coreEv, 200)) fail('core event list invalid');
+  if (s.maxDays !== undefined && (!isNum(s.maxDays) || s.maxDays < 1)) fail('maxDays invalid');
+  if (s.afterDays !== undefined && (!isInt(s.afterDays) || s.afterDays < 0 || s.afterDays > 180)) fail('afterDays invalid');
+  if (s.after !== undefined && (!isObj(s.after) || typeof s.after.trigger !== 'string' || !isInt(s.after.day) || !isInt(s.after.until))) fail('aftermath invalid');
+  if (s.flagPrefix !== undefined && (typeof s.flagPrefix !== 'string' || !/^[a-z][a-z0-9_]{0,15}$/.test(s.flagPrefix))) fail('flagPrefix invalid');
+  if (s.content !== undefined && (!isObj(s.content) || typeof s.content.hash !== 'string' || !isObj(s.content.n))) fail('content invalid');
+  if (s.sx !== undefined && (!isObj(s.sx) || !['proc', 'ipc', 'trace', 'asc', 'red', 'ifr', 'air', 'mimic'].every((k) => isNum(s.sx[k])))) fail('sx invalid');
+  if (s.procCtl !== undefined && (!Array.isArray(s.procCtl) || s.procCtl.length > 12 || !s.procCtl.every(isNum))) fail('procCtl invalid');
+  if (s.uses !== undefined && (!isObj(s.uses) || !Object.values(s.uses).every(isNum))) fail('uses invalid');
+  if (s.ms !== undefined && (!isObj(s.ms) || !isObj(s.ms.f) || !Array.isArray(s.ms.col) || !Array.isArray(s.ms.con))) fail('milestones invalid');
+  if (s.nat !== undefined) {
+    const t = s.nat;
+    if ((s.config.mode !== 'national') || !isObj(t) || !isObj(s.natBind) || !Object.values(s.natBind).every((x) => typeof x === 'string' && !BAD.has(x))) fail('national invalid');
+    numArr(t.hm, n, 'nat.hm', { int: true, min: 0 });
+    const k = t.n; if (!isInt(k) || k < 1 || k > n) fail('national size invalid');
+    if (!isObj(t.agg) || !Object.values(t.agg).every(isNum) || !isObj(t.alert) || !isObj(t.border) || !isObj(t.trace) || !isObj(t.iso) || !isObj(t.sup) || !isObj(t.vx) || !isObj(t.brief)) fail('national blocks invalid');
+    for (const a of ['lv', 'eff', 'own', 'ownUntil', 'lax']) numArr(t.alert[a], k, 'nat.alert.' + a, { min: 0 });
+    for (let i = 0; i < k; i++) if (t.alert.lv[i] > 4 || t.alert.eff[i] > 4 || t.alert.own[i] > 4) fail('alert level out of range');
+    numArr(t.ring, 60, 'nat.ring');
+    if (!isObj(t.border.tiers) || !Object.values(t.border.tiers).every((x) => [0, 1, 2, 3].includes(x)) || ![0, 1, 2].includes(t.border.test) || ![0, 1, 2].includes(t.border.crew)) fail('border invalid');
+    if (!isObj(t.iso.wards) || !Object.values(t.iso.wards).every((x) => [0, 1, 2].includes(x))) fail('wards invalid');
+    if (t.bedMul !== undefined) numArr(t.bedMul, k, 'nat.bedMul', { min: 0 });
+    if (!Array.isArray(t.vx.orders) || t.vx.orders.length > 400 || !t.vx.orders.every((o) => isObj(o) && isInt(o.id) && ['a', 'b', 'pool', 'domestic'].includes(o.kind) && isNum(o.doses) && isNum(o.left) && isNum(o.eta))) fail('orders invalid');
+    if (!Array.isArray(t.trace.train) || !t.trace.train.every((x) => isObj(x) && isNum(x.day) && isNum(x.n))) fail('tracing invalid');
+    if (!['none', 'zero', 'coexist'].includes(t.strategy) || !['risk', 'spread', 'even'].includes(t.vx.priority) || !['candid', 'reassure', 'warn'].includes(t.brief.def) || !['', 'candid', 'reassure', 'warn'].includes(t.brief.last)) fail('national enums invalid');
+    for (const key of ['pop', 'catDeaths', 'deathRef', 'phase', 'overDays', 'zeroDays', 'peakR7', 'session']) if (!isNum(t[key])) fail('nat.' + key + ' invalid');
+    if (!isInt(t.phase) || t.phase < 0 || t.phase > 7) fail('phase invalid');
+  }
+  if (s.hlast !== undefined && (!Array.isArray(s.hlast) || s.hlast.length !== 6 || !s.hlast.every(isNum))) fail('home history invalid');
+  if (s.thist !== undefined && (!isObj(s.thist) || !Array.isArray(s.thist.c) || s.thist.c.length !== n || !Array.isArray(s.thist.last) || s.thist.last.length !== n || !isInt(s.thist.step) || s.thist.step < 1
+    || s.thist.c.some((a) => !Array.isArray(a) || a.length > 200 || !a.every(isNum)))) fail('true history invalid');
+  if (s.info !== undefined) {
+    const f = s.info;
+    if (!isObj(f) || !Array.isArray(f.feeds) || f.feeds.length > 24 || !Array.isArray(f.inc) || f.inc.length > 80 || !Array.isArray(f.fab) || f.fab.length !== n || !Array.isArray(f.back) || f.back.length !== n
+      || !isObj(f.nar) || !Array.isArray(f.nar.b) || f.nar.b.length !== n || !Array.isArray(f.nar.td) || !isObj(f.harm) || !Array.isArray(f.sched) || !Array.isArray(f.batches) || !Array.isArray(f.st) || f.st.length > 200) fail('info layer invalid');
+    for (const x of f.feeds) if (!isObj(x) || typeof x.id !== 'string' || !isInt(x.st) || x.st < 0 || x.st > 2 || !isNum(x.fab) || !isNum(x.sup)) fail('info feed invalid');
+    for (const x of f.inc) if (!isObj(x) || !isInt(x.id) || typeof x.kind !== 'string' || !isInt(x.until) || !isInt(x.st)) fail('info incident invalid');
+    for (const x of f.nar.b) if (!isNum(x) || x < 0 || x > 1) fail('info narrative invalid');
+    for (const k of ['r', 'gen', 'sat', 'decay', 'counter', 'prebunk', 'amp']) if (!isNum(f.nar[k])) fail('info narrative invalid');
+  }
+  if (s.board !== undefined) {
+    const b = s.board;
+    if (!isObj(b) || !Array.isArray(b.axes) || b.axes.length < 1 || b.axes.length > 12 || !b.axes.every((a) => isObj(a) && typeof a.id === 'string' && !BAD.has(a.id) && strs(a.options, 16) && a.options.length >= 2)) fail('board axes invalid');
+    if (!isObj(b.rules) || !isInt(b.rules.chips) || b.rules.chips < 2 || !isInt(b.rules.minChips) || !isNum(b.rules.calibrationScale) || !Array.isArray(b.rules.actDays) || !b.rules.actDays.every(isInt) || !Array.isArray(b.rules.credRight) || !Array.isArray(b.rules.credWrong) || !Array.isArray(b.rules.drift)
+      || !isObj(b.rules.revoke) || !Array.isArray(b.rules.discover) || b.rules.discover.length !== 2 || !b.rules.discover.every((x) => isInt(x) && x >= 1)) fail('board rules invalid');
+    if (!isObj(b.chips) || !isObj(b.committed) || !isObj(b.lock) || !isObj(b.ev) || !isObj(b.used) || !isObj(b.tools) || !strs(b.order, 5000) || !Array.isArray(b.checks) || !isInt(b.act) || b.act < 1) fail('board blocks invalid');
+    for (const A of b.axes) {
+      const ch = b.chips[A.id]; let sum = 0;
+      if (ch !== undefined) { if (!isObj(ch)) fail('chips invalid'); for (const o of Object.keys(ch)) { if (!A.options.includes(o) || !isInt(ch[o]) || ch[o] < 0) fail('chips invalid'); sum += ch[o]; } }
+      if (sum > b.rules.chips) fail('chips exceed budget');
+      const c = b.committed[A.id]; if (c !== undefined && (!isObj(c) || !A.options.includes(c.opt) || !isInt(c.act))) fail('commitment invalid');
+    }
+  }
 }
 
 /** Parse + validate a save string. Throws SaveError (code 'sim.save.invalid') on anything malformed. */
@@ -85,11 +158,12 @@ export function deserialize(str) {
   if (!isObj(s)) fail('state missing');
   walk(s, 0, 'state');
   const cfg = s.config;
-  if (!isObj(cfg) || !SCENARIOS[cfg.scenarioId] || !DIFFICULTIES[cfg.difficulty] || !DOCTRINES[cfg.doctrine]) fail('config invalid');
+  if (!isObj(cfg) || typeof cfg.scenarioId !== 'string' || !has(DIFFICULTIES, cfg.difficulty) || !has(DOCTRINES, cfg.doctrine)) fail('config invalid');
   if (typeof cfg.startISO !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(cfg.startISO)) fail('config.startISO');
   if (!['global', 'national'].includes(cfg.mode)) fail('config.mode');
   checkScenario(s.path);
   if (s.path.id !== cfg.scenarioId) fail('scenario mismatch');
+  if (!s.path.custom && !has(SCENARIOS, cfg.scenarioId)) fail('config invalid');
   if (!isObj(s.main) || !Array.isArray(s.main.S)) fail('main missing');
   const n = s.main.S.length;
   if (n < 2 || n > 5000) fail('node count');
@@ -125,6 +199,7 @@ export function deserialize(str) {
   numArr(s.cn, n, 'cn', { int: true, min: 0 });
   if (!isObj(s.gm)) fail('gm invalid');
   if (s.xev !== undefined) { if (!Array.isArray(s.xev) || s.xev.length > 2000) fail('extra events invalid'); for (const d of s.xev) if (!validateEventDef(d).ok) fail('extra event invalid'); }
-  if (s.ended !== null && (!isObj(s.ended) || !ENDINGS[s.ended.endingId])) fail('ended invalid');
+  if (s.ended !== null && (!isObj(s.ended) || typeof s.ended.endingId !== 'string' || !(has(ENDINGS, s.ended.endingId) || has(INFO_ENDINGS, s.ended.endingId) || s.ended.custom === 1))) fail('ended invalid');
+  checkRound2(s, n);
   return s;
 }

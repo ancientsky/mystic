@@ -1,0 +1,125 @@
+// Top bar: date, speed, resources, global meters, threat badge, and the lives-saved plate under it.
+import { h, T, t, icon, txt, cls, data, fmtNum, fmtCompact, fmtPct, funds, big, signed, dateOf, clamp01, key } from './util.js';
+import { emblem } from '../kit/icons.js';
+import { tooltip } from '../kit/overlay.js';
+import { AnimatedNumber } from '../kit/display.js';
+import { createScope } from '../kit/dom.js';
+import { uiSound } from '../kit/sound.js';
+import { SPEEDS } from '../../game/clock.js';
+
+const METERS = [
+  { id: 'trust', icon: 'heart', bad: 'low' }, { id: 'economy', icon: 'chart', bad: 'low' },
+  { id: 'confidence', icon: 'award', bad: 'low' }, { id: 'infodemic', icon: 'megaphone', bad: 'high' },
+];
+const toneOf = (m, v) => (m.bad === 'low' ? (v < 0.3 ? 'red' : v < 0.5 ? 'amber' : 'cyan') : v > 0.5 ? 'red' : v > 0.25 ? 'amber' : 'cyan');
+
+export function TopBar(ctx) {
+  const { game } = ctx; const scope = createScope();
+  let view = null;
+
+  // ---- date & speed
+  const dateMain = h('div', { class: 'top-date-main num' }); const dateSub = h('div', { class: 'top-date-sub' });
+  const pauseBtn = h('button', { type: 'button', class: 'spd spd-pause', dataset: { hud: 'speed-pause' }, 'aria-label': T('hud.speed.toggle'), on: { click: () => { uiSound('ui.click'); game.togglePause(); } } }, icon('pause'));
+  const speedBtns = SPEEDS.map((s) => h('button', { type: 'button', class: 'spd', dataset: { speed: String(s), hud: `speed-${s}` }, 'aria-label': T('hud.speed.n', { n: s }), on: { click: () => { uiSound('ui.click'); game.setSpeed(s); game.resume('user'); } } },
+    h('span', { class: 'num' }, `${s}×`)));
+  const speed = h('div', { class: 'top-speed', role: 'group', 'aria-label': T('hud.speed.label'), dataset: { hud: 'speed' } }, pauseBtn, speedBtns);
+  scope.add(tooltip(pauseBtn, () => h('span', null, t('hud.speed.toggle'), ' ', key(t('ui.key.space'))), { placement: 'bottom' }));
+
+  // ---- resources
+  function Res(id, ic, tip) {
+    const value = h('span', { class: 'res-value num' }); const sub = h('span', { class: 'res-sub num' }); const fx = h('span', { class: 'res-fx', 'aria-hidden': 'true' });
+    const el = h('div', { class: 'res', tabIndex: 0, dataset: { hud: `res-${id}` } }, icon(ic), h('div', { class: 'res-text' }, h('span', { class: 'res-label' }, T(`hud.res.${id}`)), h('div', { class: 'res-line' }, value, sub)), fx);
+    scope.add(tooltip(el, tip, { placement: 'bottom' }));
+    let last = null;
+    return { el, value, sub, flash(v, threshold) {
+      if (last !== null && Math.abs(v - last) >= threshold && !document.hidden) {
+        const d = v - last; const chip = h('span', { class: ['res-delta', d > 0 ? 'is-up' : 'is-down'] }, signed(Math.round(d), fmtNum));
+        fx.replaceChildren(chip);
+        chip.addEventListener('animationend', () => chip.remove(), { once: true });
+      }
+      last = v;
+    } };
+  }
+  const tipLines = (...lines) => () => h('div', { class: 'tip-lines' }, lines.map((l) => h('div', null, typeof l === 'function' ? l() : t(l))));
+  const res = {
+    funds: Res('funds', 'coins', tipLines('hud.res.funds.tip', () => (view ? t('hud.res.funds.income', { n: fmtNum(view.resources.income, 1) }) : ''))),
+    pc: Res('pc', 'scales', tipLines('hud.res.pc.tip')),
+    teams: Res('teams', 'users', tipLines('hud.res.teams.tip', () => (view ? t('hud.res.teams.detail', { idle: view.resources.teamsIdle, total: view.resources.teamsTotal }) : ''))),
+    labs: Res('labs', 'flask', tipLines('hud.res.labs.tip', () => (view ? t('hud.res.labs.detail', { active: view.resources.researchActive, slots: view.resources.researchSlots }) : ''))),
+  };
+  const resources = h('div', { class: 'top-res', dataset: { hud: 'resources' } }, Object.values(res).map((r) => r.el));
+
+  // ---- meters
+  const meters = METERS.map((m) => {
+    const value = h('span', { class: 'meter-value num' }); const arrow = h('span', { class: 'meter-arrow', 'aria-hidden': 'true' }); const fill = h('span', { class: 'meter-fill' });
+    const el = h('div', { class: 'meter', tabIndex: 0, dataset: { hud: `meter-${m.id}` } }, icon(m.icon), h('div', { class: 'meter-text' }, h('span', { class: 'meter-label' }, T(`hud.meter.${m.id}`)), h('div', { class: 'meter-line' }, value, arrow)), h('span', { class: 'meter-bar' }, fill));
+    scope.add(tooltip(el, tipLines(`hud.meter.${m.id}.tip`), { placement: 'bottom' }));
+    return { ...m, el, value, arrow, fill, hist: [], lastDay: -1 };
+  });
+  const meterBox = h('div', { class: 'top-meters', dataset: { hud: 'meters' } }, meters.map((m) => m.el));
+
+  // ---- threat badge
+  const threatName = h('span', { class: 'threat-name' }); const threatSegs = Array.from({ length: 5 }, () => h('i'));
+  const threat = h('div', { class: 'top-threat', tabIndex: 0, dataset: { hud: 'threat', level: '0' } }, h('span', { class: 'threat-label' }, T('hud.threat.label')), threatName, h('span', { class: 'threat-segs', 'aria-hidden': 'true' }, threatSegs));
+  scope.add(tooltip(threat, tipLines('hud.threat.tip'), { placement: 'bottom' }));
+
+  const menu = h('div', { class: 'top-menu' },
+    h('button', { type: 'button', class: 'icon-btn btn-ghost', 'aria-label': T('ui.help.title'), title: T('ui.help.title'), on: { click: () => { uiSound('ui.click'); ctx.app.ui.showHelp(); } } }, icon('keyboard')),
+    h('button', { type: 'button', class: 'icon-btn btn-ghost', dataset: { hud: 'btn-menu' }, 'aria-label': T('ui.pause.title'), title: T('ui.pause.title'), on: { click: () => { uiSound('ui.click'); ctx.app.ui.showPauseMenu(); } } }, icon('menu')));
+
+  const el = h('header', { class: 'hud-top', dataset: { hud: 'topbar' } },
+    h('div', { class: 'top-brand' }, emblem({ class: 'top-emblem', animated: false }), h('div', { class: 'top-date', dataset: { hud: 'date' } }, dateMain, dateSub)),
+    speed, resources, meterBox, threat, menu);
+
+  // ---- lives saved plate
+  const savedNum = scope.use(AnimatedNumber({ value: 0, format: (v) => big(Math.round(v)), duration: 900, class: 'saved-num' }));
+  const savedSub = h('div', { class: 'saved-sub' }); const savedLabel = h('div', { class: 'saved-label' }, T('hud.saved.label'));
+  const saved = h('div', { class: 'hud-saved is-pending', dataset: { hud: 'saved' }, role: 'status', 'aria-live': 'off' }, savedLabel, h('div', { class: 'saved-value' }, savedNum), savedSub);
+  let savedShown = null;
+
+  function update(v, meta) {
+    view = v;
+    txt(dateMain, dateOf(v));
+    txt(dateSub, `${t('hud.dayN', { n: fmtNum(v.day) })} · ${t(`sim.phase.${v.phase}`)}`);
+    // resources
+    const r = v.resources;
+    txt(res.funds.value, funds(r.funds)); txt(res.funds.sub, t('hud.res.perDay', { n: signed(Math.round(r.income * 10) / 10, (x) => fmtNum(x, 1)) }));
+    cls(res.funds.el, 'is-low', r.funds < 40);
+    txt(res.pc.value, fmtNum(Math.round(r.pc))); txt(res.pc.sub, '/100'); cls(res.pc.el, 'is-low', r.pc < 8);
+    txt(res.teams.value, fmtNum(r.teamsIdle)); txt(res.teams.sub, `/${fmtNum(r.teamsTotal)} ${t('hud.res.idle')}`);
+    txt(res.labs.value, fmtNum(r.researchActive)); txt(res.labs.sub, `/${fmtNum(r.researchSlots)}`);
+    res.funds.flash(r.funds, Math.max(4, Math.abs(r.income) * 2.5)); res.pc.flash(r.pc, 1.5); res.teams.flash(r.teamsTotal, 1);
+    // meters
+    for (const m of meters) {
+      const val = v.meters[m.id] ?? 0;
+      if (m.lastDay !== v.day) { if (v.day < m.lastDay) m.hist.length = 0; m.lastDay = v.day; m.hist.push(val); if (m.hist.length > 8) m.hist.shift(); }
+      const d = val - m.hist[0]; const dir = d > 0.012 ? 'up' : d < -0.012 ? 'down' : 'flat';
+      txt(m.value, fmtPct(val, 0)); data(m.arrow, 'dir', dir);
+      data(m.arrow, 'good', dir === 'flat' ? null : (dir === 'up') === (m.bad === 'low') ? '1' : '0');
+      data(m.el, 'tone', toneOf(m, val));
+      const p = Math.round(clamp01(val) * 100); if (m.__p !== p) { m.__p = p; m.fill.style.transform = `scaleX(${p / 100})`; }
+    }
+    // threat
+    const lv = meta.threat; data(threat, 'level', String(lv)); txt(threatName, t(`hud.threat.${lv}`));
+    threatSegs.forEach((s, i) => cls(s, 'is-on', i < lv));
+    // saved
+    const ls = v.global.livesSaved;
+    cls(saved, 'is-pending', !ls); cls(saved, 'is-negative', !!ls && ls.est < 0);
+    if (ls) {
+      if (savedShown === null) savedNum.jump(0);
+      if (savedShown !== ls.est) { savedShown = ls.est; savedNum.set(ls.est); }
+      txt(savedSub, t('hud.saved.range', { lo: fmtCompact(ls.lo, 1), hi: fmtCompact(ls.hi, 1) }));
+      txt(savedLabel, t(ls.est < 0 ? 'hud.saved.labelNeg' : 'hud.saved.label'));
+    } else { savedShown = null; txt(savedSub, t(v.global.detected ? 'hud.saved.early' : 'hud.saved.pending')); txt(savedLabel, t('hud.saved.label')); }
+  }
+
+  function setClock(snap) {
+    const running = !snap.paused;
+    pauseBtn.replaceChildren(icon(running ? 'pause' : 'play'));
+    pauseBtn.setAttribute('aria-pressed', String(!running)); cls(pauseBtn, 'is-paused', !running);
+    for (const b of speedBtns) { const on = Number(b.dataset.speed) === snap.speed; b.setAttribute('aria-pressed', String(on)); cls(b, 'is-on', on && running); cls(b, 'is-set', on); }
+    data(el, 'clock', running ? 'run' : snap.user ? 'paused' : 'held');
+  }
+
+  return { el, saved, update, setClock, destroy() { scope.destroy(); } };
+}

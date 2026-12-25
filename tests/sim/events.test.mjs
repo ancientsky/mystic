@@ -66,7 +66,7 @@ test('validateEventDef rejects malformed definitions with explanations', () => {
 
 test('createGame rejects invalid extraEvents and accepts valid ones; effects apply; flags persist', () => {
   const skipped = sim.createGame(world, { scenarioId: 'ebola', extraEvents: [base({ id: 'broken', when: { v: 'bogus', op: '>', x: 1 } }), base({ id: 'voc' })] });
-  assert.deepEqual(skipped.xevSkipped, ['broken', 'voc']); assert.equal(skipped.xev.length, 0);
+  assert.deepEqual(skipped.xevSkipped, ['broken', 'voc']); assert.equal(skipped.xev, undefined); assert.equal((sim.contentStatus(skipped).counts?.events ?? 0), 0);
   const def = base({ id: 'content_gift', weight: 1e6, once: true, choices: [
     { id: 'take', labelKey: 'events.test.a', effects: [{ op: 'add', v: 'funds', x: 123 }, { op: 'flag', name: 'took_gift' }, { op: 'flag', name: 'gifts', x: 2, add: true }] },
     { id: 'refuse', labelKey: 'events.test.b', effects: [{ op: 'add', v: 'credibility', x: 0.05 }] }] });
@@ -102,7 +102,7 @@ test('mode filter: national-only events never fire in global mode', () => {
   for (let d = 0; d < 120 && !nat.flags.national_fired; d++) { resolveAll(nat, world); sim.step(nat, world); }
   assert.equal(nat.flags.national_fired, 1);
   const acts = sim.listActions(nat, world, { kind: 'country', id: 'TWN' }).map((a) => a.id);
-  assert.ok(!acts.includes('gov.pheic') && acts.includes('npi.posture'));
+  assert.ok(!acts.includes('gov.pheic') && !acts.includes('npi.posture') && acts.includes('nat.alert'));   // since round 2: alert levels replace postures at home
   assert.equal(sim.applyAction(nat, world, { type: 'gov.pheic' }).reason, 'sim.reason.wrong_mode');
   assert.equal(sim.applyAction(nat, world, { type: 'hs.ppe', country: 'USA' }).reason, 'sim.reason.no_authority');
 });

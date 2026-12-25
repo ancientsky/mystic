@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, epi, links, doc
 
 const N = (zh, en, ja) => T(zh, en, ja);
 export default {
-  id: 'cf.banquet-leftovers', kind: 'frontline',
+  id: 'cf.banquet-leftovers', kind: 'frontline', structure: 'deduction',
   era: { year: 2028, place: T('彰化縣，沿海鄉鎮', 'A coastal township, Changhua County', '彰化県、沿岸の郷鎮'), lat: 23.97, lon: 120.42 },
   title: T('菜尾', 'Leftovers', '宴のあとの包み'),
   subtitle: T('一場三十二桌的喜宴', 'A wedding of thirty-two tables', '三十二卓の婚礼'),

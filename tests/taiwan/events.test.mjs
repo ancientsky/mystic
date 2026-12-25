@@ -2,12 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TAIWAN_EVENTS, TAIWAN_ENDINGS, TW_METERS, PHASES, PATHOGEN_TYPES } from '../../src/data/taiwan/events-draft.js';
 import { FRONTLINE_EVENTS, POV_ROLES } from '../../src/data/taiwan/events-frontline.js';
+import { REGIONAL_EVENTS } from '../../src/data/taiwan/events-regional/index.js';
+import { COORDINATION_EVENTS } from '../../src/data/taiwan/events-coordination/index.js';
+import { FIELD_EVENTS } from '../../src/data/taiwan/events-field/index.js';
 import { TW_REGIONS } from '../../src/data/taiwan/counties.js';
 import { toEventDefs } from '../../src/data/taiwan/adapter.js';
 import { checkText } from '../../src/data/history/validate.js';
 import * as sim from '../../src/sim/events.js';
 
-const ALL = [...TAIWAN_EVENTS, ...FRONTLINE_EVENTS], ids = new Set(ALL.map((e) => e.id));
+const ALL = [...TAIWAN_EVENTS, ...FRONTLINE_EVENTS, ...REGIONAL_EVENTS, ...COORDINATION_EVENTS, ...FIELD_EVENTS], ids = new Set(ALL.map((e) => e.id));
 const PH = new Set(PHASES.map((p) => p.id));
 
 test('counts: 90+ command events, 30+ frontline events, 8+ endings, unique ids', () => {

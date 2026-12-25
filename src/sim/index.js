@@ -13,16 +13,40 @@ import { stepObjectives, OBJECTIVE_IDS } from './objectives.js';
 import { stepEvents, resolveDecision as resolveImpl, validateEventDef, evalCondition, authority,
   EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS } from './events.js';
 import { CORE_EVENTS } from './events-core.js';
-import { checkEnd, summarize as summarizeImpl, classifyEnding, ENDINGS, CODAS, MEDAL_IDS } from './endings.js';
+import { checkEnd, summarize as summarizeImpl, classifyEnding, ENDINGS, INFO_ENDINGS, CODAS, MEDAL_IDS } from './endings.js';
 import { getView, getTruth } from './view.js';
-import { serialize, deserialize, SAVE_VERSION } from './save.js';
-import { emit, logT } from './util.js';
+import { serialize, deserialize as deserializeImpl, SAVE_VERSION } from './save.js';
+import { emit, logT, clamp } from './util.js';
+// --- since round 2
+import { validateInfoConfig, initInfo, stepInfo, openIncident, INFO_ACTIONS, FEED_ROLES, INCIDENT_KINDS, INTEGRITY_EVENTS, NARRATIVE_KEYS, STATEMENT_STANCES, PHANTOM_MODES, ASSESSED, FEED_DEFAULT_ROLE } from './infosec.js';
+import { validateActionDef, validateEndingDef, validateObjectiveDef, validateEraDef, validateScenarioDef, validateCalendar, validateMeters } from './defs.js';
+import { composeNationalWorld, createNational, stepNational, stepCalendar, NAT_METER_DEFAULTS, ALERT_PRESETS, BORDER_TIERS, BRIEF_STANCES, VAX_SOURCES, PHASE_IDS } from './national.js';
+import { NATIONAL_ACTIONS, NATIONAL_ENDINGS, NATIONAL_OBJECTIVES, NATIONAL_EVENTS, NATIONAL_CORE_EVENTS, stepNationalFlags } from './national-core.js';
+import { CORE_ALL } from './corelist.js';
+import { buildX, eraX, stepEra, prePulses } from './xmods.js';
+import { validateBoardDef, createBoard, stepBoard, BOARD_ACTIONS, TOOL_MECHANISMS, BOARD_DEFAULT_RULES } from './board.js';
+import { buildContent, attachContent as attachImpl, contentStatus } from './content.js';
+import { setContent } from './registry.js';
+import { stepMilestones, MILESTONE_IDS, ANOMALY_IDS } from './milestones.js';
+import { resolveNode, PROCESS_KINDS } from './process.js';
+import { contentOf } from './registry.js';
+import { validateCondition, validateEffects, EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, HOOKS } from './events.js';
 
 export { SCENARIOS, DOCTRINES, DIFFICULTIES, PERKS, ACTION_CATALOG, TECH_TREE, NPIS, SURV_PROGRAMS, POSTURES, TEAM_TASKS, VAX_POLICIES,
-  ENDINGS, CODAS, MEDAL_IDS, OBJECTIVE_IDS, CORE_EVENTS, EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS,
-  validateEventDef, evalCondition, authority, classifyEnding, getView, getTruth, serialize, deserialize, SAVE_VERSION, corePopulation };
+  ENDINGS, INFO_ENDINGS, CODAS, MEDAL_IDS, OBJECTIVE_IDS, CORE_EVENTS, EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS,
+  validateEventDef, evalCondition, authority, classifyEnding, getView, getTruth, serialize, SAVE_VERSION, corePopulation,
+  // since round 2
+  validateInfoConfig, openIncident, INFO_ACTIONS, FEED_ROLES, INCIDENT_KINDS, INTEGRITY_EVENTS, NARRATIVE_KEYS, STATEMENT_STANCES, PHANTOM_MODES, ASSESSED, FEED_DEFAULT_ROLE,
+  composeNationalWorld, validateActionDef, validateEndingDef, validateObjectiveDef, validateEraDef, validateScenarioDef, validateCalendar, validateMeters, validateBoardDef,
+  validateCondition, validateEffects, NATIONAL_ACTIONS, NATIONAL_ENDINGS, NATIONAL_OBJECTIVES, NATIONAL_EVENTS, NATIONAL_CORE_EVENTS, NAT_METER_DEFAULTS, ALERT_PRESETS, BORDER_TIERS,
+  BRIEF_STANCES, VAX_SOURCES, PHASE_IDS, BOARD_ACTIONS, TOOL_MECHANISMS, BOARD_DEFAULT_RULES, MILESTONE_IDS, PROCESS_KINDS, contentStatus,
+  EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, ANOMALY_IDS };
 
 const ENV = new WeakMap();
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const BAD = new Set(['__proto__', 'constructor', 'prototype']);
+const RESERVED_ACTIONS = [...ACTION_CATALOG, ...NATIONAL_ACTIONS, ...BOARD_ACTIONS].map((a) => a.id);
+const badConfig = (details) => { const e = new Error('sim.error.bad_config'); e.details = details; return e; };
 /** Per-node flag (1 = the player holds direct authority there); null in global mode. */
 function directNodes(state, world) {
   if ((state.config.mode || 'global') !== 'national') return null;
@@ -34,31 +58,123 @@ function envOf(state, world) {
   const diff = DIFFICULTIES[state.config.difficulty];
   e = { world, sc: state.path, wc: wcache(world), tb: scTables(state.path), doy0: isoDayOfYear(state.config.startISO), r0Mult: diff.r0, mutMult: diff.mut };
   e.direct = directNodes(state, world);
+  e.own = state.nat ? state.nat.hm : null;
   ENV.set(state, e);
   return e;
 }
 
+/** config.start: scenario-specific opening (all optional). Returns a normalised copy or throws bad_config. */
+function normStart(st) {
+  if (st === undefined || st === null) return null;
+  const isNum = (x) => typeof x === 'number' && Number.isFinite(x), e = [];
+  if (typeof st !== 'object' || Array.isArray(st)) throw badConfig(['start must be an object']);
+  const out = {};
+  for (const k of ['funds', 'pc', 'maxDays', 'preDays', 'alert', 'conf', 'cred']) if (st[k] !== undefined) { if (!isNum(st[k]) || st[k] < 0 || st[k] > 1e6) e.push(`start.${k} invalid`); else out[k] = st[k]; }
+  for (const k of ['meters', 'surv']) if (st[k] !== undefined) {
+    if (typeof st[k] !== 'object' || st[k] === null || Object.keys(st[k]).some((x) => BAD.has(x) || !isNum(st[k][x]))) e.push(`start.${k} must be {id: number}`); else out[k] = { ...st[k] };
+  }
+  if (st.seeds !== undefined) {
+    if (!Array.isArray(st.seeds) || st.seeds.length > 100) e.push('start.seeds must be an array');
+    else out.seeds = st.seeds.map((x) => { const node = x && (x.node ?? x.county ?? x.id); if (typeof node !== 'string' || !isNum(x.n) || x.n < 0 || x.n > 1e6) { e.push('start.seeds[] must be {node, n}'); return null; } return { node, n: Math.round(x.n), city: typeof x.city === 'string' ? x.city : undefined }; });
+  }
+  if (st.abroad !== undefined) { if (st.abroad !== null && typeof st.abroad !== 'string') e.push('start.abroad must be a region id, a node id or null'); else out.abroad = st.abroad; }
+  if (st.flags !== undefined) {
+    const f = {};
+    if (Array.isArray(st.flags)) { for (const k of st.flags) if (typeof k === 'string' && !BAD.has(k)) f[k] = 1; else e.push('start.flags invalid'); }
+    else if (st.flags && typeof st.flags === 'object') { for (const k of Object.keys(st.flags)) if (!BAD.has(k) && isNum(st.flags[k])) f[k] = st.flags[k]; else e.push('start.flags invalid'); }
+    else e.push('start.flags invalid');
+    out.flags = f;
+  }
+  if (st.phase !== undefined) { const p = typeof st.phase === 'string' ? PHASE_IDS.indexOf(st.phase) : st.phase; if (!Number.isInteger(p) || p < 0 || p > 7) e.push('start.phase invalid'); else out.phase = p; }
+  if (st.strategy !== undefined) { if (!['zero', 'none'].includes(st.strategy)) e.push('start.strategy must be zero|none'); else out.strategy = st.strategy; }
+  if (e.length) throw badConfig(e);
+  return out;
+}
+function seedInto(core, i, x) {
+  x = Math.min(x, Math.max(0, core.S[i] - core.NS[i]));
+  if (x > 0) { core.S[i] -= x; core.E[0][i] += x; core.C[0][i] += x; core.cum[i] += x; }
+  return x;
+}
+
 /**
- * Create a new game. config: { seed, scenarioId, difficulty, doctrine, startISO?, perks?, extraEvents?, mode?, home? }.
- * Throws Error('sim.error.bad_config') on unknown scenario / difficulty / doctrine.
+ * Create a new game. config: { seed, scenarioId, difficulty, doctrine, startISO?, perks?, extraEvents?, mode?, home? } and, since round 2:
+ * { scenario?, era?, calendar?, meters?, flagPrefix?, start?, pacing?, board?, extraActions?, extraEndings?, extraObjectives?, nationalCore?, maxDays? }.
+ * Throws Error('sim.error.bad_config') (with `.details`) on unknown scenario / difficulty / doctrine or an invalid definition block.
  */
 export function createGame(world, config) {
   const cfg = config || {};
-  const scenarioId = String(cfg.scenarioId || ''), difficulty = cfg.difficulty || 'officer', doctrine = cfg.doctrine || 'geneva';
-  if (!Object.prototype.hasOwnProperty.call(SCENARIOS, scenarioId) || !Object.prototype.hasOwnProperty.call(DIFFICULTIES, difficulty) || !Object.prototype.hasOwnProperty.call(DOCTRINES, doctrine)) throw new Error('sim.error.bad_config');
+  const difficulty = cfg.difficulty || 'officer', doctrine = cfg.doctrine || 'geneva';
+  let scenarioId = String(cfg.scenarioId || '');
   if (!world || !Array.isArray(world.countries) || world.countries.length < 2) throw new Error('sim.error.bad_world');
+  if (!has(DIFFICULTIES, difficulty) || !has(DOCTRINES, doctrine)) throw badConfig(['unknown difficulty or doctrine']);
   const seed = String(cfg.seed ?? '0').slice(0, 64);
+  let path;
+  let scDef = cfg.scenario !== undefined && cfg.scenario !== null ? cfg.scenario : null;
+  // no pathogen at all (a phantom outbreak): scenario 'null' or scenarioId 'null'
+  if (scDef === 'null' || (!scDef && scenarioId === 'null')) scDef = { id: 'null', base: 'sarsx', hidden: true, publicId: 'diseasex', absent: true };
+  if (cfg.info !== undefined && cfg.info !== null) { const r = validateInfoConfig(cfg.info); if (!r.ok) throw badConfig(r.errors); }
+  // shorthand used by the mystery campaign: a hidden parameter override on a stock scenario (+ optional scheduled exposures)
+  if (!scDef && (cfg.pathogen !== undefined || cfg.exposures !== undefined || cfg.process !== undefined)) {
+    if (cfg.pathogen !== undefined && (typeof cfg.pathogen !== 'object' || cfg.pathogen === null || Array.isArray(cfg.pathogen))) throw badConfig(['pathogen must be an object']);
+    scDef = { id: scenarioId + '.x', base: scenarioId, hidden: true, publicId: scenarioId, over: cfg.pathogen || {}, ...(cfg.process && typeof cfg.process === 'object' && !Array.isArray(cfg.process) ? cfg.process : {}) };
+    if (typeof cfg.archetype === 'string') scDef.archetype = cfg.archetype;
+    if (cfg.truth !== undefined) scDef.truth = cfg.truth;
+    if (cfg.tools !== undefined) scDef.tools = cfg.tools;
+  }
+  if (scDef && cfg.exposures !== undefined) {
+    if (!Array.isArray(cfg.exposures) || cfg.exposures.length > 400) throw badConfig(['exposures must be an array of at most 400 entries']);
+    const releases = [];
+    for (const x of cfg.exposures) {
+      const node = x && (x.nodeId ?? x.node), n = x && (x.infections ?? x.n);
+      if (!x || typeof x !== 'object' || !Number.isFinite(x.day) || !(n > 0) || n > 1e7 || (node !== undefined && typeof node !== 'string')) throw badConfig(['exposures[] entries are { day, nodeId?, infections }']);
+      releases.push({ day: Math.round(x.day), size: Math.round(n), days: Math.max(1, Math.min(60, Math.round(x.days || 1))), exact: true, ...(node ? { node, ...(typeof x.city === 'string' ? { city: x.city } : {}) } : {}) });
+    }
+    scDef = { ...scDef, processes: [...(Array.isArray(scDef.processes) ? scDef.processes : []), { kind: 'point', nodes: ['origin'], releases }] };
+  }
+  if (scDef && typeof cfg.origin === 'string' && scDef.origin === undefined && scDef.origins === undefined) scDef = { ...scDef, origin: [cfg.origin, typeof cfg.originCity === 'string' ? cfg.originCity : ''] };
+  if (scDef) {
+    const r = validateScenarioDef(scDef, rngSeed(seed, 'scenario'));
+    if (!r.ok) throw badConfig(r.errors.map((m) => 'scenario: ' + m));
+    path = r.scenario; scenarioId = path.id;
+  } else {
+    if (!has(SCENARIOS, scenarioId)) throw badConfig(['unknown scenario']);
+    path = resolveScenario(scenarioId, rngSeed(seed, 'scenario'));
+  }
+  let era = path.era || null; delete path.era;
+  if (cfg.era !== undefined && cfg.era !== null) { const r = validateEraDef(cfg.era); if (!r.ok) throw badConfig(r.errors.map((m) => 'era: ' + m)); era = r.era; }
+  let cal = null;
+  if (cfg.calendar !== undefined && cfg.calendar !== null) { const r = validateCalendar(cfg.calendar); if (!r.ok) throw badConfig(r.errors); cal = r.calendar; }
+  const start = normStart(cfg.start);
   const startISO = /^\d{4}-\d{2}-\d{2}$/.test(cfg.startISO || '') ? cfg.startISO : '2027-01-01';
-  const perks = (Array.isArray(cfg.perks) ? cfg.perks : []).filter((p) => typeof p === 'string' && Object.prototype.hasOwnProperty.call(PERKS, p)).slice(0, 8);
+  const perks = (Array.isArray(cfg.perks) ? cfg.perks : []).filter((p) => typeof p === 'string' && has(PERKS, p)).slice(0, 8);
   const mode = cfg.mode === 'national' ? 'national' : 'global';
   const home = mode === 'national' && typeof cfg.home === 'string' ? cfg.home : null;
+  const flagPrefix = typeof cfg.flagPrefix === 'string' && /^[a-z][a-z0-9_]{0,15}$/.test(cfg.flagPrefix) ? cfg.flagPrefix : null;
+  // custom meters (stored as numeric story flags, clamped 0–100); national mode always has its seven standard gauges
+  let mdefs = null;
+  if (cfg.meters !== undefined && cfg.meters !== null) { const r = validateMeters(cfg.meters, (flagPrefix || (mode === 'national' ? 'nat' : 'meter')) + '.m.'); if (!r.ok) throw badConfig(r.errors); mdefs = r.meters; }
+  if (mode === 'national') { mdefs = mdefs || []; for (const d of NAT_METER_DEFAULTS) if (!mdefs.some((x) => x.id === d.id)) mdefs.push({ id: d.id, init: d.init, good: d.good, flag: (flagPrefix || 'nat') + '.m.' + d.id }); }
   const diff = DIFFICULTIES[difficulty], doc = DOCTRINES[doctrine], wc = wcache(world);
-  const path = resolveScenario(scenarioId, rngSeed(seed, 'scenario'));
+  if (era) {                                             // what the era's science can and cannot deliver
+    const b = era.baseline, c = path.counter;
+    if (b.vaccine === false) { c.vax = null; c.vaxBaseDay = null; } else if (typeof b.vaccine === 'number') { c.vax = null; c.vaxBaseDay = b.vaccine; }
+    if (b.therapeutic === false) { c.tx = null; c.txBaseDay = null; } else if (typeof b.therapeutic === 'number') c.txBaseDay = b.therapeutic;
+    if (b.diagnostics === false) { c.dx = false; path.noDx = 1; } else if (b.diagnostics === true) c.dx = true;
+  }
   const rng = rngSeed(seed, 'game');
   // origin: a listed origin present in this world, else a deterministic fallback
-  const origins = path.origins.filter(([id]) => Object.prototype.hasOwnProperty.call(world.byId, id));
+  let origins = path.origins.map(([id, city]) => [resolveNode(world, id, city), city]).filter(([i]) => i >= 0);
+  if (start && typeof start.abroad === 'string') {
+    const reg = has(world.regions || {}, start.abroad) ? world.regions[start.abroad].members : null;
+    const one = resolveNode(world, start.abroad);
+    if (reg) { const inReg = origins.filter(([i]) => reg.includes(i)); if (inReg.length) origins = inReg; else { let b = reg[0]; for (const i of reg) if ((world.countries[i].airPax || 0) > (world.countries[b].airPax || 0)) b = i; if (b !== undefined) origins = [[b, null]]; } }
+    else if (one >= 0) origins = [[one, null]];
+  }
   let originCi, originCity = null;
-  if (origins.length) { const o = rndPick(rng, origins); originCi = world.byId[o[0]]; originCity = o[1]; } else originCi = rndInt(rng, Math.min(wc.n, 60));
+  if (origins.length) { const o = rndPick(rng, origins); originCi = o[0]; originCity = o[1]; } else originCi = rndInt(rng, Math.min(wc.n, 60));
+  const seeds = start && start.seeds ? start.seeds.filter(Boolean).map((x) => ({ ci: resolveNode(world, x.node, x.city), n: x.n })).filter((x) => x.ci >= 0 && x.n > 0) : [];
+  if (start && start.abroad === null && seeds.length) { originCi = seeds[0].ci; originCity = null; path.seedInf = 0; path.preDays = 0; }   // the outbreak starts at home: nothing smoulders abroad
+  if (start && start.preDays !== undefined) path.preDays = Math.round(start.preDays);
   path.originId = world.countries[originCi].id; path.originCity = originCity;
   const tb = scTables(path);
   if (!(path.catDeaths > 0)) {
@@ -68,15 +184,20 @@ export function createGame(world, config) {
     path.deathRef = Math.max(20, Math.round(path.catDeaths / 1800));
   }
   const config2 = { seed, scenarioId, difficulty, doctrine, startISO, perks, mode, home };
+  if (flagPrefix) config2.flagPrefix = flagPrefix;
+  // an epilogue phase after containment (inquiry, memorial, funding cliff): opt-in, 30–90 days
+  const afterDays = cfg.aftermath === true ? 60 : cfg.aftermath && Number.isFinite(cfg.aftermath.days) ? Math.max(0, Math.min(180, Math.round(cfg.aftermath.days))) : 0;
   const env = { world, sc: path, wc, tb, doy0: isoDayOfYear(startISO), r0Mult: diff.r0, mutMult: diff.mut };
+  if (era) { env.xm = eraX(era, wc, {}); env.xs = env.xm; }
   // --- silent pre-history: the outbreak has been smouldering for `preDays` before the commander's day 0
   const main = createCore(world, wc, path, rngSeed(seed, 'epi'), originCi);
   main.mute = 1; main.day = -path.preDays;
-  for (let d = 0; d < path.preDays; d++) { stepCore(main, world, env); stepSociety(main, world, env); }
+  for (let d = 0; d < path.preDays; d++) { stepCore(main, world, env); stepSociety(main, world, env); if (era) prePulses(main, world, wc, era, main.day); }
   main.mute = 0;
+  for (const sd of seeds) seedInto(main, sd.ci, sd.n);
   const shadow = JSON.parse(JSON.stringify(main));
   const mods = buildMods(doctrine, perks);
-  const hqCi = Object.prototype.hasOwnProperty.call(world.byId, home || doc.hq) ? world.byId[home || doc.hq] : 0;
+  const hqCi = has(world.byId, home || doc.hq) ? world.byId[home || doc.hq] : (home ? Math.max(0, resolveNode(world, home, world.national?.parent?.capital)) : 0);
   const state = {
     v: SAVE_VERSION, config: config2, path, mods, day: 0, seq: 0, rng, main, shadow, hqCi,
     res: { funds: diff.funds, pc: diff.pc, income: 0 },
@@ -97,14 +218,36 @@ export function createGame(world, config) {
     cn: new Array(wc.n).fill(0), gm: { c: 0, d: 0, v: 0 },
     dTrue7: 0, rtTrue: 0, prevT7: 0, rtEst: null, r21: 0, savedFrac: 0, lastActionDay: 0, ended: null,
   };
-  if (Array.isArray(cfg.extraEvents) && cfg.extraEvents.length) {
-    const seen = new Set(CORE_EVENTS.map((e) => e.id));
-    state.xev = []; state.xevSkipped = [];     // invalid or duplicate definitions are skipped, never executed
-    for (const def of cfg.extraEvents.slice(0, 2000)) {
-      if (!validateEventDef(def).ok || seen.has(def.id)) { if (state.xevSkipped.length < 50) state.xevSkipped.push(String(def && def.id).slice(0, 64)); continue; }
-      seen.add(def.id); state.xev.push(JSON.parse(JSON.stringify(def)));
-    }
+  // --- since round 2: optional blocks (absent in a plain game, so old saves and new plain saves look alike)
+  if (era) { state.era = era; state.mods.rdSpeed *= era.tech.speed; if (era.maxDays) state.maxDays = era.maxDays; }
+  if (cal) state.cal = cal;
+  if (cfg.info) initInfo(state, world, cfg.info);
+  if (flagPrefix) state.flagPrefix = flagPrefix;
+  if (mdefs) { state.mdefs = mdefs; for (const d of mdefs) state.flags[d.flag] = d.init; }
+  if (cfg.pacing !== undefined && cfg.pacing !== null) {
+    const p = cfg.pacing, g = p && p.gap;
+    if (!p || !Array.isArray(g) || g.length !== 2 || !g.every((x) => Number.isInteger(x) && x >= 1 && x <= 365) || g[1] < g[0]) throw badConfig(['pacing must be {gap: [min, max], idle?}']);
+    state.pace = { gap: [g[0], g[1]], idle: Number.isInteger(p.idle) && p.idle >= 1 && p.idle <= 60 ? p.idle : 2 };
+  } else if (mode === 'national') state.pace = { gap: [4, 7], idle: 2 };
+  if (typeof cfg.maxDays === 'number' && cfg.maxDays >= 20 && cfg.maxDays <= 5000) state.maxDays = Math.round(cfg.maxDays);
+  if (start && start.maxDays) state.maxDays = Math.round(clamp(start.maxDays, 20, 5000));
+  if (afterDays) state.afterDays = afterDays;
+  if (mode === 'national') {
+    state.natBind = {}; for (const d of mdefs) state.natBind[d.id] = d.flag;
+    state.nat = createNational(state, world, cfg);
+    if (state.nat) {
+      if (cfg.nationalCore !== false) state.natCore = 1;
+      state.coreEv = [...NATIONAL_CORE_EVENTS, ...(state.natCore ? NATIONAL_EVENTS.map((e) => e.id) : [])];
+      for (const sd of seeds) if (state.nat.hm[sd.ci]) state.nat.seeded += sd.n;
+      state.meters.conf = 0.7; state.natPin = { tier: 0, test: 0 };
+    } else { delete state.nat; delete state.natBind; }
   }
+  const built = buildContent(cfg, RESERVED_ACTIONS, mdefs ? mdefs.map((d) => d.flag) : null);
+  if (built.boardErrors) throw badConfig(built.boardErrors.map((m) => 'board: ' + m));
+  if (built.boardDef) state.board = createBoard(built.boardDef);
+  if (built.info.hash) { state.content = built.info; setContent(state, built.content); }
+  if (Array.isArray(cfg.extraEvents) && cfg.extraEvents.length) state.xevSkipped = built.skipped.events;
+  if (built.skipped.actions.length || built.skipped.endings.length || built.skipped.objectives.length) state.contentSkipped = { actions: built.skipped.actions, endings: built.skipped.endings, objectives: built.skipped.objectives };
   // --- starting kit: difficulty, doctrine, perks
   let teams = diff.teams;
   const kits = [doc.kit, ...perks.map((p) => PERKS[p].kit)];
@@ -116,14 +259,61 @@ export function createGame(world, config) {
     if (kit.cred) state.meters.cred = Math.min(1, state.meters.cred + kit.cred);
     if (kit.surv) for (const k of Object.keys(kit.surv)) state.surv[k] = Math.min(3, state.surv[k] + kit.surv[k]);
   }
+  if (start) {
+    if (start.funds !== undefined) state.res.funds = start.funds;
+    if (start.pc !== undefined) state.res.pc = Math.min(100, start.pc);
+    if (start.conf !== undefined) state.meters.conf = clamp(start.conf, 0.05, 1);
+    if (start.cred !== undefined) state.meters.cred = clamp(start.cred, 0, 1);
+    if (start.surv) for (const k of Object.keys(start.surv)) if (has(state.surv, k)) state.surv[k] = clamp(Math.round(Math.max(state.surv[k], start.surv[k])), 0, 3);
+    if (start.meters && mdefs) for (const k of Object.keys(start.meters)) { const d = mdefs.find((x) => x.id === k); if (d) state.flags[d.flag] = clamp(d.init + start.meters[k], 0, 100); }
+    if (start.flags) for (const k of Object.keys(start.flags)) state.flags[k] = start.flags[k];
+    if (state.nat) {
+      if (start.phase !== undefined) { state.nat.phase = start.phase; if (start.phase >= 1) state.nat.seen = 1; }
+      if (start.alert !== undefined) { const lv = clamp(Math.round(start.alert), 0, 4); state.nat.alert.lv.fill(lv); state.nat.alert.eff.fill(lv); }
+      if (start.strategy === 'zero') { state.nat.strategy = 'zero'; state.flags['nat.zero'] = 1; }
+    }
+  }
+  if (era) for (const k of Object.keys(era.survMax)) if (state.surv[k] > era.survMax[k]) state.surv[k] = era.survMax[k];
   for (let i = 0; i < teams; i++) state.teams.push({ id: state.nextTeam++, st: 'idle', ci: hqCi, task: null, eta: 0, from: hqCi, since: 0 });
   for (const kit of kits) for (const id of kit.tech || []) grantTech(state, id);
   recomputeEffects(state, world);
-  env.direct = directNodes(state, world);
+  env.direct = directNodes(state, world); env.own = state.nat ? state.nat.hm : null; env.xm = null; env.xs = null;
   ENV.set(state, env);
-  emit(state, { type: 'milestone', key: 'sim.news.operation_start', params: { doctrine: '@' + doc.nameKey }, sev: 'info', cine: 'start' });
+  if (state.cal || state.nat) stepCalendar(state);
+  if (state.nat && state.flagPrefix) state.flags[state.flagPrefix + '.phase'] = state.nat.phase;
+  emit(state, { type: 'milestone', key: state.nat ? 'sim.nat.news.operation_start' : 'sim.news.operation_start', params: { doctrine: '@' + doc.nameKey }, sev: 'info', cine: 'start' });
   logT(state, 'start', {});
   return state;
+}
+
+/**
+ * Apply one named simulation hook (since round 2): the same effect as the event op { op:'sim', hook, x }.
+ * `strength` is signed (-2..+2 typical); `target` is a node id (default: the home territory in national mode, else the origin).
+ * Returns { ok } / { ok:false, reason }.
+ */
+export function applyHook(state, world, h) {
+  if (!h || typeof h !== 'object' || !EVENT_SIM_HOOKS.includes(h.hook) || !Number.isFinite(h.strength ?? h.x)) return { ok: false, reason: 'sim.reason.bad_params' };
+  if (state.ended) return { ok: false, reason: 'sim.reason.game_over' };
+  envOf(state, world);
+  const ci = typeof h.target === 'string' ? resolveNode(world, h.target, h.city) : -1;
+  HOOKS.sim(state, world, { hook: h.hook, x: Math.max(-5, Math.min(5, h.strength ?? h.x)) }, ci);
+  state.seq++;
+  return { ok: true };
+}
+
+/**
+ * Queue a known event (built-in or attached content, typically one with weight 0) to fire on a coming day (since round 2).
+ * opts: { delay?: days >= 0 (default 0 = at the next step), target?: node id }. The event's own `when` / mode / once rules still apply.
+ */
+export function triggerEvent(state, world, id, opts) {
+  const o = opts || {};
+  if (state.ended) return { ok: false, reason: 'sim.reason.game_over' };
+  if (typeof id !== 'string' || !(CORE_ALL.some((d) => d.id === id) || contentOf(state).xev.some((d) => d.id === id))) return { ok: false, reason: 'sim.reason.unknown_event' };
+  if (state.events.queue.length >= 64) return { ok: false, reason: 'sim.reason.busy' };
+  const ci = typeof o.target === 'string' ? resolveNode(world, o.target, o.city) : -1;
+  state.events.queue.push({ id, day: state.day + Math.max(0, Math.min(2000, Math.round(o.delay || 0))), ci });
+  state.seq++;
+  return { ok: true };
 }
 
 /** Advance exactly one day. No-op (returns false) while a decision is pending or after the game has ended. */
@@ -131,27 +321,47 @@ export function step(state, world) {
   if (state.ended || state.pendingDecisions.length) return false;
   const env = envOf(state, world); env.mainCore = state.main;
   recomputeEffects(state, world);
+  if (state.cal || state.nat) stepCalendar(state);
+  if (state.info) stepInfo(state, world, env);
+  const X = buildX(state, world, env); env.xm = X.xm; env.xs = X.xs;
   stepCore(state.main, world, env); stepSociety(state.main, world, env);
   stepCore(state.shadow, world, env); stepSociety(state.shadow, world, env);
   state.day = state.main.day;
   stepBaseline(state.main, state.path, true, state); stepBaseline(state.shadow, state.path, false, state);
+  if (state.era) stepEra(state, world, env);
   stepTeams(state, world);
   stepResearch(state, (ev) => emit(state, ev), (kind, data) => logT(state, kind, data));
   stepKnowledge(state, world);
   stepSignals(state, world, env);
-  stepResources(state, world, env);
+  if (state.nat) { const conf = state.meters.conf; stepResources(state, world, env); state.meters.conf = conf; stepNational(state, world, env); stepNationalFlags(state); }
+  else stepResources(state, world, env);
+  if (state.board) stepBoard(state, world);
   stepNews(state, world, env);
+  stepMilestones(state, world, env);
   stepObjectives(state, world);
-  stepEvents(state, world, CORE_EVENTS);
+  stepEvents(state, world, CORE_ALL);
   recordHistory(state, world, env);
   checkEnd(state, world, env);
   return true;
 }
 
+/**
+ * Parse + validate a save. Content definitions (extra events / actions / endings / objectives, board evidence) are not
+ * stored in saves: pass the same arrays again as `content` ({ extraEvents, extraActions, extraEndings, extraObjectives, board })
+ * or call attachContent later. Old saves that embed their extra events keep working without it.
+ */
+export function deserialize(str, content) {
+  const state = deserializeImpl(str);
+  if (content) attachImpl(state, content, RESERVED_ACTIONS);
+  return state;
+}
+/** Attach content definitions to a state (see deserialize). Returns { ok, hashMatch, expected, actual, skipped }. */
+export function attachContent(state, content) { return attachImpl(state, content, RESERVED_ACTIONS); }
+
 export function applyAction(state, world, action) { return applyActionImpl(state, world, action); }
 export function listActions(state, world, scope) { return listActionsImpl(state, world, scope); }
 export function previewAction(state, world, action) { return previewImpl(state, world, action); }
-export function resolveDecision(state, world, decisionId, choiceId) { return resolveImpl(state, world, decisionId, choiceId, CORE_EVENTS); }
+export function resolveDecision(state, world, decisionId, choiceId) { return resolveImpl(state, world, decisionId, choiceId, CORE_ALL); }
 export function summarize(state, world) { return summarizeImpl(state, world); }
 
 /** Return and clear queued SimEvents (news, alerts, decisions, milestones…). */

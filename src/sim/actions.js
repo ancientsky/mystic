@@ -5,7 +5,13 @@ import { TECH_TREE, TECH_BY_ID, techBlocked, techStartCost, researchSlots, activ
 import { wcache } from './worldcache.js';
 import { clamp, clamp01, emit, logT, countryParam } from './util.js';
 import { travelDays, resolveSignal } from './player.js';
-import { authority } from './events.js';
+import { authority, HOOKS, evalCondition, applyEffects } from './events.js';
+// --- since round 2
+import { NATIONAL_ACTIONS, NATIONAL_HANDLERS, NATIONAL_HIDDEN, nationalOptions } from './national-core.js';
+import { BOARD_ACTIONS, BOARD_HANDLERS } from './board.js';
+import { INFO_ACTIONS, INFO_HANDLERS, infoOptions } from './infosec.js';
+import { contentOf } from './registry.js';
+import { denied } from './defs.js';
 
 const BOTH = Object.freeze(['global', 'national']), GLOBAL_ONLY = Object.freeze(['global']);
 // Levers that need the host government's consent; in national mode they only work inside the player's own jurisdiction.
@@ -50,19 +56,20 @@ export const ACTION_CATALOG = Object.freeze([
 const CAT_BY_ID = Object.fromEntries(ACTION_CATALOG.map((a) => [a.id, a]));
 const RUMOR = { cost: [20, 45, 90], days: [7, 14, 21] };
 const POSTURE_PC = [1, 1, 2, 4, 6];
-const SCOPE_MUL = { country: 1, region: 3, global: 7 };
+const SCOPE_MUL = { country: 1, region: 3, global: 7, home: 4 };
 const R = (k) => 'sim.reason.' + k;
 
 // ------------------------------------------------------------------------------------------------ helpers
 const ci = (world, id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(world.byId, id) ? world.byId[id] : -1);
-function scopeCountries(world, scope) {
+function scopeCountries(world, scope, state) {
   if (!scope || typeof scope !== 'object') return null;
-  if (scope.kind === 'global') return world.countries.map((_, i) => i);
+  if (scope.kind === 'home' && state && state.nat) return HOOKS.homeList(state, world).slice();
+  if (scope.kind === 'global') return state && state.nat ? HOOKS.homeList(state, world).slice() : world.countries.map((_, i) => i);   // a national commander's "everywhere" is the home territory
   if (scope.kind === 'country') { const i = ci(world, scope.id); return i < 0 ? null : [i]; }
   if (scope.kind === 'region' && typeof scope.id === 'string' && Object.prototype.hasOwnProperty.call(world.regions || {}, scope.id)) return world.regions[scope.id].members.slice();
   return null;
 }
-const scopeKey = (s) => (s.kind === 'global' ? 'global' : s.kind + ':' + s.id);
+const scopeKey = (s) => (s.kind === 'global' || s.kind === 'home' ? s.kind : s.kind + ':' + s.id);
 function scale(state, world, i) { return clamp(Math.sqrt(wcache(world).pop[i] / 2e7), 0.4, 4) * state.mods.supportCost; }
 const detected = (state) => state.detect.detectDay >= 0;
 const pheicOn = (state) => state.pheic.declared >= 0 && state.pheic.ended < 0;
@@ -100,7 +107,7 @@ function countryAction(k, baseCost, days, need) {
 }
 
 function runPosture(state, world, a, coordinated) {
-  const list = scopeCountries(world, a.scope), m = state.main, wc = wcache(world);
+  const list = scopeCountries(world, a.scope, state), m = state.main, wc = wcache(world);
   const p = POSTURES.find((x) => x.id === a.posture), days = coordinated ? 70 : 45;
   let ok = 0, wolf = 0, popOk = 0;
   for (const i of list) {
@@ -173,23 +180,23 @@ const H = {
     run: (s) => { s.teams.push({ id: s.nextTeam++, st: 'idle', ci: s.hqCi, task: null, eta: 0, from: s.hqCi, since: 0 }); s.stats.teamsHired++; },
   },
   'npi.posture': {
-    check: (s, w, a) => (!scopeCountries(w, a.scope) || !POSTURES.some((p) => p.id === a.posture) ? R('bad_params') : !detected(s) ? R('need_detection') : null),
+    check: (s, w, a) => (!scopeCountries(w, a.scope, s) || !POSTURES.some((p) => p.id === a.posture) ? R('bad_params') : !detected(s) ? R('need_detection') : null),
     cost: (s, w, a) => ({ funds: 0, pc: POSTURE_PC[POSTURES.findIndex((p) => p.id === a.posture)] * SCOPE_MUL[a.scope.kind] }),
     key: (a) => scopeKey(a.scope),
     run: (s, w, a) => runPosture(s, w, a, false),
   },
   'npi.coordinate': {
-    check: (s, w, a) => (!scopeCountries(w, a.scope) || a.scope.kind === 'global' || !POSTURES.some((p) => p.id === a.posture && p.floor > 0) ? R('bad_params') : !pheicOn(s) ? R('need_pheic') : null),
+    check: (s, w, a) => (!scopeCountries(w, a.scope, s) || a.scope.kind === 'global' || !POSTURES.some((p) => p.id === a.posture && p.floor > 0) ? R('bad_params') : !pheicOn(s) ? R('need_pheic') : null),
     cost: (s, w, a) => ({ funds: 0, pc: Math.round(POSTURE_PC[POSTURES.findIndex((p) => p.id === a.posture)] * SCOPE_MUL[a.scope.kind] * 1.4) }),
     key: (a) => scopeKey(a.scope),
     run: (s, w, a) => runPosture(s, w, a, true),
   },
   'npi.recommend': {
-    check: (s, w, a) => (!scopeCountries(w, a.scope) || !Object.prototype.hasOwnProperty.call(NPI_INDEX, a.npi) || ![0, 1, 2, 3].includes(a.level) ? R('bad_params') : !detected(s) ? R('need_detection') : null),
+    check: (s, w, a) => (!scopeCountries(w, a.scope, s) || !Object.prototype.hasOwnProperty.call(NPI_INDEX, a.npi) || ![0, 1, 2, 3].includes(a.level) ? R('bad_params') : !detected(s) ? R('need_detection') : null),
     cost: (s, w, a) => ({ funds: 0, pc: SCOPE_MUL[a.scope.kind] }),
     key: (a) => scopeKey(a.scope) + ':' + a.npi,
     run: (s, w, a) => {
-      const list = scopeCountries(w, a.scope), m = s.main, k = NPI_INDEX[a.npi]; let ok = 0;
+      const list = scopeCountries(w, a.scope, s), m = s.main, k = NPI_INDEX[a.npi]; let ok = 0;
       const floor = 0.15 + (a.level / 3) * (NPIS[k].econ + NPIS[k].fat * 0.05) * 6;
       for (const i of list) {
         const idx = i * NPI_COUNT + k;
@@ -278,16 +285,7 @@ const H = {
   'gov.pheic': {
     check: (s) => (pheicOn(s) ? R('already_set') : s.pheic.committee < 0 || s.day - s.pheic.committee > 60 ? R('need_committee') : null),
     cost: (s) => ({ funds: 0, pc: Math.round(18 * s.mods.pheicCost) }),
-    run: (s, w) => {
-      const m = s.main, since = s.day - s.detect.detectDay;
-      const justified = m.tot.affected >= 3 || m.tot.rep >= 500 || (s.path.ifr > 0.1 && m.tot.rep >= 40);
-      const late = m.tot.affected > 30 && since > 90;
-      s.pheic.declared = s.day; s.pheic.ended = -1; s.stats.pheicDay = s.stats.pheicDay ?? s.day;
-      if (!justified) { s.meters.cred = clamp01(s.meters.cred - 0.08); s.meters.conf = clamp01(s.meters.conf - 0.03); s.flags.pheicPremature = 1; }
-      else { s.meters.cred = clamp01(s.meters.cred + (late ? 0.01 : 0.06)); s.meters.conf = clamp01(s.meters.conf + (late ? -0.02 : 0.04)); if (late) s.flags.pheicLate = 1; else s.flags.pheicTimely = 1; }
-      s.meters.sol = clamp01(s.meters.sol + 0.05);
-      emit(s, { type: 'milestone', key: 'sim.news.pheic_declared', params: { countries: m.tot.affected }, sev: 'critical', cine: 'pheic' });
-    },
+    run: (s, w) => { declarePheic(s, w); },
   },
   'gov.endpheic': {
     check: (s) => (!pheicOn(s) ? R('need_pheic') : s.day - s.pheic.declared < 30 ? R('too_soon') : null), cost: () => ({ funds: 0, pc: 2 }),
@@ -335,15 +333,95 @@ const H = {
 };
 
 // ------------------------------------------------------------------------------------------------ public API
+/** Declare a public health emergency of international concern (the gov.pheic action and the `pheic` event effect). */
+function declarePheic(s, w) {
+  if (pheicOn(s) || s.detect.detectDay < 0) return;
+      const m = s.main, since = s.day - s.detect.detectDay;
+      const justified = m.tot.affected >= 3 || m.tot.rep >= 500 || (s.path.ifr > 0.1 && m.tot.rep >= 40);
+      const late = m.tot.affected > 30 && since > 90;
+      s.pheic.declared = s.day; s.pheic.ended = -1; s.stats.pheicDay = s.stats.pheicDay ?? s.day;
+      if (!justified) { s.meters.cred = clamp01(s.meters.cred - 0.08); s.meters.conf = clamp01(s.meters.conf - 0.03); s.flags.pheicPremature = 1; }
+      else { s.meters.cred = clamp01(s.meters.cred + (late ? 0.01 : 0.06)); s.meters.conf = clamp01(s.meters.conf + (late ? -0.02 : 0.04)); if (late) s.flags.pheicLate = 1; else s.flags.pheicTimely = 1; }
+      s.meters.sol = clamp01(s.meters.sol + 0.05);
+      emit(s, { type: 'milestone', key: 'sim.news.pheic_declared', params: { countries: m.tot.affected }, sev: 'critical', cine: 'pheic' });
+}
+HOOKS.pheic = (state, world) => declarePheic(state, world);
+
+const BOARD_DEFS = BOARD_ACTIONS.map((a) => Object.freeze({ ...a, nameKey: `sim.action.${a.id}.name`, descKey: `sim.action.${a.id}.desc`, params: Object.freeze(a.params), cooldown: 0, modes: BOTH }));
+const INFO_DEFS = INFO_ACTIONS.map((a) => Object.freeze({ ...a, nameKey: `sim.action.${a.id}.name`, descKey: `sim.action.${a.id}.desc`, params: Object.freeze(a.params), cooldown: 0, modes: BOTH }));
+const EXT_BY_ID = Object.fromEntries([...NATIONAL_ACTIONS, ...BOARD_DEFS, ...INFO_DEFS].map((a) => [a.id, a]));
+const EXT_H = { ...NATIONAL_HANDLERS, ...BOARD_HANDLERS, ...INFO_HANDLERS };
+const CUSTOM_PARAMS = { none: Object.freeze([]), home: Object.freeze([]), node: Object.freeze([{ name: 'country', type: 'country' }]), region: Object.freeze([{ name: 'scope', type: 'scope' }]) };
+/** Handler for a declarative ActionDef (config.extraActions). */
+function customHandler(def) {
+  const tci = (s, w, a) => (def.target === 'node' ? ci(w, a.country) : def.target === 'region' ? ((scopeCountries(w, a.scope, s) || [])[0] ?? -1) : def.target === 'home' ? (s.nat ? HOOKS.homeList(s, w)[0] : s.hqCi) : -1);
+  return {
+    check: (s, w, a) => {
+      const i = tci(s, w, a);
+      if ((def.target === 'node' || def.target === 'region') && i < 0) return R('bad_params');
+      if (def.target === 'region' && a.scope.kind !== 'region') return R('bad_params');
+      if (def.target === 'node' && s.nat && authority(s, w, i) === 'foreign') return R('no_authority');
+      if (def.maxUses && (s.uses?.[def.id] || 0) >= def.maxUses) return R('max_uses');
+      if (def.unlock) { const c = s.board?.committed?.[def.unlock.axis]; if (!c || c.opt !== def.unlock.option) return R('need_commitment'); }
+      if (def.requires && !evalCondition(s, w, def.requires, i)) return R('requirements');
+      return null;
+    },
+    cost: (s, w, a) => { const i = tci(s, w, a); const k = def.costScale === 'node' && i >= 0 ? scale(s, w, i) : 1; return { funds: Math.round(def.cost.funds * k), pc: def.cost.pc }; },
+    key: (a) => (def.target === 'node' ? a.country : def.target === 'region' ? scopeKey(a.scope) : ''),
+    run: (s, w, a) => {
+      const i = tci(s, w, a);
+      (s.uses || (s.uses = {}))[def.id] = (s.uses[def.id] || 0) + 1;
+      applyEffects(s, w, def.effects, i);
+      if (def.tool && HOOKS.tool) HOOKS.tool(s, w, def.tool, 1);
+      markCoord(s);
+    },
+  };
+}
+const CUSTOM = new WeakMap();
+function customOf(state) {
+  const list = contentOf(state).xact;
+  if (!list.length) return null;
+  let c = CUSTOM.get(list);
+  if (!c) { c = { defs: {}, h: {} }; for (const d of list) { c.defs[d.id] = Object.freeze({ ...d, params: CUSTOM_PARAMS[d.target], modes: d.modes || BOTH, custom: true, nameKey: d.nameKey || null, descKey: d.descKey || null }); c.h[d.id] = customHandler(d); } CUSTOM.set(list, c); }
+  return c;
+}
+function lookup(state, type) {
+  if (typeof type !== 'string') return [null, null];
+  if (Object.prototype.hasOwnProperty.call(CAT_BY_ID, type)) return [CAT_BY_ID[type], H[type]];
+  if (Object.prototype.hasOwnProperty.call(EXT_BY_ID, type)) return [EXT_BY_ID[type], EXT_H[type]];
+  const c = customOf(state);
+  return c && Object.prototype.hasOwnProperty.call(c.defs, type) ? [c.defs[type], c.h[type]] : [null, null];
+}
+/** Why the current mode / era / game set-up rules this action out (null = allowed). */
+function gate(state, def, a) {
+  const mode = state.config.mode || 'global';
+  if (!def.modes.includes(mode)) return R('wrong_mode');
+  if (state.nat ? NATIONAL_HIDDEN.has(def.id) : def.id.startsWith('nat.')) return R('wrong_mode');
+  if (def.cat === 'board' && !def.custom && !state.board) return R('wrong_mode');
+  if (def.cat === 'info' && !def.custom && !state.info) return R('wrong_mode');
+  const era = state.era;
+  if (era) {
+    if (denied(era.actions.deny, def.id) || denied(era.actions.deny, 'cat:' + def.cat)) return R('era_unavailable');
+    if (a) {
+      if (def.id === 'surv.upgrade' && typeof a.program === 'string' && (denied(era.actions.deny, 'surv.upgrade:' + a.program) || (era.survMax[a.program] !== undefined && state.surv[a.program] >= era.survMax[a.program]))) return R('era_unavailable');
+      if ((def.id === 'npi.recommend') && typeof a.npi === 'string' && denied(era.actions.deny, 'npi:' + a.npi)) return R('era_unavailable');
+      if (def.id === 'team.deploy' && typeof a.task === 'string' && denied(era.actions.deny, 'task:' + a.task)) return R('era_unavailable');
+      if ((def.id === 'rd.start' || def.id === 'rd.boost') && typeof a.tech === 'string' && denied(era.tech.deny, a.tech)) return R('era_unavailable');
+    }
+  }
+  return null;
+}
 function evaluate(state, world, a) {
-  const def = CAT_BY_ID[a?.type], h = def && H[def.id];
+  const [def, h] = lookup(state, a?.type);
   if (!h) return { reason: R('unknown_action') };
   if (state.ended) return { reason: R('game_over') };
-  if (!def.modes.includes(state.config.mode || 'global')) return { reason: R('wrong_mode'), cost: { funds: 0, pc: 0 } };
+  const g = gate(state, def, a);
+  if (g) return { reason: g, cost: { funds: 0, pc: 0 } };
   if (DOMESTIC.has(def.id) && ci(world, a.country) >= 0 && authority(state, world, ci(world, a.country)) === 'foreign') return { reason: R('no_authority'), cost: { funds: 0, pc: 0 } };
   let reason = null, cost = { funds: 0, pc: 0 };
   try { reason = h.check(state, world, a); } catch { reason = R('bad_params'); }
   try { const c = h.cost(state, world, a); if (c && Number.isFinite(c.funds) && Number.isFinite(c.pc)) cost = c; else if (!reason) reason = R('bad_params'); } catch { if (!reason) reason = R('bad_params'); }
+  if (state.era) { const k = (state.era.actions.costMul || 1) * (def.cat === 'research' ? state.era.tech.cost : 1); if (k !== 1) cost = { funds: Math.round(cost.funds * k), pc: cost.pc }; }
   let cooldown = 0; const cdKey = 'a:' + def.id + (h.key && !reason ? ':' + h.key(a) : '');
   if (!reason && def.cooldown) { const last = state.cd[cdKey]; if (last !== undefined && state.day - last < def.cooldown) { cooldown = def.cooldown - (state.day - last); reason = R('cooldown'); } }
   if (!reason && state.res.funds < cost.funds) reason = R('no_funds');
@@ -360,10 +438,12 @@ export function applyAction(state, world, action) {
   state.stats.spent += ev.cost.funds; state.stats.pcSpent += ev.cost.pc;
   if (ev.def.cooldown) state.cd[ev.cdKey] = state.day;
   const result = ev.h.run(state, world, action);
+  if (ev.h.quiet) { state.seq++; return { ok: true, result }; }           // bookkeeping moves (chips, defaults) are not "actions"
   state.lastActionDay = state.day; state.stats.actions++;
   const entry = { type: action.type };
-  for (const p of ev.def.params) entry[p.name] = p.type === 'scope' ? scopeKey(action.scope) : action[p.name];
+  for (const p of ev.def.params) { const v = p.type === 'scope' ? scopeKey(action.scope) : action[p.name]; if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) entry[p.name] = v; }
   logT(state, 'action', entry);
+  if (state.flagPrefix) state.flags[state.flagPrefix + '.f.act_' + action.type] = (state.flags[state.flagPrefix + '.f.act_' + action.type] || 0) + 1;
   return { ok: true, result };
 }
 
@@ -379,7 +459,10 @@ function optionsFor(state, world, type, ctx) {
     case 'team': return state.teams.map((t) => ({ value: t.id, labelKey: 'sim.team.label', params: { n: t.id }, status: t.st }));
     case 'signal': return state.signals.filter((s) => s.st === 'new').map((s) => ({ value: s.id, labelKey: 'sim.signal.' + s.kind, params: { country: countryParam(world, s.ci) } }));
     case 'tech': return TECH_TREE.filter((t) => techBlocked(state, t) !== 'sim.reason.not_applicable').map((t) => ({ value: t.id, labelKey: t.nameKey }));
-    default: return ctx ? null : null;
+    case 'axis': return state.board ? state.board.axes.map((a) => ({ value: a.id, labelKey: 'sim.board.axis', id: a.id })) : [];
+    case 'targeted': return state.board ? contentOf(state).targeted.map((t) => ({ value: t.id, labelKey: 'sim.board.targeted', id: t.id, axis: t.axis, option: t.option })) : [];
+    case 'feed': case 'incident': case 'stance': return infoOptions(state, type) || [];
+    default: return (state.nat ? nationalOptions(state, world, type) : null) || (ctx ? null : null);
   }
 }
 
@@ -391,18 +474,24 @@ export function listActions(state, world, scope) {
   const out = [];
   const pre = {};
   if (scope && scope.kind === 'country') { pre.country = scope.id; pre.scope = scope; } else if (scope) pre.scope = scope; else pre.scope = { kind: 'global' };
-  for (const def of ACTION_CATALOG) {
-    if (!def.modes.includes(state.config.mode || 'global')) continue;
+  const custom = customOf(state);
+  const all = [...ACTION_CATALOG, ...(state.nat ? NATIONAL_ACTIONS : []), ...(state.board ? BOARD_DEFS : []), ...(state.info ? INFO_DEFS : []), ...(custom ? Object.values(custom.defs) : [])];
+  for (const def of all) {
+    const g = gate(state, def, null);
+    if (g === R('wrong_mode')) continue;
     const d = { id: def.id, cat: def.cat, nameKey: def.nameKey, descKey: def.descKey, params: def.params.map((p) => ({ ...p })), cooldownDays: def.cooldown };
+    if (def.custom) { d.custom = true; if (def.name) d.name = def.name; if (def.desc) d.desc = def.desc; if (def.tags) d.tags = def.tags; }
+    if (g) { d.available = false; d.reason = g; d.cost = { funds: 0, pc: 0 }; out.push(d); continue; }
     const base = { type: def.id };
     const needsCountry = def.params.some((p) => p.type === 'country');
     for (const p of def.params) if (p.type === 'country' && pre.country) base.country = pre.country; else if (p.type === 'scope') base.scope = pre.scope;
-    const enumP = def.params.find((p) => !['country', 'scope'].includes(p.type));
-    const second = def.params.filter((p) => !['country', 'scope'].includes(p.type))[1];
+    if (state.nat && base.scope && base.scope.kind === 'global') base.scope = { kind: 'home' };
+    const enumP = def.params.find((p) => !['country', 'scope', 'chips', 'option'].includes(p.type));
+    const second = def.params.filter((p) => !['country', 'scope', 'chips', 'option'].includes(p.type))[1];
     if (enumP) {
       const opts = optionsFor(state, world, enumP.type) || [];
       const fill = {};
-      if (second) { const so = optionsFor(state, world, second.type) || []; if (so.length) fill[second.name] = second.type === 'level' ? 1 : so[0].value; }
+      if (second) { const so = optionsFor(state, world, second.type) || []; if (so.length) fill[second.name] = ['level', 'tier', 'alert'].includes(second.type) ? 1 : so[0].value; }
       if (def.id === 'team.deploy' && !base.country) base.country = world.countries[state.main.origin].id;
       d.options = opts.map((o) => {
         const ev = evaluate(state, world, { ...base, ...fill, [enumP.name]: o.value });

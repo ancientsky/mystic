@@ -2,7 +2,7 @@
 import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, timeline, links, doc } from '../../history/dsl.js';
 
 export default {
-  id: 'cf.missing-tuesdays', kind: 'frontline',
+  id: 'cf.missing-tuesdays', kind: 'frontline', structure: 'nonlinear',
   era: { year: 2028, place: T('台北市與新北市', 'Taipei and New Taipei', '台北市・新北市'), lat: 25.03, lon: 121.5 },
   title: T('消失的星期二', 'The Missing Tuesdays', '消えた火曜日'),
   subtitle: T('隱匿足跡的指標個案', 'An index case with something to hide', '行動を隠す指標症例'),

@@ -273,7 +273,7 @@ export function stepResources(state, world, env) {
 export function stepBaseline(core, sc, isMain, state) {
   if (core.detDay < 0) return;
   const since = core.day - core.detDay, c = sc.counter;
-  if (!core.dx && since >= 40) core.dx = 1;
+  if (!core.dx && since >= 40 && !sc.noDx) core.dx = 1;
   if (!core.known && since >= 50) core.known = 1;
   if (!core.srcCtl && since >= 180) core.srcCtl = 1;
   if (!core.tx.ready && c.txBaseDay != null && since >= Math.max(30, c.txBaseDay)) { core.tx.ready = 1; if (!c.tx) { core.tx.eff = 0.85; } }

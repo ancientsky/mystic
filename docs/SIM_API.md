@@ -483,3 +483,392 @@ skips when `src/data/world/index.js` is absent. Reusable helpers:
   `loadRealWorld()`, `bestWorld()`.
 * `tests/sim/bot.mjs` — `sensibleBot()`, `passiveBot()`, `ironBot()`, `donorBot()`, `resolveAll(state, world, prefer?)`,
   `runGame(world, config, bot, maxDays?) → { state, summary, days }`. Useful for UI smoke tests and balance work.
+
+---
+
+## 14 Since round 2
+
+Everything in this section is **additive**: a game created with a round-1 config behaves as before, and round-1 saves
+load. Each block below is absent from `state` unless its config key was used, so plain saves do not grow.
+
+Two deliberate behaviour changes: (a) extra event definitions are no longer embedded in the state (`state.xev` is gone;
+see 14.2 — old saves that carry `xev` still work); (b) in national mode `npi.posture` is hidden, the commander sets
+`nat.alert` instead.
+
+### 14.1 New config keys (`createGame(world, config)`)
+
+| key | meaning |
+|---|---|
+| `mode: 'national'`, `home: '<parent id>'` | play one country on a world made by `composeNationalWorld` (14.3) |
+| `scenario` | inline **ScenarioDef** (14.6) instead of `scenarioId`; the string `'null'` = no pathogen at all (14.10) |
+| `pathogen`, `process`, `archetype`, `truth`, `tools` | shorthand for a hidden override of `scenarioId`: `pathogen` is the `over` block. The view keeps showing `scenarioId` |
+| `exposures: [{ day, nodeId?, city?, infections, days? }]` | scheduled, exact exposures (no secondary cases if `r0` is 0) |
+| `origin`, `originCity` | force the origin node |
+| `era` | **EraDef** (14.7) |
+| `startISO` | calendar date of day 0 (`'YYYY-MM-DD'`); enables `month`, `dayOfYear`… variables and `calendar` |
+| `calendar: [{ id, solar?: [m, d], dates?: {year: 'MM-DD'}, before?, after?, mobility?, name? }]` | festivals; flag `<prefix>.fest.<id>` is 1 while one runs |
+| `meters: [{ id, init?, good?: 'high'\|'low', name?, nameKey? }]` | custom 0–100 gauges stored as numeric flags `<prefix>.m.<id>` |
+| `flagPrefix` | prefix of engine-written flags (default `'nat'`; the Taiwan pack uses `'tw'`) |
+| `start: { funds?, pc?, conf?, cred?, flags?, meters?, surv?, phase?, alert?, strategy?, seeds?: [{node, n}], abroad?: null, preDays?, maxDays? }` | opening position. `pc` is on the engine's 0–100 scale (default 55) |
+| `pacing: { gap: [min, max], idle? }` | days between decision events (national default `[4, 7]`; global default 11–22, or 7–14 with a pack attached) |
+| `maxDays` | hard time-out (20–5000) |
+| `board` | **BoardDef** (14.8) |
+| `extraEvents`, `extraActions`, `extraEndings`, `extraObjectives` | content definitions (14.2) |
+| `nationalCore: false` | do not add the built-in national events / objectives (a pack supplies its own) |
+| `aftermath: true \| { days }` | epilogue phase after containment (14.9); `true` = 60 days, max 180 |
+| `info` | information-integrity layer (14.10) |
+
+Invalid blocks throw `Error('sim.error.bad_config')` with `.details` (array of messages).
+
+### 14.2 Content attachment and saves
+
+Definitions given in `extraEvents / extraActions / extraEndings / extraObjectives / board` are validated, kept in a
+side registry and **never written into the state or a save**. The state stores `state.content = { hash, n }`.
+
+```js
+const state = createGame(world, { ...config, ...content });
+const str = serialize(state);                    // 150–420 KB for a Taiwan campaign with 239 events attached
+const again = deserialize(str, content);         // same content object → definitions re-attached
+contentStatus(again);                            // { needed, attached, hash, counts: { ev, act, end, obj, evi, tg } }
+attachContent(state, content);                   // later attachment → { ok, hashMatch, expected, actual, skipped }
+```
+
+A state loaded without its content still steps: pending decisions whose definition is missing are dismissed on
+`resolveDecision` (`{ ok: true, dismissed: true }`) and custom actions are rejected. Definitions that fail validation
+are listed in `skipped` (id + errors), never executed.
+
+**ActionDef** `{ id, cat, nameKey|name, descKey|desc, modes?, cooldown?, cost?: {funds, pc}, costScale?: 'none'|'node',
+target?: 'none'|'node'|'region'|'home', requires?: Condition, effects: Effect[], maxUses?, tool?, unlock?: {axis, option}, tags? }`.
+Using a custom action sets the flag `<prefix>.f.act_<last id segment>`. `validateActionDef(def)` → `{ ok, errors, action }`.
+The Taiwan *draft* shape is accepted as is (recognised by `category` instead of `cat`): `scope` national|port → home,
+county → node, region → region; `phases` → a `nat.phase` range; `pathogens` → scenario tags; `requires` / `excludes`
+(action ids) → the `act_` flags; `sets` → `<prefix>.f.<sets>`.
+
+**EndingDef** `{ id, tone, outcome?, priority?, when, immediate?, triggers?, titleKey|title, epilogueKey|epilogue|text,
+hintKey|hint, modes?, roads? }`. Evaluated by priority when the game ends (`immediate: true` endings are tested daily
+once the outbreak is detected). Without `triggers`, an ending matches any trigger, except that on a loss trigger
+(`catastrophe, mandate, collapse, ruin, no_confidence, split`) only `grim | catastrophic | pyrrhic` endings match, and
+the `info_*` triggers (14.10) must be named explicitly. Triggers: `contained, eliminated, extinct, endemic, timeout,
+catastrophe, mandate, collapse, ruin, no_confidence, split, resigned, scripted, info_cleared, info_harm, info_timeout`.
+The condition variable `trigger` holds the current one.
+
+**ObjectiveDef** `{ id, weight?, days, cooldown?, offer?, target?: {where, pick?, by?}, done, hold?, fixed?, fail?,
+atDeadline?: 'done'|'fail', reward?: {funds, pc, conf, cred}, titleKey|title, descKey|desc, modes? }`.
+`fixed: true` objectives are active from day 0 and settled at the end (`days` optional); `hold: n` requires `done` to
+stay true for n consecutive days. Descriptions of declarative objectives take no placeholders.
+Prose conditions of a draft have to be translated by the pack, e.g.
+
+| draft prose | ObjectiveDef |
+|---|---|
+| "keep hospital load under 80% all game" | `{ fixed: true, done: V('home.hospOverloadDays', '<', 1) }` |
+| "28 days without a local case" | `{ done: V('home.zeroDays', '>=', 28), days: 400 }` |
+| "60% coverage by day 300" | `{ done: V('home.vaxCoverage', '>=', 0.6), days: 300 }` |
+| "legislature never below 30" | `{ fixed: true, done: V('meter.ly', '>=', 30), fail: V('meter.ly', '<', 30) }` |
+
+### 14.3 National mode
+
+`composeNationalWorld(world, sub, opts?)` replaces the node `sub.parent` by its subnational nodes
+(`sub = { nodes, links?: {commute, rail, air, sea}, regions?, ports?, venues? }`), returns a new world with
+`world.national = { home, parent, nodes, ports, … }` and `world.links.dom`. The parent's international links are
+shared over the ports of entry by `ports[].arrivals`.
+
+`state.nat` holds the national state; `getView(state, world).national` is:
+
+```
+{ home, population, phase, phaseId, phaseDay, strategy,
+  totals: { repCases, repDeaths, newCases7, newDeaths7, cases60, importedCaught, importedCaught7, incidence, rt, hospLoad,
+            hospOverloadDays, zeroDays, countiesAffected, vaxCoverage, trust, economy, infodemic, fatigue, compliance },
+  meters: [{ id, value, good, name, nameKey, flag }], friction,
+  alert: { level, suggested, underDays, overDays, criteria: { clusters, untracedPerDay, untracedShare, casesPerDay, level2, level3, level4 }, presets },
+  counties: [{ id, ci, region, alert, alertInForce, ownAlert, pendingDays, repCases, repDeaths, newCases7, incidence, hospLoad, beds, trust, compliance, fatigue, vaxCoverage, alignment }],
+  border: { test, crew, tiers: [{ region, name, tier, setTier, arrivalsPerDay, incidence, suggestedTier }], tierDefs, pinnedTier, hotelRooms, facilityBeds,
+            quarantineNeed, homeQuarantine, load, compliance, caughtToday, closedShare, closedDays, gateways },
+  tracing: { staff, lent, training, capacityPerDay, load, untracedShare },
+  isolation: { beds, facilityShare, homeCompliance, compensation, pooledUntil, wards: [{ region, name, level, beds, occupied }] },
+  supplies: { gauge, production, rationing, rapidTests, antivirals },
+  vaccines: { worldReady, stock, given, coverage, efficacy, priority, firstDoseDay,
+              orders: [{ id, source, doses, remaining, eta, slips, done, awaitingApproval }] },
+  briefing: { dueDay, dueIn, last, streak, default, stances, held, missed },      // the daily 14:00 briefing
+  counterfactual: { savedFrac } | null }
+```
+
+Phases (`PHASE_IDS`): pre-arrival, first-imported, first-cluster, community, peak, vaccine-era, recovery, aftermath.
+
+**Actions** (`NATIONAL_ACTIONS`, categories command / border / tracing / health / supply / vaccine / comms):
+`nat.alert {scope, level 0–4}`, `nat.strategy {strategy: none|zero|coexist}`, `nat.local.summit`, `nat.ly.report`,
+`nat.budget.special`, `nat.relief`, `nat.border.tier {region: 'all'|foreign region, tier 0–3}`, `nat.border.testing {level}`,
+`nat.border.crew {level}`, `nat.border.hotels`, `nat.border.facility`, `nat.trace.hire`, `nat.trace.mobilise`,
+`nat.iso.fence`, `nat.iso.compensate {on}`, `nat.iso.expand`, `nat.beds.wards {region}`, `nat.beds.transfer`,
+`nat.supply.production`, `nat.supply.ration {on}`, `nat.supply.requisition`, `nat.supply.tests`, `nat.supply.antivirals`,
+`nat.vax.order {source: a|b|pool|domestic}`, `nat.vax.domestic`, `nat.vax.eua`, `nat.vax.priority {priority}`,
+`nat.brief {stance: candid|reassure|warn}`, `nat.brief.default {stance}`.
+Scope kind `'home'` (`{ kind: 'home' }`) addresses the whole home country; `{ kind: 'global' }` means the same in
+national mode. Hidden in national mode (`NATIONAL_HIDDEN`): npi.posture, travel.advisory, vax.policy, gov.donor,
+gov.ihr, gov.pressure, gov.incentive, comms.briefing, npi.fund.
+
+**Constants** (exported): `ALERT_PRESETS` (NPI levels per alert level), `BORDER_TIERS`
+(`vol` 1 / 0.3 / 0.1 / 0.03, quarantine 0 / 7 / 14 / 14 days), `BRIEF_STANCES`, `VAX_SOURCES`, `NAT_METER_DEFAULTS`
+(`ly` legislature, `local` central–local cooperation, `supply`, `burnout`). Enforcement of an alert adds a direct
+contact reduction of 0 / 5 / 20 / 35 / 55 % scaled by compliance; central isolation removes up to 42 % of onward
+transmission while tracing keeps up (`tracing.load ≤ 1`) and collapses when it does not.
+
+**Endings** (`NATIONAL_ENDINGS`, declarative): nat_overrun, nat_split, nat_no_confidence, nat_hollow, nat_long_grind,
+nat_vaccine_scramble, nat_zero, nat_soft_landing, nat_burnout, nat_fortress, nat_endured. End triggers in national
+mode: catastrophe (home deaths ≥ max(500, scenario catastrophe × population share × 1.5)), mandate (conf 0),
+no_confidence (`ly` < 8 for 30 days), split (`local` < 12 for 21 days), collapse (hospitals overwhelmed 40 days), ruin
+(economy < 0.62 for 60 days), extinct, eliminated, endemic, timeout.
+**Objectives** (`NATIONAL_OBJECTIVES`): nat_first_brief, nat_trace, nat_quarantine, nat_order, nat_coverage, nat_beds,
+nat_supply, nat_counties, nat_zero28 (+ the global `prep`, `verify`, `identify`).
+**Events** (`NATIONAL_EVENTS`): nat_hotel_leak, nat_county_defies, nat_festival, nat_panic_buying, nat_burnout_letter,
+nat_delivery_hearing. Built-in global events that assume an international agency are skipped.
+
+Summary additions in national mode: `summary.national` (home deaths, deathsPerMillion, counterfactualDeaths,
+closedDays, peakBurnout, meters…) and `summary.homeSeries`:
+
+```
+homeSeries: { d: [day], w: [bucket width in days], reported, reportedDeaths, infections, deaths,
+              counterfactualInfections, counterfactualDeaths }      // per-day values; multiply by w to sum
+```
+
+`summary.trueHistory` (both modes) is the compact truth for the replay:
+
+```
+trueHistory: { stepDays, weeks, nodes: [{ id, infections, reportedCases, true: [new infections per step], reported: [...] }]  // 12 hardest hit
+               rest: { true, reported, nodes } }
+```
+
+Scenario catalog entries now carry `modes` (`['global','national']`, or `['national']` for `ev71` and `evd68`, which are
+paediatric scenarios balanced for one health system; hide them on global-only screens).
+
+### 14.4 DSL extensions
+
+Condition variables: `EVENT_HOME_VARS` (`home.*`: the home country), `EVENT_NAT_VARS` (`nat.*`), `EVENT_WORLD_VARS`
+(`world.*`: always the whole world), `EVENT_CAL_VARS` (`month, year, dayOfMonth, dayOfYear, era.year, festivalNow,
+trigger, act, aftermath, aftermathDay`), custom meters as `meter.<id>` (or by their flag name `<prefix>.m.<id>`). In national mode the un-prefixed global variables
+mean the home country.
+
+Effect ops added: `meter {id, x, set?}`, `nat {k ∈ EVENT_NAT_KEYS, x, mode?: add|set}`, `evidence {id}`,
+`tool {id, x?}`, `process {k, mul}`, `sim {hook, x}` (14.5), `cast {who, to}` (emits a `cast` SimEvent),
+`pheic` (declares a PHEIC exactly as `gov.pheic` would, without the committee and cost),
+`integrity {sys, event}`, `narrative {k, x}`, `incident {kind, days?, sev?, feed?}`, `statement {stance, conf?}` (14.10).
+Scope `'home'` addresses all home nodes (the event target in global mode).
+
+- **Conditional effects**: any effect may carry `when: Condition`; it is skipped when the condition is false at the
+  moment of application.
+- **Chance outcomes are surfaced**: a `chance` effect emits
+  `{ type: 'outcome', key, branch: 'then'|'else', p, event, choice, id }` before applying its branch. Optional
+  `thenKey` / `elseKey` / `id` on the effect choose the text; the defaults are `sim.outcome.roll.then|else`.
+- **Text parameters**: every event, decision and `news` effect now receives `EVENT_TEXT_PARAMS` as raw numbers
+  (`country, day, cases, deaths, newCases, newDeaths, affected, funds, trustPct, coveragePct, hospPct`); figures are the
+  target's when there is one, else the home country's (national) or the world's. The UI formats them.
+- **Follow-ups honour `target.where`**: a follow-up or `trigger` keeps the inherited target only if it passes the new
+  event's own filter; otherwise a new target is picked; if none qualifies the inherited one is used.
+- **Pacing with a pack attached**: every other event slot is reserved for a built-in core event when one is eligible,
+  and the gap shortens to 7–14 days. Measured over ten games: 2.9 core events per 100 days without a pack, 2.3 with the
+  195-event global pack (and 9.8 pack events).
+- `triggerEvent(state, world, id, { delay?, target? })` → `{ ok }` queues any attached or core event (story events with
+  `weight: 0` only ever fire this way).
+
+### 14.5 `applyHook(state, world, { hook, strength, target?, city? })`
+
+Generic levers for content packs (also the `sim` effect op). `strength` (`x`) is in "steps"; negative values reverse.
+Returns `{ ok }`.
+
+| hook | effect |
+|---|---|
+| `source`, `env` | every environmental / point / vehicle / spillover process × 0.75 per step; ≥ 2 steps also sets source control for a spillover scenario |
+| `exposure` | infects `6 × x` people at the target (a field team, a ward); no effect on anyone else if `r0` is 0 |
+| `ipc` | nosocomial transmission −20 % per step (bounded −40 %…+60 %) |
+| `trace`, `quarantine_fix` | test–trace–isolate effectiveness +20 % per step |
+| `ascertain` | ascertainment + x (absolute, bounded −0.4…+0.5) |
+| `care`, `steroids` | fatality × (1 − 0.1 x); `steroids` scales by the package's `tools.steroids` (so it can harm) |
+| `lockdown` | pins stay-at-home for 30 × x days at the target / home nodes, fatigue +4 % per step |
+| `panic` | infodemic +6 %, fear +5 % per step |
+| `alert` | public alertness +15 % per step |
+| `misalloc` | funds −15 per step, ascertainment −3 % |
+| `solidarity` | solidarity meter +6 % per step |
+| `theatre` | economy −2 %, trust −1.5 %, fatigue +2 % per step (visible measures that do nothing) |
+
+### 14.6 ScenarioDef, processes, hidden truths
+
+`validateScenarioDef(def)` → `{ ok, errors, scenario }`. Either a full parameter set or
+`{ id, base?: scenarioId, archetype?, over?: {…parameters}, hidden?, publicId?, truth?: {axis: option}, tools?: {toolClass: effect}, absent?, processes?, agents? }`.
+`hidden: true` makes `getView` show `publicId` (default `diseasex`) and no parameters; `getTruth` / `summarize` reveal it.
+
+Processes (`PROCESS_KINDS`) generate infections that do not come from person-to-person transmission, so a scenario
+with `r0: 0` shows no secondary cases and does not respond to restrictions:
+`environmental` (seasonal rate at sites), `point` (`releases: [{day, size, days, exact?}]`), `vehicle` (a product moving
+along trade links), `spillover` (continuing animal source; reduced only by `source` control), `mimic` (reports without
+infections). `agents: [{tr, sev, node, seed, day?}]` adds a second unrelated agent counted in the same reports.
+`TOOL_MECHANISMS` maps a pack's tool classes to engine mechanisms.
+
+### 14.7 EraDef
+
+```
+{ year, label?, tech?: { deny?: string[], speed?, cost? }, actions?: { deny?: string[], costMul? },
+  surveillance?: { max?: { program: level } }, travel?: { air?, land? }, info?: { delay?, asc?, censor? },
+  health?: { beds?, care?, ipc?, trace?, vaxCap? }, baseline?: { vaccine?: false|day, therapeutic?: false|day, diagnostics?: bool },
+  pulses?: [{ day, to, x, days?, city? }], scriptedBeats?: [{ id, day?|when?, at?, effects?, titleKey|title, bodyKey|body }],
+  historicalOutcome?: { deaths?, cases?, days?, note?, source? }, maxDays? }
+```
+
+`deny` entries are ids or prefixes ending in `*`: `"vx.*"`, `"surv.upgrade:genomic"`, `"cat:research"`, `"npi:masks"`,
+`"task:…"`. A denied action is rejected with `sim.reason.era_unavailable` and reported with that reason by `listActions`.
+`view.era` echoes the rules; `summary.historical` compares the run with `historicalOutcome`.
+
+### 14.8 Evidence board
+
+`config.board = { axes: [{ id, options }], rules?, evidence?: [{ id, supports: {axis: {option: weight}}, grade?, act?, roles? }],
+targeted?: [{ id, axis, option, tool, cost?, cooldown? }], role?, toolMap? }` (the mystery pack's `HYPOTHESIS_AXES`,
+`BOARD_RULES`, `EVIDENCE`, `TARGETED_ACTIONS` are accepted unchanged). The truth comes from the scenario's `truth`.
+
+Actions: `board.setConfidence {axis, chips: {option: n}}` (≤ `rules.chips` per axis, free), `board.commit {axis, option}`
+(needs `rules.minChips` on the option; unlocks targeted tools), `board.revoke {axis}` (costs credibility, pc and days),
+`board.act {id}` (a targeted action: works if its mechanism matches the truth, otherwise it is `theatre`).
+`view.board` shows axes, chips, commitments, discovered evidence and the act; never the truth.
+`summary.board.axes[axis] = { truth, brier, probs, committed, verdict }` plus calibration points
+(`rules.calibrationScale × (1 − Brier)`).
+
+### 14.9 Milestones, anomalies, aftermath, ledger
+
+`{ type: 'milestone', milestone, key, params, cine }` SimEvents, each once: `MILESTONE_IDS` = first_case, first_death,
+first_international, first_home_case, first_local_case, deaths_1e3 … deaths_1e7 (key `sim.ms.deaths {n}`),
+health_collapse and country_contained (once per country), anniversary (yearly), second_agent (`all_continents` is
+reserved and not emitted yet); plus `aftermath` when an epilogue begins. `first_home_case` uses the key
+`sim.ms.first_imported_case` when the first case was caught at the border.
+`{ type: 'anomaly', anomaly, key, params }` once each (`ANOMALY_IDS`): no_secondary_cases, wastewater_silent,
+presymptomatic_spread, cases_follow_event, ward_clusters, two_patterns, npi_no_effect: the fingerprints a hidden truth
+leaves in surveillance data.
+
+**Aftermath** (`config.aftermath`): when a run reaches `contained | eliminated | extinct | endemic | info_cleared`, it
+does not end. `state.after = { trigger, day, until }` is set, flag `aftermath` = 1, a milestone
+`sim.news.aftermath_begins {days}` is emitted, and play continues for the configured days. Events can test
+`aftermath` / `aftermathDay`. A loss trigger during the epilogue still ends the game at once; otherwise the ending is
+classified when the epilogue closes, on the state as it then stands. `summary.aftermath = { trigger, day, days }`.
+
+**Ledger** (flags written by an events pack): the counters `gl_candour, gl_silence, gl_equity, gl_shortcuts, gl_favours,
+gl_fallen` adjust the credibility, equity and trust score components by their balance (±0.15 at most) and gate the
+`truth_teller` and `equity_champion` medals. The hooks choose the coda:
+
+| condition | coda |
+|---|---|
+| lost and `gl_accepted_verdict` or `gl_apologised` | `verdict_accepted` |
+| lost and `gl_sacrificed_deputy` | `scapegoat` |
+| `gl_named_the_dead` (and no stronger coda) | `memorial` |
+| `gl_missed_the_next` | `second_pathogen` |
+| `gl_next_generation` | `legacy` |
+| won and `gl_looked_again` | `looked_again` |
+| won, silence ≥ 3 and above candour | `quiet_files` |
+| won, favours + shortcuts ≥ 6 and above equity | `debts` |
+
+`summary.ledger = { candour, silence, equity, shortcuts, favours, fallen, hooks: [other gl_* flags] }`.
+
+### 14.10 Information integrity, narrative epidemic, incidents (defender side)
+
+`config.info` opens `state.info`. The layer models what a hybrid threat does to the health system's picture and to the
+public, and the defender's levers. It contains no attack technique; an incident is a timed loss of a capability.
+
+```
+info: { phantom?: 'follow-narrative' | 'batch-injected' | 'suppress-true' | 'lab-false-positive',
+        feeds?: [id | { id, role?, status?: 'trusted'|'degraded'|'compromised', fab?, sup?, nodes? }],
+        narrative?: { r?, gen?, sat?, decay?, half?, seed?, amp?, blame? },
+        incidents?: [{ day, kind, days?, sev?, feed?, node? }], batches?: [{ day, n, node?, feed? }] }
+```
+
+**Feeds** have a role (`FEED_ROLES`: report, lab, public, hotline, care, intel; defaults for the ids nndss, syndromic,
+claims, lis, web, social, alerting, hotline, his, ebs, intl, human in `FEED_DEFAULT_ROLE`) and two states: the hidden
+truth (`trusted | degraded | compromised`) and what the commander believes (`ASSESSED`: unverified, trusted, degraded,
+compromised). **Only the assessment is in the view**; an attack does not change it. A "trusted" assessment ages to
+"unverified" after 30 days.
+
+| what is wrong | effect on the simulation |
+|---|---|
+| report feed compromised with `fab` | fabricated records enter the official count (`fab` per day over its nodes) |
+| report / lab feed compromised with `sup` | that share of true reports is suppressed |
+| report feed down | 10 % of reports get through (60 % on downtime procedures); the backlog is entered on restore |
+| lab feed down / compromised | ascertainment −8 / −2 points |
+| hotline down | ascertainment −4 points |
+| care feed down or compromised, `ransomware` | hospital capacity × 0.7 (0.88 on downtime procedures) / × (1 − 0.35 sev) |
+| public feed down or compromised | counter-messaging reaches 40 % |
+| any unresolved compromise | credibility −0.08 and confidence −0.2 points per day |
+
+Phantom modes: `follow-narrative` (the worried well are reported as suspected cases in proportion to belief),
+`batch-injected` (`batches` are written into the count on their day), `suppress-true` (an attacked report feed hides
+60 % of true cases), `lab-false-positive` (a faulty assay yields positives until the lab feed is checked).
+
+**Narrative epidemic**: belief `b` per node (0–1) grows logistically,
+`b += r·amp·novelty·(1 − 0.6·counter)·(1 − 0.3·prebunk)/gen · (0.85 b + 0.15 b̄) · (1 − b/sat′) − (decay + 0.12·counter)·b`,
+with `novelty = 0.5^(age/half)` (a story gets old; each new incident makes it news again),
+`sat′ = sat·(1 − 0.5·prebunk)·(1 − 0.5·counter)`, and counter-messaging scaled by credibility and by whether the public
+channels work. Defaults `r 2.2, gen 3, sat 0.55, decay 0.035, half 40`. Harm needs no pathogen: emergency visits by the
+worried well and hospital crowding (capacity × (1 − 0.25 b)), stock-out pressure above b = 0.3, deaths from toxic
+self-treatment (∝ b²), violence against a blamed group when `blame` is set, health-worker attrition, and daily loss of
+trust, economy and confidence.
+
+**Incidents** (`INCIDENT_KINDS`): site_hijack, outage, ransomware, lab_tamper, hotline_ddos, deepfake, botnet,
+data_leak. Each is `{ id, kind, node, feed, start, until, sev, status }`; silent ones (lab_tamper, botnet) are not in
+the view until verified, noticed (1.2 % per day) or alarmed. `openIncident(state, world, { kind, days, sev, feed, node })`.
+
+**Actions** (category `info`, listed only when the layer exists):
+
+| action | cost (funds, pc) | effect |
+|---|---|---|
+| `info.verify {feed}` | 1, 1 | out-of-band verification: 3 days, 2 at once; sets the assessment to the truth and purges fabricated records from the count (also those still in the reporting queue) |
+| `info.contain {feed}` | 2, 1 | needs an assessment of compromised or a visible incident; isolates the feed (degraded, quarantined), ends its incidents within 5 days |
+| `info.restore {feed}` | 4, 1 | needs a verified problem, an outage, a quarantine or downtime; clean rebuild, backlog entered |
+| `info.downtime {feed}` | 1, 0 | paper procedures: an outage loses far less |
+| `info.quarantine {feed}` | 0, 2 | hold the feed's new records out of the count until verified (true cases are held back too) |
+| `info.counter` | 2, 1 | counter-messaging +0.3 (fades 3 % per day) |
+| `info.prebunk` | 3, 1 | prebunking +0.3 (lowers saturation and growth) |
+| `info.takedown` | 0, 3 | lands after 5 days, removes 40 % of amplification, contains botnets |
+| `info.rebut {incident}` | 0, 2 | deepfake / site_hijack / data_leak: contained, ends within 3 days |
+| `info.statement {stance}` | 0, 1 | confirm / deny / verifying / silent; moves belief and credibility now, and is scored against the facts in the summary |
+
+Reasons added: `sim.reason.verify_busy`, `nothing_to_contain`, `not_verified`.
+
+**Event effects** for packs: `{ op: 'integrity', sys, event }` with `INTEGRITY_EVENTS` attack, outage, downtime,
+contain, restore, verify, alarm (assessment becomes compromised whatever the truth), assume (assessment becomes
+trusted without testing), age, hold; `{ op: 'narrative', k, x }` with `NARRATIVE_KEYS` seed, calm, counter, prebunk,
+amp, takedown, blame; `{ op: 'incident', kind, days?, sev?, feed? }`; `{ op: 'statement', stance, conf? }`.
+
+**View** `view.info = { feeds: [{ id, role, status (assessed), verifiedDay, outage, outageUntil, verifying, verifyDue, downtime, quarantined }],
+incidents (visible ones), narrative: { belief: [per node], mean, max, counter, prebunk, takedownsPending, blame },
+harm: { deaths, visits, stockout, violence, attrition }, purged, verifySlots }`.
+**Summary** `summary.info = { pathogenPresent, phantom, fabricated, purged, stillInCounts, feeds: [{ id, role, status (truth), assessed, assessedCorrectly }],
+incidents, narrative: { peak, final }, harm, statements: [{ day, stance, conf, correct }] }`.
+
+**No pathogen**: `scenario: 'null'` (or `scenarioId: 'null'`) creates a hidden scenario with `absent: true`: no seeding,
+no spillover, zero infections ever. Such a game can only end through the layer: `info_cleared` (nothing live for 14
+days, from day 30), `info_harm` (harm index above 1.5 after day 60, or confidence gone), `info_timeout`. Built-in
+endings (`INFO_ENDINGS`, separate from `ENDINGS`): `phantom_dispelled`, `phantom_scars`, `phantom_panic`.
+**Masked** pathogen: any real scenario plus `info: { phantom: 'suppress-true', feeds: [{ id: 'nndss', status: 'compromised', sup: 0.8 }] }`.
+**Late** pathogen (nothing real, then something real): `scenarioId: 'sarsx', pathogen: { …, seedInf: 0, preDays: 0, spill: 0 }, exposures: [{ day: 56, infections: 30 }]`
+together with `info`. A game is never declared extinct while an exposure is still scheduled or the layer is live.
+
+Binding the cyber pack's variants: `sim.scenario` → `scenario` / `scenarioId`, `sim.over` → `pathogen`,
+`sim.phantomReports` → `info.phantom`, `sim.late` → `exposures` as above, `process: 'spillover'|'community'` → `process`.
+
+### 14.11 Recipes
+
+Taiwan campaign (reference implementation: `tests/sim/natbot.mjs → taiwanConfig`):
+
+```js
+const world = composeNationalWorld(baseWorld, buildTaiwan(geo));
+const content = { extraEvents: toEventDefs(ALL_TAIWAN_EVENTS, { homeScope: 'home' }).defs, extraActions: TAIWAN_ACTIONS, extraEndings: TAIWAN_ENDINGS };
+createGame(world, { mode: 'national', home: 'TWN', scenarioId: sc.simScenario, startISO, flagPrefix: 'tw',
+  meters: TW_METERS, calendar, start: { ...sc.start, flags: { 'tw.f.<flag>': 1 } }, pacing: { gap: [4, 7] }, ...content });
+```
+
+Mystery campaign: `createGame(world, { scenario: { id: 'mys-' + p.id, ...p.sim, hidden: true, publicId: 'diseasex', truth: p.truth, tools: p.tools },
+board: { axes: HYPOTHESIS_AXES, rules: BOARD_RULES, evidence: EVIDENCE, targeted: TARGETED_ACTIONS, role }, extraEvents: EVENTS.map(logic.toSimEventDef) })`;
+the runner fires story events with `triggerEvent`; `mys.*` flags are ordinary flags.
+
+History campaign: `createGame(world, { mode: c.sim.mode, home: c.sim.home, startISO: c.sim.startISO, scenario: c.sim.scenario, era: c.sim.era })`.
+
+### 14.12 Tests and performance
+
+`tests/sim/round2.test.mjs` covers national mode (determinism, save/content re-attachment, conservation, strategies,
+levers), eras, validators, hidden truths and the board, hooks, the information layer, the DSL extensions, aftermath
+and ledger, catalogs and milestones. `tests/sim/natbot.mjs` exports `taiwanWorld`, `taiwanConfig`, `playNational`
+(strategies passive, open, mitigate, eliminate). Measured on the build machine: 1.4–1.6 ms per global day (213 nodes),
+0.5–0.6 ms per national day (Taiwan world), +0.1 ms with the information layer.

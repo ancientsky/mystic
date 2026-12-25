@@ -1,5 +1,6 @@
 // Convert Taiwan draft events into sim EventDefs + flat locale strings. Pure.
 import { PHASES, PHASE_INDEX } from './dsl.js';
+import { postingWeight } from './events-regional/profiles.js';
 
 const LANG = { zh: 'zh-TW', en: 'en', ja: 'ja' };
 
@@ -18,11 +19,12 @@ const months = (m) => {
 
 /**
  * @param {object[]} events entries of TAIWAN_EVENTS / FRONTLINE_EVENTS
- * @param {{homeScope?: string}} opt homeScope: engine scope that means "all own nodes". Use 'home' once the engine supports
+ * @param {{homeScope?: string, posting?: string|null}} opt posting: home regional centre ('tw_east' …), which biases the
+ *   weights of first-person events (see POSTING). homeScope: engine scope that means "all own nodes". Use 'home' once the engine supports
  *   it; the default 'all' also touches foreign nodes and is only a stop-gap.
  * @returns {{ defs: object[], locales: Record<string, Record<string,string>> }}
  */
-export function toEventDefs(events, { homeScope = 'all' } = {}) {
+export function toEventDefs(events, { homeScope = 'all', posting = null } = {}) {
   const locales = { 'zh-TW': {}, en: {}, ja: {} };
   const put = (key, txt) => { for (const k of Object.keys(LANG)) locales[LANG[k]][key] = txt[k]; return key; };
   const defs = events.map((ev) => {
@@ -42,7 +44,7 @@ export function toEventDefs(events, { homeScope = 'all' } = {}) {
     return {
       id: ev.id, modes: ['national'], category: ev.pov ? 'frontline' : (ev.tags[0] || 'taiwan'), speaker: ev.pov || ev.speaker, urgent: ev.urgent,
       titleKey: put(`${base}.title`, ev.title), bodyKey: put(`${base}.body`, ev.body),
-      weight: ev.weight, once: ev.once,
+      weight: ev.weight * postingWeight(ev, posting), once: ev.once,
       when: { all: when },
       target: { kind: 'country', where: { all: where }, pick: t.pick, ...(t.pick === 'random' ? {} : { by: t.by }) },
       choices: ev.choices.map((c) => ({

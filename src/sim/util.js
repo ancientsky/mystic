@@ -32,3 +32,29 @@ export const countryParam = (world, ci) => world.countries[ci].name;
 
 /** Probabilistic OR accumulate: x ← 1 − (1−x)(1−v). */
 export const por = (x, v) => 1 - (1 - x) * (1 - v);
+
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const leap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const CAL_CACHE = { iso: '', base: null };
+/** Gregorian date of game day `day` (0 = startISO), without Date. Returns { year, month (1–12), dom, doy (0–365) }. */
+export function calDate(startISO, day) {
+  let b = CAL_CACHE.base;
+  if (CAL_CACHE.iso !== startISO) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(startISO || '')) || [0, '2027', '01', '01'];
+    b = { y: +m[1], m: Math.min(12, Math.max(1, +m[2])), d: Math.min(31, Math.max(1, +m[3])) };
+    CAL_CACHE.iso = startISO; CAL_CACHE.base = b;
+  }
+  let y = b.y, mo = b.m, d = b.d + Math.round(day);
+  const dim = (yy, mm) => (mm === 2 && leap(yy) ? 29 : MONTH_DAYS[mm - 1]);
+  while (d < 1) { mo--; if (mo < 1) { mo = 12; y--; } d += dim(y, mo); }
+  while (d > dim(y, mo)) { d -= dim(y, mo); mo++; if (mo > 12) { mo = 1; y++; } }
+  let doy = d - 1; for (let k = 1; k < mo; k++) doy += dim(y, k);
+  return { year: y, month: mo, dom: d, doy };
+}
+/** Signed day distance from (y, m, d) to (y2, m2, d2). */
+export function dayDiff(y, m, d, y2, m2, d2) {
+  const ord = (yy, mm, dd) => { let n = dd; for (let k = 1; k < mm; k++) n += (k === 2 && leap(yy) ? 29 : MONTH_DAYS[k - 1]); const p = yy - 1; return n + p * 365 + Math.floor(p / 4) - Math.floor(p / 100) + Math.floor(p / 400); };
+  return ord(y2, m2, d2) - ord(y, m, d);
+}
+/** FNV-1a hash of a string as 8 hex digits (content fingerprints for saves). */
+export function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); }

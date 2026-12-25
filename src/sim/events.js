@@ -5,7 +5,8 @@ import { rnd, rndInt, rndPick } from './rng.js';
 import { NPI_INDEX, NPI_COUNT, SURV_IDS, DIFFICULTIES } from './catalogs.js';
 import { TECH_BY_ID, grantTech } from './tech.js';
 import { wcache } from './worldcache.js';
-import { clamp, clamp01, emit, logT, countryParam } from './util.js';
+import { clamp, clamp01, emit, logT, countryParam, calDate } from './util.js';
+import { contentOf } from './registry.js';
 
 const OPS = ['==', '!=', '>', '>=', '<', '<='];
 export const EVENT_GLOBAL_VARS = ['day', 'daysSinceDetection', 'detected', 'identified', 'pheic', 'funds', 'pc', 'teams', 'teamsIdle', 'trust', 'economy',
@@ -17,8 +18,27 @@ export const EVENT_TARGET_VARS = ['t.pop', 't.income', 't.gov', 't.transp', 't.t
   't.airPax', 't.wash', 't.region', 't.climate', 't.rel', 't.id', 't.hcw', 't.own', ...Object.keys(NPI_INDEX).map((k) => 't.npi.' + k)];
 export const EVENT_WRITE_GLOBAL = ['funds', 'pc', 'confidence', 'credibility', 'solidarity', 'trust', 'infodemic', 'fatigue'];
 export const EVENT_WRITE_TARGET = ['t.trust', 't.fatigue', 't.econ', 't.infodemic', 't.alert', 't.rel', 't.hcw'];
-export const EVENT_EFFECT_OPS = ['add', 'set', 'mul', 'flag', 'news', 'npi', 'posture', 'seed', 'tech', 'team', 'grant', 'income', 'vax', 'surv', 'chance', 'trigger', 'reveal', 'conceal'];
-const SCOPES = ['target', 'region', 'neighbors', 'all'];
+export const EVENT_EFFECT_OPS = ['add', 'set', 'mul', 'flag', 'news', 'npi', 'posture', 'seed', 'tech', 'team', 'grant', 'income', 'vax', 'surv', 'chance', 'trigger', 'reveal', 'conceal',
+  'meter', 'nat', 'evidence', 'tool', 'process', 'sim', 'cast', 'pheic', 'incident', 'integrity', 'narrative', 'statement'];                     // since round 2
+// --- since round 2 -------------------------------------------------------------------------------------------
+/** Variables computed over the player's own territory (national mode; in global mode they equal the world figures). */
+export const EVENT_HOME_VARS = ['home.pop', 'home.repCases', 'home.repDeaths', 'home.deaths', 'home.deathsTrue', 'home.deathsPerMillion', 'home.casesPerMillion', 'home.cases7', 'home.deaths7',
+  'home.cases60', 'home.incidence', 'home.rt', 'home.hospLoad', 'home.hospOverloadDays', 'home.trust', 'home.economy', 'home.infodemic', 'home.fatigue', 'home.compliance', 'home.vaxCoverage',
+  'home.nodesAffected', 'home.stringency', 'home.zeroDays', 'home.local7', 'home.imported7'];
+export const EVENT_NAT_VARS = ['nat.alert', 'nat.alertSuggested', 'nat.phase', 'nat.friction', 'nat.strategy', 'nat.traceLoad', 'nat.isoLoad', 'nat.quarLoad', 'nat.border.maxTier', 'nat.border.minTier',
+  'nat.vaxStock', 'nat.vaxOrdered', 'nat.masksDays', 'nat.staffFree', 'nat.untraced', 'nat.vaxLagDays', 'nat.peakBurn', 'nat.closedDays', 'nat.rationing', 'nat.briefings', 'nat.importedCaught'];
+export const EVENT_WORLD_VARS = ['world.repCases', 'world.repDeaths', 'world.cases7', 'world.deaths7', 'world.trust', 'world.economy', 'world.rt', 'world.vaxCoverage', 'world.countriesAffected', 'world.infodemic'];
+export const EVENT_CAL_VARS = ['month', 'year', 'dayOfMonth', 'dayOfYear', 'era.year', 'festivalNow', 'trigger', 'act', 'aftermath', 'aftermathDay'];
+/** Variable name prefixes with an open-ended suffix: `meter.<id>` (custom meters), `board.<axis>` (committed option id or ''). */
+export const EVENT_VAR_PREFIXES = ['meter.', 'board.'];
+/** Late-bound providers registered by national.js / board.js (keeps this module free of import cycles). */
+export const HOOKS = { natVar: null, natOp: null, evidence: null, tool: null, festival: null, homeList: null, sim: null };
+/** Levers of the `nat` effect op (national mode). */
+export const EVENT_NAT_KEYS = ['alert', 'tier', 'test', 'crew', 'hotel', 'facility', 'isoBeds', 'traceStaff', 'tests', 'antivirals', 'vaxStock', 'vaxSlip', 'strategy', 'wards', 'maskProd', 'ration'];
+/** Hooks of the `sim` effect op: direct nudges of the epidemic model (see SIM_API §19). */
+export const EVENT_SIM_HOOKS = ['source', 'exposure', 'env', 'ipc', 'trace', 'ascertain', 'lockdown', 'quarantine_fix', 'panic', 'alert', 'misalloc', 'solidarity', 'steroids', 'care', 'theatre'];
+let EXTRA_VARS = null;                                   // flag names of config-declared meters, valid as variables while validating
+const SCOPES = ['target', 'region', 'neighbors', 'all', 'home'];
 const GRANTS = ['asc', 'ppe', 'oxy', 'surge', 'tx', 'uptake', 'comms'];
 const MODES = ['global', 'national'];
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -31,8 +51,12 @@ export function authority(state, world, ci) {
 }
 
 // ------------------------------------------------------------------------------------------------ variables
+const HOME_ALIAS = { trust: 'home.trust', economy: 'home.economy', infodemic: 'home.infodemic', repCases: 'home.repCases', repDeaths: 'home.repDeaths', cases7: 'home.cases7', deaths7: 'home.deaths7',
+  rt: 'home.rt', vaxCoverage: 'home.vaxCoverage', stringency: 'home.stringency' };
 function gvar(state, world, name) {
   const m = state.main, me = state.meters;
+  // in national mode the unprefixed epidemic / society globals describe the player's own territory (world.* = the planet)
+  if (state.nat && HOOKS.natVar && Object.prototype.hasOwnProperty.call(HOME_ALIAS, name)) return HOOKS.natVar(state, world, HOME_ALIAS[name]);
   switch (name) {
     case 'day': return state.day;
     case 'daysSinceDetection': return state.detect.detectDay < 0 ? -1 : state.day - state.detect.detectDay;
@@ -71,8 +95,22 @@ function gvar(state, world, name) {
     case 'coercion': return state.stats.coercion;
     case 'objectivesDone': return state.objectives.done;
     case 'objectivesFailed': return state.objectives.failed;
+    case 'month': return calDate(state.config.startISO, state.day).month;
+    case 'year': return calDate(state.config.startISO, state.day).year;
+    case 'dayOfMonth': return calDate(state.config.startISO, state.day).dom;
+    case 'dayOfYear': return calDate(state.config.startISO, state.day).doy;
+    case 'era.year': return state.era ? state.era.year : calDate(state.config.startISO, state.day).year;
+    case 'festivalNow': return state.calNow && Object.keys(state.calNow.fest).length ? 1 : 0;
+    case 'trigger': return state.endTrigger || (state.ended ? state.ended.trigger : '');
+    case 'act': return state.board ? state.board.act : 0;
+    case 'aftermath': return state.after ? 1 : 0;
+    case 'aftermathDay': return state.after ? state.day - state.after.day : -1;
     default:
       if (name.startsWith('surv.')) return state.surv[name.slice(5)] ?? 0;
+      if (state.mdefs) { const d = state.mdefs.find((x) => x.flag === name); if (d) return state.flags[d.flag] ?? d.init; }
+      if (name.startsWith('meter.')) { const d = (state.mdefs || []).find((x) => x.id === name.slice(6)); return d ? (state.flags[d.flag] ?? d.init) : undefined; }
+      if (name.startsWith('board.')) { const c = state.board?.committed?.[name.slice(6)]; return c ? c.opt : ''; }
+      if (HOOKS.natVar && (name.startsWith('home.') || name.startsWith('nat.') || name.startsWith('world.'))) return HOOKS.natVar(state, world, name);
       return undefined;
   }
 }
@@ -114,7 +152,7 @@ function tvar(state, world, ci, name) {
       return undefined;
   }
 }
-const readVar = (state, world, ci, name) => (name.startsWith('t.') ? tvar(state, world, ci, name) : gvar(state, world, name));
+export const readVar = (state, world, ci, name) => (name.startsWith('t.') ? tvar(state, world, ci, name) : gvar(state, world, name));
 
 function cmp(a, op, b) {
   switch (op) { case '==': return a === b; case '!=': return a !== b; case '>': return a > b; case '>=': return a >= b; case '<': return a < b; case '<=': return a <= b; default: return false; }
@@ -130,7 +168,8 @@ export function evalCondition(state, world, cond, ci = -1) {
   if (typeof cond.v === 'string') { const a = readVar(state, world, ci, cond.v); return a === undefined ? false : cmp(a, cond.op, cond.x); }
   if (typeof cond.flag === 'string') { const f = Object.prototype.hasOwnProperty.call(state.flags, cond.flag) ? state.flags[cond.flag] : 0; return cond.op ? cmp(f, cond.op, cond.x) : !!f; }
   if (typeof cond.tech === 'string') return state.tech[cond.tech]?.st === (cond.st || 'done');
-  if (typeof cond.tag === 'string') return state.path.tags.includes(cond.tag);
+  if (typeof cond.tag === 'string') return state.path.tags.includes(cond.tag) || (state.xtags ? state.xtags.includes(cond.tag) : false);
+  if (typeof cond.festival === 'string') return HOOKS.festival ? HOOKS.festival(state, cond.festival) : false;
   if (typeof cond.chance === 'number') return rnd(state.rng) < cond.chance;
   if (typeof cond.event === 'string') return ((state.events.count[cond.event] || 0) > 0) === (cond.fired !== false);
   if (typeof cond.choice === 'string') return state.events.choices[cond.choice] === cond.is;
@@ -138,6 +177,8 @@ export function evalCondition(state, world, cond, ci = -1) {
 }
 
 // ------------------------------------------------------------------------------------------------ validation
+const knownGlobal = (v) => (EXTRA_VARS && EXTRA_VARS.has(v)) || EVENT_GLOBAL_VARS.includes(v) || EVENT_HOME_VARS.includes(v) || EVENT_NAT_VARS.includes(v) || EVENT_WORLD_VARS.includes(v) || EVENT_CAL_VARS.includes(v)
+  || EVENT_VAR_PREFIXES.some((p) => v.startsWith(p) && v.length > p.length && v.length < 80);
 function vCond(c, errs, path, allowTarget, depth = 0) {
   if (c == null) return;
   if (typeof c !== 'object' || Array.isArray(c)) { errs.push(`${path}: condition must be an object`); return; }
@@ -148,13 +189,13 @@ function vCond(c, errs, path, allowTarget, depth = 0) {
   else if (c.not !== undefined) vCond(c.not, errs, `${path}.not`, allowTarget, depth + 1);
   else if (typeof c.v === 'string') {
     const isT = c.v.startsWith('t.');
-    if (isT ? !EVENT_TARGET_VARS.includes(c.v) : !EVENT_GLOBAL_VARS.includes(c.v)) errs.push(`${path}: unknown variable "${c.v}"`);
+    if (isT ? !EVENT_TARGET_VARS.includes(c.v) : !knownGlobal(c.v)) errs.push(`${path}: unknown variable "${c.v}"`);
     if (isT && !allowTarget) errs.push(`${path}: target variable "${c.v}" used without a target`);
     if (!OPS.includes(c.op)) errs.push(`${path}: bad op "${c.op}"`);
     if (!['number', 'string', 'boolean'].includes(typeof c.x)) errs.push(`${path}: x must be number|string|boolean`);
   } else if (typeof c.flag === 'string') { if (c.op !== undefined && !OPS.includes(c.op)) errs.push(`${path}: bad op`); }
   else if (typeof c.tech === 'string') { if (!TECH_BY_ID[c.tech]) errs.push(`${path}: unknown tech "${c.tech}"`); }
-  else if (typeof c.tag === 'string' || typeof c.event === 'string') { /* ok */ }
+  else if (typeof c.tag === 'string' || typeof c.event === 'string' || typeof c.festival === 'string') { /* ok */ }
   else if (typeof c.choice === 'string') { if (typeof c.is !== 'string') errs.push(`${path}: choice condition needs "is"`); }
   else if (typeof c.chance === 'number') { if (!(c.chance >= 0 && c.chance <= 1)) errs.push(`${path}: chance must be 0..1`); }
   else errs.push(`${path}: unrecognised condition`);
@@ -168,33 +209,49 @@ function vEffects(list, errs, path, hasTarget, depth = 0) {
     if (!e || typeof e !== 'object' || Array.isArray(e)) { errs.push(`${p}: effect must be an object`); return; }
     for (const k of Object.keys(e)) if (BAD_KEYS.has(k)) errs.push(`${p}: forbidden key ${k}`);
     if (!EVENT_EFFECT_OPS.includes(e.op)) { errs.push(`${p}: unknown op "${e.op}"`); return; }
+    if (e.when !== undefined) errs.push(...validateCondition(e.when, `${p}.when`, hasTarget));   // since round 2: conditional effect
     if (e.scope !== undefined && !SCOPES.includes(e.scope)) errs.push(`${p}: bad scope "${e.scope}"`);
-    const needsT = e.scope !== 'all';
+    const needsT = e.scope !== 'all' && e.scope !== 'home';
     const num = (k) => { if (typeof e[k] !== 'number' || !Number.isFinite(e[k])) errs.push(`${p}: "${k}" must be a finite number`); };
     switch (e.op) {
       case 'add': case 'set': case 'mul':
         if (typeof e.v !== 'string') { errs.push(`${p}: missing v`); break; }
         if (e.v.startsWith('t.')) { if (!EVENT_WRITE_TARGET.includes(e.v)) errs.push(`${p}: "${e.v}" is not writable`); if (needsT && !hasTarget) errs.push(`${p}: needs a target`); }
-        else if (!EVENT_WRITE_GLOBAL.includes(e.v)) errs.push(`${p}: "${e.v}" is not writable`);
+        else if (!EVENT_WRITE_GLOBAL.includes(e.v) && !(EXTRA_VARS && EXTRA_VARS.has(e.v)) && !(e.v.startsWith('meter.') && e.v.length > 6)) errs.push(`${p}: "${e.v}" is not writable`);
         num('x'); break;
       case 'flag': if (typeof e.name !== 'string' || BAD_KEYS.has(e.name)) errs.push(`${p}: flag needs a name`); if (e.x !== undefined) num('x'); break;
       case 'news': if (typeof e.key !== 'string') errs.push(`${p}: news needs key`); break;
       case 'npi': if (!Object.prototype.hasOwnProperty.call(NPI_INDEX, e.npi)) errs.push(`${p}: unknown npi`); num('level'); num('days'); if (needsT && !hasTarget) errs.push(`${p}: needs a target`); break;
       case 'posture': num('floor'); num('days'); if (needsT && !hasTarget) errs.push(`${p}: needs a target`); break;
-      case 'seed': num('x'); if (!hasTarget || e.scope === 'all') errs.push(`${p}: seed needs a target scope`); break;
+      case 'seed': num('x'); if (e.scope === 'all' || (!hasTarget && e.scope !== 'home')) errs.push(`${p}: seed needs a target scope`); break;
       case 'tech': if (!TECH_BY_ID[e.id]) errs.push(`${p}: unknown tech`); if (!['grant', 'progress', 'setback'].includes(e.do)) errs.push(`${p}: tech.do must be grant|progress|setback`); break;
       case 'team': num('x'); break;
-      case 'grant': if (!GRANTS.includes(e.k)) errs.push(`${p}: unknown grant kind`); num('days'); if (!hasTarget || e.scope === 'all') errs.push(`${p}: grant needs a target scope`); break;
+      case 'grant': if (!GRANTS.includes(e.k)) errs.push(`${p}: unknown grant kind`); num('days'); if (e.scope === 'all' || (!hasTarget && e.scope !== 'home')) errs.push(`${p}: grant needs a target scope`); break;
       case 'income': if (!['boost', 'cut'].includes(e.mode)) errs.push(`${p}: income.mode must be boost|cut`); num('days'); break;
       case 'vax': break;
       case 'surv': if (![...SURV_IDS, 'rumor'].includes(e.id)) errs.push(`${p}: unknown programme`); num('x'); break;
+      case 'pheic': break;
+      case 'incident': case 'integrity': case 'narrative': case 'statement': if (HOOKS.cyberCheck) errs.push(...HOOKS.cyberCheck(e, p)); break;
       case 'chance': num('p'); vEffects(e.then || [], errs, `${p}.then`, hasTarget, depth + 1); vEffects(e.else || [], errs, `${p}.else`, hasTarget, depth + 1); break;
       case 'trigger': if (typeof e.id !== 'string') errs.push(`${p}: trigger needs id`); if (e.delay !== undefined) num('delay'); break;
       case 'reveal': case 'conceal': if (!hasTarget) errs.push(`${p}: needs a target`); break;
+      case 'meter': if (typeof e.id !== 'string' || BAD_KEYS.has(e.id)) errs.push(`${p}: meter needs id`); num('x'); break;
+      case 'nat': if (!EVENT_NAT_KEYS.includes(e.k)) errs.push(`${p}: unknown national lever "${e.k}"`); num('x'); if (e.mode !== undefined && !['add', 'set'].includes(e.mode)) errs.push(`${p}: mode must be add|set`); break;
+      case 'evidence': if (typeof e.id !== 'string') errs.push(`${p}: evidence needs id`); break;
+      case 'sim': if (!EVENT_SIM_HOOKS.includes(e.hook)) errs.push(`${p}: unknown sim hook "${e.hook}"`); num('x'); break;
+      case 'cast': if (typeof e.who !== 'string' || typeof e.to !== 'string' || e.who.length > 64 || e.to.length > 64) errs.push(`${p}: cast needs who, to`); break;
+      case 'tool': if (typeof e.id !== 'string' || BAD_KEYS.has(e.id)) errs.push(`${p}: tool needs id`); if (e.x !== undefined) num('x'); break;
+      case 'process': if (!Number.isInteger(e.k) || e.k < 0 || e.k > 11) errs.push(`${p}: process needs index k`); num('mul'); break;
       default: break;
     }
   });
 }
+
+/** Validate a condition tree / an effect list on their own (since round 2). Return error strings ([] = valid). */
+export function validateCondition(cond, path = 'cond', allowTarget = false) { const errs = []; vCond(cond, errs, path, allowTarget); return errs; }
+export function validateEffects(list, path = 'effects', hasTarget = false) { const errs = []; vEffects(list, errs, path, hasTarget); return errs; }
+/** Run `fn` with extra variable names (flag names of declared meters) accepted by the validators. */
+export function withVars(vars, fn) { const prev = EXTRA_VARS; EXTRA_VARS = vars && vars.length ? new Set(vars) : null; try { return fn(); } finally { EXTRA_VARS = prev; } }
 
 /** Strict structural validation of an EventDef. Returns { ok, errors[] }. */
 export function validateEventDef(def) {
@@ -240,6 +297,7 @@ export function validateEventDef(def) {
 // ------------------------------------------------------------------------------------------------ effects
 function scopeList(state, world, ci, scope) {
   if (scope === 'all') return null;                                 // null = every country
+  if (scope === 'home') { const h = HOOKS.homeList ? HOOKS.homeList(state, world) : null; return h || (ci >= 0 ? [ci] : []); }   // own territory; global mode: the target
   if (ci < 0) return [];
   if (scope === 'region') { const r = world.countries[ci].region; return world.regions?.[r]?.members || [ci]; }
   if (scope === 'neighbors') return [ci, ...wcache(world).nbr[ci]];
@@ -261,6 +319,7 @@ export function applyEffects(state, world, effects, ci = -1, depth = 0) {
   const adj = (e) => (e.op === 'add' && ((GOOD_UP[e.v] ? e.x < 0 : e.x > 0)) ? e.x * harsh : e.x);
   const num = (op, cur, x) => (op === 'add' ? cur + x : op === 'mul' ? cur * x : x);
   for (const e of effects) {
+    if (e.when !== undefined && !evalCondition(state, world, e.when, ci)) continue;
     if (!e || typeof e !== 'object') continue;
     switch (e.op) {
       case 'add': case 'set': case 'mul': {
@@ -274,18 +333,36 @@ export function applyEffects(state, world, effects, ci = -1, depth = 0) {
         else if (e.v === 'confidence') state.meters.conf = clamp01(num(e.op, state.meters.conf, x));
         else if (e.v === 'credibility') state.meters.cred = clamp01(num(e.op, state.meters.cred, x));
         else if (e.v === 'solidarity') state.meters.sol = clamp01(num(e.op, state.meters.sol, x));
-        else if (e.v === 'trust' || e.v === 'infodemic' || e.v === 'fatigue') each(null, n, (i) => writeCountry(m, 't.' + e.v, e.op, x, i));
+        else if (e.v === 'trust' || e.v === 'infodemic' || e.v === 'fatigue') each(state.nat && HOOKS.homeList ? HOOKS.homeList(state, world) : null, n, (i) => writeCountry(m, 't.' + e.v, e.op, x, i));
+        else if (state.mdefs) {                              // a declared meter, by flag name or as meter.<id>
+          const md = state.mdefs.find((d) => d.flag === e.v || 'meter.' + d.id === e.v);
+          if (md) state.flags[md.flag] = clamp(num(e.op, state.flags[md.flag] ?? md.init, e.x), 0, 100);
+        }
         break;
       }
-      case 'flag': if (!BAD_KEYS.has(e.name)) state.flags[e.name] = e.add ? (state.flags[e.name] || 0) + (e.x ?? 1) : (e.x ?? 1); break;
-      case 'news': emit(state, { type: 'news', key: e.key, params: ci >= 0 ? { country: countryParam(world, ci) } : {}, sev: e.sev || 'info', ci: ci >= 0 ? ci : undefined }); break;
+      case 'flag': if (!BAD_KEYS.has(e.name)) { const md = state.mdefs ? state.mdefs.find((d) => d.flag === e.name) : null; const v = e.add ? (state.flags[e.name] ?? (md ? md.init : 0)) + (e.x ?? 1) : (e.x ?? 1); state.flags[e.name] = md ? clamp(v, 0, 100) : v; } break;
+      case 'meter': { const md = state.mdefs ? state.mdefs.find((d) => d.id === e.id) : null; if (md) state.flags[md.flag] = clamp(e.set ? e.x : (state.flags[md.flag] ?? md.init) + e.x, 0, 100); break; }
+      case 'nat': if (HOOKS.natOp && state.nat) HOOKS.natOp(state, world, e, ci); break;
+      case 'sim': if (HOOKS.sim) HOOKS.sim(state, world, e, ci); break;
+      case 'cast': emit(state, { type: 'cast', key: 'sim.news.cast', who: e.who, to: e.to, sev: 'info' }); break;
+      case 'evidence': if (HOOKS.evidence && state.board) HOOKS.evidence(state, world, e.id, 'event'); break;
+      case 'tool': if (HOOKS.tool && state.board) HOOKS.tool(state, world, e.id, e.x ?? 1); break;
+      case 'process': if (state.procCtl) { while (state.procCtl.length <= e.k) state.procCtl.push(1); state.procCtl[e.k] = clamp(state.procCtl[e.k] * e.mul, 0, 3); } break;
+      case 'news': emit(state, { type: 'news', key: e.key, params: textParams(state, world, ci), sev: e.sev || 'info', ci: ci >= 0 ? ci : undefined }); break;
       case 'npi': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { const idx = i * NPI_COUNT + NPI_INDEX[e.npi]; m.pinLv[idx] = clamp(Math.round(e.level), 0, 3); m.pinUntil[idx] = state.day + e.days; if (e.level === 0) m.npi[idx] = 0; }); break;
       case 'posture': each(scopeList(state, world, ci, e.scope || 'target'), n, (i) => { m.floor[i] = clamp01(e.floor); m.floorUntil[i] = state.day + e.days; if (e.floor === 0) m.ease[i] = state.day + e.days; }); break;
-      case 'seed': each(scopeList(state, world, ci, e.scope || 'target') || [], n, (i) => {
-        let k = 0; for (let q = 1; q < m.strains.length; q++) if (m.strains[q].tot > m.strains[k].tot) k = q;
-        const x = Math.min(Math.round(e.x * harsh), Math.max(0, m.S[i] - m.NS[i]));
-        if (x > 0) { m.S[i] -= x; m.E[k][i] += x; m.C[k][i] += x; m.cum[i] += x; }
-      }); break;
+      case 'seed': {
+        const list = scopeList(state, world, ci, e.scope || 'target') || [], wcp = wcache(world).pop;
+        let tot = 0; if (e.scope === 'home') for (const i of list) tot += wcp[i];       // 'home': x in total, spread by population
+        each(list, n, (i) => {
+          let k = 0; for (let q = 1; q < m.strains.length; q++) if (m.strains[q].tot > m.strains[k].tot && !m.strains[q].agent) k = q;
+          let want = e.x * harsh;
+          if (e.scope === 'home') { want = want * wcp[i] / (tot || 1); const fl = Math.floor(want); want = fl + (rnd(state.rng) < want - fl ? 1 : 0); }
+          const x = Math.min(Math.round(want), Math.max(0, m.S[i] - m.NS[i]));
+          if (x > 0) { m.S[i] -= x; m.E[k][i] += x; m.C[k][i] += x; m.cum[i] += x; if (state.nat && state.nat.hm[i]) state.nat.seeded += x; }
+        });
+        break;
+      }
       case 'tech': {
         const rs = state.tech[e.id];
         if (e.do === 'grant') grantTech(state, e.id, (ev) => emit(state, ev));
@@ -307,7 +384,14 @@ export function applyEffects(state, world, effects, ci = -1, depth = 0) {
         break;
       }
       case 'surv': state.surv[e.id] = clamp(Math.round((state.surv[e.id] || 0) + e.x), 0, 3); break;
-      case 'chance': applyEffects(state, world, rnd(state.rng) < e.p ? e.then : e.else, ci, depth + 1); break;
+      case 'chance': {                                     // the roll is surfaced so the UI can show how the gamble came out
+        const hit = rnd(state.rng) < e.p;
+        emit(state, { type: 'outcome', key: (hit ? e.thenKey : e.elseKey) || (hit ? 'sim.outcome.roll.then' : 'sim.outcome.roll.else'), branch: hit ? 'then' : 'else', p: e.p, event: CTX.event, choice: CTX.choice, id: e.id,
+          params: ci >= 0 ? { country: countryParam(world, ci) } : {}, sev: 'info', ci: ci >= 0 ? ci : undefined });
+        applyEffects(state, world, hit ? e.then : e.else, ci, depth + 1); break;
+      }
+      case 'pheic': if (HOOKS.pheic) HOOKS.pheic(state, world, e); break;
+      case 'incident': case 'integrity': case 'narrative': case 'statement': if (HOOKS.cyber) HOOKS.cyber(state, world, e, ci); break;
       case 'trigger': state.events.queue.push({ id: e.id, day: state.day + Math.max(1, Math.round(e.delay ?? 7)), ci }); break;
       case 'reveal': if (ci >= 0 && m.con[ci]) { m.con[ci] = 0; m.conX[ci] = state.day; } break;
       case 'conceal': if (ci >= 0) m.con[ci] = 1; break;
@@ -320,7 +404,9 @@ export function applyEffects(state, world, effects, ci = -1, depth = 0) {
 function pickTarget(state, world, def) {
   if (!def.target) return -1;
   const n = world.countries.length, cand = [];
-  for (let i = 0; i < n; i++) if (evalCondition(state, world, def.target.where, i)) cand.push(i);
+  // built-in events in national mode happen at home (the commander has no say abroad)
+  const hm = state.nat && state.coreEv && state.coreEv.includes(def.id) ? state.nat.hm : null;
+  for (let i = 0; i < n; i++) if ((!hm || hm[i]) && evalCondition(state, world, def.target.where, i)) cand.push(i);
   if (!cand.length) return -2;
   if (def.target.pick === 'max' || def.target.pick === 'min') {
     const sgn = def.target.pick === 'max' ? 1 : -1; let best = cand[0], bv = -Infinity;
@@ -330,10 +416,23 @@ function pickTarget(state, world, def) {
   return rndPick(state.rng, cand);
 }
 
+const CTX = { event: undefined, choice: undefined };
+/** Live figures an event text may quote as {placeholders} besides {country} (raw numbers: the UI formats them). */
+export const EVENT_TEXT_PARAMS = ['country', 'day', 'cases', 'deaths', 'newCases', 'newDeaths', 'affected', 'funds', 'trustPct', 'coveragePct', 'hospPct'];
+function textParams(state, world, ci) {
+  const m = state.main, a = state.nat ? state.nat.agg : null, p = ci >= 0 ? { country: countryParam(world, ci) } : {};
+  p.day = state.day; p.funds = Math.round(state.res.funds);
+  if (ci >= 0) { p.cases = m.rc[ci]; p.deaths = m.rd[ci]; p.newCases = Math.round(m.r7[ci]); p.newDeaths = Math.round(m.d7[ci]); p.trustPct = Math.round(m.tru[ci] * 100); p.hospPct = Math.round(m.occ[ci] * 100); }
+  else if (a) { p.cases = a.rep; p.deaths = a.repD; p.newCases = Math.round(a.r7); p.newDeaths = Math.round(a.d7); p.trustPct = Math.round(a.trust * 100); p.hospPct = Math.round(a.occ * 100); p.coveragePct = Math.round(a.vax * 100); }
+  else { p.cases = m.tot.rep; p.deaths = m.tot.repD; p.newCases = Math.round(m.tot.r7); p.newDeaths = Math.round(m.tot.d7 || 0); p.trustPct = Math.round(m.trust * 100); p.coveragePct = Math.round(m.tot.vaxed * 100); }
+  p.affected = a ? a.affected : m.tot.affected;
+  return p;
+}
 function fire(state, world, def, ci) {
   const ev = state.events;
   ev.last[def.id] = state.day; ev.count[def.id] = (ev.count[def.id] || 0) + 1;
-  const params = ci >= 0 ? { country: countryParam(world, ci) } : {};
+  const params = textParams(state, world, ci);
+  CTX.event = def.id; CTX.choice = undefined;
   if (def.effects) applyEffects(state, world, def.effects, ci);
   if (!def.choices || !def.choices.length) {
     emit(state, { type: 'news', key: def.titleKey, bodyKey: def.bodyKey, params, sev: def.sev || 'warn', ci: ci >= 0 ? ci : undefined, event: def.id });
@@ -345,8 +444,10 @@ function fire(state, world, def, ci) {
   emit(state, { type: 'decision', key: def.titleKey, params, sev: 'critical', decision: dec.id, event: def.id, ci: ci >= 0 ? ci : undefined });
 }
 
+/** Extra event definitions of this game: attached content (since round 2) or, in old saves, embedded in the state. */
+export const xevOf = (state) => { const c = contentOf(state).xev; return c.length ? c : (state.xev || c); };
 export function getEventDef(state, id, coreDefs) {
-  return coreDefs.find((d) => d.id === id) || (state.xev || []).find((d) => d.id === id) || null;
+  return coreDefs.find((d) => d.id === id) || xevOf(state).find((d) => d.id === id) || null;
 }
 
 function eligible(state, world, def, ignoreCooldown) {
@@ -372,13 +473,19 @@ export function stepEvents(state, world, coreDefs) {
     ev.queue.splice(i, 1);
     const def = getEventDef(state, q.id, coreDefs);
     if (def && eligible(state, world, def, true)) {
-      const ci = def.target ? (q.ci >= 0 ? q.ci : pickTarget(state, world, def)) : -1;
+      let ci = -1;
+      if (def.target) {                                     // keep the inherited target unless it fails this event's own filter
+        if (q.ci >= 0 && evalCondition(state, world, def.target.where, q.ci)) ci = q.ci;
+        else { ci = pickTarget(state, world, def); if (ci === -2 && q.ci >= 0) ci = q.ci; }
+      }
       if (ci !== -2) { fire(state, world, def, ci); return; }
     }
     i--;
   }
   if (state.day < ev.nextAt) return;
-  const defs = state.xev && state.xev.length ? coreDefs.concat(state.xev) : coreDefs;
+  const core = state.coreEv ? coreDefs.filter((d) => state.coreEv.includes(d.id)) : coreDefs;
+  const xev = xevOf(state);
+  const defs = xev.length ? core.concat(xev) : core;
   const pool = [], w = [], tg = []; let tot = 0;
   for (const def of defs) {
     if (def.weight === 0 || !eligible(state, world, def, false)) continue;
@@ -386,12 +493,19 @@ export function stepEvents(state, world, coreDefs) {
     if (ci === -2) continue;
     pool.push(def); tg.push(ci); tot += def.weight ?? 1; w.push(def.weight ?? 1);
   }
-  ev.nextAt = state.day + 3;
+  const pace = state.pace;
+  ev.nextAt = state.day + (pace ? pace.idle : 3);
   if (!pool.length) return;
+  // with a content pack attached the built-in beats share slots with it: every other slot is reserved for them (when one is eligible)
+  if (xev.length) {
+    const isCore = (d) => core.includes(d);
+    if ((ev.sinceCore || 0) >= 1 && pool.some(isCore)) { tot = 0; for (let q = 0; q < pool.length; q++) { if (!isCore(pool[q])) w[q] = 0; tot += w[q]; } }
+  }
   let r = rnd(state.rng) * tot, k = 0;
   for (; k < pool.length - 1; k++) { r -= w[k]; if (r < 0) break; }
+  if (xev.length) ev.sinceCore = core.includes(pool[k]) ? 0 : (ev.sinceCore || 0) + 1;
   fire(state, world, pool[k], tg[k]);
-  ev.nextAt = state.day + 11 + rndInt(state.rng, 12);
+  ev.nextAt = state.day + (pace ? pace.gap[0] + rndInt(state.rng, pace.gap[1] - pace.gap[0] + 1) : xev.length ? 7 + rndInt(state.rng, 8) : 11 + rndInt(state.rng, 12));
 }
 
 /** Decision as presented to the UI: choices with availability. */
@@ -411,6 +525,7 @@ export function resolveDecision(state, world, decisionId, choiceId, coreDefs) {
   const idx = state.pendingDecisions.findIndex((d) => d.id === decisionId);
   if (idx < 0) return { ok: false, reason: 'sim.reason.no_decision' };
   const dec = state.pendingDecisions[idx], def = getEventDef(state, dec.eventId, coreDefs);
+  if (!def) { state.pendingDecisions.splice(idx, 1); return { ok: true, dismissed: true }; }   // content pack not attached: never block the game
   const ch = def?.choices.find((c) => c.id === choiceId);
   if (!ch) return { ok: false, reason: 'sim.reason.bad_params' };
   if (ch.requires && !evalCondition(state, world, ch.requires, dec.ci)) return { ok: false, reason: 'sim.reason.choice_locked' };
@@ -418,7 +533,9 @@ export function resolveDecision(state, world, decisionId, choiceId, coreDefs) {
   if ((ch.cost?.pc || 0) > state.res.pc) return { ok: false, reason: 'sim.reason.no_pc' };
   state.pendingDecisions.splice(idx, 1);
   state.res.funds -= ch.cost?.funds || 0; state.res.pc -= ch.cost?.pc || 0;
+  CTX.event = dec.eventId; CTX.choice = choiceId;
   applyEffects(state, world, ch.effects || [], dec.ci);
+  CTX.event = undefined; CTX.choice = undefined;
   if (ch.followUp) state.events.queue.push({ id: ch.followUp.id, day: state.day + Math.max(1, Math.round(ch.followUp.delay ?? 10)), ci: dec.ci });
   state.events.choices[dec.eventId] = choiceId;
   state.stats.decisions++;

@@ -2,7 +2,7 @@
 import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, epi, map } from '../../history/dsl.js';
 
 export default {
-  id: 'cf.dragon-boat-shed', kind: 'frontline',
+  id: 'cf.dragon-boat-shed', kind: 'frontline', structure: 'threshold',
   era: { year: 2027, place: T('高雄市，愛河沿岸', 'Along the Love River, Kaohsiung', '高雄市、愛河沿い'), lat: 22.645, lon: 120.3 },
   title: T('龍舟倉', 'The Dragon Boat Shed', '龍舟の倉'),
   subtitle: T('找不到積水的登革熱', 'Dengue without a drop of water', '水の見つからないデング熱'),

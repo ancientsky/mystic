@@ -103,6 +103,28 @@ const LIST = [
     seedInf: 80, preDays: 20, catDeaths: 1e+06, deathRef: 800,
     sources: ['WHO: Measles fact sheet', 'Guerra et al., Lancet Infect Dis 2017 (R0 review)', 'US CDC: Measles for healthcare providers', 'ECDC: Measles factsheet', 'WHO/UNICEF immunization coverage estimates (WUENIC)'],
   },
+  { // since round 2 — enterovirus A71: hand, foot and mouth disease with rare brainstem encephalitis in young children
+    id: 'ev71', difficulty: 2, novel: false, modes: ['national'], tags: ['enteric', 'respiratory', 'contact', 'viral', 'enterovirus', 'paediatric'],
+    r0: 4.2, r0Range: [2.5, 5.5], latent: 3, incub: 4, infectious: 9, serial: 5, presym: 0.25, asymp: 0.7,
+    hosp: 0.004, hospDays: 5, ifr: 0.00006, ifrPoor: 0.0003, ageSkew: -1, disp: 0.5,
+    season: { amp: 0.4, mode: 'summer' }, waning: 0, routes: R(0.3, 0, 0.3, 0.4, 0, 0), noso: 0.03, spill: 0,
+    susc: { mode: 'network', frac: 0.085 }, mut: 0.1, npiBoost: { schools: 2.6, hygiene: 1.5 },
+    counter: { dx: true, vax: null, tx: null, vaxBaseDay: 240, txBaseDay: null },
+    origins: [['TWN', 'Taichung'], ['MYS', 'Sibu'], ['VNM', 'Ho Chi Minh City'], ['CHN', 'Fuyang'], ['KHM', 'Phnom Penh'], ['THA', 'Bangkok']],
+    seedInf: 120, preDays: 14, catDeaths: 20000, deathRef: 15,
+    sources: ['WHO WPRO: A Guide to Clinical Management and Public Health Response for Hand, Foot and Mouth Disease (2011)', 'Ho et al., N Engl J Med 1999 (Taiwan 1998 epidemic)', 'Taiwan CDC: Enterovirus infection with severe complications — surveillance', 'Takahashi et al., PLoS Med 2016 (HFMD dynamics)', 'US CDC: Hand, Foot, and Mouth Disease'],
+  },
+  { // since round 2 — enterovirus D68: respiratory illness in children with acute flaccid myelitis as the rare severe outcome
+    id: 'evd68', difficulty: 2, novel: false, modes: ['national'], tags: ['respiratory', 'viral', 'enterovirus', 'paediatric'],
+    r0: 3.2, r0Range: [2, 4.5], latent: 2, incub: 3, infectious: 6, serial: 4, presym: 0.2, asymp: 0.55,
+    hosp: 0.006, hospDays: 5, ifr: 0.00003, ifrPoor: 0.00015, ageSkew: -1, disp: 0.5,
+    season: { amp: 0.35, mode: 'summer' }, waning: 700, routes: R(0.7, 0.1, 0.2, 0, 0, 0), noso: 0.03, spill: 0,
+    susc: { mode: 'network', frac: 0.14 }, mut: 0.2, npiBoost: { schools: 2.2 },
+    counter: { dx: true, vax: null, tx: null, vaxBaseDay: null, txBaseDay: null },
+    origins: [['USA', 'Kansas City'], ['JPN', 'Osaka'], ['TWN', 'Taipei'], ['NLD', 'Utrecht'], ['PHL', 'Manila']],
+    seedInf: 150, preDays: 12, catDeaths: 12000, deathRef: 8,
+    sources: ['US CDC: Enterovirus D68 and Acute Flaccid Myelitis surveillance', 'Messacar et al., Lancet Infect Dis 2018 (EV-D68 and AFM)', 'Park et al., Sci Transl Med 2021 (EV-D68 epidemic dynamics)', 'ECDC: Rapid risk assessment — enterovirus D68', 'Taiwan CDC: Enterovirus D68 fact sheet'],
+  },
   {
     id: 'plague', difficulty: 3, novel: false, tags: ['respiratory', 'bacterial', 'zoonotic'],
     r0: 1.9, r0Range: [1.3, 2.8], latent: 3, incub: 3, infectious: 2.5, serial: 5, presym: 0, asymp: 0,
@@ -151,8 +173,11 @@ const LIST = [
 
 /** Static catalog, keyed by id. `diseasex` is rolled per game by `resolveScenario`. */
 export const SCENARIOS = {};
-for (const s of LIST) SCENARIOS[s.id] = Object.freeze({ ...keys(s.id), ...s });
+/** Every catalog entry has `modes`: the game modes whose New Operation screen should offer it (since round 2). */
+const ALL_MODES = Object.freeze(['global', 'national']);
+for (const s of LIST) SCENARIOS[s.id] = Object.freeze({ ...keys(s.id), modes: ALL_MODES, ...s });
 SCENARIOS.diseasex = Object.freeze({
+  modes: ALL_MODES,
   ...keys('diseasex'), id: 'diseasex', difficulty: 4, novel: true, randomized: true, tags: ['novel', 'unknown'],
   sources: ['WHO R&D Blueprint: prioritizing diseases for research and development ("Disease X")', 'CEPI 100 Days Mission', 'WHO: Managing epidemics handbook (2nd ed., 2023)'],
 });
@@ -185,11 +210,14 @@ const X_ARCHETYPES = [
 ];
 
 /** Resolve the concrete parameter set for a game (rolls Disease X from the given rng state). Result is plain JSON. */
-export function resolveScenario(scenarioId, rng) {
-  const base = SCENARIOS[scenarioId];
+export const X_ARCHETYPE_TAGS = X_ARCHETYPES.map((a) => a.tag);
+/** `archetype` (optional, since round 2) forces the Disease X archetype instead of rolling it. */
+export function resolveScenario(scenarioId, rng, archetype) {
+  const base = Object.prototype.hasOwnProperty.call(SCENARIOS, scenarioId) ? SCENARIOS[scenarioId] : null;
   if (!base) return null;
   if (!base.randomized) return JSON.parse(JSON.stringify(base));
-  const a = rndPick(rng, X_ARCHETYPES);
+  const forced = archetype ? X_ARCHETYPES.find((x) => x.tag === archetype) : null;
+  const a = forced || rndPick(rng, X_ARCHETYPES);
   const u = (r) => rndRange(rng, r[0], r[1]);
   const r2 = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
   const latent = r2(u(a.latent), 1), infectious = r2(u(a.infectious), 1), presym = r2(u(a.presym));

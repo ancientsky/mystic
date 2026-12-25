@@ -7,7 +7,7 @@ const P = {
   tech: T('放射師', 'Radiographer', '放射線技師'), w7: T('7A', '7A', '7A'), w5: T('5B', '5B', '5B'), xr: T('放射科', 'Radiology', '放射線科'),
 };
 export default {
-  id: 'cf.ward-seven', kind: 'frontline',
+  id: 'cf.ward-seven', kind: 'frontline', structure: 'gate',
   era: { year: 2028, place: T('桃園市，某區域醫院', 'A regional hospital, Taoyuan', '桃園市、ある地域病院'), lat: 24.99, lon: 121.3 },
   title: T('七樓的病房', 'The Ward on the Seventh Floor', '七階の病棟'),
   subtitle: T('指標個案不是他', 'He was not the index case', '指標症例は彼ではない'),

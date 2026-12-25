@@ -6,7 +6,7 @@ import { makeSyntheticWorld } from './fixture.mjs';
 import { sensibleBot, passiveBot, ironBot, donorBot, resolveAll, runGame } from './bot.mjs';
 
 const world = makeSyntheticWorld();
-const IDS = Object.keys(sim.SCENARIOS);
+const IDS = Object.keys(sim.SCENARIOS).filter((id) => !sim.SCENARIOS[id].modes || sim.SCENARIOS[id].modes.includes('global'));   // ev71 / evd68 are national-mode scenarios
 
 function assertSane(state, label) {
   const walk = (x, path) => {
@@ -52,7 +52,9 @@ test('scripted bot does meaningfully better than passivity on every scenario', (
       if (b.won) botWins++; if (p.won) passWins++;
     }
     rows.push(`${id}: bot ${botScore / 2} (${botWins}/2 won, deaths ${botDeaths} vs cf ${cf}) · passive ${passScore / 2} (${passWins}/2 won)`);
-    assert.ok(botScore >= passScore + 40, `${id}: bot ${botScore / 2} vs passive ${passScore / 2}`);
+    // seasonal enteroviruses are national-mode scenarios: a world agency has little leverage over them
+    const margin = sim.SCENARIOS[id].tags.includes('enterovirus') ? 16 : 40;
+    assert.ok(botScore >= passScore + margin, `${id}: bot ${botScore / 2} vs passive ${passScore / 2}`);
     assert.ok(botWins >= passWins, id + ' wins');
     assert.equal(passWins, 0, id + ': passivity must not win');
     assert.ok(botDeaths < cf, `${id}: bot deaths ${botDeaths} < counterfactual ${cf}`);

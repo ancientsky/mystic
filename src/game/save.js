@@ -1,0 +1,113 @@
+// Save envelope, save-slot metadata and autosave scheduling. Pure (no DOM, no storage access).
+import { sanitizeLog } from './log.js';
+
+export const GAME_SAVE_FORMAT = 'mystic-game';
+export const GAME_SAVE_VERSION = 1;
+const MAX_SIM_CHARS = 8_000_000;
+const ID = /^[A-Za-z0-9_.:-]{1,64}$/;
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const num = (v, lo, hi, def) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
+
+/** In-game calendar date as YYYY-MM-DD. */
+export function isoDate(startISO, day) {
+  const t0 = Date.parse(`${/^\d{4}-\d{2}-\d{2}$/.test(startISO || '') ? startISO : '2027-01-01'}T00:00:00Z`);
+  return new Date(t0 + Math.round(day || 0) * 86400000).toISOString().slice(0, 10);
+}
+
+/** Strip control / bidi characters from player text and cap it (it is only ever rendered through textContent). */
+export function cleanCommander(s) {
+  return [...String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 24).join('');
+}
+
+/**
+ * Metadata shown in the save browser. Only keys the shell keeps (SHELL_API §2) are produced.
+ * `summary` is passed once the run has ended so that the ending is recorded.
+ */
+export function buildSaveMeta({ view, config = {}, summary = null, playSeconds = 0, lang = 'zh-TW', version = '', label = '' }) {
+  const g = view?.global || {};
+  const meta = {
+    scenarioId: String(view?.scenario?.id ?? config.scenarioId ?? ''), scenario: String(view?.scenario?.id ?? config.scenarioId ?? ''),
+    doctrine: String(view?.scenario?.doctrine ?? config.doctrine ?? ''), difficulty: String(view?.scenario?.difficulty ?? config.difficulty ?? ''),
+    commander: cleanCommander(config.commander), dateISO: isoDate(view?.startISO, view?.day), label: String(label || '').slice(0, 80),
+    lang: String(lang), version: String(version), day: view?.day | 0,
+    deaths: Math.max(0, Math.round(g.repDeaths || 0)), cases: Math.max(0, Math.round(g.repCases || 0)),
+    deathsAverted: Math.round(summary ? summary.livesSaved || 0 : g.livesSaved?.est || 0),
+    playSeconds: Math.max(0, Math.round(playSeconds)), seed: String(config.seed ?? '').slice(0, 64), daily: !!config.daily,
+  };
+  const ending = summary?.ended ? summary.endingId : view?.ended?.endingId;
+  if (ending) meta.outcome = String(ending).slice(0, 32);
+  return meta;
+}
+
+/** UI state worth restoring. Everything is re-validated on load. */
+export function cleanUi(ui, nodeCount = 100000) {
+  const u = isObj(ui) ? ui : {};
+  const strList = (v, max) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && ID.test(x)).slice(0, max) : []);
+  return {
+    speed: [1, 2, 4].includes(u.speed) ? u.speed : 1,
+    layer: typeof u.layer === 'string' && ID.test(u.layer) ? u.layer : 'infection',
+    selected: typeof u.selected === 'string' && ID.test(u.selected) ? u.selected : null,
+    originCi: Number.isInteger(u.originCi) && u.originCi >= 0 && u.originCi < nodeCount ? u.originCi : -1,
+    lastSitrep: num(u.lastSitrep, -1, 1e6, -1) | 0,
+    seenCine: strList(u.seenCine, 64), beats: strList(u.beats, 64),
+    sitrepBase: isObj(u.sitrepBase) ? { day: num(u.sitrepBase.day, 0, 1e6, 0) | 0, cases: num(u.sitrepBase.cases, 0, 1e13, 0), deaths: num(u.sitrepBase.deaths, 0, 1e13, 0), countries: num(u.sitrepBase.countries, 0, 1e5, 0) | 0, saved: num(u.sitrepBase.saved, -1e13, 1e13, 0), done: num(u.sitrepBase.done, 0, 1e5, 0) | 0, failed: num(u.sitrepBase.failed, 0, 1e5, 0) | 0, trust: num(u.sitrepBase.trust, 0, 1, 0), conf: num(u.sitrepBase.conf, 0, 1, 0) } : null,
+    camera: isObj(u.camera) ? { lat: num(u.camera.lat, -89, 89, 20), lon: num(u.camera.lon, -180, 180, 0), distance: num(u.camera.distance, 1.16, 7.5, 3.5) } : null,
+  };
+}
+
+/** Wrap the sim state and UI state into the payload handed to the shell's storage. */
+export function packSave({ simText, config = {}, ui, log, playSeconds = 0 }) {
+  return {
+    format: GAME_SAVE_FORMAT, v: GAME_SAVE_VERSION, sim: simText,
+    config: { commander: cleanCommander(config.commander), daily: !!config.daily },
+    ui: cleanUi(ui), log: sanitizeLog(log), playSeconds: Math.max(0, Math.round(playSeconds)),
+  };
+}
+
+/**
+ * Validate a payload coming from storage / an imported file. Accepts this module's envelope or a bare sim save string.
+ * Never executes or trusts anything inside: the sim string still goes through sim.deserialize().
+ */
+export function unpackSave(payload) {
+  const bad = () => Object.assign(new Error('sim.save.invalid'), { code: 'sim.save.invalid' });
+  if (typeof payload === 'string') {
+    if (payload.length > MAX_SIM_CHARS || !payload.includes('"mystic-sim"')) throw bad();
+    return { simText: payload, config: { commander: '', daily: false }, ui: cleanUi(null), log: [], playSeconds: 0 };
+  }
+  if (!isObj(payload) || payload.format !== GAME_SAVE_FORMAT || payload.v !== GAME_SAVE_VERSION) throw bad();
+  if (typeof payload.sim !== 'string' || payload.sim.length > MAX_SIM_CHARS) throw bad();
+  const cfg = isObj(payload.config) ? payload.config : {};
+  return {
+    simText: payload.sim, config: { commander: cleanCommander(cfg.commander), daily: cfg.daily === true },
+    ui: cleanUi(payload.ui), log: sanitizeLog(payload.log), playSeconds: num(payload.playSeconds, 0, 1e9, 0),
+  };
+}
+
+/**
+ * Autosave scheduler. `interval()` returns the in-game days between autosaves (0 = off); `save(reason)` performs it.
+ * - onDay(day): saves when `interval` days have passed since the last save.
+ * - flush(reason): saves immediately when something changed since the last save (pause, tab hidden, unload).
+ * - touch(): marks the state dirty (player action without a day passing).
+ */
+export function createAutosaver({ interval, save, startDay = 0 }) {
+  let lastDay = startDay; let dirty = false; let failures = 0;
+  const run = (reason, day) => {
+    let ok = false;
+    try { ok = save(reason) !== false; } catch { ok = false; }
+    if (ok) { dirty = false; failures = 0; if (day !== undefined) lastDay = day; } else failures++;
+    return ok;
+  };
+  return {
+    onDay(day) {
+      dirty = true;
+      const n = Number(interval()) || 0;
+      if (n > 0 && day - lastDay >= n && failures < 3) { const ok = run('interval', day); if (!ok) lastDay = day; return ok; }
+      return false;
+    },
+    touch() { dirty = true; },
+    flush(reason = 'flush', day) { return dirty && (Number(interval()) || 0) > 0 ? run(reason, day) : false; },
+    /** A manual save also counts as the latest checkpoint. */
+    markSaved(day) { dirty = false; if (day !== undefined) lastDay = day; },
+    isDirty: () => dirty, lastDay: () => lastDay,
+  };
+}

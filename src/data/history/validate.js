@@ -4,6 +4,8 @@
 // All validate* functions return an array of human-readable problems; an empty array means valid.
 
 const KINDS = ['historical', 'frontline', 'mystery'];
+/** How a case decides where it ends. Shelf neighbours should not repeat one (see tests/history/pack.test.mjs). */
+export const STRUCTURES = ['gate', 'deduction', 'threshold', 'reversal', 'clock', 'branching', 'nonlinear', 'retrospective'];
 const MOODS = ['calm', 'tension', 'crisis', 'hope', 'elegy'];
 const TONES = ['triumphant', 'bittersweet', 'pyrrhic', 'grim', 'catastrophic'];
 const MODES = ['single', 'multi', 'order'];
@@ -113,6 +115,22 @@ function outgoing(n) {
   return [];
 }
 
+
+const TIMEOUT_NODES = ['timeout', 'n.timeout', 'e.timeout'];
+/** Where a run goes when the clock runs out while heading for `towards` (same rule as src/casefile/engine.js). */
+export function timeoutTarget(cf, towards) {
+  const nodes = cf.nodes;
+  if (nodes[towards] && nodes[towards].type === 'ending') return towards;
+  const authored = TIMEOUT_NODES.find((id) => has(nodes, id));
+  if (authored) return authored;
+  const ids = Object.keys(nodes);
+  const near = new Set(); const stack = [towards];
+  while (stack.length) { const id = stack.pop(); if (near.has(id) || !has(nodes, id)) continue; near.add(id); for (const t of outgoing(nodes[id])) stack.push(t); }
+  const pick = (list) => list.filter((id) => nodes[id].type === 'ending')
+    .reduce((best, id) => (best === null || TONES.indexOf(nodes[id].tone) >= TONES.indexOf(nodes[best].tone) ? id : best), null);
+  return pick(ids.filter((id) => near.has(id))) ?? pick(ids);
+}
+
 /**
  * Walk every distinguishable play-through (breadth-first over node + the story state that conditions can observe).
  * Returns reachable endings, soft-locks (a scene with no available choice) and the depth range, up to `cap` states.
@@ -122,21 +140,22 @@ export function explore(cf, cap = 60000) {
   for (const n of Object.values(cf.nodes)) for (const c of n.choices || []) for (const r of c.requires || []) {
     if (r.var) used.add(r.var); if (r.seen) usedSeen.add(r.seen); if (r.visited) usedVisited.add(r.visited);
   }
-  const endings = new Set(), nodes = new Set(), softlocks = new Set(), takenChoices = new Set();
-  const start = { id: cf.start, vars: { score: 0, time: 0, ...(cf.vars || {}) }, seen: [], visited: [], depth: 0 };
+  const endings = new Set(), nodes = new Set(), softlocks = new Set(), takenChoices = new Set(), timeouts = new Set();
+  const budget = cf.clock && cf.clock.budget > 0 ? cf.clock.budget : null;
+  const start = { id: cf.start, vars: { score: 0, time: 0, ...(cf.vars || {}) }, t: 0, seen: [], visited: [], depth: 0 };
   const queue = [start], done = new Set();
-  let truncated = false, minDepth = Infinity, maxDepth = 0;
+  let truncated = false, minDepth = Infinity, maxDepth = 0, maxTime = 0;
   for (let qi = 0; qi < queue.length; qi++) {
     const s = queue[qi], n = cf.nodes[s.id];
     if (!n) continue;
     const vars = Object.fromEntries([...used].map((k) => [k, s.vars[k] ?? 0]));
     const visited = usedVisited.has(s.id) && !s.visited.includes(s.id) ? [...s.visited, s.id].sort() : s.visited;
     const seen = [...new Set([...s.seen, ...(n.show || []).filter((e) => usedSeen.has(e))])].sort();
-    const key = JSON.stringify([s.id, vars, seen, visited]);
+    const key = JSON.stringify([s.id, vars, seen, visited, budget === null ? 0 : s.t]);
     if (done.has(key)) continue;
     if (done.size >= cap) { truncated = true; break; }
-    done.add(key); nodes.add(s.id);
-    const push = (id, v) => queue.push({ id, vars: v, seen, visited, depth: s.depth + 1 });
+    done.add(key); nodes.add(s.id); if (s.t > maxTime) maxTime = s.t;
+    const push = (id, v, t = s.t) => queue.push({ id, vars: v, t, seen, visited, depth: s.depth + 1 });
     if (n.type === 'ending') { endings.add(s.id); minDepth = Math.min(minDepth, s.depth); maxDepth = Math.max(maxDepth, s.depth); } else if (n.type === 'deduce') {
       push(n.to, { ...vars, score: (vars.score ?? 0) + (n.points || 0) });
       push(n.wrongTo || n.to, vars);
@@ -149,12 +168,13 @@ export function explore(cf, cap = 60000) {
         for (const [k, x] of Object.entries(c.set || {})) if (used.has(k)) v[k] = x;
         for (const [k, x] of Object.entries(c.add || {})) if (used.has(k)) v[k] = Number(v[k] ?? 0) + x;
         if (used.has('score')) v.score = (v.score ?? 0) + (c.points || 0);
-        if (used.has('time')) v.time = (v.time ?? 0) + (c.cost?.time || 0);
-        push(c.to, v);
+        const t = s.t + (c.cost?.time || 0);
+        if (used.has('time')) v.time = t;
+        if (budget !== null && t > budget) { const to = timeoutTarget(cf, c.to); timeouts.add(to); push(to, v, budget); } else push(c.to, v, t);
       }
     }
   }
-  return { endings, nodes, softlocks, takenChoices, truncated, minDepth, maxDepth, states: done.size };
+  return { endings, nodes, softlocks, takenChoices, timeouts, truncated, minDepth, maxDepth, states: done.size, maxTime };
 }
 
 /**
@@ -162,11 +182,13 @@ export function explore(cf, cap = 60000) {
  * @param {{minNodes?: number, minEndings?: number, maxNodes?: number}} [opt]
  * @returns {string[]} problems (empty = valid)
  */
-export function validateCaseFile(cf, { minNodes = 1, maxNodes = Infinity, minEndings = 3 } = {}) {
+export function validateCaseFile(cf, { minNodes = 1, maxNodes = Infinity, minEndings = 3, requireStructure = false } = {}) {
   const errors = [], id = cf?.id || '(no id)';
   if (!isObj(cf)) return ['not an object'];
   if (!/^cf\.[a-z0-9]+(-[a-z0-9]+)*$/.test(cf.id || '')) errors.push('id: must be kebab-case with prefix "cf."');
   if (!KINDS.includes(cf.kind)) errors.push(`kind: ${cf.kind}`);
+  // `structure` is optional: only this pack declares it (opt in with requireStructure), but a declared one must be known.
+  if ((requireStructure || cf.structure !== undefined) && !STRUCTURES.includes(cf.structure)) errors.push(`structure: ${cf.structure}`);
   for (const k of ['title', 'teaser', 'pov']) checkText(cf[k], k, errors);
   if (cf.subtitle) checkText(cf.subtitle, 'subtitle', errors);
   if (!isObj(cf.era) || !Number.isInteger(cf.era.year)) errors.push('era.year');
@@ -273,4 +295,33 @@ export function analyzeCaseFile(cf) {
     maxScore: all.reduce((s, n) => s + (n.type === 'deduce' ? n.points : 0), 0), minSteps: x.minDepth, maxSteps: x.maxDepth,
     chars: ['zh', 'en', 'ja'].map((l) => (JSON.stringify(cf).match(new RegExp(`"${l}":"(?:[^"\\\\]|\\\\.)*"`, 'g')) || []).reduce((s, m) => s + m.length - 7, 0)),
   };
+}
+
+/** Structural check of one HISTORY_CAMPAIGNS entry (engine definitions are checked separately with the sim's validators). */
+export function validateCampaign(c, { minBeats = 6, maxBeats = 12 } = {}) {
+  const e = [], at = (c && c.id) || 'campaign';
+  if (!c || typeof c !== 'object') return ['campaign must be an object'];
+  if (!/^camp\.[a-z0-9.]+$/.test(c.id || '')) e.push(`${at}: bad id`);
+  if (!['global', 'national', 'regional'].includes(c.mode)) e.push(`${at}: bad mode`);
+  if (!Number.isInteger(c.era?.year)) e.push(`${at}: era.year required`);
+  for (const k of ['title', 'briefing']) checkText(c[k], `${at}.${k}`, e);
+  checkText(c.victory?.primary, `${at}.victory.primary`, e);
+  checkText(c.victory?.fail, `${at}.victory.fail`, e);
+  const p = c.pathogen || {};
+  if (!(Array.isArray(p.r0Range) && p.r0Range[0] <= p.r0 && p.r0 <= p.r0Range[1])) e.push(`${at}: r0 outside r0Range`);
+  if (Math.abs(Object.values(p.routes || {}).reduce((a, b) => a + b, 0) - 1) > 1e-6) e.push(`${at}: routes must sum to 1`);
+  if (!p.sources?.length) e.push(`${at}: pathogen.sources required`);
+  if (!c.historicalOutcome?.sources?.length) e.push(`${at}: historicalOutcome.sources required`);
+  checkText(c.historicalOutcome?.uncertainty, `${at}.historicalOutcome.uncertainty`, e);
+  const beats = Array.isArray(c.beats) ? c.beats : [];
+  if (beats.length < minBeats || beats.length > maxBeats) e.push(`${at}: ${beats.length} beats, expected ${minBeats}-${maxBeats}`);
+  if (new Set(beats.map((b) => b.id)).size !== beats.length) e.push(`${at}: duplicate beat id`);
+  for (const b of beats) {
+    const w = `${at}.${b.id}`;
+    if (!Number.isInteger(b.trigger?.day)) e.push(`${w}: trigger.day must be an integer`);
+    checkText(b.title, `${w}.title`, e); checkText(b.body, `${w}.body`, e);
+    if (!Array.isArray(b.choices) || b.choices.length < 2) e.push(`${w}: a dilemma needs at least two choices`);
+    for (const o of b.choices || []) checkText(o.label, `${w}.${o.id}`, e);
+  }
+  return e;
 }

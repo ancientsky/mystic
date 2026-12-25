@@ -2,7 +2,7 @@
 import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, timeline, links, doc } from '../../history/dsl.js';
 
 export default {
-  id: 'cf.hour-forty-one', kind: 'frontline',
+  id: 'cf.hour-forty-one', kind: 'frontline', structure: 'clock',
   era: { year: 2028, place: T('桃園國際機場', 'Taoyuan International Airport', '桃園国際空港'), lat: 25.08, lon: 121.23 },
   title: T('第四十一小時', 'Hour Forty-One', '四十一時間目'),
   subtitle: T('七十二小時的窗', 'A seventy-two-hour window', '七十二時間の窓'),

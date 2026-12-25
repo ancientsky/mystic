@@ -3,6 +3,7 @@
 // waning, seasonality, variants and the reporting (fog-of-war) pipeline. Integer compartments: population is conserved.
 import { rnd, rndBinom, rndPoisson, rndNorm, rndRound, rndWeighted, rndRange } from './rng.js';
 import { NPI_COUNT } from './catalogs.js';
+import { stepProcesses, newProcState, resolveNode } from './process.js';
 
 export const MAX_STRAINS = 4;
 const TWO_PI = 6.283185307179586;
@@ -56,6 +57,14 @@ export function createCore(world, wc, sc, rng, originCi) {
   const cv = sc.counter.vax;
   if (cv) Object.assign(core.vax, { ve: cv.ve, stock: cv.stock, rate: cv.rate, waning: cv.waning || 0 });
   if (sc.counter.tx) Object.assign(core.tx, { eff: sc.counter.tx.eff, pep: sc.counter.tx.pep || 0 });
+  // --- since round 2: unrelated concurrent agents (extra strain slots that never recombine) and scripted processes
+  for (const a of sc.agents || []) {
+    if (core.strains.length >= MAX_STRAINS) break;
+    const at = resolveNode(world, a.node, a.city);
+    core.strains.push({ id: core.nextStrain++, parent: -1, tr: a.tr, esc: 1, sev: a.sev, born: 0, ci: at >= 0 ? at : originCi, det: 0, detDay: -1, tot: 0, agent: 1 });
+    core.E.push(z()); core.I.push(z()); core.C.push(z());
+  }
+  if (sc.processes && sc.processes.length) core.proc = newProcState(sc);
   return core;
 }
 
@@ -63,6 +72,7 @@ function seasonFactor(sc, wc, world, i, doy) {
   const s = sc.season;
   if (!s || !s.amp) return 1;
   if (s.mode === 'winter') return 1 + s.amp * wc.seasAmp[i] * Math.cos(TWO_PI * (doy - wc.seasPhase[i]) / 365);
+  if (s.mode === 'summer') return 1 + s.amp * Math.cos(TWO_PI * (doy - wc.seasPhase[i] - 150) / 365);   // early-summer peak (enteroviruses); since round 2
   const cl = world.countries[i].climate;
   const amp = cl === 'temperate' || cl === 'continental' ? Math.min(0.95, s.amp * 2) : cl === 'tropical' ? s.amp * 0.6 : s.amp;
   return 1 + amp * Math.cos(TWO_PI * (doy - wc.rainPhase[i]) / 365);
@@ -71,7 +81,10 @@ function seasonFactor(sc, wc, world, i, doy) {
 /** Advance one world line by one day. env = { sc, wc, tb, doy0, r0Mult, mutMult }. */
 export function stepCore(core, world, env) {
   const { sc, wc, tb } = env;
+  // X: optional exogenous modifiers of this world line (national mode, era rules, mystery tools); null in a plain game
+  const X = (core === env.mainCore ? env.xm : env.xs) || null;
   const n = wc.n, rng = core.rng, g = core.g, effW = tb.effW;
+  const hospSetting = sc.setting === 'hospital';
   const { S, NS, V, R, H, Hd, D, E, I, C, npi, comp, fear, asc, xTrace, xBur, xVec, xRing, xIpc, xCare, xBeds, xTx } = core;
   const strains = core.strains, K = strains.length;
   const doy = (env.doy0 + core.day + 3650) % 365;
@@ -97,27 +110,48 @@ export function stepCore(core, world, env) {
     anyActive = true;
     // --- transmission modifiers
     let red = 1; const b = i * NPI_COUNT, cp = comp[i];
-    for (let k = 0; k < 8; k++) { const lv = npi[b + k]; if (lv) red *= 1 - (lv / 3) * cp * effW[k]; }
-    red *= 1 - fear[i];
+    if (!hospSetting) {                                    // community measures do nothing against spread confined to wards
+      for (let k = 0; k < 8; k++) { const lv = npi[b + k]; if (lv) red *= 1 - (lv / 3) * cp * effW[k]; }
+      red *= 1 - fear[i];
+    }
     const detSym = Math.min(1, asc[i] / tb.visible);
-    const cap = wc.capTrace[i] * g.capMul * (1 + 4 * xTrace[i]);
+    let cap = wc.capTrace[i] * g.capMul * (1 + 4 * xTrace[i]);
+    if (X && X.capTrace) cap *= X.capTrace[i];
     const sat = Math.min(1, cap / (core.r7[i] + 1));
     const ttiCap = Math.min(0.95, wc.ttiBase[i] * g.traceMul + xTrace[i]);
-    red *= 1 - Math.min(0.9, tb.traceability * 0.7 * detSym * ttiCap * sat * (1 + pep));
+    let tti = tb.traceability * 0.7 * detSym * ttiCap * sat * (1 + pep);
+    if (X) {
+      if (X.tti) tti *= X.tti[i];
+      if (X.iso && X.iso[i]) red *= 1 - X.iso[i];
+      if (X.red) red *= X.red[i];
+      if (X.redAll !== undefined) red *= X.redAll;
+    }
+    red *= 1 - Math.min(0.9, tti);
     if (xBur[i]) red *= 1 - xBur[i] * burW;
     if (xVec[i] || g.vec) red *= 1 - Math.min(0.9, xVec[i] + g.vec) * vecW;
     if (xRing[i]) red *= 1 - xRing[i];
-    const ipc = Math.min(1, wc.ipc[i] + xIpc[i]);
-    red *= 1 - sc.noso * ipc;
+    let ipc = wc.ipc[i] + xIpc[i];
+    if (X && X.ipc) ipc += X.ipc[i];
+    ipc = ipc > 1 ? 1 : ipc < 0 ? 0 : ipc;
+    red *= hospSetting ? 1 - 0.92 * ipc : 1 - sc.noso * ipc;
     const season = seasonFactor(sc, wc, world, i, doy);
     const atRisk = pop - NS[i] > 1 ? pop - NS[i] : 1;
     const beta0 = sc.r0 * env.r0Mult * pInf * red * season * wc.contact[i];
     // --- severity / care
     const ageF = sc.ageSkew ? Math.exp(sc.ageSkew * wc.ageDev[i] * 0.045) : 1;
-    const careQ = Math.min(0.98, wc.careQ[i] + xCare[i] + g.care) * (0.6 + 0.4 * core.hcw[i]);
-    const ifrCare = sc.ifr + (sc.ifrPoor - sc.ifr) * (1 - careQ);
+    let careQ = Math.min(0.98, wc.careQ[i] + xCare[i] + g.care) * (0.6 + 0.4 * core.hcw[i]);
+    let sevMul = 1, bedMul = 1;
+    if (X) {
+      if (X.careMul !== undefined) careQ *= X.careMul;
+      if (X.ifr) sevMul = X.ifr[i];
+      if (X.ifrAll !== undefined) sevMul *= X.ifrAll;
+      if (X.beds) bedMul = X.beds[i];
+      if (X.bedsAll !== undefined) bedMul *= X.bedsAll;
+    }
+    const ifrCare = (sc.ifr + (sc.ifrPoor - sc.ifr) * (1 - careQ)) * sevMul;
+    const ifrNone = sc.ifrPoor * 1.15 * sevMul;
     const txMul = txOn ? 1 - Math.min(1, wc.txAcc[i] * 0.6 + xTx[i]) * (1 - core.tx.eff) : 1;
-    const bedCap = wc.bedCap[i] * (1 + xBeds[i]) * core.hcw[i];
+    const bedCap = wc.bedCap[i] * (1 + xBeds[i]) * core.hcw[i] * bedMul;
     let free = bedCap - hospN; if (free < 0) free = 0;
     let newInf = 0, deaths = 0, onsets = 0;
     for (let k = 0; k < K; k++) {
@@ -149,7 +183,7 @@ export function stepCore(core, world, env) {
         const adm = need < free ? need : Math.floor(free);
         const un = need - adm; free -= adm;
         const dA = adm > 0 ? rndBinom(rng, adm, Math.min(1, ifrCare * st.sev * ageF / pH) * txMul) : 0;
-        const dU = un > 0 ? rndBinom(rng, un, Math.min(1, sc.ifrPoor * 1.15 * st.sev * ageF / pH)) : 0;
+        const dU = un > 0 ? rndBinom(rng, un, Math.min(1, ifrNone * st.sev * ageF / pH)) : 0;
         Hd[i] += dA; H[i] += adm - dA; D[i] += dU; deaths += dU;
         R[i] += out - need + un - dU;
       }
@@ -170,9 +204,20 @@ export function stepCore(core, world, env) {
     const o = core.origin; let add = 0;
     const lam = sc.spill * (core.srcCtl ? 0.08 : 1) * seasonFactor(sc, wc, world, o, doy);
     if (lam > 0) add = rndPoisson(rng, lam);
-    if (core.detDay < 0 && !anyActive && add === 0) add = 3;
+    if (core.detDay < 0 && !anyActive && add === 0 && !sc.processes && !sc.absent) add = 3;
     add = Math.min(add, Math.max(0, S[o] - NS[o]));
     if (add > 0) { S[o] -= add; E[0][o] += add; C[0][o] += add; core.cum[o] += add; core.nI[o] += add; tot.newInf += add; strains[0].tot += add; anyActive = true; }
+    if (sc.processes && stepProcesses(core, world, env, X) > 0) anyActive = true;
+    if (sc.agents) {                                       // unrelated second agent(s): seeded once, then on their own
+      for (let q = 0, k = 0; k < K; k++) {
+        const st = strains[k]; if (!st.agent) continue;
+        const ag = sc.agents[q++]; if (!ag || st.seeded) continue;
+        if (core.day < (ag.day ?? 1 - sc.preDays)) continue;
+        st.seeded = 1;
+        const x = Math.min(Math.round(ag.seed), Math.max(0, S[st.ci] - NS[st.ci]));
+        if (x > 0) { S[st.ci] -= x; E[k][st.ci] += x; C[k][st.ci] += x; core.cum[st.ci] += x; core.nI[st.ci] += x; tot.newInf += x; anyActive = true; }
+      }
+    }
   }
 
   // --- importation along air & land links
@@ -183,31 +228,41 @@ export function stepCore(core, world, env) {
       const scr = (npi[j * NPI_COUNT + 8] / 3) * Math.min(0.85, 0.35 * (1 + 0.25 * g.border) * g.borderEff) * (0.5 + 0.5 * tb.visible);
       const brd = (npi[j * NPI_COUNT + 9] / 3) * 0.92;
       entA[j] = (1 - scr) * (1 - brd); entL[j] = (1 - scr * 0.6) * (1 - brd * 0.7);
+      if (X && X.ent) { entA[j] *= X.ent[j]; entL[j] *= X.ent[j]; }     // national border system at the destination
     }
+    const airK = X && X.air !== undefined ? X.air : 1, landK = X && X.landK !== undefined ? X.landK : 1;
+    const hm = X && X.src ? X.home : null, sm = hm ? X.src : null, domAll = wc.dom || null, domMul = X && X.dom ? X.dom : null;
     for (let i = 0; i < n; i++) {
-      const air = wc.air[i], land = wc.land[i];
+      const air = wc.air[i], land = wc.land[i], dom = domAll ? domAll[i] : null;
       const brd = (npi[i * NPI_COUNT + 9] / 3) * 0.92;
-      const exA = (1 - brd) * (1 - g.travelAdv), exL = 1 - brd * 0.7;
-      let lamAir = -1, lamLand = 0;                       // link sums do not depend on the strain: computed lazily, once per node
+      const exA = (1 - brd) * (1 - g.travelAdv) * airK, exL = (1 - brd * 0.7) * landK;
+      const exD = dom && dom.length ? (domMul ? domMul[i] : 1) : 0, sI = sm ? sm[i] : 1;
+      let lamAir = -1, lamLand = 0, lamDom = 0;           // link sums do not depend on the strain: computed lazily, once per node
       for (let k = 0; k < K; k++) {
         const mob = E[k][i] + I[k][i] * mobF;
         if (mob <= 0) continue;
         if (lamAir < 0) {
           lamAir = 0;
-          for (let a = 0; a < air.length; a += 2) lamAir += air[a + 1] * entA[air[a]];
-          lamAir *= exA;
-          for (let a = 0; a < land.length; a += 2) lamLand += land[a + 1] * entL[land[a]];
-          lamLand *= exL;
+          if (hm) {                                          // origin-tiered entry rules apply to links that end in the home territory
+            for (let a = 0; a < air.length; a += 2) { const j = air[a]; lamAir += air[a + 1] * entA[j] * (hm[j] ? sI : 1); }
+            for (let a = 0; a < land.length; a += 2) { const j = land[a]; lamLand += land[a + 1] * entL[j] * (hm[j] ? sI : 1); }
+          } else {
+            for (let a = 0; a < air.length; a += 2) lamAir += air[a + 1] * entA[air[a]];
+            for (let a = 0; a < land.length; a += 2) lamLand += land[a + 1] * entL[land[a]];
+          }
+          lamAir *= exA; lamLand *= exL;
+          if (exD > 0) { for (let a = 0; a < dom.length; a += 2) lamDom += dom[a + 1]; lamDom *= exD; }
         }
-        const lamSum = lamAir + lamLand, lamTot = lamSum * (mob / wc.pop[i]) * TRAVEL_K;
+        const lamSum = lamAir + lamLand + lamDom, lamTot = lamSum * (mob / wc.pop[i]) * TRAVEL_K;
         if (lamTot < 1e-7) continue;
         let m = lamTot < 0.03 ? (rnd(rng) < lamTot ? 1 : 0) : rndPoisson(rng, lamTot);
         if (m > 16) {                                      // many travellers: spread proportionally over the links in one pass
-          const perA = m * exA / lamSum, perL = m * exL / lamSum, Ek = E[k], Ck = C[k];
-          for (let pass = 0; pass < 2; pass++) {
-            const lk = pass ? land : air, ent = pass ? entL : entA, per = pass ? perL : perA;
+          const perA = m * exA / lamSum, perL = m * exL / lamSum, perD = m * exD / lamSum, Ek = E[k], Ck = C[k];
+          for (let pass = 0; pass < 3; pass++) {
+            const lk = pass === 2 ? dom : pass ? land : air, ent = pass ? entL : entA, per = pass === 2 ? perD : pass ? perL : perA;
+            if (!lk || per <= 0) continue;
             for (let a = 0; a < lk.length; a += 2) {
-              const j = lk[a], x = per * lk[a + 1] * ent[j];
+              const j = lk[a], x = pass === 2 ? per * lk[a + 1] : per * lk[a + 1] * ent[j] * (hm && hm[j] ? sI : 1);
               let q = Math.floor(x); if (rnd(rng) < x - q) q++;
               const room = S[j] - NS[j]; if (q > room) q = room;
               if (q <= 0) continue;
@@ -218,8 +273,9 @@ export function stepCore(core, world, env) {
         }
         while (m-- > 0) {
           let r = rnd(rng) * lamSum, j = -1;
-          if (r < lamAir) { r /= exA; for (let a = 0; a < air.length; a += 2) { r -= air[a + 1] * entA[air[a]]; if (r <= 0) { j = air[a]; break; } } }
-          else { r = (r - lamAir) / exL; for (let a = 0; a < land.length; a += 2) { r -= land[a + 1] * entL[land[a]]; if (r <= 0) { j = land[a]; break; } } }
+          if (r < lamAir) { r /= exA; for (let a = 0; a < air.length; a += 2) { const q = air[a]; r -= air[a + 1] * entA[q] * (hm && hm[q] ? sI : 1); if (r <= 0) { j = q; break; } } }
+          else if (r < lamAir + lamLand) { r = (r - lamAir) / exL; for (let a = 0; a < land.length; a += 2) { const q = land[a]; r -= land[a + 1] * entL[q] * (hm && hm[q] ? sI : 1); if (r <= 0) { j = q; break; } } }
+          else { r = (r - lamAir - lamLand) / exD; for (let a = 0; a < dom.length; a += 2) { r -= dom[a + 1]; if (r <= 0) { j = dom[a]; break; } } }
           if (j < 0 || S[j] - NS[j] <= 0) continue;
           S[j]--; E[k][j]++; C[k][j]++; core.cum[j]++; core.nI[j]++; tot.newInf++; strains[k].tot++;
         }
@@ -227,13 +283,13 @@ export function stepCore(core, world, env) {
     }
   }
 
-  stepVaccination(core, wc);
+  stepVaccination(core, wc, X);
   stepVariants(core, wc, env);
   stepReporting(core, world, env);
   core.day++;
 }
 
-function stepVaccination(core, wc) {
+function stepVaccination(core, wc, X) {
   const vx = core.vax;
   if (!vx.ready) return;
   vx.stock += vx.rate;
@@ -247,7 +303,7 @@ function stepVaccination(core, wc) {
     const uptake = Math.min(0.97, (0.45 + 0.5 * tru[i]) * (1 - 0.5 * info[i]) + xUptake[i] * 0.2);
     const d = uptake * (atRisk - vx.base[i]) - (vx.doses[i] - vx.base[i]);   // pre-existing routine coverage is not a ceiling on campaigns
     dem[i] = d > 0 ? d : 0;
-    if (d <= 0) { w[i] = 0; continue; }
+    if (d <= 0 || (X && X.vaxSkip && X.vaxSkip[i])) { w[i] = 0; continue; }   // vaxSkip: nodes supplied by their own national programme
     let x;
     if (pol === 'equity') x = atRisk;
     else if (pol === 'hotspot') x = atRisk * (0.02 + Math.min(1, (core.r7[i] * 7e5) / wc.pop[i] / 50) + core.alert[i] * 0.3);
@@ -284,7 +340,7 @@ function stepVariants(core, wc, env) {
   const strains = core.strains;
   let slot = -1;
   if (strains.length < MAX_STRAINS) slot = strains.length;
-  else for (let k = 1; k < strains.length; k++) if (strains[k].tot === 0) { slot = k; break; }
+  else for (let k = 1; k < strains.length; k++) if (strains[k].tot === 0 && !strains[k].agent) { slot = k; break; }
   if (slot < 0) return;
   const pk = rndWeighted(rng, strains.map((s) => s.tot));
   if (pk < 0) return;
@@ -305,6 +361,8 @@ function stepVariants(core, wc, env) {
 function stepReporting(core, world, env) {
   const { sc, wc, tb } = env, n = wc.n, rng = core.rng, g = core.g, tot = core.tot;
   const dxF = core.dx ? 1 : 0.3, cs = world.countries;
+  const X = (core === env.mainCore ? env.xm : env.xs) || null;
+  const lagX = (sc.reportLag || 0) + (X && X.delay ? X.delay : 0), fake = X && X.fake ? X.fake : null;
   // until the outbreak is recognised anywhere, isolated cases are rarely reported as such (cluster recognition)
   const unseen = core.detDay < 0 ? Math.min(1, (sc.novel ? 0.05 : 0.12) * (1 + 0.6 * g.ebs)) : 0;
   let rep = 0, repD = 0, newRep = 0, newRepD = 0, r7 = 0, d7 = 0, t7 = 0, dead = 0, cum = 0, act = 0, aff = 0, vaxed = 0, immune = 0, strSum = 0;
@@ -312,11 +370,14 @@ function stepReporting(core, world, env) {
   for (let i = 0; i < n; i++) {
     const on = core.on[i], nd = core.nD[i];
     let a = wc.ascBase[i] * dxF + g.asc + core.xAsc[i];
+    if (X) { if (X.asc) a += X.asc[i]; if (X.ascMul !== undefined) a *= X.ascMul; }
     a = (a < 0.01 ? 0.01 : a > 0.95 ? 0.95 : a) * tb.visible;
     if (on > 0) { const st = wc.capTest[i] * g.labMul / (on * (1 - sc.asymp) + 1); if (st < 1) a *= st < 0.15 ? 0.15 : st; }
     core.asc[i] = a;
     if (unseen) a *= unseen;
-    let det = on > 0 && !core.mute ? rndBinom(rng, on, a) : 0;
+    let det = on > 0 && !core.mute ? rndBinom(rng, on, X && X.censor ? a * X.censor[i] : a) : 0;
+    if (fake && fake[i] > 0 && !core.mute) det += rndPoisson(rng, fake[i]);
+    if (X && X.inject && X.inject[i] > 0) det += X.inject[i];              // records written into the official count (fabricated, or a released backlog)   // non-infectious mimic: reports without infections
     if (det > 0 && core.det[i] < 0 && core.pq[i] === 0 && core.rc[i] === 0 && !core.con[i] && core.conX[i] === -1) {
       const tr = cs[i].transp ?? 0.6;
       if (tr < 0.45 && rnd(rng) < 0.8 - 1.5 * tr) core.con[i] = 1; else core.conX[i] = -2; // -2: chose openness
@@ -328,7 +389,7 @@ function stepReporting(core, world, env) {
     let out = 0;
     if (det > 0 || core.pq[i] > 0) {
       core.pq[i] += det;
-      let delay = wc.delay[i] - g.delay + (core.dx ? 0 : 3); if (delay < 1) delay = 1;
+      let delay = wc.delay[i] - g.delay + (core.dx ? 0 : 3) + lagX; if (delay < 1) delay = 1;
       out = rndRound(rng, core.pq[i] / delay); if (out > core.pq[i]) out = core.pq[i];
       core.pq[i] -= out; core.rc[i] += out;
       if (out > 0 && core.det[i] < 0) core.det[i] = core.day;
@@ -337,8 +398,9 @@ function stepReporting(core, world, env) {
     if (nd > 0 || core.dq[i] > 0) {
       let aD = (0.25 + 0.65 * wc.ghs[i] + core.xAsc[i] + g.asc) * (core.dx ? 1 : 0.5); if (aD > 0.97) aD = 0.97;
       if (core.con[i]) aD *= 0.2;
+      if (X && X.censor) aD *= X.censor[i];
       core.dq[i] += nd > 0 && !core.mute ? rndBinom(rng, nd, aD) : 0;
-      let delay = wc.delay[i] - g.delay + 3; if (delay < 1) delay = 1;
+      let delay = wc.delay[i] - g.delay + 3 + (X && X.delay ? X.delay : 0); if (delay < 1) delay = 1;
       outD = rndRound(rng, core.dq[i] / delay); if (outD > core.dq[i]) outD = core.dq[i];
       core.dq[i] -= outD; core.rd[i] += outD;
     }

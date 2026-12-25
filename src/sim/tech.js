@@ -54,6 +54,7 @@ export const TECH_BY_ID = Object.freeze(Object.fromEntries(TECH_TREE.map((t) => 
 export function techBlocked(state, t) {
   const sc = state.path, nd = t.needs, done = (id) => state.tech[id]?.st === 'done';
   const cur = state.tech[t.id];
+  if (state.era) { for (const d of state.era.tech.deny) if (d === t.id || d === 'branch:' + t.branch || (d.endsWith('*') && t.id.startsWith(d.slice(0, -1)))) return 'sim.reason.era_unavailable'; }   // since round 2
   if (cur && cur.st === 'active') return 'sim.reason.tech_active';
   if (cur && cur.st === 'done' && !t.repeatable) return 'sim.reason.tech_done';
   if (nd.tag && !sc.tags.includes(nd.tag)) return 'sim.reason.not_applicable';

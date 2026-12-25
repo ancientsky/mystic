@@ -1,0 +1,28 @@
+// Applies a finished run to the career. Pure: (career, summary, context) → { m, result }.
+import { xpForRun, rankOf } from './progression.js';
+import { cleanRun, MAX_RUNS } from './schema.js';
+import { evaluate, ACHIEVEMENTS, TIER_XP } from './achievements.js';
+import { newlyOpen } from './unlocks.js';
+import { challengeFor, dailyDateOf, mergeDaily, oathKept, streaks, isoOf } from './daily.js';
+
+const bump = (o, k, n = 1) => ({ ...o, [k]: (o[k] ?? 0) + n });
+/** Award achievements and their XP; repeats once because XP can itself raise a rank achievement. */
+export function award(m, args) {
+  const got = []; let xp = 0; let cur = m;
+  for (let i = 0; i < 3; i++) { const ids = evaluate({ ...args, m: cur }); if (!ids.length) break; const ach = { ...cur.ach }; let add = 0; for (const id of ids) { ach[id] = args.now ?? 1; add += TIER_XP[ACHIEVEMENTS.find((a) => a.id === id).tier]; got.push(id); } xp += add; cur = { ...cur, ach, xp: cur.xp + add }; }
+  return { m: cur, ids: got, xp };
+}
+export function applyRun(m0, s, { live = null, now = Date.now(), catalogs, today = isoOf(now), hour = new Date(now).getHours() } = {}) {
+  const c = s.config ?? {}; const iso = catalogs ? dailyDateOf(c, catalogs) : null; const oath = iso ? challengeFor(iso, catalogs).oath : null; const kept = !!oath && !!s.ended && oathKept(oath, s);
+  const firstEnding = !Object.hasOwn(m0.endings, s.endingId); const gain = xpForRun(s, { firstEnding, daily: !!iso && !m0.daily[iso], oathKept: kept && !m0.daily[iso]?.oath });
+  const before = m0.runs.filter((r) => r.seed === c.seed && r.sc === c.scenarioId && r.diff === c.difficulty); const improvedBy = before.length ? s.score - Math.max(...before.map((r) => r.score)) : 0;
+  const run = cleanRun({ t: now, seed: c.seed, sc: c.scenarioId ?? 'unknown', diff: c.difficulty, doc: c.doctrine, mode: c.mode, end: s.endingId, tone: s.tone, won: s.won, grade: s.grade, score: s.score, days: s.days, dead: s.deaths.actual, saved: s.livesSaved, det: s.sevenOneSeven?.detectDays ?? null, xp: gain.total, daily: !!iso });
+  const T = m0.totals; const det = s.sevenOneSeven?.detectDays;
+  let m = { ...m0, xp: m0.xp + gain.total, runs: [...m0.runs, run].filter(Boolean).slice(-MAX_RUNS), endings: { ...m0.endings, [s.endingId]: { n: (m0.endings[s.endingId]?.n ?? 0) + 1, t: m0.endings[s.endingId]?.t || now } },
+    codas: s.coda?.id ? bump(m0.codas, s.coda.id) : m0.codas, wins: s.won ? bump(m0.wins, c.scenarioId) : m0.wins, docWins: s.won && c.doctrine ? bump(m0.docWins, c.doctrine) : m0.docWins, legendWins: s.won && c.difficulty === 'legend' ? bump(m0.legendWins, c.scenarioId) : m0.legendWins,
+    medals: (s.medals ?? []).reduce((o, k) => bump(o, k), m0.medals), daily: iso ? mergeDaily(m0.daily, iso, { ...s, oath: kept }) : m0.daily,
+    totals: { runs: T.runs + 1, wins: T.wins + (s.won ? 1 : 0), saved: T.saved + Math.max(0, s.livesSaved || 0), deaths: T.deaths + (s.deaths.actual || 0), days: T.days + (s.days || 0), actions: T.actions + (s.stats?.actions || 0), detectSum: T.detectSum + (det ?? 0), detectN: T.detectN + (det == null ? 0 : 1), best: Math.max(T.best, s.score || 0) } };
+  const a = award(m, { s, live, now, ctx: { improvedBy, hour, streak: streaks(m.daily, today).best } }); m = a.m;
+  const items = a.xp ? [...gain.items, { id: 'ach', xp: a.xp }] : gain.items;
+  return { m, result: { xp: gain.total + a.xp, items, xpBefore: m0.xp, xpAfter: m.xp, rankBefore: rankOf(m0.xp), rank: rankOf(m.xp), achievements: a.ids, unlocks: newlyOpen(m0, m), daily: iso ? { date: iso, oath, kept } : null } };
+}

@@ -1,5 +1,6 @@
 // Fog-of-war view for UI / renderer (reported data, estimates with intervals, knowable facts only) and the
 // unfiltered truth for the AAR / debugging.
+import { infoView } from './infosec.js';
 import { NPI_IDS, NPI_COUNT, SURV_PROGRAMS, DIFFICULTIES } from './catalogs.js';
 import { TECH_TREE, techBlocked, researchSlots, activeResearch, techStartCost } from './tech.js';
 import { wcache } from './worldcache.js';
@@ -9,6 +10,11 @@ import { rtFromEmas, mainRoute } from './news.js';
 import { describeDecision, authority } from './events.js';
 import { CORE_EVENTS } from './events-core.js';
 import { ROUTES } from './scenarios.js';
+// --- since round 2
+import { CORE_ALL } from './corelist.js';
+import { nationalView } from './national.js';
+import { boardView } from './board.js';
+import { contentOf } from './registry.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 const logN = (x, top) => (x <= 0 ? 0 : clamp01(Math.log10(1 + x) / Math.log10(1 + top)));
@@ -27,11 +33,14 @@ function buildPathogen(state) {
   if (state.detect.detectDay < 0) return { identified: false, nameKey: null, syndromeKey: null };
   const p = { identified: !!kn.identified, novel: kn.identified ? !!sc.novel : null, nameKey: kn.identified ? sc.agentKey : 'sim.pathogen.unknown', syndromeKey: sc.syndromeKey,
     sequenced: kn.seq >= 0, knowledge: { r0: r2(kn.r0), incubation: r2(kn.inc), cfr: r2(kn.cfr), routes: r2(kn.routes) } };
-  p.r0 = kn.r0 > 0.05 ? estimate(state, sc.r0, kn.r0, 'r0') : null;
+  p.r0 = kn.r0 > (sc.hidden ? 0.8 : 0.05) ? estimate(state, sc.r0, kn.r0, 'r0') : null;
+  if (sc.agentName && kn.identified) p.name = sc.agentName;
+  if (sc.syndrome) p.syndrome = sc.syndrome;
   p.incubation = kn.inc > 0.05 ? estimate(state, sc.incub, kn.inc, 'inc', 1) : null;
   p.serial = kn.inc > 0.15 ? estimate(state, sc.serial, kn.inc, 'ser', 1) : null;
   p.ifr = kn.cfr > 0.25 ? estimate(state, sc.ifr, kn.cfr * (state.flags.sero ? 1 : 0.7), 'cfr', 4) : null;
-  if (kn.routes >= 0.6) { p.routes = {}; for (const r of ROUTES) if (sc.routes[r] > 0) p.routes[r] = Math.round(sc.routes[r] * 20) / 20; p.routesConfirmed = true; }
+  if (sc.hidden) p.routes = null;                           // the transmission route is the Evidence Board's question, not a research unlock
+  else if (kn.routes >= 0.6) { p.routes = {}; for (const r of ROUTES) if (sc.routes[r] > 0) p.routes[r] = Math.round(sc.routes[r] * 20) / 20; p.routesConfirmed = true; }
   else if (kn.routes >= 0.3) { p.routes = { [mainRoute(sc)]: null }; p.routesConfirmed = false; }
   else p.routes = null;
   p.asymptomatic = kn.r0 > 0.5 ? r2(sc.asymp) : null;
@@ -110,7 +119,7 @@ function buildTech(state) {
 
 /** Fog-of-war filtered snapshot. Cached until the state changes. */
 export function getView(state, world) {
-  const stamp = state.day + ':' + state.seq + ':' + state.stats.actions + ':' + state.stats.decisions + ':' + state.pendingDecisions.length;
+  const stamp = state.day + ':' + state.seq + ':' + state.stats.actions + ':' + state.stats.decisions + ':' + state.pendingDecisions.length + ':' + (contentOf(state).empty ? 0 : 1);
   const hit = VIEW_CACHE.get(state);
   if (hit && hit.stamp === stamp) return hit.view;
   const wc = wcache(world), m = state.main, sc = state.path, d = state.detect, me = state.meters, kn = state.know;
@@ -131,7 +140,9 @@ export function getView(state, world) {
   const hist = state.hist;
   const view = {
     day: state.day, startISO: state.config.startISO, phase, mode: state.config.mode || 'global', ended: state.ended ? { ...state.ended } : null, blocked: state.pendingDecisions.length > 0,
-    scenario: { id: state.config.scenarioId, nameKey: kn.identified || !sc.novel || state.config.scenarioId !== 'diseasex' ? `sim.sc.${state.config.scenarioId}.name` : 'sim.sc.diseasex.name', difficulty: state.config.difficulty, doctrine: state.config.doctrine },
+    scenario: sc.custom
+      ? { id: sc.hidden ? (sc.publicId || 'unknown') : sc.id, nameKey: sc.nameKey, name: sc.name || null, custom: true, hidden: !!sc.hidden, difficulty: state.config.difficulty, doctrine: state.config.doctrine }
+      : { id: state.config.scenarioId, nameKey: kn.identified || !sc.novel || state.config.scenarioId !== 'diseasex' ? `sim.sc.${state.config.scenarioId}.name` : 'sim.sc.diseasex.name', difficulty: state.config.difficulty, doctrine: state.config.doctrine },
     resources: { funds: Math.round(state.res.funds * 10) / 10, income: state.res.income, pc: Math.round(state.res.pc * 10) / 10, teamsTotal: state.teams.length, teamsIdle: state.teams.filter((t) => t.st === 'idle').length,
       researchSlots: researchSlots(state), researchActive: activeResearch(state).length },
     meters: { trust: r2(m.trust), economy: r2(m.econ), confidence: r2(me.conf), infodemic: r2(m.infodemic), credibility: r2(me.cred), solidarity: r2(me.sol) },
@@ -157,7 +168,7 @@ export function getView(state, world) {
     objectives: state.objectives.active.map((o) => ({ id: o.id, tpl: o.tpl, titleKey: o.titleKey, descKey: o.descKey, country: o.ci >= 0 ? world.countries[o.ci].id : null, daysLeft: o.deadline - state.day, deadline: o.deadline,
       params: { ...(o.params || {}), days: o.deadline - o.start, ...(o.ci >= 0 ? { country: world.countries[o.ci].name } : {}) }, reward: o.reward })),
     objectivesDone: state.objectives.done, objectivesFailed: state.objectives.failed,
-    pendingDecisions: state.pendingDecisions.map((x) => describeDecision(state, world, x, CORE_EVENTS)),
+    pendingDecisions: state.pendingDecisions.map((x) => describeDecision(state, world, x, CORE_ALL)),
     sevenOneSeven: { detected: d.detectDay >= 0 ? d.detectDay : null, notified: d.notifyDay >= 0 ? d.notifyDay : null, responded: d.respondDay >= 0 ? d.respondDay : null,
       checklist: { team: d.chk.team >= 0, lab: d.chk.lab >= 0, comms: d.chk.comms >= 0, coord: d.chk.coord >= 0 }, notifyDays: d.notifyDay >= 0 ? d.notifyDay - d.detectDay : null, respondDays: d.respondDay >= 0 ? d.respondDay - d.detectDay : null },
     flights: detected ? buildFlights(state, world, wc, countries) : [],
@@ -166,7 +177,16 @@ export function getView(state, world) {
     history: { days: hist.d, width: hist.w, repCases: hist.rep, repDeaths: hist.repD, stringency: hist.str, trust: hist.tru, economy: hist.eco, confidence: hist.conf, infodemic: hist.info, vaccinated: hist.vax },
     countryHistory: { stepDays: state.chist.step, series: state.chist.c },
     flags: { ...state.flags },
-    limits: { maxDays: DIFFICULTIES[state.config.difficulty].maxDays },
+    limits: { maxDays: state.maxDays || DIFFICULTIES[state.config.difficulty].maxDays },
+    // since round 2 (null when the feature is not in play)
+    national: state.nat ? nationalView(state, world) : null,
+    board: state.board ? boardView(state) : null,
+    info: state.info ? infoView(state) : null,
+    era: state.era ? { year: state.era.year, label: state.era.label || null, techDenied: state.era.tech.deny.slice(), actionsDenied: state.era.actions.deny.slice(), surveillanceMax: { ...state.era.survMax },
+      travel: { ...state.era.travel }, info: { ...state.era.info }, health: { ...state.era.health }, historicalOutcome: state.era.historicalOutcome, beatsFired: Object.keys(state.eraBeats || {}) } : null,
+    customMeters: state.mdefs ? state.mdefs.map((d) => ({ id: d.id, value: Math.round(state.flags[d.flag] ?? d.init), good: d.good, flag: d.flag, name: d.name || null, nameKey: d.nameKey || null })) : null,
+    calendar: state.calNow ? { month: state.calNow.month, year: state.calNow.year, festivals: Object.keys(state.calNow.fest), mobility: state.calNow.mob } : null,
+    content: state.content ? { hash: state.content.hash, attached: !contentOf(state).empty } : null,
   };
   VIEW_CACHE.set(state, { stamp, view });
   return view;

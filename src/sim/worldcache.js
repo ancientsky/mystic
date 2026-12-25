@@ -68,10 +68,16 @@ export function wcache(world) {
     const t = Math.min(60000, w * 1.5e-4 * Math.min(wc.pop[a], wc.pop[b]));
     wc.land[a].push(b, t); wc.land[b].push(a, t);
   }
+  // Domestic links of a composed national world (since round 2): absolute effective travellers per day, no border in between.
+  if (Array.isArray(world.links?.dom) && world.links.dom.length) {
+    wc.dom = Array.from({ length: n }, () => []);
+    for (const [a, b, t] of world.links.dom) { if (!(t > 0) || a === b || !wc.dom[a] || !wc.dom[b]) continue; wc.dom[a].push(b, t); wc.dom[b].push(a, t); }
+  }
   for (let i = 0; i < n; i++) {
     const seen = new Set();
     for (const id of cs[i].neighbors || []) { const j = world.byId[id]; if (j != null && j !== i) seen.add(j); }
     for (let k = 0; k < wc.land[i].length; k += 2) seen.add(wc.land[i][k]);
+    if (wc.dom) for (let k = 0; k < wc.dom[i].length; k += 2) if (wc.dom[i][k + 1] >= 1500) seen.add(wc.dom[i][k]);
     wc.nbr[i] = [...seen];
   }
   CACHE.set(world, wc);
@@ -94,6 +100,7 @@ export function scTables(sc) {
   if (t) return t;
   const effW = new Array(NPI_COUNT).fill(0);
   for (let k = 0; k < NPI_COUNT; k++) for (let r = 0; r < ROUTES.length; r++) effW[k] += (sc.routes[ROUTES[r]] || 0) * NPIS[k].eff[r];
+  if (sc.npiBoost) for (let k = 0; k < NPI_COUNT; k++) { const b = sc.npiBoost[NPIS[k].id]; if (typeof b === 'number' && b >= 0) effW[k] = Math.min(0.85, effW[k] * b); }   // setting-driven spread (e.g. schools)
   const rungs = [];
   for (let k = 0; k < NPI_COUNT; k++) {
     const benefit = NPIS[k].imp ? (k === 8 ? 0.08 : 0.2) : effW[k];

@@ -2,7 +2,7 @@
 import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, epi, doc, timeline } from '../../history/dsl.js';
 
 export default {
-  id: 'cf.breathe-first', kind: 'frontline',
+  id: 'cf.breathe-first', kind: 'frontline', structure: 'deduction',
   era: { year: 2027, place: T('花蓮縣，一所長照機構', 'A care home, Hualien County', '花蓮県、ある介護施設'), lat: 23.98, lon: 121.6 },
   title: T('先呼吸', 'Breathe First', 'まず、息をする'),
   subtitle: T('防疫醫師第一次獨立帶隊', 'A medical officer\'s first solo command', '防疫医師、初めての単独指揮'),
