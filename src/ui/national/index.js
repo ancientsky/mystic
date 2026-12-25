@@ -15,6 +15,12 @@ export function presenters(app, { kind, stage, national = true, replay }) {
     stage,
     hud: (model) => (national ? nationalHud({ model, stage }) : globalHistoryHud({ model, stage })),
     orders: (ctx, model) => card(app, { kicker: T(`${kind}.orders.kicker`), title: T(`${kind}.orders.title`), body: ordersBody(model), size: 'lg', class: 'nd-orders', actions: [{ id: 'ok', labelKey: `${kind}.orders.begin`, primary: true, icon: 'play' }] }),
+    // easter eggs (Taiwan only; optional): the data loads on demand, the runner never blocks
+    eggs: kind === 'taiwan' ? (ctx, o) => {
+      let runner = null; let dead = false;
+      Promise.all([import('../campaign/eggs.js'), import('../../data/taiwan/events-light/eggs.js')]).then(([R, D]) => { if (!dead) runner = R.createEggRunner(app, ctx, { ...o, eggs: D.TW_EASTER_EGGS }); }).catch((e) => console.warn('[taiwan] eggs', e));
+      return { onDay: (v) => runner?.onDay(v), destroy: () => { dead = true; runner?.destroy(); } };
+    } : null,
     debrief: async (ctx, model) => { await playEpilogue(app, model, { year: model.year, lat: model.origin?.lat, lon: model.origin?.lon }); return showNationalDebrief(app, model, { replay }); },
   };
 }

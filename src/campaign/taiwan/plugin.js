@@ -22,7 +22,7 @@ export function cleanSetup(o = {}) {
 
 function freshState(setup, seed) {
   return { v: 1, setup: { scenario: setup.scenario || DEFAULT_SCENARIO, posting: setup.posting }, seed: String(seed ?? ''), opened: false, act: -1, acts: [],
-    cf: { next: 0, lastDay: -999, done: [], open: null }, obj: { settled: {} }, alertLevel: 0, alertDay: -999, chainFired: false, finished: false, result: null };
+    cf: { next: 0, lastDay: -999, done: [], open: null }, obj: { settled: {} }, eggs: [], alertLevel: 0, alertDay: -999, chainFired: false, finished: false, result: null };
 }
 function restoreState(s, setup, seed) {
   const base = freshState(setup, seed);
@@ -32,6 +32,7 @@ function restoreState(s, setup, seed) {
     ...base, seed: typeof s.seed === 'string' ? s.seed.slice(0, 64) : base.seed, opened: !!s.opened, act: num(s.act, -1), acts: Array.isArray(s.acts) ? s.acts.filter((a) => a && Number.isFinite(a.phase) && Number.isFinite(a.day)).slice(0, 16) : [],
     cf: { next: clamp(num(s.cf?.next, 0), 0, 9), lastDay: num(s.cf?.lastDay, -999), open: typeof s.cf?.open === 'string' ? s.cf.open : null,
       done: Array.isArray(s.cf?.done) ? s.cf.done.filter((d) => d && typeof d.id === 'string').slice(0, 9).map((d) => ({ id: d.id, day: num(d.day, 0), delegated: !!d.delegated, endingId: typeof d.endingId === 'string' ? d.endingId : null, tone: TONES.has(d.tone) ? d.tone : null, score: num(d.score, 0), maxScore: num(d.maxScore, 0), grade: typeof d.grade === 'string' ? d.grade.slice(0, 3) : null })) : [] },
+    eggs: Array.isArray(s.eggs) ? s.eggs.filter((x) => typeof x === 'string' && /^tw\.egg\.[a-z0-9_]{1,40}$/.test(x)).slice(0, 60) : [],
     obj: { settled: Object.fromEntries(Object.entries(s.obj?.settled && typeof s.obj.settled === 'object' ? s.obj.settled : {}).filter(([k, v]) => /^[a-z0-9_]{1,40}$/.test(k) && (v === 'done' || v === 'failed')).slice(0, 12)) },
     alertLevel: num(s.alertLevel, 0), alertDay: num(s.alertDay, -999), chainFired: !!s.chainFired, finished: !!s.finished, result: s.result && typeof s.result === 'object' ? s.result : null,
   };
@@ -66,6 +67,19 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
     if (r.days) return ok || final ? 'done' : 'holding';                         // survive until a given day
     return final ? (ok ? 'done' : 'failed') : ok ? 'holding' : 'slipping';       // judged on the last day
   }
+  // ---- light scenes: at most six in a run, and room for at least two in a long one. The pack spaces them with the
+  // `tw.lt.rest` flag (raised by each scene, lowered 24 days later); the campaign only holds or releases that flag.
+  const LIGHT_MAX = 6;
+  function paceLight(view) {
+    if (view.ended || !ctx?.sim.applyEffects) return;
+    const seen = (n) => evalCond({ flag: 'tw.lt.seen', op: '>=', x: n }); const resting = evalCond({ flag: 'tw.lt.rest' });
+    if (seen(LIGHT_MAX)) { if (!resting) ctx.sim.applyEffects([{ op: 'flag', name: 'tw.lt.rest', x: 1 }], { source: 'pacing-light' }); return; }
+    const span = plugin.config.start.maxDays || 365;
+    const behind = span > 90 && ((view.day >= 45 && !seen(1)) || (view.day >= Math.min(120, span - 30) && !seen(2)));
+    if (behind && resting) ctx.sim.applyEffects([{ op: 'flag', name: 'tw.lt.rest', x: 0 }], { source: 'pacing-light' });
+  }
+  let eggs = null;                                  // set in onStart (browser only)
+
   /** The engine settles the objectives it was given (extraObjectives); remember each verdict. */
   function trackObjectives(view, events) {
     for (const e of events || []) {
@@ -157,6 +171,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       cases: st.cf.done.map((d) => ({ ...d, title: caseById.get(d.id)?.title || null })),
       cast, counterparts, series: seriesOf(summary), history: scenario.history || null,
       cf: counterfactualOf(summary, homePopM(ctx.sim.world, 'TWN')),
+      meme: !!built.meme, ranked: !built.meme,
     };
   }
 
@@ -170,6 +185,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
     onStart(c, { restored }) {
       ctx = c;
       ui?.stage?.start(c, { restored, focus: seat() });
+      if (ui?.eggs) { try { eggs = ui.eggs(c, { state: st, evalCond }); } catch (e) { console.warn('[taiwan] eggs', e); } }
       const view = c.sim.view();
       st.alertLevel = view.national?.alert?.level ?? 0;
       if (view.ended || st.finished) { finishNow(view); return; }
@@ -197,6 +213,8 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       const lv = n.alert?.level ?? 0;
       if (lv !== st.alertLevel) { st.alertLevel = lv; st.alertDay = view.day; }
       trackObjectives(view, events);
+      paceLight(view);
+      eggs?.onDay(view);
       if (n.phase !== st.act && st.opened) {
         // phases only move forward in the story, except that a second peak is its own act
         if (n.phase > st.act || (n.phase === 4 && st.act === 3)) enterAct(n.phase, view, true); else st.act = n.phase;
@@ -228,7 +246,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
     },
 
     serialize() { return clone(st); },
-    destroy() { destroyed = true; try { ui?.stage?.destroy(); } catch (e) { console.warn(e); } },
+    destroy() { destroyed = true; try { eggs?.destroy(); } catch { /* optional */ } try { ui?.stage?.destroy(); } catch (e) { console.warn(e); } },
 
     // ---- for the HUD parts, the debrief and the tests
     state: st, scenario, plan, conclude, objectiveList,

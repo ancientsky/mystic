@@ -126,3 +126,20 @@ test('taiwan: delegating every case file is recorded and still ends', async () =
   const { out } = await s.end();
   assert.ok(out.model.cases.length >= 1 && out.model.cases.every((c) => c.delegated));
 });
+
+test('taiwan: Meme Mode is an opt-in that raises the flag, attaches its events and restores with the same content', async () => {
+  const LT = await import('../../src/data/taiwan/events-light/index.js');
+  const { world } = await worlds();
+  const built = await buildTaiwanContent({ scenarioId: SCENARIOS[0].id, posting: 'central' });
+  const pack = LT.twMemePack();
+  assert.ok(pack.defs.length >= 10); for (const l of LOCALES) assert.ok(Object.keys(pack.locales[l]).length > 0);
+  const cfg = LT.withTaiwanMemeMode(built.config, pack);
+  const content = { ...built.content, extraEvents: [...built.content.extraEvents, ...pack.defs] };
+  const plain = sim.createGame(world, { ...built.config, seed: 'm0' });
+  assert.ok(!plain.flags.meme, 'an ordinary run never carries the flag');
+  const state = sim.createGame(world, { ...cfg, seed: 'm1' });
+  assert.equal(state.flags.meme, 1);
+  assert.equal((state.xevSkipped || []).length, 0, 'no meme event was rejected by the engine');
+  const back = sim.deserialize(sim.serialize(state), content);
+  assert.equal(sim.attachContent(back, content).hashMatch, true, 'a restored meme run has the same definitions');
+});

@@ -212,3 +212,6 @@ html[data-motion='reduced'] .ax { animation: none; }
 .nd-record .cfb, .nd-versus .cfb { max-width: none; margin-top: 1rem; padding-top: .8rem; }
 .nd-record .cfb.is-compact { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
 .nd-record .cfb.is-compact .cfb-kicker, .nd-record .cfb.is-compact .cfb-note { grid-column: 1 / -1; }
+
+/* easter egg: a commander named 里長 gets a megaphone for a cursor (drawn, no image file) */
+html.egg-cursor-megaphone .hud { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 10v4h3l8 5V5L6 10H3zm14 2a4 4 0 0 0-2-3.5v7A4 4 0 0 0 17 12z' fill='%23e9c27c' stroke='%23101820' stroke-width='1'/%3E%3C/svg%3E") 4 12, auto; }

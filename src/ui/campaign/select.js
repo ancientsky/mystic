@@ -63,7 +63,7 @@ export function CampaignSelectScreen(app) {
   function stageOf(def, index) {
     const ready = def.status === 'ready';
     const seen = seenList(app, def.id).length; const total = TOTALS[def.id]; const runs = completedCount(app, def.id);
-    const opts = ready ? def.options.filter((o) => o.kind === 'choice' && Array.isArray(o.values) && o.values.length > 1).map((o) => {
+    const opts = ready ? def.options.filter((o) => o.kind === 'choice' && Array.isArray(o.values) && o.values.length > 1 && (typeof o.when !== 'function' || (() => { try { return !!o.when(app); } catch { return false; } })())).map((o) => {
       chosen[def.id] ||= {}; chosen[def.id][o.id] ??= o.values[0].id;
       return h('div', { class: 'csel-opt' }, h('span', { class: 'kicker' }, T(o.labelKey)), Segmented({ label: T(o.labelKey), options: o.values.map((v) => ({ value: v.id, label: T(v.labelKey) })), value: chosen[def.id][o.id], onChange: (v) => { chosen[def.id][o.id] = v; } }));
     }) : [];

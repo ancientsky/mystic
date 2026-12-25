@@ -25,8 +25,20 @@ async function create(app, { seed, options = {}, state }) {
   }
   const built = await S.buildTaiwanContent({ scenarioId: setup.scenario, posting: setup.posting });
   registerStrings(built.strings);
+  // Meme Mode (非正史, TAIWAN_BIBLE §5.7): an explicit opt-in, remembered in the campaign options so that a restored
+  // run attaches the same definitions again. Never ranked.
+  const meme = options.meme === 'on' || options.meme === true;
+  if (meme) {
+    try {
+      const LT = await import('../../data/taiwan/events-light/index.js');
+      const pack = LT.twMemePack(); registerStrings(pack.locales);
+      built.config = LT.withTaiwanMemeMode(built.config, pack);
+      built.content = { ...built.content, extraEvents: [...(built.content.extraEvents || []), ...pack.defs] };
+      built.meme = true;
+    } catch (e) { console.warn('[taiwan] meme pack unavailable', e); }
+  }
   if (state) await stage.preload();
-  const ui = UI.presenters(app, { kind: 'taiwan', stage, national: true, replay: { id: 'taiwan', options: { scenario: setup.scenario, posting: setup.posting } } });
+  const ui = UI.presenters(app, { kind: 'taiwan', stage, national: true, replay: { id: 'taiwan', options: { scenario: setup.scenario, posting: setup.posting, ...(meme ? { meme: 'on' } : {}) } } });
   return P.createTaiwanPlugin({ built, seed, state, ui, world });
 }
 
@@ -45,4 +57,5 @@ async function setup(app, { options = {} } = {}) {
   return { scenario: clean.scenario, posting: clean.posting };
 }
 
-registerCampaign({ id: 'taiwan', order: 40, status: 'ready', accent: 'green', glyph: 'shield', titleKey: 'taiwan.card.title', taglineKey: 'taiwan.card.tagline', descKey: 'taiwan.card.desc', metaKey: 'taiwan.card.meta', setup, create });
+registerCampaign({ id: 'taiwan', order: 40, status: 'ready', accent: 'green', glyph: 'shield', titleKey: 'taiwan.card.title', taglineKey: 'taiwan.card.tagline', descKey: 'taiwan.card.desc', metaKey: 'taiwan.card.meta', setup, create,
+  options: [{ id: 'meme', kind: 'choice', labelKey: 'taiwan.opt.meme', when: (app) => !!app.meta?.meme?.unlocked?.(), values: [{ id: 'off', labelKey: 'taiwan.opt.meme.off' }, { id: 'on', labelKey: 'taiwan.opt.meme.on' }] }] });
