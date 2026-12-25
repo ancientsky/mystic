@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ABILITIES, ABILITY_ICON, FLOOR, PART_IDS, ALL_PAIRS, scoreAbilities, scoreCase, momentsOf, foldAbilities, levelOf, speciality, reversals, fieldsOf, breakdown } from '../../src/meta/abilities.js';
 import { emptyMeta, normalize, META_VERSION } from '../../src/meta/schema.js';
 import { applyRun, applyCase, MAX_FIELD_XP } from '../../src/meta/record.js';
-import { buildResult, buildCaseResult, knowledgeMet } from '../../src/meta/result.js';
+import { buildResult, buildCaseResult, knowledgeMet, gapOf, baselineOf } from '../../src/meta/result.js';
 import { ACHIEVEMENTS, CATEGORIES, categoryOf, evaluate, nearMisses, progressOf, GLOBAL_ENDINGS } from '../../src/meta/achievements.js';
 import { createGoals, readRun, GOAL_IDS, HALF_TIME, FIELD_CAP, xpForEvent, isGrim } from '../../src/meta/goals.js';
 import { modeOf, loadModes, registerMode, endingCount } from '../../src/meta/modes.js';
@@ -14,6 +14,7 @@ import { isMemeSeed } from '../../src/meta/meme.js';
 import { challengeFor } from '../../src/meta/daily.js';
 import { RANK_XP } from '../../src/meta/progression.js';
 import * as E from '../../src/casefile/engine.js';
+import * as sim from '../../src/sim/index.js';
 import { loadLibrary } from '../../src/casefile/library.js';
 import { hasKey, setLang } from '../../src/i18n/index.js';
 import { SCENARIOS, DOCTRINES, DIFFICULTIES } from '../../src/sim/index.js';
@@ -109,4 +110,27 @@ export const HOW = {
 test('every achievement can be reached, belongs to a category, and secrets stay secret', () => {
   assert.deepEqual(Object.keys(HOW).sort(), ACHIEVEMENTS.map((a) => a.id).sort()); for (const [id, x] of Object.entries(HOW)) assert.ok(evaluate({ m: emptyMeta(), ...x }).includes(id), id);
   for (const a of ACHIEVEMENTS) assert.ok(CATEGORIES.includes(categoryOf(a.id)), a.id); const near = nearMisses(sum(), emptyMeta(), { n: 99 }); assert.ok(near.some((x) => x.id === 'detect7' && x.left === 2 && x.unit === 'day')); assert.ok(near.every((x) => !ACHIEVEMENTS.find((a) => a.id === x.id).secret)); assert.equal(progressOf('runs10', { ...emptyMeta(), totals: { runs: 4 } }).frac, 0.4);
+});
+
+test('grade and abilities agree in every mode: they rise together, and a top grade never comes with a poor page', async () => {
+  const [N, Hb, TW, SC, H, My, Cy] = await Promise.all([import('../sim/natbot.mjs'), import('../sim/histbot.mjs'), import('../campaign-tw/harness.mjs'), import('../../src/campaign/taiwan/scenarios.js'), import('../../src/data/history/index.js'), import('../mystery/play.mjs'), import('../cyber/play.mjs')]); const nat = (await TW.worlds()).world; const runs = { global: [], taiwan: [], history: [], unknown: [], phantom: [] };
+  const add = (mode, s) => { const x = scoreAbilities(mode === 'global' ? s : { ...s, config: { ...s.config, campaign: { id: mode } } }); inRange(x); const v = ABILITIES.map((id) => x[id].score).filter((n) => n != null); runs[mode].push({ s, x, n: v.length, mean: v.reduce((a, n) => a + n, 0) / v.length }); };
+  for (const sc of ['mers', 'ebola', 'measles']) for (const b of [passiveBot, sensibleBot]) add('global', runGame(world, { seed: 'c1', scenarioId: sc, difficulty: 'officer' }, b()).summary);
+  for (const sc of ['tw.sc.white_coat', 'tw.sc.twenty_one_days', 'tw.sc.southern_summer', 'tw.sc.quiet_rooms']) { const { config } = await SC.buildTaiwanContent({ scenarioId: sc }); for (const k of ['passive', 'open', 'mitigate', 'eliminate']) add('taiwan', N.playNational(nat, { ...config, seed: 'c1' }, k, { days: 400, pick: k === 'passive' ? (o) => o.at(-1) : null }).summary); }
+  for (const id of ['camp.merskorea2015', 'camp.tw.sars2003', 'camp.tw.h1n1.2009']) { const c = H.HISTORY_CAMPAIGNS.find((x) => x.id === id); for (const k of ['passive', 'policy', 'competent']) add('history', sim.summarize(Hb.playHistory(c, c.sim?.mode === 'national' ? nat : world, k, { cap: 500 }).st, c.sim?.mode === 'national' ? nat : world)); }
+  for (const p of ['a', 'd']) for (const k of ['passive', 'sound', 'quarantine']) add('unknown', My.playMystery(world, p, k).summary); for (const p of ['a', 'd']) for (const k of ['passive', 'sound', 'alarmed']) add('phantom', Cy.playCyber(world, p, k).summary);
+  for (const [mode, l] of Object.entries(runs)) {
+    const mx = l.reduce((a, r) => a + r.s.score, 0) / l.length; const my = l.reduce((a, r) => a + r.mean, 0) / l.length; const c = l.reduce((a, r) => a + (r.s.score - mx) * (r.mean - my), 0) / Math.sqrt(l.reduce((a, r) => a + (r.s.score - mx) ** 2, 0) * l.reduce((a, r) => a + (r.mean - my) ** 2, 0)); assert.ok(c > 0.5, `${mode}: r = ${c}`);
+    for (const r of l) if (r.s.grade === 'S') assert.ok(r.mean >= 55 || r.n < 4, `${mode} ${r.s.config.scenarioId}: S with mean ${r.mean}`);
+  }
+  // sitting still in a campaign that asks for decisions is not leadership either
+  for (const i of [0, 4, 8, 12]) { const { x } = runs.taiwan[i]; assert.ok(x.crisis.score < 50 && x.govern.score < 40, `passive Taiwan ${x.crisis.score} ${x.govern.score}`); }
+  assert.ok(runs.taiwan.some((r) => r.x.science.score === null), 'no vaccine in the story: science is not tested');
+  for (const r of runs.taiwan) assert.ok(!r.x.detect.parts.some((p) => ['detectDays', 'notify'].includes(p.id)) && !r.x.comms.parts.some((p) => p.id === 'infodemic') && !r.x.equity.parts.some((p) => ['fair', 'coverage'].includes(p.id)), 'no world numbers in a home score');
+});
+test('a run is compared with its own kind of mission, and a gap between grade and abilities is explained', () => {
+  const g = applyRun(emptyMeta(), keen, { now: NOW - 864e5, catalogs, hour: 12 }).m; const s = sum(MODES.taiwan); const a = applyRun(g, s, { now: NOW, catalogs, hour: 12 }); const r = buildResult(g, a.m, s, a.result, { now: NOW }); assert.ok(r.abilities.every((x) => x.was === null && x.delta === null)); const b = applyRun(a.m, s, { now: NOW, catalogs, hour: 12 }); for (const x of buildResult(a.m, b.m, s, b.result, { now: NOW }).abilities) if (x.score != null) assert.equal(x.delta, 0);
+  assert.equal(baselineOf([{ ab: [40] }, { ab: [null] }, { ab: [60] }]).detect.a, 46); const rows = (o) => ABILITIES.map((id) => ({ id, score: o[id] ?? 70, loss: 'effort', effort: o[id] < 30 ? 0.1 : 1 }));
+  assert.deepEqual(gapOf('S', rows({ crisis: 90, comms: 85, science: 20 })), { kind: 'held', by: ['crisis', 'comms'], low: 'science', idle: true }); assert.equal(gapOf('S', rows({ science: 40 })).idle, false, 'worked on without success is not unused'); assert.equal(gapOf('S', rows({})), null); assert.equal(gapOf('F', rows({})).kind, 'lost'); assert.equal(gapOf('B', rows({ science: 5 })), null);
+  for (const l of ['zh-TW', 'en', 'ja']) { setLang(l); for (const k of ['gapIdle', 'gapLow', 'gapLost']) assert.ok(hasKey(`meta.res.${k}`)); for (const id of ABILITIES) assert.ok(hasKey(`meta.abil.g.${id}`)); }
 });

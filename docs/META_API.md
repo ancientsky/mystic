@@ -30,19 +30,21 @@ Bus events: `meta:goal { goal }` when a goal is met; `meta:xp { total, by, items
 `score = round(100 · quality · (floor + (1 − floor) · effort))`
 
 * **quality**: weighted mean of the parts below that the run has data for. `ramp(v, good, bad)` is 1 at `good`, 0 at `bad`, straight between.
+* **Led runs** (national mode and every story campaign) are played mostly through decisions. Each decision is work in the field its id suggests (`DECISION_WORDS`), worth half a week next to an order's full week; targets are 60 % of the table; windows with only answered decisions count 0.4 for cadence, and `first` looks at orders.
+* **National runs read national fields only.** World-wide detection, notification, infodemic and vaccine-equity numbers are not used; home data quality, home credibility, closed-border days, privacy and home coverage take their place.
 * **effort**: separate weeks with an order in that field ÷ target (fewer in a short run), plus a little for decisions taken. Case files add 0.45 each to reasoning. For crisis decisions: 0.65 · weeks + 0.45 · decisions / 14.
 * **floor**: what a result is worth when nobody worked for it. A passive run therefore cannot score above the floor.
 * An ability with no data is `null` ("not tested"), never 0, and leaves the career value alone.
 
 | Ability | Floor | Weeks | Parts (weight) |
 |---|---|---|---|
-| detect | .35 | 6 | detectDays (3): 7→50 days · notify (1): 1→15 · respond (1): 7→35 · visible (1.5): reported ÷ true infections ÷ 0.4 · signals (1): verified ÷ all |
-| reason | .35 | 5 | cases (3): mean share of points · board (3): calibration 80→0 · ident (2): 7→75 days after detection · feeds (2): correctly judged · animal (1.5): host found by day 45→240 · source (1). Capped at 85 % without cases, board, feeds or animal |
-| comms | .30 | 8 | trust (2.5): .72→.25 · cred (1.5): .9→.3 · infodemic (1): .08→.7 · statement (2): confidence calibration · briefs (1): given in person |
+| detect | .35 | 6 | detectDays (3): 7→50 days · notify (1): 1→15 · respond (1): 7→35 · visible (1.5): reported ÷ true infections ÷ 0.4 · signals (1): verified ÷ all. National: data (2): data quality 90→40, visible, respond. Story campaigns: no detectDays; signals only if the player checked any |
+| reason | .35 | 5 | cases (3): mean share of points · board (3): calibration 80→0 · ident (2): 7→75 days after detection · feeds (2): correct ÷ judged (at least 3); unjudged feeds are not tested · animal (1.5): host found by day 45→240 · source (1). Capped at 85 % without cases, board, feeds or animal |
+| comms | .30 | 8 | trust (2.5): .72→.25 · cred (1.5): .9→.3 · infodemic (1): .08→.7 · statement (2): confidence calibration. National: cred reads `components.credibility` .95→.35 and infodemic is part of it · briefs (1): given in person |
 | care | .35 | 7 | overload (3) · lives (2) · burnout (1): peak 20→90 |
-| science | .25 | 6 | tech (2): projects ÷ (days ÷ 25, 2 to 10) · vaxday (2): 120→560 days after detection · vaxcov (1.5): ÷ .55 · trials (.5) |
-| govern | .15 | 6 | goals (1.5) · conf (1): .7→.05 · sol (1): .85→.25 · local (1.5) · ly (.75) · intl (.75) · onehealth (2): animal outbreak against the world without you, .3→1.05 · handoff (1): caught ÷ all travellers |
-| equity | .40 | 4 | coverage (2): low ÷ high income · fair (1.5) · coercion (1.5): 0→.35 · ledger (1.5) · censure (2): 1 ÷ (1 + censures) |
+| science | .25 | 6 | tech (2): projects ÷ (days ÷ 25, 2 to 10) · vaxday (2): 120→560 days after detection · vaxcov (1.5): ÷ .55 (national: scaled by the time vaccines have existed, 40–100 % over 300 days; none yet: not tested; a led run without research: not tested) · trials (.5) |
+| govern | .15 | 6 | goals (1.5, not with a hypothesis board) · conf (1): .7→.05 · sol (1): .85→.25 · local (1.5) · ly (.75) · intl (.75): 60→10 · onehealth (2): animal outbreak against the world without you, .3→1.05 · handoff (1): caught ÷ all travellers |
+| equity | .40 | 4 | coverage (2): low ÷ high income · fair (1.5) · coercion (1.5): 0→.35 · ledger (1.5) · censure (2): 1 ÷ (1 + censures). National: coercion reads closed-border days ÷ days, .2→1.4; privacy (1): 15→70. A led run with no positive evidence of fairness is capped at 85 % |
 | crisis | .12 | 8 | first (2): first act 2→28 days after detection · cadence (2.5): two-week windows with any act · flips (1): reversals within 21 days, 0→6 · lives (2) · deadline (1.5) |
 
 `lives` is the sim's own component; 0 when the run did worse than the counterfactual, 0.2 when the difference is within noise.
@@ -55,7 +57,9 @@ A **standalone case file** scores reasoning (points 4, outcome 1), crisis decisi
 
 ## 3. Result model
 
-`kind` run · case · meme; `canon`, `mode`, `daily`, `scenarioId`, `difficulty`, `endingId`, `tone`, `won`, `grade`, `score`, `days`, `dead`, `saved`, `components[{id,v}]`, `abilities[{ id, score, was, delta, avg, best, isBest, level, levelUp, parts, loss, moments }]`, `weakest { id, tip }`, `achievements[id]`, `near[{ id, left, unit } | { id, have, need, unit: 'career' }]`, `medals`, `codex` (concepts met for the first time), `records[{ id, value, old }]` (same scenario, mode and difficulty), `streaks`, `ending { isNew, have, total|null }`, `next { rank, item, need, frac }`, `last { t, diff, grade, rows }` (same scenario), `xp`, `goals`. Case files add `caseId`, `title`, `endingTitle`, `points`, `seconds`. Meme runs carry no abilities, endings, records or near misses.
+`was` and `delta` compare with earlier runs of the **same mode** only (same 30 % weighting); the first run in a mode shows no comparison. Career averages, bests and levels stay across modes.
+
+`kind` run · case · meme; `canon`, `mode`, `daily`, `scenarioId`, `difficulty`, `endingId`, `tone`, `won`, `grade`, `score`, `days`, `dead`, `saved`, `components[{id,v}]`, `abilities[{ id, score, was, delta, avg, best, isBest, level, levelUp, parts, loss, moments }]`, `weakest { id, tip }`, `gap { kind: 'held'|'lost', by: [a, b], low, idle } | null` (grade and abilities disagree: grade S/A with a mean below 60 or an ability below 45, or D/F with a mean of 60 or more), `achievements[id]`, `near[{ id, left, unit } | { id, have, need, unit: 'career' }]`, `medals`, `codex` (concepts met for the first time), `records[{ id, value, old }]` (same scenario, mode and difficulty), `streaks`, `ending { isNew, have, total|null }`, `next { rank, item, need, frac }`, `last { t, diff, grade, rows }` (same scenario), `xp`, `goals`. Case files add `caseId`, `title`, `endingTitle`, `points`, `seconds`. Meme runs carry no abilities, endings, records or near misses.
 
 ## 4. Goals
 

@@ -44,6 +44,8 @@ export const tipText = (id, part) => T(() => t(part === 'effort' || !hasKey(`met
 export const levelName = (l) => T(`meta.abil.l.${l}`);
 
 /** → component { el, destroy } */
+/** Why grade and abilities differ, in one sentence. */
+const gapLine = (g) => (g ? h('p', { class: 'rs-gap' }, icon('scales'), T(() => t(g.kind === 'lost' ? 'meta.res.gapLost' : g.idle ? 'meta.res.gapIdle' : 'meta.res.gapLow', { a: t(`meta.abil.g.${g.by[0]}`), b: t(`meta.abil.g.${g.by[1]}`), c: g.low ? t(`meta.abil.g.${g.low}`) : '' }))) : null);
 export function resultPage(app, m, { inAar = false } = {}) {
   const scope = createScope(); const tested = m.abilities.filter((a) => a.score != null); let active = m.weakest?.id ?? tested.slice().sort((a, b) => b.score - a.score)[0]?.id ?? null; const slow = reduced() ? 0 : 1;
   const section = (cls, title, ...kids) => h('section', { class: ['rs-card', cls] }, h('h2', null, title), kids);
@@ -65,7 +67,7 @@ export function resultPage(app, m, { inAar = false } = {}) {
       return h('li', { dataset: { id: a.id }, class: a.score == null && 'is-none' }, h('button', { type: 'button', class: 'rs-row', on: { click: () => { active = a.id; uiSound('ui.click'); paint(); }, focus: () => { if (active !== a.id) { active = a.id; paint(); } } } }, icon(ABILITY_ICON[a.id]), h('span', { class: 'rs-n' }, T(`meta.abil.n.${a.id}`)), h('span', { class: 'rs-bar' }, bar.el, mark), h('b', { class: 'rs-v' }, n ? n.el : '—'),
         h('span', { class: ['rs-d', a.delta > 0 && 'is-up', a.delta < 0 && 'is-down'] }, a.score == null ? T('meta.abil.untested') : a.isBest ? T('meta.res.best') : a.delta == null ? T('meta.res.first') : [h('span', { class: 'sr-only' }, T('meta.res.vsAvg')), signed(a.delta)]))); }));
     paint(); const up = m.abilities.filter((a) => a.levelUp);
-    return h('div', { class: 'rs-left' }, h('div', { class: 'rs-top' }, radarBox, h('div', null, rows, h('p', { class: 'rs-key' }, m.abilities.some((x) => x.was != null) ? h('i', { 'aria-hidden': 'true' }) : null, T(m.abilities.some((x) => x.was != null) ? 'meta.res.keyAvg' : 'meta.res.keyFirst')))), up.length ? h('p', { class: 'rs-levelup' }, icon('arrowUp'), T(() => up.map((a) => t('meta.res.levelUp', { a: t(`meta.abil.n.${a.id}`), l: t(`meta.abil.l.${a.level}`) })).join(' · '))) : null, why);
+    return h('div', { class: 'rs-left' }, gapLine(m.gap), h('div', { class: 'rs-top' }, radarBox, h('div', null, rows, h('p', { class: 'rs-key' }, m.abilities.some((x) => x.was != null) ? h('i', { 'aria-hidden': 'true' }) : null, T(m.abilities.some((x) => x.was != null) ? 'meta.res.keyAvg' : 'meta.res.keyFirst', { mode: text(modeName(m.mode)) })))), up.length ? h('p', { class: 'rs-levelup' }, icon('arrowUp'), T(() => up.map((a) => t('meta.res.levelUp', { a: t(`meta.abil.n.${a.id}`), l: t(`meta.abil.l.${a.level}`) })).join(' · '))) : null, why);
   }
 
   // ---- everything else that was earned

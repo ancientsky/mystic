@@ -29,25 +29,43 @@ const FIELD = {
 };
 const inField = (type, id) => typeof type === 'string' && FIELD[id].some((p) => (p.endsWith('.') ? type.startsWith(p) : type === p));
 /** Campaign packs use their own order names (tw.*, us.* …): they count towards the field their category or name suggests. */
-const GUESS = [[/brief|rumou?r|press|statement|hotline|comm/, 'comms'], [/test|surv|screen|sentinel|sewage|lab/, 'detect'], [/trace|investig|interview/, 'reason'], [/bed|ward|oxygen|nurse|hosp|iso/, 'care'], [/vax|vaccin|trial|drug|antivir/, 'science'], [/local|county|minist|council|summit|liaison|animal|farm|one_?health|wild/, 'govern'], [/relief|migrant|elder|remote|compens|tribe|ration/, 'equity']];
+const GUESS = [[/^cyber\.(lv\.(counter|prebunk|takedown|deny)|say)/, 'comms'], [/^cyber\.(lv\.(callback|records|coc|poison)|ch\.)/, 'reason'], [/^cyber\.lv\.(sentinel|field|auth|cert)/, 'detect'], [/^cyber\.lv\.(platform|regulator|phone)/, 'govern'], [/^cyber\.lv\.(protect|hold)/, 'equity'], [/^cyber\.inc\.hosp/, 'care'], [/brief|rumou?r|press|statement|hotline|comm/, 'comms'], [/test|surv|screen|sentinel|sewage|lab/, 'detect'], [/trace|investig|interview/, 'reason'], [/bed|ward|oxygen|nurse|hosp|iso/, 'care'], [/vax|vaccin|trial|drug|antivir/, 'science'], [/local|county|minist|council|summit|liaison|animal|farm|one_?health|wild/, 'govern'], [/relief|migrant|elder|remote|compens|tribe|ration/, 'equity']];
 const KNOWN = new RegExp('^(' + ['surv', 'intel', 'team', 'npi', 'travel', 'hs', 'rd', 'vax', 'comms', 'gov', 'nat', 'board', 'info', 'rsv'].join('|') + ')\\.');
 const FIELDS = new Map();
 export const fieldsOf = (type) => { if (!FIELDS.has(type)) { if (FIELDS.size > 500) FIELDS.clear(); FIELDS.set(type, readFields(type)); } return FIELDS.get(type); };
 const readFields = (type) => { const out = ABILITIES.filter((id) => inField(type, id)); if (!out.length && typeof type === 'string' && !KNOWN.test(type)) { const g = GUESS.find(([re]) => re.test(type)); out.push(g ? g[1] : 'crisis'); } return out; };
 
+/** Which competence a decision exercises, read from its id and the option taken. Crisis decisions get every decision on top of this. */
+const DECISION_WORDS = [
+  ['comms', /press|rumou?r|leak|media|statement|brief|publish|candid|transparen|apolog|debunk|disinfo|pundit|report(er|age)|correction|dashboard|cross-post|sentence|debunk|deepfake|censor|first-message|panic|\.lt_|\.cb_|radio|name_system|miracle|cure/],
+  ['equity', /migrant|elder|remote|tribe|tribal|indigen|stigma|relief|equity|poor|worker|prison|home_?less|care_?home|ltc|privacy|doxxed|vip|priority|compens|amnesty|dormitory|interpret|language|hakka|leprosy|interloper|\.f2_pe|\.f2_st|\.r_ea|voucher|donat/],
+  ['care', /ward|bed|hosp|nurse|nursing|oxygen|triage|icu|ambul|hcw|picu|er$|dialysis|surge|steroid|medevac|backlog|capacity|mask|supply|clinic|psych|\.f2_ca|blackout/],
+  ['science', /vax|vaccin|vaccine|trial|drug|sequence|sero|antivir|tamiflu|eua|aefi|autopsy|research/],
+  ['govern', /county|mayor|minist|summit|council|farm|animal|cull|legis|budget|joint|hearing|\.co_|command|mandate|declare|who_|wha_|vet-|pets|dockers|turf|ally|neighbour|international|two_bureaus|h5_/],
+  ['reason', /trace|source|origin|cluster|interview|chain|casefile|casedef|case_def|define|attribution|claim|verify|registry|\.f_|\.fd_|\.f2_|\.ec_|specimens|day-?\d/],
+  ['detect', /test|screen|sentinel|sewage|wastewater|surveill|report|pcr|border|crew|cruise|port|airline|flight|checkin/],
+];
+const DECIDED = new Map();
+const decisionField = (e) => { const k = `${e.event} ${e.choice}`; if (!DECIDED.has(k)) { if (DECIDED.size > 2000) DECIDED.clear(); const on = (x) => DECISION_WORDS.find(([, re]) => re.test(x))?.[0]; DECIDED.set(k, on(`${e.event}`) ?? on(`${e.choice}`) ?? 'crisis'); } return DECIDED.get(k); };
+
 /** The numbers the formulas read, taken from a Summary (or a mid-run one) once. */
 export function factsOf(s, { cases = [] } = {}) {
   const st = s?.stats ?? {}; const n = s?.national ?? null; const tl = Array.isArray(s?.timeline) ? s.timeline : []; const days = Math.max(0, s?.days ?? 0); const det = s?.sevenOneSeven?.detectDays;
-  const orders = tl.filter((e) => e?.kind === 'action'); const decisions = tl.filter((e) => e?.kind === 'decision');
+  const orders = tl.filter((e) => e?.kind === 'action' && !/^cyber\.adj\./.test(e.type ?? '')); const decisions = tl.filter((e) => e?.kind === 'decision');
   const found = tl.find((e) => e?.kind === 'detected')?.day ?? (fin(det) ? Math.min(det, days) : null); const spread = (n?.infections ?? s?.infections?.actual ?? 0) > 0;
   const weeks = {}; for (const id of ABILITIES) weeks[id] = new Set();
   for (const e of orders) for (const id of fieldsOf(e.type)) weeks[id].add(Math.floor(e.day / 7));
+  // a country's command centre and the story campaigns are led through decisions: each one is work in its field
+  const led = !!(n || s?.campaign || s?.config?.campaign); const asked = {}; for (const id of ABILITIES) asked[id] = new Set(); if (led) for (const e of decisions) { asked[decisionField(e)].add(Math.floor(e.day / 7)); asked.crisis.add(Math.floor(e.day / 7)); }
+  // answering what lands on the desk is work, but half as much as acting unasked
+  const work = {}; for (const id of ABILITIES) work[id] = weeks[id].size + 0.5 * [...asked[id]].filter((w) => !weeks[id].has(w)).length;
   const acted = [...orders, ...decisions].map((e) => e.day); const respDays = found == null ? 0 : Math.max(0, days - found);
-  return { s, st, n, tl, days, det, found, spread, orders, decisions, weeks, acted, respDays, cases: cases.filter((c) => fin(c?.pct)) };
+  return { s, st, n, tl, days, det, found, spread, orders, decisions, weeks, work, acted, led, respDays, cases: cases.filter((c) => fin(c?.pct)) };
 }
 /** Share of the two-week windows after detection in which the player did anything at all. */
 function cadence(f) {
-  if (f.found == null || f.respDays < 14) return null; const N = Math.min(26, Math.floor(f.respDays / 14)); const hit = new Set(f.acted.filter((d) => d >= f.found).map((d) => Math.floor((d - f.found) / 14))); let k = 0; for (let i = 0; i < N; i++) if (hit.has(i)) k++; return k / N;
+  if (f.found == null || f.respDays < 14) return null; const N = Math.min(26, Math.floor(f.respDays / 14)); const win = (l) => new Set(l.filter((e) => e.day >= f.found).map((e) => Math.floor((e.day - f.found) / 14)));
+  const own = win(f.orders); const asked = win(f.decisions); let k = 0; for (let i = 0; i < N; i++) k += own.has(i) ? 1 : asked.has(i) ? (f.led ? 0.4 : 1) : 0; return k / N;
 }
 /** Reversals: measures turned up and then down again (or back) inside three weeks, in the same place. */
 export function reversals(orders) {
@@ -61,37 +79,39 @@ export function reversals(orders) {
   return { n, seen };
 }
 
+/** Coverage at home. What can be expected grows with the time vaccines have existed; before that there is nothing to judge. */
+const vaxNat = (f) => { const h = f.s?.history; const i = h?.vax && h.d ? h.vax.findIndex((x) => x > 0.001) : -1; const day = i >= 0 ? h.d[i] : fin(f.st.vaxDay) && f.st.vaxDay > 0 ? f.st.vaxDay : null; if (day == null && !(f.n.vaxCoverage > 0.005)) return null; return f.days - (day ?? 0) < 45 && !(f.n.vaxCoverage > 0.05) ? null : clamp(f.n.vaxCoverage / (0.55 * clamp((f.days - (day ?? 0)) / 300, 0.4, 1))); };
 /** part: [id, weight, value(f) → 0..1 or null, hidden?]. `hidden` parts read what only the epilogue may show, so a mid-run reading leaves them out. */
 const M = (f) => f.s?.meters ?? {}; const sum717 = (f) => f.s?.sevenOneSeven ?? {};
 const PARTS = {
   detect: [
-    ['detectDays', 3, (f) => (fin(f.det) ? ramp(f.det, 7, 50) : f.spread && f.days > 20 ? 0 : null), true],
-    ['notify', 1, (f) => (fin(f.det) ? ramp(sum717(f).notifyDays, 1, 15) ?? (f.respDays > 14 ? 0 : null) : null)], ['respond', 1, (f) => (fin(f.det) ? ramp(sum717(f).respondDays, 7, 35) ?? (f.respDays > 35 ? 0 : null) : null)],
-    ['visible', 1.5, (f) => { const a = f.n?.infections ?? f.s?.infections?.actual; const r = f.n?.reportedCases ?? f.s?.infections?.reported; return fin(a) && fin(r) && a >= 50 ? clamp(r / a / 0.4) : null; }, true], ['signals', 1, (f) => ratio(f.st.signalsVerified, f.st.signalsMissed), true]],
+    ['detectDays', 3, (f) => (f.led ? null : fin(f.det) ? ramp(f.det, 7, 50) : f.spread && f.days > 20 ? 0 : null), true],
+    ['notify', 1, (f) => (f.n ? null : fin(f.det) ? ramp(sum717(f).notifyDays, 1, 15) ?? (f.respDays > 14 ? 0 : null) : null)], ['respond', 1, (f) => (fin(f.det) ? ramp(sum717(f).respondDays, 7, 35) ?? (f.respDays > 35 && !f.led ? 0 : null) : null)],
+    ['visible', 1.5, (f) => { const a = f.n?.infections ?? f.s?.infections?.actual; const r = f.n?.reportedCases ?? f.s?.infections?.reported; return fin(a) && fin(r) && a >= 50 ? clamp(r / a / 0.4) : null; }, true], ['data', 2, (f) => ramp(f.n?.meters?.data, 90, 40)], ['signals', 1, (f) => (f.led && !(f.st.signalsVerified > 0) ? null : ratio(f.st.signalsVerified, f.st.signalsMissed)), true]],
   reason: [
     ['cases', 3, (f) => mean(f.cases.map((c) => clamp(c.pct)))], ['board', 3, (f) => (fin(f.s?.board?.calibration) ? ramp(f.s.board.calibration, 80, 0) : null), true],
     ['ident', 2, (f) => { const e = f.tl.find((x) => x.kind === 'identified'); return e ? ramp(e.day - (f.found ?? e.day), 7, 75) : f.found != null && f.respDays > 75 ? 0 : null; }],
-    ['feeds', 2, (f) => { const a = f.s?.info?.feeds; return a?.length ? a.filter((x) => x.assessedCorrectly).length / a.length : null; }, true], ['animal', 1.5, (f) => (f.s?.reservoir ? (fin(f.s.reservoir.foundDay) && f.s.reservoir.foundDay >= 0 ? ramp(f.s.reservoir.foundDay, 45, 240) : 0) : null), true],
+    ['feeds', 2, (f) => { const a = (f.s?.info?.feeds ?? []).filter((x) => x.assessed !== 'unverified'); return a.length ? a.filter((x) => x.assessedCorrectly).length / Math.max(3, a.length) : null; }, true], ['animal', 1.5, (f) => (f.s?.reservoir ? (fin(f.s.reservoir.foundDay) && f.s.reservoir.foundDay >= 0 ? ramp(f.s.reservoir.foundDay, 45, 240) : 0) : null), true],
     ['source', 1, (f) => { const x = f.s?.flags ?? {}; return x.origin_probe || x.published_origin || x.sero || f.tl.some((e) => e.kind === 'tech_done' && e.tech === 'oh.source') ? 1 : null; }]],
   comms: [
-    ['trust', 2.5, (f) => ramp(f.n?.trust ?? M(f).trust, 0.72, 0.25)], ['cred', 1.5, (f) => ramp(M(f).credibility, 0.9, 0.3)], ['infodemic', 1, (f) => ramp(M(f).infodemic, 0.08, 0.7)],
+    ['trust', 2.5, (f) => ramp(f.n?.trust ?? M(f).trust, 0.72, 0.25)], ['cred', 1.5, (f) => (f.n ? ramp(f.s?.components?.credibility, 0.95, 0.35) : ramp(M(f).credibility, 0.9, 0.3))], ['infodemic', 1, (f) => (f.n ? null : ramp(M(f).infodemic, 0.08, 0.7))],
     ['statement', 2, (f) => (fin(f.s?.info?.calibration) ? clamp(f.s.info.calibration / 100) : null), true], ['briefs', 1, (f) => { const n = f.n?.briefing; return n?.total > 0 ? clamp(n.inPerson / n.total) : null; }]],
   care: [
     ['overload', 3, (f) => (f.n ? ramp(f.n.hospOverloadDays, 0, 45) : fin(f.st.overloadDays) && f.found != null ? 0.5 * ramp(f.st.overloadDays, 0, 120) + 0.5 * ramp(f.st.peakOverPop ?? f.st.peakOverload / 60, 0, 0.12) : null)],
     ['lives', 2, (f) => livesOf(f), true], ['burnout', 1, (f) => ramp(f.n?.peakBurnout, 20, 90)]],
   science: [
-    ['tech', 2, (f) => (fin(f.st.techDone) && !(f.n && !f.st.techDone && !f.orders.some((e) => /^rd\./.test(e.type))) ? clamp(f.st.techDone / clamp(f.days / 25, 2, 10)) : null)], ['vaxday', 2, (f) => (fin(f.st.vaxDay) && f.st.vaxDay > 0 && f.found != null ? ramp(f.st.vaxDay - f.found, 120, 560) : !f.n && f.respDays > 420 ? 0 : null)],
-    ['vaxcov', 1.5, (f) => { const v = f.n ? f.n.vaxCoverage : f.st.vaccineCoverage; return fin(v) && (v > 0.005 || fin(f.st.vaxDay)) ? clamp(v / 0.55) : null; }], ['trials', 0.5, (f) => (f.st.trialsFailed > 0 || f.st.techDone > 0 ? ratio(f.st.techDone, f.st.trialsFailed) : null)]],
+    ['tech', 2, (f) => (fin(f.st.techDone) && !(f.led && !f.st.techDone && !f.orders.some((e) => /^rd\./.test(e.type))) ? clamp(f.st.techDone / clamp(f.days / 25, 2, 10)) : null)], ['vaxday', 2, (f) => (fin(f.st.vaxDay) && f.st.vaxDay > 0 && f.found != null ? ramp(f.st.vaxDay - f.found, 120, 560) : !f.led && f.respDays > 420 ? 0 : null)],
+    ['vaxcov', 1.5, (f) => { if (f.n) return vaxNat(f); const v = f.st.vaccineCoverage; return fin(v) && (v > 0.005 || fin(f.st.vaxDay)) ? clamp(v / 0.55) : null; }], ['trials', 0.5, (f) => (f.st.trialsFailed > 0 || f.st.techDone > 0 ? ratio(f.st.techDone, f.st.trialsFailed) : null)]],
   govern: [
-    ['goals', 1.5, (f) => ratio(f.st.objectivesDone, f.st.objectivesFailed)], ['conf', 1, (f) => ramp(M(f).confidence, 0.7, 0.05)], ['sol', 1, (f) => (f.n ? null : ramp(M(f).solidarity, 0.85, 0.25))],
-    ['local', 1.5, (f) => ramp(f.n?.meters?.local, 75, 20)], ['ly', 0.75, (f) => ramp(f.n?.meters?.ly, 70, 20)], ['intl', 0.75, (f) => ramp(f.n?.meters?.intl, 70, 15)],
+    ['goals', 1.5, (f) => (f.s?.board ? null : ratio(f.st.objectivesDone, f.st.objectivesFailed))], ['conf', 1, (f) => ramp(M(f).confidence, 0.7, 0.05)], ['sol', 1, (f) => (f.n ? null : ramp(M(f).solidarity, 0.85, 0.25))],
+    ['local', 1.5, (f) => ramp(f.n?.meters?.local, 75, 20)], ['ly', 0.75, (f) => ramp(f.n?.meters?.ly, 70, 20)], ['intl', 0.75, (f) => ramp(f.n?.meters?.intl, 60, 10)],
     ['onehealth', 2, (f) => { const r = f.s?.reservoir; return r && r.counterfactual?.final > 0 ? ramp(r.actual?.final / r.counterfactual.final, 0.3, 1.05) : null; }, true], ['handoff', 1, (f) => (f.s?.handoff ? ratio(f.s.handoff.caught, f.s.handoff.missed) : null), true]],
   equity: [
-    ['coverage', 2, (f) => (f.st.vaccineCoverage > 0.01 && f.st.coverageHighIncome > 0 && !f.n ? clamp(f.st.coverageLowIncome / f.st.coverageHighIncome) : null)], ['fair', 1.5, (f) => (fin(f.s?.components?.equity) ? clamp(f.s.components.equity) : null)],
-    ['coercion', 1.5, (f) => ramp(f.st.coercion ?? null, 0, 0.35)], ['ledger', 1.5, (f) => { const l = f.s?.ledger; return l ? ratio((l.equity ?? 0) + (l.candour ?? 0), (l.shortcuts ?? 0) + (l.silence ?? 0) + (l.favours ?? 0)) : null; }],
+    ['coverage', 2, (f) => (f.st.vaccineCoverage > 0.01 && f.st.coverageHighIncome > 0 && !f.n ? clamp(f.st.coverageLowIncome / f.st.coverageHighIncome) : null)], ['fair', 1.5, (f) => (!f.n && (!f.led || f.st.vaccineCoverage > 0.01) && fin(f.s?.components?.equity) ? clamp(f.s.components.equity) : null)],
+    ['coercion', 1.5, (f) => (f.n ? ramp(f.n.closedDays / Math.max(30, f.days), 0.2, 1.4) : ramp(f.st.coercion ?? null, 0, 0.35))], ['privacy', 1, (f) => ramp(f.n?.meters?.priv, 15, 70)], ['ledger', 1.5, (f) => { const l = f.s?.ledger; return l ? ratio((l.equity ?? 0) + (l.candour ?? 0), (l.shortcuts ?? 0) + (l.silence ?? 0) + (l.favours ?? 0)) : null; }],
     ['censure', 2, (f) => { const c = f.s?.replay?.censures; return c ? 1 / (1 + Object.values(c).reduce((a, b) => a + (Number(b) || 0), 0)) : null; }]],
   crisis: [
-    ['first', 2, (f) => { if (f.found == null) return null; const d = f.acted.filter((x) => x >= f.found); return d.length ? ramp(Math.min(...d) - f.found, 2, 28) : f.respDays > 5 ? 0 : null; }], ['cadence', 2.5, cadence],
+    ['first', 2, (f) => { if (f.found == null) return null; const d = (f.led ? f.orders.map((e) => e.day) : f.acted).filter((x) => x >= f.found); return d.length ? ramp(Math.min(...d) - f.found, 2, 28) : f.respDays > 5 ? 0 : null; }], ['cadence', 2.5, cadence],
     ['flips', 1, (f) => { const r = reversals(f.orders); return r.seen >= 2 ? ramp(r.n, 0, 6) : null; }], ['lives', 2, (f) => livesOf(f), true], ['deadline', 1.5, (f) => { const c = f.cases.filter((x) => x.clock); return c.length ? mean(c.map((x) => (x.timedOut ? 0 : 1))) : null; }]],
 };
 /** Lives saved against the world without you. "On a par with doing nothing" is worth little; worse is worth nothing. */
@@ -101,9 +121,10 @@ export const partsOf = (id) => PARTS[id].map(([pid, w, , hidden]) => ({ id: pid,
 
 /** Effort 0..1: separate weeks of work, a little for decisions taken, and case-file investigations for reasoning. */
 export function effortOf(f, id) {
-  const want = clamp(TARGET[id], 2, Math.max(2, Math.ceil(f.days / 21))); let e = f.weeks[id].size / want;
-  const taken = clamp(f.decisions.length / 14);
-  if (id === 'crisis') e = 0.65 * clamp(e) + 0.45 * taken; else if (f.n || f.s?.campaign) e += (id === 'govern' || id === 'equity' || id === 'comms' ? 0.45 : 0.3) * taken; else e += 0.15 * taken;
+  // led runs have fewer orders to give and many decisions to take; the target shrinks, and holding the chair counts a little everywhere
+  const want = clamp(TARGET[id] * (f.led ? 0.6 : 1), 2, Math.max(2, Math.ceil(f.days / 21))); let e = f.work[id] / want;
+  const taken = clamp(f.decisions.length / clamp(f.days / 20, 4, 14));
+  if (id === 'crisis') e = 0.65 * clamp(e) + 0.45 * taken; else e += (f.led ? 0.2 : 0.15) * taken;
   if (id === 'reason') e += f.cases.length * 0.45;
   return clamp(e);
 }
@@ -115,7 +136,7 @@ export function scoreAbilities(s, { cases = [], fog = false } = {}) {
     const parts = []; for (const [pid, w, fn, hidden] of PARTS[id]) { if (fog && hidden) continue; let v = null; try { v = fn(f); } catch { v = null; } if (fin(v)) parts.push({ id: pid, v: clamp(v), w }); }
     const W = parts.reduce((a, p) => a + p.w, 0); const effort = effortOf(f, id); if (!W || (f.days < 1 && !f.cases.length)) { out[id] = { score: null, quality: null, effort, parts, loss: null }; continue; }
     // reasoning that was never tested on a case, a hypothesis board or a suspect data feed tops out at 85
-    const cap = id === 'reason' && !fog && !parts.some((p) => ['cases', 'board', 'feeds', 'animal'].includes(p.id)) ? 0.85 : 1;
+    const cap = id === 'reason' && !fog && !parts.some((p) => ['cases', 'board', 'feeds', 'animal'].includes(p.id)) ? 0.85 : id === 'equity' && f.led && !parts.some((p) => ['coverage', 'fair', 'ledger', 'censure'].includes(p.id)) ? 0.85 : 1;
     const quality = cap * parts.reduce((a, p) => a + p.w * p.v, 0) / W; const k = FLOOR[id] + (1 - FLOOR[id]) * effort;
     let loss = 'effort'; let most = quality * (1 - k); for (const p of parts) { const x = (p.w / W) * (1 - p.v) * k; if (x > most + 1e-9) { most = x; loss = p.id; } }
     out[id] = { score: Math.round(100 * clamp(quality * k)), quality, effort, parts, loss: most < 0.03 ? null : loss };
@@ -141,8 +162,6 @@ function around(h, key, day, span = 14) {
   const d = h?.d; const a = h?.[key]; const w = h?.w; if (!d?.length || !a) return null; const get = (lo, hi) => { let x = 0; let n = 0; for (let i = 0; i < d.length; i++) if (d[i] > lo && d[i] <= hi && fin(a[i])) { x += a[i] / (['inf', 'dth', 'rep'].includes(key) ? w?.[i] || 1 : 1); n++; } return n ? x / n : null; };
   const b = get(day - 7, day); const e = get(day + span - 7, day + span); return b == null || e == null ? null : { from: b, to: e };
 }
-const DECISION_WORDS = [['comms', /press|rumou?r|leak|media|statement|brief|publish|candid|transparen|apolog|debunk/], ['equity', /migrant|elder|remote|tribe|indigen|stigma|relief|equity|poor|worker|prison|home_?less|care_?home/], ['care', /ward|bed|hosp|nurse|oxygen|triage|icu|ambul/], ['science', /vax|vaccin|trial|drug|sequence|sero/], ['govern', /county|mayor|minist|summit|council|farm|animal|cull|legis|budget|joint/], ['reason', /trace|source|origin|cluster|interview|chain|casefile/], ['detect', /test|screen|sentinel|sewage|surveill|report/]];
-const decisionField = (e) => DECISION_WORDS.find(([, re]) => re.test(`${e.event} ${e.choice}`))?.[0] ?? 'crisis';
 /** One case more or less is chance, not an effect. */
 const tiny = (k, a) => ['cases', 'deaths', 'reported'].includes(k) && Math.max(a.from, a.to) < 10;
 /**
