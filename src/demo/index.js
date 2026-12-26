@@ -66,7 +66,7 @@ function createDemo(app, { program: first = 'global', pace: paceId = 'full', loo
   const topModal = () => $$('.modal-backdrop:not(.is-closing)').pop() ?? null;
   async function step() {
     if ($('.fatal')) { stop(); return; }
-    if (document.documentElement.dataset.cine === 'on') { say('demo.now.film'); if (P.film && now() - filmFrom > P.film && !/^ending:/.test(filmId ?? '')) app.cine?.skip?.(); await wait(0.4); return; }
+    if (document.documentElement.dataset.cine === 'on') { hand.hide(); say('demo.now.film'); if (P.film && now() - filmFrom > P.film && !/^ending:/.test(filmId ?? '')) app.cine?.skip?.(); await wait(0.4); return; }
     const modal = topModal(); if (modal) { await onModal(modal); return; }
     if ($('.cbeat')) { say('demo.now.story'); await wait(0.4); return; }
     if ($('.ctitle')) { await wait(0.4); return; }
