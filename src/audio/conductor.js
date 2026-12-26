@@ -5,7 +5,7 @@
 import { DRIVES, FORMS, arrange } from './arrange.js';
 import { KEYS, MOODS, chooseCue, eraFor } from './cues.js';
 import { THEMES } from './themes.js';
-import { clamp, db, lerp } from './util.js';
+import { clamp, db, lerp, soon } from './util.js';
 
 const RANK = { crisis: 3, tension: 2, phantom: 2 };
 const rank = (m) => RANK[m] ?? (m ? 1 : 0);
@@ -13,6 +13,7 @@ const STEP = 0.25;               // beats per scheduling step
 /** Level trims in dB by form: intimate cues are brought forward, as a scoring mixer would. */
 const LIFT = { solo: 3, air: 5, chamber: 3, elegiac: 3, broken: 2, full: 0, triumphant: -0.5 };
 const FORWARD = { taiwan: 3.5, investigator: 2.5, unknown: 1, loss: 1.5 }; // thinly scored themes
+const SAFE = 0.25;               // seconds always scheduled at once
 const HOLD_LIMIT = 24;           // seconds a fermata may last before the music moves on by itself
 
 export function createConductor(ctx, orch, mixer, rnd) {
@@ -37,6 +38,7 @@ export function createConductor(ctx, orch, mixer, rnd) {
   let hold = null;               // { from, notes } during a fermata
   let signalled = false;
   let calm = false;
+  let rejoins = 0;
   const history = [];
   const log = [];
 
@@ -248,7 +250,7 @@ export function createConductor(ctx, orch, mixer, rnd) {
       if (s.theme !== undefined && s.theme !== theme) { theme = s.theme && Object.hasOwn(THEMES, s.theme) ? s.theme : null; next = null; }
       if (s.era !== undefined) { const e = eraFor(s.era); if (e !== era) { era = e; orch.setEra(e); next = null; } }
       if (s.mood === null || s.mood === 'none') {
-        const t = ctx.currentTime + 0.05;
+        const t = soon(ctx, 0.03);
         releaseAll(t, 0.9);
         mixer.setSurface(false);
         mood = pending = cue = next = hold = null;
@@ -258,7 +260,7 @@ export function createConductor(ctx, orch, mixer, rnd) {
     /** Audition or cutscene use: one theme in one form, from the top. */
     playCue({ theme: id, form: f = 'chamber', drive = 'none', key = 0, bpm, intensity = 0.7, once: single = true }) {
       if (!Object.hasOwn(THEMES, id) || !FORMS.includes(f) || !DRIVES.includes(drive)) return 0;
-      const t = Math.max(ctx.currentTime + 0.08, 0);
+      const t = soon(ctx, 0.06);
       releaseAll(t, 0.4);
       mood = drive === 'none' ? 'hope' : drive === 'siege' ? 'crisis' : 'tension';
       pending = null; hold = null; once = single; x = target = intensity;
@@ -273,8 +275,11 @@ export function createConductor(ctx, orch, mixer, rnd) {
     },
     tick(now, horizon) {
       if (!mood && !pending) return;
-      if (nextT < now) nextT = now + 0.05; // first start, or the page stalled: rejoin, never burst
+      if (nextT < now) { if (nextT) rejoins++; nextT = soon(ctx, 0.04); } // first start, or the page stalled: rejoin, never burst
+      let steps = 0;
       while (nextT < now + horizon) {
+        // Refill a long look-ahead over several ticks: a quarter second is safe, the rest can wait its turn.
+        if (nextT > now + SAFE && ++steps > 2) return;
         if (hold?.since) {
           if (pending) { enter(nextT); continue; }
           if (hold.done || nextT - hold.since > HOLD_LIMIT) {
@@ -306,9 +311,9 @@ export function createConductor(ctx, orch, mixer, rnd) {
       if (on) { if (mood && !hold && cue) hold = {}; } else if (hold) { if (hold.since) hold.done = true; else hold = null; }
     },
     stinger(kind) {
-      if (!mood) { stinger(kind, ctx.currentTime + 0.05); return; }
+      if (!mood) { stinger(kind, soon(ctx, 0.03)); return; }
       const wait = cue && !hold?.since ? (Math.ceil(beat) - beat) * spb : 0; // on the next beat
-      stinger(kind, Math.max(ctx.currentTime + 0.03, nextT + wait));
+      stinger(kind, Math.max(soon(ctx, 0.02), nextT + wait));
     },
     /** Pitch classes sounding now, so effects can agree with the harmony. */
     harmony() {
@@ -320,7 +325,7 @@ export function createConductor(ctx, orch, mixer, rnd) {
     log,
     info: () => ({
       mood, pending, intensity: x, era, theme: cue?.id ?? null, form: cue?.form ?? null, drive: cue?.drive ?? null, key: cue?.key ?? 0,
-      bar: cue ? Math.floor(beat / cue.meter) + 1 : 0, bars: cue?.bars ?? 0, bpm: Math.round(60 / spb), holding: !!hold?.since, resting: !!mood && !cue,
+      bar: cue ? Math.floor(beat / cue.meter) + 1 : 0, bars: cue?.bars ?? 0, bpm: Math.round(60 / spb), holding: !!hold?.since, resting: !!mood && !cue, rejoins,
     }),
   };
 }

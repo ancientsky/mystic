@@ -8,7 +8,7 @@
 //                                                                                              master
 //   destination ← analyser ← ceiling ← limiter ← output mode (cinema, headphones, night, small) ─┘
 
-import { ceilingCurve, db, glide, impulseResponse, tanhCurve } from './util.js';
+import { ceilingCurve, db, glide, impulseResponse, soon, tanhCurve } from './util.js';
 
 /** Sliders: half way still feels like half as loud. */
 export const taper = (v) => (v <= 0 ? 0 : v ** 0.75);
@@ -63,10 +63,12 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
   const night = gain(0, nightComp);
   const modeOut = gain(1);
   modeOut.connect(straight);
-  modeOut.connect(night);
+  let nightOn = false; // patched in on first use: a compressor costs the same when nobody hears it
   const presence = filter('peaking', 2600, modeOut, 0.7, 0);
   const shelf = filter('lowshelf', 110, presence, 1, 0);
-  const cut = filter('highpass', 18, shelf);
+  // Light: phone loudspeakers cannot play the bottom octave; asked to, they rattle.
+  const floor = light ? 60 : 18;
+  const cut = filter('highpass', floor, shelf);
   const modeIn = gain(1, cut);
   // Headphone crossfeed: each ear hears a little of the other side, late and dull, as in a room.
   let cross = null;
@@ -101,7 +103,8 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
     modeIn.connect(lp); lp.connect(sh); sh.connect(bp); bp.connect(g); g.connect(presence);
     exciter = [lp, sh, bp, g];
   };
-  const master = gain(0, modeIn);
+  // Light keeps more room under the limiter, so that it only ever catches accidents.
+  const master = gain(0, light ? gain(db(-3), modeIn) : modeIn);
 
   // --- music ---
   const hitDuck = gain(1, master);
@@ -161,7 +164,7 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
       src.connect(record);
       src.start();
     }
-    if (record) glide(record.gain, level * 0.5, ctx.currentTime, 0.4);
+    if (record) glide(record.gain, level * 0.5, soon(ctx), 0.4);
   };
 
   const convolver = (ir, wet, dest) => {
@@ -171,33 +174,39 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
     return c;
   };
   // Scoring stage: early reflections and wood, which is what makes separate recordings share a room.
-  const stage = filter('highpass', 110, convolver({ seconds: 0.8, t60: 0.75, predelay: 0.007, bloom: 0.012, bright: 0.5, dark: 0.1, early: 16 }, light ? 0.8 : 0.62, music));
+  // Light: half a second. Long convolutions are the first thing a phone's audio thread cannot finish in time.
+  const stage = filter('highpass', 110, convolver({ seconds: light ? 0.5 : 0.8, t60: light ? 0.7 : 0.75, predelay: 0.007, bloom: 0.012, bright: 0.5, dark: 0.1, early: 16 }, light ? 0.8 : 0.62, music));
   // Large hall, low end kept out so basses and drums stay defined.
   const hall = light ? stage : filter('highpass', 180, convolver({ seconds: 2.7, t60: 2.7, predelay: 0.03, bloom: 0.07, bright: 0.5, dark: 0.045, early: 10 }, 0.85, music));
 
   // Ping-pong: the send enters left, crosses to right, returns through a low-pass.
-  const delay = filter('highpass', 250);
-  const dl = ctx.createDelay(2);
-  const dr = ctx.createDelay(2);
-  dl.delayTime.value = dr.delayTime.value = 0.45;
-  const merge = ctx.createChannelMerger(2);
-  const damp = filter('lowpass', 3200);
-  const mono = gain(1, dl);
-  mono.channelCount = 1;
-  mono.channelCountMode = 'explicit';
-  chain(delay, mono);
-  dl.connect(dr);
-  dr.connect(damp);
-  damp.connect(gain(0.36, dl));
-  dl.connect(merge, 0, 0);
-  dr.connect(merge, 0, 1);
-  merge.connect(gain(0.7, music));
+  let delay = null;
+  let dl = null;
+  let dr = null;
+  if (!light) {
+    delay = filter('highpass', 250);
+    dl = ctx.createDelay(2);
+    dr = ctx.createDelay(2);
+    dl.delayTime.value = dr.delayTime.value = 0.45;
+    const merge = ctx.createChannelMerger(2);
+    const damp = filter('lowpass', 3200);
+    const mono = gain(1, dl);
+    mono.channelCount = 1;
+    mono.channelCountMode = 'explicit';
+    chain(delay, mono);
+    dl.connect(dr);
+    dr.connect(damp);
+    damp.connect(gain(0.36, dl));
+    dl.connect(merge, 0, 0);
+    dr.connect(merge, 0, 1);
+    merge.connect(gain(0.7, music));
+  }
 
   // --- sfx ---
   const sfxVol = gain(0, master);
   const sfx = comp(-12, 3, 6, 0.004, 0.14, sfxVol);
   const room = convolver({ seconds: 0.55, t60: 0.42, predelay: 0.004, bloom: 0.004, bright: 0.6, dark: 0.12, early: 12 }, 1, sfx);
-  const plate = filter('highpass', 100, convolver({ seconds: light ? 1.4 : 2.6, t60: light ? 1.3 : 2.3, predelay: 0.015, bloom: 0.02, bright: 0.7, dark: 0.07, early: 6 }, 1, sfx));
+  const plate = light ? gain(1.2, room) : filter('highpass', 100, convolver({ seconds: 2.6, t60: 2.3, predelay: 0.015, bloom: 0.02, bright: 0.7, dark: 0.07, early: 6 }, 1, sfx));
 
   // --- ambience and voice ---
   const ambDuck = gain(1, master);
@@ -210,7 +219,7 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
   const vols = { ...DEFAULT_VOLUMES };
   let muted = false;
   const apply = () => {
-    const t = ctx.currentTime;
+    const t = soon(ctx);
     glide(master.gain, muted ? 0 : taper(vols.master), t);
     glide(musicVol.gain, taper(vols.music), t);
     glide(sfxVol.gain, taper(vols.sfx), t);
@@ -227,11 +236,12 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
     setVolumes(v) { Object.assign(vols, v); apply(); },
     setMuted(m) { muted = m; apply(); },
     setMode(mode) {
-      const t = ctx.currentTime;
+      const t = soon(ctx);
       const set = (p, v) => glide(p, v, t, 0.15);
-      set(cut.frequency, mode === 'small' ? 130 : mode === 'night' ? 45 : 18);
+      set(cut.frequency, mode === 'small' ? 130 : mode === 'night' ? Math.max(45, floor) : floor);
       set(shelf.gain, mode === 'night' ? -7 : 0);
       set(presence.gain, mode === 'small' ? 2.5 : mode === 'night' ? 1 : 0);
+      if (mode === 'night' && !nightOn) { modeOut.connect(night); nightOn = true; }
       set(straight.gain, mode === 'night' ? 0 : 1);
       set(night.gain, mode === 'night' ? 1 : 0);
       crossfeed(mode === 'headphones');
@@ -239,7 +249,7 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
     },
     /** null = full range; { lo, hi, drive } = play the score through a period medium. */
     setBand(b) {
-      const t = ctx.currentTime;
+      const t = soon(ctx);
       if (b && !bandOn) { music.connect(band.drive); bandOn = true; }
       if (b) {
         glide(band.hp.frequency, b.lo, t, 0.2);
@@ -255,19 +265,20 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
     setSurface(on) { playing = on; surface(); },
     /** Dialogue ducking: quick down, slow return, as a dubbing mixer would ride it. */
     duckForSpeech(on) {
-      const t = ctx.currentTime;
+      const t = soon(ctx);
       glide(speechDuck.gain, on ? db(-9) : 1, t, on ? 0.12 : 0.6);
       glide(ambDuck.gain, on ? db(-6) : 1, t, on ? 0.12 : 0.6);
     },
     /** Momentary dip so large hits read clearly over the score. */
     duckForHit(depthDb, seconds) {
-      const t = ctx.currentTime;
+      const t = soon(ctx);
       hitUntil = Math.max(hitUntil, t + seconds);
       hitDuck.gain.cancelScheduledValues(t);
       hitDuck.gain.setTargetAtTime(db(-depthDb), t, 0.025);
       hitDuck.gain.setTargetAtTime(1, hitUntil, 0.35);
     },
     setDelayTime(seconds, t) {
+      if (!dl) return;
       glide(dl.delayTime, seconds, t, 0.4);
       glide(dr.delayTime, seconds, t, 0.4);
     },

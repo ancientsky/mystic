@@ -4,9 +4,9 @@ import { FOLEY, FOLEY_META } from './sfx-foley.js';
 import { CRUSH, UI, UI_META } from './sfx-ui.js';
 import { RAW } from './sfx-levels.js';
 import { createKit } from './synth.js';
-import { clamp, db } from './util.js';
+import { clamp, db, soon } from './util.js';
 
-const RECIPES = { ...UI, ...FOLEY };
+export const RECIPES = { ...UI, ...FOLEY };
 const META = { ...UI_META, ...FOLEY_META };
 /** Too much for calm mode: replaced by something gentler, or by nothing. */
 const CALM = { 'alert.critical': 'alert.minor', 'alert.major': 'alert.minor', pheic: 'decision.open', braam: 'sub.drop', impact: 'arrive', riser: null, variant: 'alert.minor', heartbeat: null, geiger: null, 'notify.swarm': 'notify', 'monitor.flat': null, thunder: null, 'siren.distant': null };
@@ -39,7 +39,13 @@ export function createSfx(ctx, mixer, pool, noise, rnd, { bank, harmony, light =
         p.connect(s);
         s.connect(mixer.inputs[send]);
       }
-      RECIPES[name](createKit(v, noise, rnd, now + 0.005, g, tune, tools), { phones, straggler: !!straggler, calm: calm || !!vibrateOnly, limit: light ? 8 : 24 });
+      const frozen = light ? bank?.get(`baked.${name}`) : null;
+      if (frozen) {
+        const src = v.buffer(frozen.buffer, { rate: tune });
+        src.connect(g);
+        const t = soon(ctx);
+        v.play(src, t, t + frozen.buffer.duration / tune);
+      } else RECIPES[name](createKit(v, noise, rnd, soon(ctx), g, tune, tools), { phones, straggler: !!straggler, calm: calm || !!vibrateOnly, limit: light ? 5 : 24 });
       if (!v.pending) v.free(); // its samples had not arrived yet
       if (m.duck && gain > 0.3) mixer.duckForHit(...m.duck);
       return true;
@@ -47,15 +53,15 @@ export function createSfx(ctx, mixer, pool, noise, rnd, { bank, harmony, light =
     setCalm(v) { calm = v; },
     /** The sound of the channel a voice arrives through. The voice itself cannot be routed here. */
     channel(kind, on) {
-      if (line) { line.release(ctx.currentTime, 0.04); line = null; }
+      if (line) { line.release(soon(ctx), 0.04); line = null; }
       if (on && (kind === 'radio' || kind === 'phone')) {
         line = pool.voice(mixer.inputs.voice);
-        createKit(line, noise, rnd, ctx.currentTime + 0.1, line.out).noise(kind === 'radio'
+        createKit(line, noise, rnd, soon(ctx, 0.09), line.out).noise(kind === 'radio'
           ? { f: 1700, q: 0.9, a: 0.05, hold: 90, d: 0.1, g: 0.022, lp: 3300 }
           : { f: 900, q: 0.5, a: 0.2, hold: 90, d: 0.1, g: 0.014, lp: 3000, color: 'pink' });
       }
       const v = pool.voice(mixer.inputs.voice);
-      const k = createKit(v, noise, rnd, ctx.currentTime + 0.005, v.out, 1, tools);
+      const k = createKit(v, noise, rnd, soon(ctx), v.out, 1, tools);
       if (kind === 'radio') {
         if (on) k.radio({ d: 0.14, g: 0.2, talk: false, crush: CRUSH });
         else {

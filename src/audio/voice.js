@@ -2,6 +2,8 @@
 // nodes that is disconnected as a unit when its last source ends, so an
 // hour-long session does not accumulate nodes.
 
+import { soon } from './util.js';
+
 export class Voice {
   constructor(pool) {
     this.pool = pool;
@@ -11,6 +13,7 @@ export class Voice {
     this.pending = 0;
     this.end = 0;
     this.freed = false;
+    this.yielded = false; // gave its place to a newer voice
     // Dedicated release stage: never touched by envelopes, so an early release
     // cannot collide with a scheduled ramp and click.
     this.out = this.gain(1);
@@ -105,16 +108,29 @@ export class VoicePool {
     this.live = new Set();
     this.created = 0;
     this.stolen = 0;
+    this.at = 0;
   }
 
-  /** New voice routed to the given destinations. Steals the one about to finish when full. */
+  /**
+   * New voice routed to the given destinations. `at` is when it will sound: only voices still sounding then count
+   * against the limit, and the one with least left to say makes way at that moment, not now.
+   */
   voice(...dests) {
+    const now = soon(this.ctx);
+    const at = Math.max(now, this.at);
     if (this.live.size >= this.max) {
-      let victim = null; // the one nearest its natural end is missed least
-      for (const v of this.live) if (!victim || v.end < victim.end) victim = v;
-      this.live.delete(victim); // stops counting now; its nodes go when its sources end
-      victim.release(this.ctx.currentTime, 0.02);
-      this.stolen++;
+      let victim = null;
+      let sounding = 0;
+      for (const v of this.live) {
+        if (v.end <= at || v.yielded) continue;
+        sounding++;
+        if (!victim || v.end < victim.end) victim = v;
+      }
+      if (victim && sounding >= this.max) {
+        victim.yielded = true;
+        victim.release(at, 0.025);
+        this.stolen++;
+      }
     }
     const v = new Voice(this);
     this.live.add(v);

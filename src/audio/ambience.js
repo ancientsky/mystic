@@ -4,7 +4,7 @@
 import { beep, breath, door, gust, keys, paper, scooter, shutter, steps } from './sfx-foley.js';
 import { CRUSH } from './sfx-ui.js';
 import { createKit } from './synth.js';
-import { glide, noiseBuffer } from './util.js';
+import { glide, noiseBuffer, soon } from './util.js';
 import { Voice } from './voice.js';
 
 // layer: [source, filters[[type, f, q]], gain, pan, wander 0..1]; source = noise colour or an oscillator frequency
@@ -125,7 +125,7 @@ const PLACES = {
 };
 export const AMBIENCES = [...Object.keys(PLACES), 'none'];
 
-export function createAmbience(ctx, mixer, pool, noise, rnd, { bank, harmony } = {}) {
+export function createAmbience(ctx, mixer, pool, noise, rnd, { bank, harmony, light = false } = {}) {
   const beds = { ctx, live: new Set() }; // outside the voice limit: one-shots can never steal a place
   let long = null;
   let bed = null;
@@ -138,13 +138,13 @@ export function createAmbience(ctx, mixer, pool, noise, rnd, { bank, harmony } =
 
   function make(place) {
     // Half-minute noise read at unrelated speeds: no pattern to recognise.
-    long ??= { white: noise.white, pink: noiseBuffer(ctx, 29, 'pink', rnd), brown: noiseBuffer(ctx, 23, 'brown', rnd) };
+    long ??= { white: noise.white, pink: noiseBuffer(ctx, light ? 11 : 29, 'pink', rnd), brown: noiseBuffer(ctx, light ? 9 : 23, 'brown', rnd) };
     const v = new Voice(beds);
     beds.live.add(v);
     v.out.gain.value = 0;
     v.out.connect(mixer.inputs.ambience);
-    const now = ctx.currentTime;
-    layers = place.layers.map(([source, filters, gain, pan, wander]) => {
+    const now = soon(ctx);
+    layers = (light ? place.layers.slice(0, 3) : place.layers).map(([source, filters, gain, pan, wander]) => {
       const src = typeof source === 'string' ? v.buffer(long[source], { loop: true, rate: rnd.range(0.88, 1.06) }) : v.osc('sine', source);
       let n = src;
       const flt = filters.map(([type, f, q = 0.7]) => { const b = v.filter(type, f, q); n.connect(b); n = b; return { p: b.frequency, f }; });
@@ -155,7 +155,7 @@ export function createAmbience(ctx, mixer, pool, noise, rnd, { bank, harmony } =
       v.sources.push(src);
       v.end = Infinity;
       src.onended = () => { if (--v.pending <= 0) v.free(); };
-      if (typeof source === 'string') src.start(now, rnd() * (source === 'white' ? 3 : 20)); else src.start(now);
+      if (typeof source === 'string') src.start(now, rnd() * (source === 'white' ? 3 : 8)); else src.start(now);
       return { gain: a.gain, base: gain, wander, flt };
     });
     return v;
@@ -187,7 +187,7 @@ export function createAmbience(ctx, mixer, pool, noise, rnd, { bank, harmony } =
 
   return {
     set(nextKind, nextLevel) {
-      const t = ctx.currentTime;
+      const t = soon(ctx);
       level = nextLevel;
       if (nextKind !== kind) {
         kind = nextKind;
@@ -202,12 +202,12 @@ export function createAmbience(ctx, mixer, pool, noise, rnd, { bank, harmony } =
     },
     tick(now, horizon) {
       if (!bed || level <= 0) return;
-      if (nextWander < now + horizon) { drift(Math.max(now, nextWander)); nextWander = now + rnd.range(3, 7); }
+      if (nextWander < now + horizon) { drift(Math.max(soon(ctx), nextWander)); nextWander = now + rnd.range(3, 7); }
       for (const c of clocks) {
-        if (c.at < now) c.at = now + 0.05;
+        if (c.at < now) c.at = soon(ctx, 0.03);
         while (c.at < now + horizon) { put(c.build, c.at, c.pan); c.at += c.period * rnd.range(0.985, 1.015); }
       }
-      if (nextEvent < now) nextEvent = now + 0.05;
+      if (nextEvent < now) nextEvent = soon(ctx, 0.03);
       if (nextEvent < now + horizon) {
         const place = PLACES[kind];
         let r = rnd() * place.events.reduce((n, e) => n + e[0], 0);

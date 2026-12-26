@@ -6,22 +6,15 @@ import { createSampleBank } from './samples.js';
 import { createEngine } from './engine.js';
 import { AMBIENCES } from './ambience.js';
 import { MOOD_NAMES } from './cues.js';
+import { bake } from './prerender.js';
+import { createWatchdog, latencyFor, pickProfile, underrunsOf } from './profile.js';
 import { DEFAULT_VOLUMES, OUTPUT_MODES, taper } from './mixer.js';
 import { SFX_NAMES } from './sfx.js';
 import { THEME_NAMES } from './themes.js';
 import { createSpeech, estimateSeconds, normLang } from './speech.js';
 import { unit } from './util.js';
 
-const TICK_MS = 25;
-const HORIZON = 0.24;      // look-ahead in seconds …
 const STINGERS = ['badnews', 'loss', 'discovery', 'reveal', 'question', 'resolve'];
-const MAX_HORIZON = 0.6;   // … stretched automatically when the main thread is janky
-
-/** Phones and small machines get the light orchestra unless told otherwise. */
-function guessQuality() {
-  const n = globalThis.navigator;
-  return (n?.hardwareConcurrency ?? 8) <= 4 || (n?.deviceMemory ?? 8) <= 3 ? 'low' : 'high';
-}
 
 export function createAudio({ seed, quality = 'auto' } = {}) {
   const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -32,7 +25,6 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
   let timer = 0;
   let suspendTimer = 0;
   let lastTick = 0;
-  let horizon = HORIZON;
   let muted = false;
   let manual = false;                    // suspend() called by the owner
   let hidden = !!doc?.hidden;            // tab not visible
@@ -44,7 +36,12 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
   let unlocking = false;
   let mode = 'cinema';
   let calm = false;
-  let light = (quality === 'auto' ? guessQuality() : quality) === 'low';
+  let choice = quality;
+  let struggling = false;                // this machine has dropped out in the high profile
+  let strained = 0;
+  let { profile, why } = pickProfile(choice);
+  let horizon = profile.horizon;
+  const dog = createWatchdog();
   let firstSfx = null;                   // effect requested while unlock() is still resuming
 
   const speech = createSpeech({
@@ -63,7 +60,8 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     const now = performance.now();
     const gap = lastTick ? (now - lastTick) / 1000 : 0;
     lastTick = now;
-    horizon = Math.min(MAX_HORIZON, Math.max(HORIZON, horizon * 0.995, gap * 1.6));
+    horizon = Math.min(profile.maxHorizon, Math.max(profile.horizon, horizon * 0.995, gap * 1.6));
+    if (dog.sample(now / 1000, ctx.currentTime, underrunsOf(ctx))) relieve();
     try { engine.tick(horizon); } catch (err) {
       console.error('[audio] scheduler stopped', err);
       clearInterval(timer);
@@ -71,12 +69,49 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     }
   }
 
+  const announce = () => console.info(`[audio] profile: ${profile.name} (${why}) · buffer ${Math.round((ctx?.baseLatency ?? 0) * 1000)} ms · look-ahead ${Math.round(profile.horizon * 1000)} ms · voices ${profile.voices.join('/')}`);
+
+  /** The sound is breaking up: ask less of the machine. An explicit 'high' is the player's decision and stays. */
+  function relieve() {
+    if (profile.light) {
+      if (strained >= 2) return;
+      strained++;
+      engine.strain();
+      console.info('[audio] still dropping out: fewer voices');
+    } else if (choice === 'high') {
+      if (!strained++) console.info('[audio] dropouts detected; "auto" or "low" would suit this machine better');
+    } else {
+      struggling = true;
+      applyProfile();
+    }
+  }
+
+  function applyProfile() {
+    const next = pickProfile(choice, globalThis, struggling);
+    why = next.why;
+    if (next.profile === profile) return;
+    profile = next.profile;
+    horizon = profile.horizon;
+    strained = 0;
+    if (bank) { bank.setLight(profile.light); loadBank(); }
+    if (!engine) return;
+    const old = engine;
+    old.mixer.setMuted(true);
+    setTimeout(() => { old.dispose(); old.mixer.disconnect(); }, 250);
+    build();
+    engine.mixer.setMuted(muted || !wanted());
+    dog.reset();
+    announce();
+  }
+
+  const loadBank = () => bank.load().then(() => (profile.light ? bake(bank) : undefined)).catch((err) => console.warn('[audio] could not freeze the synths', err));
+
   /** Bring context, scheduler and speech in line with visibility and suspend(). */
   function sync() {
     if (!ctx) return Promise.resolve();
     clearTimeout(suspendTimer);
     if (wanted()) {
-      if (!timer) { lastTick = 0; timer = setInterval(tick, TICK_MS); }
+      if (!timer) { lastTick = 0; dog.reset(); timer = setInterval(tick, profile.tick); }
       const p = ctx.state === 'running' ? Promise.resolve() : ctx.resume();
       engine.mixer.setMuted(muted);
       speech.resume();
@@ -91,7 +126,7 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
   }
 
   function build() {
-    engine = createEngine(ctx, { seed: seed ?? (Date.now() >>> 0), bank, light });
+    engine = createEngine(ctx, { seed: seed ?? (Date.now() >>> 0), bank, light: profile.light });
     engine.mixer.setVolumes(vols);
     engine.mixer.setMode(mode);
     engine.setCalm(calm);
@@ -107,8 +142,8 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     /** Fetch and decode the core orchestra ahead of time. Optional; needs no user gesture. */
     prepare() {
       bank ??= createSampleBank();
-      bank.setLight(light);
-      return bank.load();
+      bank.setLight(profile.light);
+      return loadBank();
     },
 
     async unlock() {
@@ -117,8 +152,9 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
         if (!Ctx) return false;
         try {
           audio.prepare();
-          ctx = new Ctx({ latencyHint: 'interactive' });
+          ctx = new Ctx({ latencyHint: latencyFor(profile) });
           build();
+          announce();
         } catch (err) {
           console.warn('[audio] Web Audio unavailable', err);
           ctx?.close?.().catch(() => {});
@@ -220,18 +256,10 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     },
     /** Fewer shocks: no hits, sirens, heartbeats or risers; gentler score. */
     setCalm(on) { calm = !!on; engine?.setCalm(calm); },
-    /** 'high' | 'low' | 'auto'. Rebuilds the graph with a short gap in the sound if it changes. */
+    /** 'auto' | 'high' | 'low' (also called 'light'). Rebuilds the graph with a short gap in the sound if it changes. */
     setQuality(q) {
-      const next = (q === 'auto' ? guessQuality() : q) === 'low';
-      if (next === light) return;
-      light = next;
-      if (bank) { bank.setLight(light); bank.load(); }
-      if (!engine) return;
-      const old = engine;
-      old.mixer.setMuted(true);
-      setTimeout(() => { old.dispose(); old.mixer.disconnect(); }, 200);
-      build();
-      engine.mixer.setMuted(muted || !wanted());
+      choice = ['high', 'low', 'light'].includes(q) ? q : 'auto';
+      applyProfile();
     },
 
     speak: (text, opts) => speech.speak(text, opts),
@@ -265,7 +293,7 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
       get context() { return ctx; },
       get analyser() { return engine?.mixer.analyser ?? null; },
       get engine() { return engine; },
-      stats: () => ({ state: ctx?.state ?? 'locked', horizon, quality: light ? 'low' : 'high', mode, calm, samples: bank?.info(), ...engine?.stats(), speech: speech.info(), volumes: { ...vols } }),
+      stats: () => ({ state: ctx?.state ?? 'locked', horizon, quality: profile.light ? 'low' : 'high', profile: profile.name, why, dropouts: dog.info(), mode, calm, samples: bank?.info(), ...engine?.stats(), speech: speech.info(), volumes: { ...vols } }),
     },
   };
   return audio;

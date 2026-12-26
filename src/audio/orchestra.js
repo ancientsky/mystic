@@ -3,7 +3,8 @@
 // synthesised: choir, sub, pulse, sequence, riser and granular dust.
 
 import { ERAS } from './cues.js';
-import { mtof, perc, swell, tanhCurve } from './util.js';
+import { BAKED } from './baked.js';
+import { mtof, perc, swell, soon, tanhCurve } from './util.js';
 
 const STR = { att: 0.09, rel: 0.38, lead: 0.13, sus: true, hall: 0.32, stage: 0.4 };
 const WW = { att: 0.05, rel: 0.2, lead: 0.05, sus: true, hall: 0.34, stage: 0.4 };
@@ -69,15 +70,17 @@ const SYNTH = {
   choir: { trim: 0.62, hall: 0.6, stage: 0.2 }, sub: { trim: 0.4 }, pulse: { trim: 0.3, hall: 0.04 },
   arp: { trim: 0.26, hall: 0.22, delay: 0.4 }, riser: { trim: 0.26, hall: 0.35 }, dust: { trim: 0.4, hall: 0.7, delay: 0.3 },
 };
+/** Colour the light profile does without. The tune, bass, inner voices and drums all stay. */
+const LIGHT_OFF = new Set(['arp', 'riser', 'dust', 'trem', 'tick', 'anvil', 'glass', 'oboe', 'tuba', 'scrape']);
 const CALM_OFF = new Set(['riser', 'giant', 'anvil', 'cymbal', 'scrape', 'gong']);
 
-export function createOrchestra(ctx, mixer, pool, bank, noise, rnd) {
+export function createOrchestra(ctx, mixer, pool, bank, noise, rnd, { flat = false } = {}) {
   const stems = {};
   function stem(name) {
     if (stems[name]) return stems[name];
     const s = PARTS[name] ?? (PERC[name] && { ...PERC[name], stage: 0.35 }) ?? SYNTH[name];
     const level = ctx.createGain();
-    level.gain.value = s.trim;
+    level.gain.value = flat ? 1 : s.trim;
     let out = level;
     if (s.pan && ctx.createStereoPanner) {
       out = ctx.createStereoPanner();
@@ -85,10 +88,12 @@ export function createOrchestra(ctx, mixer, pool, bank, noise, rnd) {
       level.connect(out);
     }
     out.connect(mixer.inputs.music);
+    // Light: one room, so one send, and no echo.
+    const sends = low ? { stage: (s.stage ?? 0) + (s.hall ?? 0) } : s;
     for (const send of ['stage', 'hall', 'delay']) {
-      if (!s[send]) continue;
+      if (!sends[send]) continue;
       const g = ctx.createGain();
-      g.gain.value = s[send];
+      g.gain.value = sends[send];
       out.connect(g);
       g.connect(mixer.inputs[send]);
     }
@@ -139,7 +144,7 @@ export function createOrchestra(ctx, mixer, pool, bank, noise, rnd) {
     // Second violins borrow the neighbouring zone: same players on paper, never the same waveform.
     if (spec.shift) zi = Math.min(zones.length - 1, zi + 1);
     const zone = zones[zi];
-    const t = Math.max(ctx.currentTime, t0 - spec.lead + rnd() * 0.008);
+    const t = Math.max(soon(ctx), t0 - spec.lead + rnd() * 0.008);
     const v = pool.voice(stem(part).input);
     const g = v.gain(0);
     const peak = vel ** 1.45 * lift;
@@ -160,14 +165,14 @@ export function createOrchestra(ctx, mixer, pool, bank, noise, rnd) {
       p.linearRampToValueAtTime(peak * 1.06, t + (off - t) * 0.55);
       p.linearRampToValueAtTime(peak * 0.86, off);
     } else p.linearRampToValueAtTime(peak, t + a);
-    p.setTargetAtTime(0, off, Math.min(spec.rel, Math.max(0.05, end - off)) / 4.5);
+    p.setTargetAtTime(0, off, Math.min(spec.rel, Math.max(0.05, end - off)) / 6.5); // down to -56 dB before the source stops: no tick
     p.setValueAtTime(0, end + 0.001);
     if (low || vel > 0.85) src.connect(g);
     else { // softer playing is darker, not just quieter
       const lp = v.filter('lowpass', 1100 + 8200 * vel ** 1.2 + Math.max(0, m - 55) * (spec.sus ? 55 : 90), 0.4);
       src.connect(lp); lp.connect(g);
     }
-    if (spec.tilt && ctx.createStereoPanner) { // keyboard spread, bass to the left
+    if (spec.tilt && !low && ctx.createStereoPanner) { // keyboard spread, bass to the left
       const pan = v.pan((m - 62) * spec.tilt * 3);
       g.connect(pan); pan.connect(v.out);
     } else g.connect(v.out);
@@ -207,7 +212,7 @@ export function createOrchestra(ctx, mixer, pool, bank, noise, rnd) {
     const peak = vel ** 1.4 * lift;
     if (spec.cresc) { // a roll that grows into the downbeat and is caught
       const len = Math.min(dur, 4.6);
-      const from = Math.max(ctx.currentTime, t + dur - len);
+      const from = Math.max(soon(ctx), t + dur - len);
       const stop = t + dur + 0.5;
       g.gain.setValueAtTime(0, from);
       g.gain.linearRampToValueAtTime(peak * 0.08, from + 0.15);
@@ -332,16 +337,41 @@ export function createOrchestra(ctx, mixer, pool, bank, noise, rnd) {
     },
   };
 
+  /** A frozen synth note: one buffer, one envelope. */
+  function frozen(name, m, t, dur, vel) {
+    const inst = bank?.get(`baked.${name}`);
+    if (!inst) return null;
+    const s = BAKED[name];
+    let zone = inst.zones[0];
+    for (const z of inst.zones) if (Math.abs(z.m - m) < Math.abs(zone.m - m)) zone = z;
+    const rate = 2 ** ((m - zone.m) / 12);
+    const v = pool.voice(stem(name).input);
+    const g = v.gain(0);
+    const src = v.buffer(inst.buffer, { rate });
+    const end = Math.min(t + dur + s.rel, t + zone.len / rate - 0.01);
+    const peak = (vel / s.vel) ** s.curve;
+    const off = Math.max(t + 0.01, Math.min(t + dur, end - s.rel * 0.8));
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.004);
+    g.gain.setTargetAtTime(0, off, (end - off) / 6.5);
+    src.connect(g); g.connect(v.out);
+    v.play(src, t, end, zone.start);
+    return v;
+  }
+
   return {
     /** Play one note. dur in seconds; m is ignored by unpitched parts. Returns its voice or null. */
     play(part, m, t, dur, vel, opts) {
       let name = part;
       if (Object.hasOwn(era.swap, name)) { name = era.swap[name]; if (!name) return null; }
       if (calm && CALM_OFF.has(name)) return null;
+      if (low && LIGHT_OFF.has(name)) return null;
+      t = Math.max(t, soon(ctx)); // late is better than clicking
+      pool.at = t;
       const v = calm ? Math.min(vel, 0.68) : vel;
       if (PARTS[name]) return pitched(name, PARTS[name], m, t, dur, v, opts);
       if (PERC[name]) return unpitched(name, PERC[name], t, dur, v);
-      if (synth[name]) return low && name === 'dust' ? null : synth[name](m, t, dur, v);
+      if (synth[name]) return low && BAKED[name] ? frozen(name, m, t, dur, v) : synth[name](m, t, dur, v);
       return null;
     },
     /** Preload what a list of parts will need. */
@@ -349,6 +379,7 @@ export function createOrchestra(ctx, mixer, pool, bank, noise, rnd) {
       for (const p of parts) {
         const name = Object.hasOwn(era.swap, p) ? era.swap[p] : p;
         const s = PARTS[name];
+        if (low && LIGHT_OFF.has(name)) continue;
         if (s) { bank.want(s.p, true); if (s.low) bank.want(s.low, true); } else if (PERC[name]) bank.want('perc', true);
       }
     },

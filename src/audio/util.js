@@ -26,6 +26,12 @@ export function makeRng(seed) {
   return r;
 }
 
+/**
+ * The earliest time that is certainly still ahead of the audio thread. A sound asked for "now" is rendered one
+ * buffer later: its attack would already be over, and it would start with a click.
+ */
+export const soon = (ctx, extra = 0) => ctx.currentTime + Math.max(0.012, (ctx.baseLatency ?? 0) + 0.005) + extra;
+
 /** Click-free move of an AudioParam towards `value` starting at `t`. */
 export function glide(param, value, t, tc = 0.03) {
   param.cancelScheduledValues(t);

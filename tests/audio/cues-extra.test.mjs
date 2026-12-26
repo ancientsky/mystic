@@ -13,7 +13,8 @@ test('alert.cbs: the schedule is deterministic, short and staggered', () => {
   for (let seed = 1; seed < 40; seed++) for (const phones of [1, 6, 24]) for (const straggler of [false, true]) {
     const p = plan({ phones, straggler }, seed);
     assert.deepEqual(p, plan({ phones, straggler }, seed));
-    assert.ok(p.duration <= CBS.max, `${p.duration}`);
+    assert.ok(p.duration <= (straggler ? CBS.late + 1.2 : CBS.max), `${p.duration}`);
+    if (straggler) assert.equal(p.tones.at(-3).at, 4, 'the texts say four seconds');
     assert.equal(p.tones.length, 3 * (phones + (straggler ? 1 : 0)));
     const starts = p.tones.filter((_, i) => i % 3 === 0).slice(0, phones).map((e) => e.at);
     assert.ok(Math.min(...starts) === 0 && Math.max(...starts) <= 0.12);
@@ -39,7 +40,7 @@ test('alert.cbs: soft start, limited level, vibration only when calm', () => {
   assert.ok(20 * Math.log10(CBS_CEILING) + UI_META['alert.cbs'].peak - RAW['alert.cbs'] <= -9);
   const calm = plan({ phones: 14, straggler: true, calm: true });
   assert.equal(calm.tones.length, 0);
-  assert.ok(calm.buzzes.length > 0 && calm.duration <= CBS.max);
+  assert.ok(calm.buzzes.length > 0 && calm.duration <= CBS.late + 1.2);
 });
 
 test('alert.cbs: not in the first minute, then at most once in ninety seconds', () => {

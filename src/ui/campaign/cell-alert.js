@@ -48,9 +48,9 @@ export function cellAlert(app, opts, { points = null, sound = true } = {}) {
   txt.append(lab, line);
   const row = document.createElement('i'); row.className = 'cbs-phones'; row.setAttribute('aria-hidden', 'true'); for (let i = 0; i < Math.min(12, o.phones); i++) row.append(document.createElement('b'));
   banner.append(mark, txt, row); root.append(banner);
-  if (o.straggler) timers.push(setTimeout(() => { if (banner?.isConnected) { const p = document.createElement('p'); p.className = 'cbs-late'; p.textContent = LINES.late[ix]; txt.append(p); } }, 2600));
+  if (o.straggler) timers.push(setTimeout(() => { if (banner?.isConnected) { const p = document.createElement('p'); p.className = 'cbs-late'; p.textContent = LINES.late[ix]; txt.append(p); } }, 4000));
   const mine = banner;
-  timers.push(setTimeout(() => { mine.classList.add('is-leaving'); setTimeout(() => { mine.remove(); if (banner === mine) banner = null; }, 700); }, o.straggler ? 6200 : 4800));
+  timers.push(setTimeout(() => { mine.classList.add('is-leaving'); setTimeout(() => { mine.remove(); if (banner === mine) banner = null; }, 700); }, o.straggler ? 7000 : 4800));
   trembleSoft(app);
   // handsets on the map: cool points that flicker for a few seconds, then go dark again
   try {

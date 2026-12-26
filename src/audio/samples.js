@@ -48,6 +48,7 @@ export function createSampleBank({ base = new URL('../../assets/audio/', import.
 
   const bank = {
     get: (name) => ready.get(name),
+    put(name, inst) { ready.set(name, inst); },
     /** Ask for an instrument; resolves when it is usable or has failed for good. */
     want(name, urgent = false) {
       if (!Object.hasOwn(MANIFEST, name) || ready.has(name) || failed.has(name) || !Offline || !fetcher) return Promise.resolve();

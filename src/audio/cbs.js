@@ -7,7 +7,7 @@
 
 import { ceilingCurve, clamp, makeRng } from './util.js';
 
-export const CBS = { hi: 554.37, lo: 392, max: 2.5, fade: 0.035, firstAfter: 60, every: 90, maxPhones: 24, spread: 0.12 };
+export const CBS = { hi: 554.37, lo: 392, max: 2.5, late: 4, fade: 0.035, firstAfter: 60, every: 90, maxPhones: 24, spread: 0.12 };
 /** Hard limit applied to the summed handsets, before the effect's own level. */
 export const CBS_CEILING = 0.7;
 const MOTIF = [[0, 0.17, 'hi'], [0.27, 0.17, 'hi'], [0.54, 0.56, 'lo']]; // start, length, pitch
@@ -29,8 +29,8 @@ export function cbsPlan({ phones = 14, straggler = false, calm = false, limit = 
     const pan = handset(at, i, 1 / Math.sqrt(n));
     if (i < 4) for (const [t, d] of MOTIF) buzzes.push({ at: at + t, d, pan, f: 148 + rnd() * 26, g: 0.5 / Math.sqrt(Math.min(4, n)) });
   }
-  if (straggler) { // everyone has just put theirs away
-    const at = BODY + CBS.spread + 0.02;
+  if (straggler) { // long enough for everyone to have put theirs away
+    const at = CBS.late;
     const pan = handset(at, n - 1, 0.45);
     for (const [t, d] of MOTIF) buzzes.push({ at: at + t, d: Math.min(d, 0.5), pan, f: 151, g: 0.3 });
   }

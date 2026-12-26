@@ -7,26 +7,26 @@ import { createMelodyPlayer } from './melodies.js';
 import { createMixer } from './mixer.js';
 import { createOrchestra } from './orchestra.js';
 import { createSfx } from './sfx.js';
+import { PROFILES } from './profile.js';
 import { makeRng, noiseBuffer } from './util.js';
 import { VoicePool } from './voice.js';
 
 export function createEngine(ctx, { seed = 1, bank, light = false } = {}) {
   const rnd = makeRng(seed);
   const mixer = createMixer(ctx, rnd, { light });
+  const [w, p, b] = light ? [3, 3, 3] : [4, 5, 6];
   const noise = {
-    white: noiseBuffer(ctx, 4, 'white', rnd),
-    pink: noiseBuffer(ctx, 5, 'pink', rnd),
-    brown: noiseBuffer(ctx, 6, 'brown', rnd),
+    white: noiseBuffer(ctx, w, 'white', rnd),
+    pink: noiseBuffer(ctx, p, 'pink', rnd),
+    brown: noiseBuffer(ctx, b, 'brown', rnd),
   };
   // Separate pools: a burst of effects can never cut off the score.
-  const musicPool = new VoicePool(ctx, light ? 52 : 120);
-  const sfxPool = new VoicePool(ctx, light ? 18 : 40);
-  const ambPool = new VoicePool(ctx, light ? 10 : 24);
+  const [musicPool, sfxPool, ambPool] = (light ? PROFILES.light : PROFILES.high).voices.map((n) => new VoicePool(ctx, n));
   const orch = createOrchestra(ctx, mixer, musicPool, bank, noise, makeRng(seed + 1));
   const music = createConductor(ctx, orch, mixer, makeRng(seed + 2));
   const tools = { bank, harmony: music.harmony, light };
   const sfx = createSfx(ctx, mixer, sfxPool, noise, makeRng(seed + 3), tools);
-  const melody = createMelodyPlayer(ctx, mixer, ambPool);
+  const melody = createMelodyPlayer(ctx, mixer, ambPool, { light });
   const ambience = createAmbience(ctx, mixer, ambPool, noise, makeRng(seed + 4), tools);
   const pools = [musicPool, sfxPool, ambPool];
   orch.setLow(light);
@@ -43,6 +43,8 @@ export function createEngine(ctx, { seed = 1, bank, light = false } = {}) {
         for (const p of pools) p.sweep(now);
       }
     },
+    /** Last resort when even this profile drops out: a third fewer voices. */
+    strain() { for (const p of pools) p.max = Math.max(4, Math.round(p.max * 0.66)); },
     setCalm(on) { music.setCalm(on); sfx.setCalm(on); },
     stats: () => ({
       ...music.info(),

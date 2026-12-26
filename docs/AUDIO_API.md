@@ -33,7 +33,7 @@ Nothing throws. Volumes, music state and ambience set before `unlock()` take eff
 | `setAmbience({ kind, level })` | See Places. Default level 0.6; 0.4–0.7 sits well under the score. |
 | `setOutputMode(mode)` | `cinema` full range (default), `headphones` adds crossfeed, `night` is quieter with narrow dynamics and less bass, `small` for phone and laptop speakers. |
 | `setCalm(bool)` | Calm audio: no booms, sirens, heartbeats, risers or swarms, and a gentler score. Offer it in settings. |
-| `setQuality('auto' \| 'high' \| 'low')` | `auto` picks `low` on machines with 4 cores or fewer. `low` uses fewer instruments, voices and reverbs. Changing it restarts the current cue. |
+| `setQuality('auto' \| 'high' \| 'low')` | See Profiles. `'light'` is accepted for `'low'`. A change restarts the current cue after a short gap. |
 | `speak(text, opts) → Promise<{ status }>` | See Speech. Never rejects. |
 | `stopSpeech()` | Stops the current line and clears the queue. |
 | `getVoices(lang)` | Best first: `[{ voiceURI, name, lang, local, selected }]`. Browsers load voices late, so read it when the settings panel opens. |
@@ -135,9 +135,9 @@ Voices in these places are murmur only: no words in any language.
 
 ### `alert.cbs`: every phone in the room
 
-`sfx('alert.cbs', { phones, straggler, vibrateOnly })`: 1 to 24 handsets (default 14; 8 at most on low quality) go off within
+`sfx('alert.cbs', { phones, straggler, vibrateOnly })`: 1 to 24 handsets (default 14; 5 at most on low quality) go off within
 120 ms of each other, slightly out of tune, rattling on desks. `straggler: true` adds one late phone after everybody else
-has finished. At most 2.5 s. Peak about -14 dBFS, 10 dB below the loudest moments of the score; every sound fades in over 35 ms
+has finished, four seconds after the first (sound: 4.0 to 5.1 s). Without it, at most 2.5 s. Peak about -14 dBFS, 10 dB below the loudest moments of the score; every sound fades in over 35 ms
 and the sum passes through its own limiter. With calm audio on, or `vibrateOnly: true`, only the vibration is heard.
 
 It returns `false` and stays silent in the first 60 s after the audio is created and for 90 s after the last time. Show
@@ -159,7 +159,9 @@ its notes and main overtones away from 853 and 960 Hz.
 - One tune at a time; a second call returns 0. It plays on the ambience bus, so it follows the effects volume.
 
 Shipped: `furElise`, the first eight bars of Beethoven's WoO 59, public domain, checked against the CC0 Mutopia edition.
-*A Maiden's Prayer* is **not** shipped: no score could be reached to check the notes against.
+`maidensPrayer` is Badarzewska's theme (1856), bars 5 to 8, upper line. It was read by eye from a scan of the first edition
+(docs/FACTCHECK_ABROAD.md). The line fits its harmony and fills its bars; the octave of the arpeggio in the third bar is a
+best guess, and nobody has checked it by ear. `playMelody('maidensPrayer', { voice: 'chime', distance: 0.8 })`.
 
 ## Speech
 
@@ -209,6 +211,29 @@ spoken text to its vendor to render them. The game makes no request itself, but 
 
 Music is balanced to about -16 LUFS integrated for full cues with every slider up; intimate cues sit 3 to 8 LU lower on
 purpose. Defaults are about 5 dB below that. The output ceiling is -1.2 dBFS (samples).
+
+## Profiles
+
+One console line at start names the profile and the reason: `[audio] profile: light (auto, touch device) · buffer … ms · …`
+
+| | `high` | `light` (setting `low`) |
+|---|---|---|
+| Chosen by `auto` | everything else | touch is the main pointer, or up to 4 cores, or up to 3 GB; or after dropouts in `high` |
+| Output buffer (`latencyHint`) | `interactive` (`playback` on touch) | `playback` |
+| Scheduled ahead | 0.3 s, up to 1 s after a stall | 0.6 s, up to 1.5 s after a stall |
+| Sounding at once: score / effects / places | 120 / 40 / 24 | 28 / 10 / 6 |
+| Reverb | five convolvers, up to 2.7 s | two, half a second |
+| Compressors | six | three |
+| Left out | nothing | echo, sequencer, riser, tremolo, oboe, tuba, glass, small percussion; no loud string and brass layers |
+| Played from frozen buffers | nothing | choir, pulse, and the six effects of 100 nodes and more (`prerender.js`, about 0.6 s of offline work after loading) |
+| Level | as below | 3 dB lower, high-pass at 60 Hz |
+
+- The output buffer is fixed when the context is created. Switching profile later changes everything else.
+- A watchdog compares the audio clock with the wall clock and reads the browser's dropout count where there is one
+  (`playbackStats`). Two bad 4 s windows out of five: `auto` moves from `high` to `light`; `light` gives up a third of its
+  voices, twice at most; an explicit `high` stays and says so once in the console. Pauses and hidden tabs do not count.
+- `audio._debug.stats()` has `profile`, `why`, `horizon`, `dropouts: { lost, underruns }` and `rejoins`.
+- After a page stall longer than the look-ahead the score rejoins at the next step. It never fires the missed notes at once.
 
 ## Testing and internals
 
