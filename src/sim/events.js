@@ -469,6 +469,7 @@ function eligible(state, world, def, ignoreCooldown) {
 export function stepEvents(state, world, coreDefs) {
   const ev = state.events, opt = state.evOpt || null, max = opt ? opt.max : 1;
   if (state.pendingDecisions.length && !(opt && opt.overlap)) return;
+  if (state.day < (ev.holdUntil || 0)) return;            // round 6: pace.hold — due follow-ups wait, nothing is lost
   let fired = 0;
   for (let i = 0; i < ev.queue.length; i++) {
     const q = ev.queue[i];
@@ -504,12 +505,61 @@ export function stepEvents(state, world, coreDefs) {
     const isCore = (d) => core.includes(d);
     if ((ev.sinceCore || 0) >= 1 && pool.some(isCore)) { tot = 0; for (let q = 0; q < pool.length; q++) { if (!isCore(pool[q])) w[q] = 0; tot += w[q]; } }
   }
+  tot = rotate(ev, pool, w, tot);
   let r = rnd(state.rng) * tot, k = 0;
   for (; k < pool.length - 1; k++) { r -= w[k]; if (r < 0) break; }
+  while (w[k] === 0 && k > 0) k--;                         // never land on an entry the rules have ruled out
   if (xev.length) ev.sinceCore = core.includes(pool[k]) ? 0 : (ev.sinceCore || 0) + 1;
+  ev.lastCat = pool[k].category || null;
   fire(state, world, pool[k], tg[k]);
   ev.nextAt = state.day + (pace ? pace.gap[0] + rndInt(state.rng, pace.gap[1] - pace.gap[0] + 1) : xev.length ? 7 + rndInt(state.rng, 8) : 11 + rndInt(state.rng, 12));
 }
+
+/**
+ * Variety rules for the optional slot (round 6). Only entries that still have weight are considered.
+ *  - never the same category twice in a row while an entry of another category (or without one) is eligible;
+ *  - no category holds more than a third of the draw (half when only two are eligible), however many entries it has;
+ *  - decisions the host says the player met recently (`config.recentEvents`) are a quarter as likely while fresh ones are eligible.
+ * Returns the new total weight.
+ */
+/** Largest share of one draw a single category may hold when at least three categories are eligible. */
+export const CATEGORY_CAP = 1 / 3;
+function rotate(ev, pool, w, tot) {
+  const n = pool.length, last = ev.lastCat || null, cat = (q) => pool[q].category || '';
+  const sums = () => { const m = new Map(); for (let q = 0; q < n; q++) if (w[q] > 0) m.set(cat(q), (m.get(cat(q)) || 0) + w[q]); return m; };
+  let cats = sums();
+  if (cats.size > 1) {
+    if (last && cats.has(last)) { for (let q = 0; q < n; q++) if (cat(q) === last) w[q] = 0; cats = sums(); }
+    const cap = cats.size >= 3 ? CATEGORY_CAP : 0.5;
+    for (let pass = 0; pass < 3 && cats.size > 1; pass++) {
+      let all = 0; for (const v of cats.values()) all += v;
+      let changed = false;
+      for (const [c, t] of cats) {
+        if (!c || t <= cap * all + 1e-9) continue;
+        const k = cap * (all - t) / ((1 - cap) * t);        // bring this category down to exactly its cap
+        for (let q = 0; q < n; q++) if (cat(q) === c) w[q] *= k;
+        changed = true;
+      }
+      if (!changed) break;
+      cats = sums();
+    }
+  }
+  const seen = ev.recent;
+  if (seen && seen.length && pool.some((d, q) => w[q] > 0 && !seen.includes(d.id))) for (let q = 0; q < n; q++) if (seen.includes(pool[q].id)) w[q] *= 0.25;
+  let t = 0; for (let q = 0; q < n; q++) t += w[q];
+  return t;
+}
+/** Pacing hooks for a director (round 6): move the next optional event closer or further away. No randomness is consumed. */
+export const pace = Object.freeze({
+  /** The next optional event may come `days` sooner (never before tomorrow). */
+  hasten(state, days = 1) { const ev = state.events, n = Math.max(0, Math.min(60, Math.round(Number(days) || 0))); ev.nextAt = Math.max(state.day + 1, ev.nextAt - n); return pace.next(state); },
+  /** The next optional event comes `days` later (at most 90 days from now). */
+  defer(state, days = 1) { const ev = state.events, n = Math.max(0, Math.min(60, Math.round(Number(days) || 0))); ev.nextAt = Math.min(state.day + 90, Math.max(ev.nextAt, state.day) + n); return pace.next(state); },
+  /** Nothing new is raised for `days` (1..14): due follow-ups and the optional slot both wait. For the breather after a blocking screen. */
+  hold(state, days = 1) { const ev = state.events, n = Math.max(0, Math.min(14, Math.round(Number(days) || 0))); ev.holdUntil = Math.max(ev.holdUntil || 0, state.day + 1 + n); return pace.next(state); },
+  /** When the next optional slot opens: { day, inDays, lastCategory }. */
+  next(state) { const ev = state.events; return { day: ev.nextAt, inDays: Math.max(0, ev.nextAt - state.day), lastCategory: ev.lastCat || null, heldUntil: ev.holdUntil > state.day ? ev.holdUntil : null }; },
+});
 
 /** Fire one event immediately (controller request). Returns false when it is unknown or not eligible now. */
 export function fireNow(state, world, id, qci, coreDefs) {

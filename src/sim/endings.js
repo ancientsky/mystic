@@ -33,6 +33,55 @@ export const ENDINGS = Object.freeze({
   system_collapse: E('system_collapse', 'catastrophic', 'catastrophe', ['dismissed', 'coexistence', 'hard_won']),
   catastrophe: E('catastrophe', 'catastrophic', 'catastrophe', ['dismissed', 'coexistence', 'hard_won']),
 });
+
+// ------------------------------------------------------------------------------------------------ magnitude rules (round 6)
+/** Deaths per million of the commander's population → band 0..4 (minimal | limited | serious | severe | catastrophic). */
+export const DEATH_BANDS = Object.freeze([10, 100, 1000, 10000]);
+export const deathBand = (dpm) => (dpm >= DEATH_BANDS[3] ? 4 : dpm >= DEATH_BANDS[2] ? 3 : dpm >= DEATH_BANDS[1] ? 2 : dpm >= DEATH_BANDS[0] ? 1 : 0);
+/**
+ * May an ending with this tone / id close a run of this magnitude? ctx = { deathsPerMillion, trust (0..1), trigger }.
+ *   triumphant   never at >= 1,000 deaths per million, nor with trust below 0.25
+ *   bittersweet  never at >= 10,000 per million
+ *   catastrophic needs >= 100 per million, unless the health system itself collapsed (trigger `collapse`)
+ *   id `catastrophe` ("every family lost someone") needs >= 10,000 per million
+ * Information endings and `record_ends` are outside these rules.
+ */
+export function endingAllowed(def, ctx) {
+  if (!def || def.outcome === 'record' || (def.id && def.id.startsWith('phantom_'))) return true;
+  const band = deathBand(ctx.deathsPerMillion || 0);
+  if (def.tone === 'triumphant' && (band >= 3 || (ctx.trust ?? 1) < 0.25)) return false;
+  if (def.tone === 'bittersweet' && band >= 4) return false;
+  if (def.tone === 'catastrophic' && band < 2 && ctx.trigger !== 'collapse') return false;
+  if (def.id === 'catastrophe' && band < 4) return false;
+  return true;
+}
+/** Magnitude of the run as the ending rules see it (home territory in a national game). */
+export function magnitude(state, world) {
+  const nat = state.nat, m = state.main;
+  let pop = 0; if (nat) pop = nat.pop; else for (const c of world.countries) pop += c.pop;
+  const deaths = nat ? nat.agg.dead : m.tot.dead, dpm = deaths * 1e6 / Math.max(1, pop);
+  return { deaths, population: pop, deathsPerMillion: Math.round(dpm * 10) / 10, band: deathBand(dpm), trust: nat ? nat.agg.trust : m.trust };
+}
+/** Replace a built-in ending the magnitude does not support by its nearest permitted neighbour. */
+function guardEnding(id, ctx) {
+  const e = ENDINGS[id];
+  if (!e || endingAllowed(e, ctx)) return id;
+  if (id === 'catastrophe') return 'overwhelmed';
+  if (e.tone === 'catastrophic') return 'overwhelmed';
+  if (e.tone === 'triumphant') return deathBand(ctx.deathsPerMillion) >= 4 ? 'pyrrhic' : e.outcome === 'endemic' ? 'coexistence' : 'hard_won';
+  return e.outcome === 'endemic' ? 'stalemate' : 'pyrrhic';   // a bittersweet close at catastrophic scale
+}
+/** Every built-in ending id the rules permit for a run of this magnitude (for tests and tools). */
+export function allowedEndings(ctx, national) {
+  const loss = LOSS_TRIGGERS.has(ctx.trigger), fits = (d) => endingAllowed(d, ctx) && (!loss || DARK_TONES.has(d.tone) || d.outcome === 'mandate_lost');
+  const ids = Object.keys(ENDINGS).filter((id) => fits(ENDINGS[id])).concat(loss && ctx.trigger !== 'catastrophe' ? [] : fits(INFO_ENDINGS.overwhelmed) && loss ? ['overwhelmed'] : []);
+  return national ? ids.concat(NATIONAL_ENDINGS.filter(fits).map((d) => d.id)) : ids;
+}
+/** The death toll that ends the game as lost, for this game (difficulty included). */
+export function deathLimit(state) {
+  const k = DIFFICULTIES[state.config.difficulty].catMult;
+  return Math.round((state.nat ? state.nat.catDeaths : state.path.catDeaths) * k);
+}
 /** Outcomes of an information emergency (since round 2): a phantom outbreak, kept apart from ENDINGS so that catalogs keyed on it are unchanged. */
 export const INFO_ENDINGS = Object.freeze({
   phantom_dispelled: E('phantom_dispelled', 'triumphant', 'contained', ['phantom_scars', 'phantom_panic']),
@@ -40,6 +89,8 @@ export const INFO_ENDINGS = Object.freeze({
   phantom_panic: E('phantom_panic', 'grim', 'catastrophe', ['phantom_scars', 'phantom_dispelled']),
   // historical replays (round 4): the run stops where the record stops — nobody is judged for living through history
   record_ends: E('record_ends', 'bittersweet', 'record', []),
+  // since round 6: the death limit was passed, but the toll is not on the scale the `catastrophe` text describes
+  overwhelmed: E('overwhelmed', 'grim', 'catastrophe', ['hard_won', 'coexistence', 'dismissed']),
 });
 export const CODAS = Object.freeze({
   second_pathogen: { id: 'second_pathogen', key: 'sim.coda.second_pathogen' },
@@ -52,6 +103,8 @@ export const CODAS = Object.freeze({
 });
 export const MEDAL_IDS = ['seven17', 'zero_overload', 'equity_champion', 'truth_teller', 'hundred_days', 'light_touch', 'trusted', 'flawless', 'first_responder', 'multilateralist'];
 
+/** Weights of the score components (before the ending's tone multiplier). Untested components drop out and the rest are renormalised. */
+export const GRADE_WEIGHTS = Object.freeze({ lives: 0.35, speed: 0.13, economy: 0.14, trust: 0.1, equity: 0.1, credibility: 0.08, objectives: 0.1 });
 const survSum = (s) => SURV_IDS.reduce((a, k) => a + s.surv[k], 0);
 
 /** Vaccine coverage of at-risk population by income tier: [high (1–2), low (4–5)]. */
@@ -108,8 +161,10 @@ function pickScripted(state, world, trigger, immediateOnly) {
   state.endTrigger = trigger;
   const idle = state.stats.actions < 5;
   let hit = null;
+  const ctx = { ...magnitude(state, world), trigger };
   for (const d of scriptedEndings(state)) {
     if (immediateOnly && !d.immediate) continue;
+    if (!endingAllowed(d, ctx)) continue;                 // since round 6: the tone must fit the toll
     if (idle && d.tone === 'triumphant') continue;        // since round 3: nobody earns a triumph by watching (cf. `dismissed` in global mode)
     if (d.triggers ? !d.triggers.includes(trigger) : trigger.startsWith('info_') || (LOSS_TRIGGERS.has(trigger) && !DARK_TONES.has(d.tone))) continue;   // a lost run never earns a bright ending by default; information-emergency triggers must be asked for by name   // a lost run never earns a bright ending by default
     if (evalCondition(state, world, d.when, -1)) { hit = d; break; }
@@ -159,18 +214,36 @@ function finish(state, world, trigger, forced) {
   if (sd) {
     if (state.board && state.board.rules.defer) revealBoard(state, world);
     state.ended = { trigger, day: state.day, endingId: sd.id, tone: sd.tone, outcome: sd.outcome, custom: 1 };
-    settleFixedObjectives(state, world);
+    settleFixedObjectives(state, world, lostRun(trigger, sd));
     logT(state, 'end', { ending: sd.id, trigger });
     emit(state, { type: 'end', key: sd.titleKey || 'sim.ending.custom.title', title: sd.title, endingId: sd.id, tone: sd.tone, outcome: sd.outcome, trigger, sev: sd.tone === 'triumphant' || sd.tone === 'bittersweet' ? 'good' : 'critical', cine: 'ending' });
     return;
   }
   if (state.board && state.board.rules.defer) revealBoard(state, world);
-  const id = trigger.startsWith('info_') ? infoEnding(state, trigger === 'info_timeout' ? 'timeout' : trigger) : classifyEnding(state, world, trigger), e = ENDINGS[id] || INFO_ENDINGS[id];
-  settleFixedObjectives(state, world);
+  const id = trigger.startsWith('info_') ? infoEnding(state, trigger === 'info_timeout' ? 'timeout' : trigger) : guardEnding(classifyEnding(state, world, trigger), { ...magnitude(state, world), trigger }), e = ENDINGS[id] || INFO_ENDINGS[id];
+  settleFixedObjectives(state, world, lostRun(trigger, e));
   state.ended = { trigger, day: state.day, endingId: id, tone: e.tone, outcome: e.outcome };
   logT(state, 'end', { ending: id, trigger });
   emit(state, { type: 'end', key: e.titleKey, endingId: id, tone: e.tone, outcome: e.outcome, trigger, sev: e.tone === 'triumphant' || e.tone === 'bittersweet' ? 'good' : 'critical', cine: 'ending' });
 }
+
+/** A run that ended in failure: nothing left open may be booked as achieved by default (round 6). */
+const lostRun = (trigger, e) => LOSS_TRIGGERS.has(trigger) || e.outcome === 'catastrophe' || e.outcome === 'mandate_lost';
+/** Why the game ended, in words the UI can show: { id, key, params, loss, early }. */
+export function endTrigger(state, world) {
+  if (!state.ended) return null;
+  const id = state.ended.trigger, nat = state.nat, mg = magnitude(state, world), max = state.maxDays || DIFFICULTIES[state.config.difficulty].maxDays;
+  const params = { day: state.ended.day };
+  if (id === 'catastrophe') Object.assign(params, { deaths: Math.round(mg.deaths), limit: deathLimit(state), perMillion: Math.round(mg.deathsPerMillion) });
+  else if (id === 'collapse') Object.assign(params, { days: nat ? 40 : 50, share: 35 });   // the rule: hospitals serving at least 35% of the population over capacity
+  else if (id === 'ruin') params.days = 60;
+  else if (id === 'fractured') params.days = 30;
+  else if (id === 'no_confidence') params.days = 30;
+  else if (id === 'split') params.days = 21;
+  else if (id === 'timeout') params.days = max;
+  return { id, key: 'sim.trigger.' + (TRIGGER_KEYS.includes(id) ? id : 'scripted'), params, loss: LOSS_TRIGGERS.has(id), early: state.ended.day < max && id !== 'timeout' };
+}
+export const TRIGGER_KEYS = ['catastrophe', 'collapse', 'mandate', 'no_confidence', 'split', 'ruin', 'fractured', 'resigned', 'timeout', 'extinct', 'eliminated', 'endemic', 'contained', 'scripted', 'record', 'info_cleared', 'info_harm', 'info_timeout'];
 
 /** Weekly TRUE new infections against reported cases for the hardest-hit nodes (+ the rest), for the replay. */
 function trueHistory(state, world, top = 12) {
@@ -220,6 +293,12 @@ function dormant(state) {
   }
   return false;
 }
+/** The death limit never arrives unannounced: the commander is told at half and at four fifths of it (round 6). */
+function warnLimit(state, deaths) {
+  if (state.era && state.era.replay) return;
+  const lim = deathLimit(state), step = deaths >= 0.8 * lim ? 2 : deaths >= 0.5 * lim ? 1 : 0, c = state.endc;
+  if (step > (c.warn || 0) && state.detect.detectDay >= 0) { c.warn = step; emit(state, { type: 'alert', key: 'sim.warn.death_limit', params: { pct: step === 2 ? 80 : 50, limit: lim }, sev: 'critical', warn: 'death_limit' }); }
+}
 /** Daily end-condition check (after everything else has advanced). */
 export function checkEnd(state, world, env) {
   if (state.ended) return;
@@ -229,6 +308,7 @@ export function checkEnd(state, world, env) {
   if (state.nat) return checkEndNational(state, world, env);
   const m = state.main, st = state.stats, diff = DIFFICULTIES[state.config.difficulty], sc = state.path, c = state.endc;
   const detected = state.detect.detectDay >= 0, since = detected ? state.day - state.detect.detectDay : -1;
+  warnLimit(state, m.tot.dead);
   if (m.tot.dead >= sc.catDeaths * diff.catMult && !held(state, 'catastrophe')) return finish(state, world, 'catastrophe');
   if (state.meters.conf <= 0 && !held(state, 'mandate')) return finish(state, world, 'mandate');
   if (detected) {
@@ -258,6 +338,7 @@ export function checkEnd(state, world, env) {
 function checkEndNational(state, world, env) {
   const nat = state.nat, a = nat.agg, m = state.main, st = state.stats, diff = DIFFICULTIES[state.config.difficulty], c = state.endc;
   if (m.tot.t7 > st.peakT7) st.peakT7 = m.tot.t7;
+  warnLimit(state, a.dead);
   if (a.dead >= nat.catDeaths * diff.catMult && !held(state, 'catastrophe')) return finish(state, world, 'catastrophe');
   if (state.meters.conf <= 0 && !held(state, 'mandate')) return finish(state, world, 'mandate');
   nat.lyLow = meter(state, 'ly') < 8 ? nat.lyLow + 1 : 0;
@@ -291,11 +372,11 @@ const gradeOf = (x) => (x >= 88 ? 'S' : x >= 76 ? 'A' : x >= 64 ? 'B' : x >= 52 
 export function summarize(state, world) {
   const m = state.main, sh = state.shadow, st = state.stats, me = state.meters, d = state.detect, f = state.flags;
   let endingId = state.ended ? state.ended.endingId : null, e = endingId ? endingDef(state, endingId) : null;
-  if (!endingId) { const sd = pickScripted(state, world, 'timeout', false); if (sd) { endingId = sd.id; e = sd; } else { endingId = classifyEnding(state, world, 'timeout'); e = ENDINGS[endingId] || INFO_ENDINGS[endingId]; } }
+  if (!endingId) { const sd = pickScripted(state, world, 'timeout', false); if (sd) { endingId = sd.id; e = sd; } else { endingId = guardEnding(classifyEnding(state, world, 'timeout'), { ...magnitude(state, world), trigger: 'timeout' }); e = ENDINGS[endingId] || INFO_ENDINGS[endingId]; } }
   if (!e) e = { id: endingId, tone: state.ended.tone || 'bittersweet', outcome: state.ended.outcome || 'endemic', titleKey: 'sim.ending.custom.title', epilogueKey: 'sim.ending.custom.epilogue', roads: [] };   // content pack not attached
   const nat = state.nat || null;
-  const saved = unforked(state) ? 0 : nat ? (nat.agg.shDead > 50 ? clamp(1 - nat.agg.dead / nat.agg.shDead, -1, 1) : (nat.agg.dead <= nat.agg.shDead ? 0.7 : 0))
-    : sh.tot.dead > 200 ? clamp(1 - m.tot.dead / sh.tot.dead, -1, 1) : (m.tot.dead <= sh.tot.dead ? 0.7 : 0);
+  const saved = unforked(state) ? 0 : nat ? (nat.agg.shDead > 50 ? clamp(1 - nat.agg.dead / nat.agg.shDead, -1, 1) : 0.7 * clamp01(1 - (nat.agg.dead - nat.agg.shDead - 5) / 50))
+    : sh.tot.dead > 200 ? clamp(1 - m.tot.dead / sh.tot.dead, -1, 1) : 0.7 * clamp01(1 - (m.tot.dead - sh.tot.dead - 20) / 200);   // round 6: a handful of deaths either way is noise, not a verdict
   const emerge = d.emergeDay;
   const t717 = {
     detectDays: d.detectDay >= 0 ? d.detectDay - emerge : null,
@@ -334,7 +415,20 @@ export function summarize(state, world) {
   const board = boardSummary(state);
   if (board) comp.calibration = clamp01(board.calibration / 100);
   for (const k of Object.keys(comp)) comp[k] = Math.round(comp[k] * 100) / 100;
-  const raw = 100 * (0.35 * comp.lives + 0.13 * comp.speed + 0.14 * comp.economy + 0.1 * comp.trust + 0.1 * comp.equity + 0.08 * comp.credibility + 0.1 * comp.objectives);
+  // since round 6: a component the run never tested is left out and the remaining weights are renormalised
+  const sc = state.path, absent = !!sc.absent, hadVax = !!(sc.counter.vax || m.vax.ready);
+  const scripted = !!state.board && !nat && state.objectives.core === 0;   // an investigation: the script sets the detection clock, the board scores the reading
+  const tested = { lives: !absent, speed: !absent && !scripted, economy: true, trust: true, equity: hadVax, credibility: true, objectives: obTot > 0 };
+  const weights = { ...GRADE_WEIGHTS };
+  if (absent && state.info) {                              // no pathogen: the harm done by the story takes the place of lives saved
+    comp.narrative = Math.round((0.5 * clamp01(1 - state.info.nar.peak / 0.6) + 0.5 * clamp01(1 - (state.info.endHarm || 0) / 1.5)) * 100) / 100;
+    tested.narrative = true; weights.narrative = GRADE_WEIGHTS.lives;
+  }
+  let wSum = 0, acc = 0;
+  for (const k of Object.keys(weights)) if (tested[k]) { wSum += weights[k]; acc += weights[k] * comp[k]; }
+  const raw = 100 * acc / wSum;
+  const gradeParts = Object.keys(weights).map((k) => ({ id: k, labelKey: 'sim.score.' + k, value: comp[k], tested: !!tested[k], weight: tested[k] ? Math.round(weights[k] / wSum * 1000) / 1000 : 0 }));
+  if (board) gradeParts.push({ id: 'calibration', labelKey: 'sim.score.calibration', value: comp.calibration, tested: true, weight: 0.15 });
   const score = Math.round(clamp((board ? raw * 0.85 + 15 * comp.calibration : raw) * TONE_MULT[e.tone], 0, 100));
   const win = (e.outcome === 'contained' || e.outcome === 'endemic') && e.tone !== 'grim' && e.tone !== 'catastrophic';
   const ss = survSum(state);
@@ -366,11 +460,24 @@ export function summarize(state, world) {
   keyDecisions.sort((a, b) => a.day - b.day);
   const roadsNotTaken = (e.roads || []).map((id) => endingDef(state, id)).filter(Boolean).map((r) => ({ endingId: r.id, tone: r.tone, titleKey: r.titleKey || null, hintKey: r.hintKey || null, title: r.title, hint: r.hint }));
   const era = state.era || null, ho = era && era.historicalOutcome;
+  // since round 6: what the result page should show. In a replay that is the position against the record, not an engine ending.
+  let display = { endingId, titleKey: e.titleKey || null, title: e.title, tone: e.tone, source: 'ending' }, histVerdict = null;
+  if (ho && era.replay) {
+    const band = ho.band && Number.isFinite(ho.band.low) && Number.isFinite(ho.band.high) ? ho.band : null, reported = (band ? band.count : ho.count) === 'reported';
+    const mine = reported ? (nat ? nat.agg.repD : m.tot.repD) : (nat ? nat.agg.dead : m.tot.dead);
+    let v = 'nofigure';
+    if (band) v = mine < band.low ? 'lower' : mine > band.high ? 'higher' : 'within';
+    else if (Number.isFinite(ho.deaths)) { const lo = Number.isFinite(ho.low) ? ho.low : ho.deaths, hi = Number.isFinite(ho.high) ? ho.high : ho.deaths; v = mine < lo * 0.8 ? 'lower' : mine > hi * 1.25 ? 'higher' : 'within'; }
+    const max = state.maxDays || DIFFICULTIES[state.config.difficulty].maxDays;
+    const lost = !!state.ended && LOSS_TRIGGERS.has(state.ended.trigger) && endingId !== 'record_ends' && state.ended.day < max - 1;
+    histVerdict = lost ? 'lost' : v;
+    display = { endingId: 'hist.' + histVerdict, titleKey: 'sim.hist.end.' + histVerdict + '.title', tone: lost ? e.tone : v === 'higher' ? 'grim' : 'bittersweet', source: 'record', engineEndingId: endingId };
+  }
   const top = [];
   for (let i = 0; i < world.countries.length; i++) if (m.D[i] > 0) top.push({ id: world.countries[i].id, deaths: m.D[i], infections: m.cum[i], reportedCases: m.rc[i], reportedDeaths: m.rd[i], shadowDeaths: sh.D[i] });
   top.sort((a, b) => b.deaths - a.deaths);
   return {
-    ended: !!state.ended, won: win, endingId, tone: e.tone, outcome: e.outcome, trigger: state.ended?.trigger || null, titleKey: e.titleKey || null, epilogueKey: e.epilogueKey || null,
+    ended: !!state.ended, won: win, endingId, tone: e.tone, outcome: e.outcome, endTrigger: endTrigger(state, world), magnitude: magnitude(state, world), trigger: state.ended?.trigger || null, titleKey: e.titleKey || null, epilogueKey: e.epilogueKey || null,
     ...(e.title ? { title: e.title } : {}), ...(e.epilogue ? { epilogue: e.epilogue } : {}),
     // since round 2
     ledger: hasLedger ? { ...led, hooks: Object.keys(f).filter((k) => k.startsWith('gl_') && !(k.slice(3) in led)).sort() } : null,
@@ -381,7 +488,7 @@ export function summarize(state, world) {
     homeSeries: nat && state.hist.hInf ? { d: state.hist.d, w: state.hist.w, reported: state.hist.hRep, reportedDeaths: state.hist.hRepD, infections: state.hist.hInf, deaths: state.hist.hDth,
       counterfactualInfections: state.hist.hsInf, counterfactualDeaths: state.hist.hsDth } : null,
     trueHistory: trueHistory(state, world),
-    historical: ho ? { year: era.year, outcome: ho, you: { deaths: m.tot.dead, reportedDeaths: m.tot.repD, cases: m.tot.cum, days: state.day },
+    historical: ho ? { year: era.year, verdict: histVerdict, outcome: ho, you: { deaths: m.tot.dead, reportedDeaths: m.tot.repD, cases: m.tot.cum, days: state.day },
       deathsRatio: ho.deaths > 0 ? Math.round(m.tot.dead / ho.deaths * 1000) / 1000 : null } : null,
     board,
     national: nat ? { home: nat.home, population: nat.pop, deaths: nat.agg.dead, reportedDeaths: nat.agg.repD, infections: nat.agg.cum, reportedCases: nat.agg.rep, counterfactualDeaths: nat.agg.shDead,
@@ -391,7 +498,7 @@ export function summarize(state, world) {
       meters: Object.fromEntries((state.mdefs || []).map((d) => [d.id, Math.round(state.flags[d.flag] ?? d.init)])) } : null,
     customMeters: state.mdefs && !nat ? Object.fromEntries(state.mdefs.map((d) => [d.id, Math.round(state.flags[d.flag] ?? d.init)])) : null,
     coda: coda ? { ...coda } : null,
-    grade: gradeOf(score), score, scoreMult: DIFFICULTIES[state.config.difficulty].scoreMult, components: comp,
+    display, grade: gradeOf(score), score, gradeParts, scoreMult: DIFFICULTIES[state.config.difficulty].scoreMult, components: comp,
     days: state.day, config: { ...state.config },
     deaths: nat ? { actual: nat.agg.dead, counterfactual: nat.agg.shDead, reported: nat.agg.repD, world: m.tot.dead } : { actual: m.tot.dead, counterfactual: sh.tot.dead, reported: m.tot.repD },
     infections: { actual: m.tot.cum, counterfactual: sh.tot.cum, reported: m.tot.rep },

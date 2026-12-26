@@ -22,6 +22,9 @@ export const SCHEMA = {
   audioQuality: oneOf('auto', ['auto', 'high', 'low']),
   radio: bool(true),                                               // radio call-outs in the operations room
   advisors: bool(true),                                            // advisor cards
+  eggs: bool(true),                                                // easter eggs, memes, small surprises
+  pacing: oneOf('standard', ['standard', 'relaxed', false]),       // the pacing director; false = off (docs/PACING.md)
+  cineFrequency: oneOf(null, [null, 'full', 'reduced', 'essential']), // null = not chosen here: the theatre's own switch counts
   voiceEnabled: bool(true),
   voices: { def: {}, ok: (v) => isObject(v) && Object.keys(v).every((k) => LANG_CODES.includes(k) && (v[k] === null || (typeof v[k] === 'string' && v[k].length <= 300))) },
   subtitles: bool(true),

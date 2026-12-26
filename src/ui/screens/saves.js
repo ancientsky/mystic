@@ -5,7 +5,7 @@ import { Button, IconButton } from '../kit/controls.js';
 import { confirmDialog } from '../kit/overlay.js';
 import { fmtCompact, fmtNum, getLangInfo, hasKey, t } from '../../i18n/index.js';
 import { Page } from './chrome.js';
-import { nameById, saveTitle } from './catalog.js';
+import { commanderLabel, nameById, saveTitle } from './catalog.js';
 import { artCanvas, artKindFor } from './pathogen-art.js';
 
 export function saveErrorKey(err) { const k = `ui.saveErr.${err?.code}`; return hasKey(k) ? k : 'ui.saveErr.unknown'; }
@@ -40,7 +40,7 @@ export function SavesPanel(app, { mode = 'load', onDone } = {}) {
     const info = !s ? h('div', { class: 'save-empty' }, T('ui.save.empty'))
       : s.corrupt ? h('div', { class: 'save-corrupt' }, icon('warning'), h('span', null, T('ui.save.corrupt')))
         : h('div', { class: 'save-info' }, h('div', { class: 'save-title' }, saveTitle(app.catalogs, m)),
-          h('div', { class: 'save-meta' }, [T('ui.dayN', { n: m.day ?? 0 }), m.doctrine && nameById(app.catalogs, 'doc', m.doctrine), m.difficulty && nameById(app.catalogs, 'diff', m.difficulty), m.commander].filter(Boolean).map((x) => h('span', null, x))),
+          h('div', { class: 'save-meta' }, [T('ui.dayN', { n: m.day ?? 0 }), m.doctrine && nameById(app.catalogs, 'doc', m.doctrine), m.difficulty && nameById(app.catalogs, 'diff', m.difficulty), commanderLabel(m.commander)].filter(Boolean).map((x) => h('span', null, x))),
           h('div', { class: 'save-meta save-date' }, h('span', null, T(() => when(s.savedAt)))));
     let thumb = h('div', { class: 'save-thumb' });
     if (s && !s.corrupt) thumb = m.thumbnail ? h('img', { class: 'save-thumb', src: m.thumbnail, alt: '' }) : artCanvas(artKindFor(sc), 'save-thumb');

@@ -7,7 +7,7 @@ import { tooltip } from '../kit/overlay.js';
 import { IconButton } from '../kit/controls.js';
 import { fmtDate, fmtNum, t } from '../../i18n/index.js';
 import { LanguageSwitcher, Wordmark } from './chrome.js';
-import { saveTitle } from './catalog.js';
+import { commanderLabel, saveTitle } from './catalog.js';
 import { when } from './saves.js';
 import { artCanvas, artKindFor } from './pathogen-art.js';
 import { hero } from './attract.js';
@@ -27,7 +27,7 @@ export async function attachPhase2(app) {
 function ContinueCard(app, save) {
   const m = save.meta; const name = h('span', { class: 'continue-name' }, saveTitle(app.catalogs, m));
   if (m.campaign) import('../../campaign/index.js').then((c) => c.loadCampaigns()).then(() => setText(name, saveTitle(app.catalogs, m))).catch(() => {});
-  const facts = [T(() => t('ui.dayN', { n: fmtNum(m.day ?? 0) })), /^\d{4}-\d{2}-\d{2}$/.test(m.dateISO ?? '') && T(() => fmtDate(0, m.dateISO)), m.commander];
+  const facts = [T(() => t('ui.dayN', { n: fmtNum(m.day ?? 0) })), /^\d{4}-\d{2}-\d{2}$/.test(m.dateISO ?? '') && T(() => fmtDate(0, m.dateISO)), commanderLabel(m.commander)];
   return [m.thumbnail ? h('img', { class: 'continue-pic', src: m.thumbnail, alt: '' }) : artCanvas(artKindFor(m.scenarioId ?? m.scenario), 'continue-pic'),
     h('span', { class: 'continue-text' }, h('span', { class: 'kicker' }, T(m.outcome ? 'hud.title.ended' : 'ui.menu.continue')), name,   // a finished run is reviewed, not continued
       h('span', { class: 'menu-note continue-facts' }, facts.filter(Boolean).map((x) => h('span', null, x))),

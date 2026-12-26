@@ -13,7 +13,7 @@ player's saves and settings, and the player's browser from a save file someone e
 | Save metadata is a fixed list of typed, bounded fields; thumbnails must be PNG, JPEG or WebP data URLs | `sanitizeMeta()` |
 | Save payloads pass `unpackSave()`, `cleanCampaign()` and the simulation's own `deserialize()` | `src/game/save.js`, `src/sim/save.js` |
 | The commander's name is at most 24 characters without control or direction marks, shown as text only, never spoken | `cleanCommander()`, lint test |
-| The game reads nothing from its URL | lint test. `?q=`, `?plate=` and the like exist in `dev/` only, which the workflow does not deploy |
+| The game reads nothing from its URL | lint test. `?q=`, `?plate=` and the like exist in `dev/` only. Of that folder the workflow publishes just the audio demo (`dev/audio-*`), which reads no parameters and has its own CSP |
 | Third-party files are known | `docs/ASSETS.md`, checked by test |
 
 The save checksum finds damage. It is not a signature: anyone can write a valid file, so the validation above treats every

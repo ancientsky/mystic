@@ -47,7 +47,7 @@ for (const face of FACES) {
   const slices = { core: uses.filter(([, n]) => n >= CORE_USES), rest: uses.filter(([, n]) => n < CORE_USES) };
   for (const [name, list] of Object.entries(slices)) {
     const chars = list.map(([c]) => c);
-    const woff2 = await subsetFont(font, chars.join(''), { targetFormat: 'woff2', noLayoutClosure: true, ...(face.axes ? { variationAxes: face.axes } : {}) });
+    const woff2 = await subsetFont(font, chars.join(''), { targetFormat: 'woff2', noLayoutClosure: true, noHinting: true, dropTables: ['GPOS', 'GSUB', 'GDEF', 'BASE', 'VORG', 'vhea', 'vmtx', 'STAT', 'DSIG'], ...(face.axes ? { variationAxes: face.axes } : {}) });
     const file = `${face.out}-${name}.woff2`; writeFileSync(join(OUT, file), woff2); total += woff2.length;
     // One file serves every weight, so no weight is ever faked. The overrides are those of the CJK em box and are shared
     // with the fallback below: swapping changes the letterforms, never the layout.

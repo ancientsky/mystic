@@ -358,7 +358,7 @@ export default {
   "meta.ach.n.end_vindicated": "A late apology",
   "meta.ach.d.end_vindicated": "Be removed from office, then proved right.",
   "meta.ach.n.end_iron": "Quiet streets",
-  "meta.ach.d.end_iron": "Win with an iron fist.",
+  "meta.ach.d.end_iron": "Stop it with an iron fist.",
   "meta.ach.n.end_treadmill": "On the treadmill",
   "meta.ach.d.end_treadmill": "Get caught in the cycle of variants.",
   "meta.ach.n.end_catastrophe": "Read the names",
@@ -1149,4 +1149,22 @@ export default {
   "meta.ach.d.desks8": "Open 8 different panels in one run",
   "meta.ach.n.modes4": "On Loan Everywhere",
   "meta.ach.d.modes4": "Finish missions in 4 different modes",
+  // --- meta.res
+  "meta.res.route": "{a} → {b}",
+  "meta.res.taiwan": "Taiwan",
+  "meta.res.daysBoth": "{n} days over both phases",
+  "meta.res.phases": "One mission, two places",
+  "meta.res.phaseWhere": "Place",
+  "meta.res.phaseEnd": "Ending",
+  "meta.res.phaseDays": "Days",
+  "meta.res.phaseDead": "Deaths",
+  "meta.res.phaseTotal": "Total",
+  "meta.res.then.title": "Back to the title",
+  "meta.res.then.again": "Play it again",
+  "meta.res.then.other": "Choose the next one",
+  // --- meta.ach
+  "meta.ach.rule": "A “win” means grade C or better, and an ending that is neither grim nor catastrophic.",
+  // --- meta.scene
+  "meta.scene.opening:abroad": "Origin Abroad",
+  "meta.scene.act:abroad-handoff": "It Is on Its Way",
 };

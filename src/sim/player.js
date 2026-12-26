@@ -140,7 +140,7 @@ export function stepSignals(state, world, env) {
     if (m.con[oc]) d.notifyDue = 999999; else if (d.notifyDue > day + 10) d.notifyDue = day + 1;
     if (day >= d.notifyDue) {
       d.notifyDay = day;
-      emit(state, { type: 'news', key: 'sim.news.ihr_notified', params: { country: countryParam(world, oc) }, ci: oc, sev: 'info' });
+      if (!(state.nat && state.nat.hm[oc])) emit(state, { type: 'news', key: 'sim.news.ihr_notified', params: { country: countryParam(world, oc) }, ci: oc, sev: 'info' });
     }
   }
   if (d.detectDay >= 0 && d.respondDay < 0) {

@@ -86,23 +86,23 @@ function activate(state, world, def, ci) {
   if (def.title) o.title = def.title; if (def.desc) o.desc = def.desc;
   ob.active.push(o); ob.last[def.id] = state.day;
   emit(state, { type: 'objective', key: 'sim.news.objective_new', status: 'new', objective: o.id, tpl: o.tpl, titleKey: o.titleKey, title: o.title,
-    params: { title: o.title ? '' : '@' + o.titleKey, days: days || 0, ...(ci >= 0 ? { country: countryParam(world, ci) } : {}) }, sev: 'info' });
+    params: { title: o.title || '@' + o.titleKey, days: days || 0, ...(ci >= 0 ? { country: countryParam(world, ci) } : {}) }, sev: 'info' });
   return o;
 }
 /** Resolve the scenario's standing goals when the run ends (called by endings.js). */
-export function settleFixedObjectives(state, world) {
+export function settleFixedObjectives(state, world, lost) {
   const ob = state.objectives;
   for (let i = ob.active.length - 1; i >= 0; i--) {
     const o = ob.active[i]; if (!o.fixed) continue;
     const def = defOf(state, o.tpl);
-    const ok = def ? (!(def.fail && evalCondition(state, world, def.fail, o.ci)) && (evalCondition(state, world, def.done, o.ci) || (def.atDeadline === 'done' && !def.hold))) : false;
+    const ok = def ? (!(def.fail && evalCondition(state, world, def.fail, o.ci)) && (evalCondition(state, world, def.done, o.ci) || (!lost && def.atDeadline === 'done' && !def.hold))) : false;   // a lost run earns nothing by default
     ob.active.splice(i, 1); finish(state, world, o, ok);
   }
 }
 
 function finish(state, world, o, ok) {
   const ob = state.objectives, tpl = BY_ID[o.tpl] || { reward: o.reward || {} }, r = tpl.reward;
-  const params = { ...(o.params || {}), title: '@' + o.titleKey, ...(o.ci >= 0 ? { country: countryParam(world, o.ci) } : {}) };
+  const params = { ...(o.params || {}), title: o.title || '@' + o.titleKey, ...(o.ci >= 0 ? { country: countryParam(world, o.ci) } : {}) };
   if (ok) {
     ob.done++;
     state.res.funds += r.funds || 0; state.res.pc = Math.min(100, state.res.pc + (r.pc || 0));
@@ -138,12 +138,14 @@ export function stepObjectives(state, world) {
   const cand = [], w = [];
   for (const def of defs) {
     if (def.fixed || def.weight === 0 || ob.active.some((o) => o.tpl === def.id)) continue;
+    if (ob.core === 0 && def.builtin) continue;            // since round 6
     const last = ob.last[def.id]; if (last !== undefined && state.day - last < (def.cooldown ?? 45)) continue;
     if (def.offer && !evalCondition(state, world, def.offer, -1)) continue;
     if (evalCondition(state, world, def.done, -1) && !def.target) continue;                     // already true: not a goal
     cand.push([def, null]); w.push(def.weight ?? 3);
   }
   for (const tpl of TPL) {
+    if (ob.core === 0) break;
     if (state.nat && !NATIONAL_KEEP_OBJECTIVES.has(tpl.id)) continue;
     if (ob.active.some((o) => o.tpl === tpl.id)) continue;
     const last = ob.last[tpl.id]; if (last !== undefined && state.day - last < 45) continue;

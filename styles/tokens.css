@@ -5,6 +5,8 @@
 @font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('../assets/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
 
 :root {
+  /* keyboard focus: one ring everywhere. Use `outline: var(--focus-ring)`; --focus-halo separates it from a bright background. */
+  --focus: #8fe9ff; --focus-ring: 3px solid var(--focus); --focus-halo: 0 0 0 7px rgb(2 6 13 / .85);
   color-scheme: dark;
 
   /* Surfaces */

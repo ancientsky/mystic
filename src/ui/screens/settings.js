@@ -24,7 +24,9 @@ export function SettingsPanel(app) {
   const general = tab(() => [
     row('lang', Segmented({ label: label('lang'), value: getLang(), onChange: (v) => S.set('lang', v), options: LANGS.map((l) => ({ value: l.code, label: l.label, lang: l.bcp47 })) }), false),
     row('autosave', seg('autosave', [0, 7, 14, 30], (v) => (v ? T('ui.nDays', { n: v }) : T('ui.off')))),
-    row('advisors', tog('advisors')), calibrate(), install(),
+    row('cineFrequency', Segmented({ label: label('cineFrequency'), value: app.meta?.cineFrequency?.get() ?? S.get('cineFrequency') ?? 'full', onChange: (v) => { S.set('cineFrequency', v); app.meta?.cineFrequency?.set(v); }, options: ['full', 'reduced', 'essential'].map((v) => ({ value: v, label: T(`ui.settings.cineFrequency.${v}`) })) })),
+    row('pacing', Segmented({ label: label('pacing'), value: S.get('pacing'), onChange: (v) => { S.set('pacing', v); app.game?.pacing?.setEnabled?.(v !== false); }, options: ['standard', 'relaxed', false].map((v) => ({ value: v, label: T(v ? `ui.settings.pacing.${v}` : 'ui.off') })) })),
+    row('eggs', tog('eggs')), row('advisors', tog('advisors')), calibrate(), install(),
     row('reset', Button({ label: T('ui.settings.resetBtn'), variant: 'danger', icon: 'trash', onClick: resetAll }))]);
   const audio = tab(() => {
     const hint = h('div', { class: 'row-hint' }); const say = (v) => setText(hint, T(`ui.mode.${v}.d`)); say(S.get('outputMode'));

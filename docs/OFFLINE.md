@@ -11,6 +11,7 @@
 - **Media** (textures, audio, CJK fonts): kept in `mystic-media`, cached when first used. Once the title is up the rest
   is fetched in the background, in this order: base textures and the font of the language, audio, then 8K textures when
   the tier uses them. On a slow connection only the first group is fetched.
+- `dev/` is never cached. The published audio demo works online only.
 - Every file is checked against its hash before it is stored. A half-finished deployment therefore fails to install and
   is tried again later, instead of mixing two versions.
 

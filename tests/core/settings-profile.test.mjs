@@ -111,3 +111,11 @@ test('radio and advisor switches move from the profile once', () => {
   assert.equal(migrateHudPrefs(s, p), false);
   assert.equal(s.get('radio'), true);
 });
+
+test('round 4 keys: eggs, pacing and cutscene frequency are validated and survive a reload', () => {
+  const backend = shim(); const s = createSettings({ backend });
+  assert.deepEqual([s.get('eggs'), s.get('pacing'), s.get('cineFrequency')], [true, 'standard', null]);
+  for (const [k, bad] of [['eggs', 'no'], ['pacing', 'off'], ['pacing', true], ['cineFrequency', 'never']]) assert.equal(s.set(k, bad), false);
+  assert.ok(s.set('eggs', false) && s.set('pacing', false) && s.set('cineFrequency', 'reduced'));
+  const again = createSettings({ backend }); assert.deepEqual([again.get('eggs'), again.get('pacing'), again.get('cineFrequency')], [false, false, 'reduced']);
+});

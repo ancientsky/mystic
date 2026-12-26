@@ -37,8 +37,8 @@ export function runMeter({ world, makeConfig, bot, minutes = 30, director: on = 
       if (rnd() < ANSWER_MICRO) { const o = task.options[Math.floor(rnd() * task.options.length)]; done.push(task.id); vt += 5; if (o.effects.length) { const r = sim.applyEffects(state, world, o.effects, { source: `pace.${task.id}`, target: microTarget(v, world) ?? undefined }); if (!r.ok) throw new Error(`micro-task ${task.id}.${o.id}: ${JSON.stringify(r)}`); } d.beat('action', { cat: `micro:${task.cat}` }); }
       return true;
     },
-    pull() { const ev = state.events; if (!micro || !ev || !Number.isFinite(ev.nextAt) || state.pendingDecisions.length || ev.nextAt - state.day < 3 || !d.canInterrupt()) return false; ev.nextAt = state.day + 1; return true; },
-    defer(c) { const ev = state.events; if (!micro || !ev || !Number.isFinite(ev.nextAt)) return false; const dd = Math.ceil(((c?.seconds ?? 14) * speed) / SECONDS_PER_DAY); if (ev.nextAt - state.day >= dd) return false; ev.nextAt = state.day + Math.min(dd, 40); return true; },
+    pull() { const ev = state.events; if (!micro || !ev || !Number.isFinite(ev.nextAt) || state.pendingDecisions.length || ev.nextAt - state.day < 3 || !d.canInterrupt()) return false; sim.pace.hasten(state, ev.nextAt - state.day - 1); return true; },
+    defer(c) { const ev = state.events; if (!micro || !ev || !Number.isFinite(ev.nextAt)) return false; const dd = Math.ceil(((c?.seconds ?? 14) * speed) / SECONDS_PER_DAY); sim.pace.hold(state, Math.min(dd, 14)); if (ev.nextAt - state.day >= dd) return false; sim.pace.defer(state, Math.min(dd, 40) - Math.max(0, ev.nextAt - state.day)); return true; },
     accelerate() { if (speed >= 4) return false; from = speed; speed = 4; return true; },
     settle() { speed = from; },
   };

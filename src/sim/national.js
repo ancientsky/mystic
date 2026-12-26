@@ -133,7 +133,8 @@ export function createNational(state, world, cfg) {
   if (!nc.nodes.length) return null;
   let capT = 0; for (const i of nc.nodes) capT += wc.capTrace[i];
   const share = nc.pop / wc.totalPop;
-  const catDeaths = Math.max(500, Math.round(sc.catDeaths * share * 1.5));
+  // round 6: losing command over the death toll takes at least a SERIOUS toll (100 per million, see DEATH_BANDS in endings.js)
+  const catDeaths = Math.max(500, Math.round(nc.pop * 1e-4), Math.round(sc.catDeaths * share * 1.5));
   const tiers = {}; for (const r of nc.fRegions) tiers[r] = 0;
   const wards = {}; for (const r of nc.hRegions) wards[r] = 0;
   return {

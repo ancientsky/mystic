@@ -48,7 +48,9 @@ async function send(times, gap, picks, tail = 6) {
     }
     for (const e of sim.drainOutbox(st)) if (e.event && /^tw\.cb_/.test(e.event)) seen.push(e.event);
   };
-  for (let i = 0; i < 40; i++) day();                     // a phase in which the action is open
+  // wait for a phase in which the action is open: the day depends on how the outbreak runs, not on the calendar
+  const open = () => { const p = st.flags['tw.phase']; return p >= 1 && p <= 5; };
+  for (let i = 0; i < 20 || (!open() && i < 120); i++) day();
   for (let k = 0; k < times; k++) { const r = sim.applyAction(st, world, { type: ACTION }); assert.ok(r.ok, JSON.stringify(r)); for (let i = 0; i < gap; i++) day(); }
   for (let i = 0; i < tail; i++) day();
   return { st, seen };

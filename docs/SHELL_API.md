@@ -70,6 +70,8 @@ const off = app.shortcuts.register({ combo: ['1'], descKey: 'hud.speed1', group:
 - Keys beyond the design contract: `muted`, `voices` (`{ [lang]: voiceURI | null }`). `reducedMotion` is `'auto' | true | false`; `autosave` is `0 | 7 | 14 | 30`.
 - Sound keys: `volAmbience`, `outputMode` (`cinema | headphones | night | small`), `calmAudio`, `audioQuality` (`auto | high | low`), `radio`, `advisors`. The last two replace `profile.hud.radio` and `profile.hud.advisors`, which boot moves over once.
 - Picture keys: `quality` (`auto | low | medium | high | ultra`; `resolveQuality()` turns `auto` into a tier), `brightness` (0.8 to 1.5, a CSS filter on the globe), `grain`, `halation`, `dof`. `dof: false` strips `dof` from every shot that goes through the renderer's camera methods.
+- `eggs` (boolean): easter eggs and memes. `pacing`: `'standard' | 'relaxed' | false`, where `false` turns the pacing director off; the settings panel also calls `app.game.pacing.setEnabled()` in a running operation. `cineFrequency`: `null | 'full' | 'reduced' | 'essential'`; `null` means the theatre's own switch (`app.meta.cineFrequency`) decides.
+- The commander's name in a config or save is `''` when the player gave none. Show it with `commanderLabel(name)` from `src/ui/screens/catalog.js`, never store a translated default.
 - `calibrated` is false until the first-run sound and picture check is finished or skipped. Browser tests that start with empty storage should set it to `true` to go straight to the title.
 - Settings are stored with `_v: 2`. Version 1 data is migrated on load: `quality: 'high'`, the old default, becomes `auto`, and returning players are not shown the check.
 - Slots: `autosave`, `slot1` to `slot8`. Records are compressed, so a multi-megabyte campaign usually fits. Failures throw `StorageError` with a `code`; `ui.saveErr.<code>` is the message to show.
@@ -132,6 +134,10 @@ Load order: `tokens.css`, `fonts-cjk.css`, `base.css`, `components.css`, `screen
 - `html[data-palette='cvd']` swaps the alert and chart colours. Read colours for canvas with `cssColor('--red')` at draw time.
 - `html[data-motion='reduced']` shortens CSS animation; `animate()` and the kit honour it too.
 - Utilities: `.panel`, `.bracketed`, `.letterbox.is-on`, `.kicker`, `.num`, `.mono`, `.sr-only`, `.tone-cyan|amber|red|green`.
+
+### Keyboard focus
+
+`:focus-visible` draws a 3 px ring with a dark halo. Where a component needs its own rule, use the tokens: `outline: var(--focus-ring); outline-offset: 2px; box-shadow: var(--focus-halo)`, or a negative offset inside a clipped container. `--focus` is the colour alone. Never remove the ring without putting another in its place.
 
 ### Chinese and Japanese type
 

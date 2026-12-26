@@ -331,8 +331,8 @@ the investigator needs. A doctor's drug choice is mentioned only at the level fo
 
 | Layer | Export | Count | Switch |
 |---|---|---|---|
-| Real and funny | `TW_LIGHT_EVENTS`: office 16, food 16, seasons 15, neighbourhood 23, duty 18, town 25, calendar 12, haunted 16, alert 13 (`LIGHT_BY_THEME`) | 154 | always on |
-| Rumours, answered kindly (tag `rumour`) | part of the 154 | 9 | always on |
+| Real and funny | `TW_LIGHT_EVENTS`: office 16, food 16, seasons 15, neighbourhood 23, duty 18, town 25, calendar 12, haunted 16, alert 13, abroad 12 (`LIGHT_BY_THEME`) | 166 | always on |
+| Rumours, answered kindly (tag `rumour`) | part of the 166 | 9 | always on |
 | Ticker lines that end a rest period | `LIGHT_TICKS` | 8 | always on |
 | Openly absurd, real effects | `TW_MEME_EVENTS` | 57 decisions, 20 ticker lines | opt-in, locked twice |
 | Easter eggs | `TW_EASTER_EGGS` | 64 | data for the HUD and meta layers |
@@ -385,6 +385,33 @@ arrives. The sound is original, never the real tone. `lt_cb_family_room` has no 
 
 **Facts.** NCDR and NCC pages could not be opened. The length limit, the spill over county lines, the languages on screen and which classes can be
 switched off are marked unverified in `factcheck.js`, and the text gives no figures for them. All mishaps are fictional.
+
+### 5.9 Taiwan remembers what happened abroad
+
+`events-abroad/` continues the 19 scenarios of the sixth campaign (`docs/ABROAD_INTEGRATION.md`) on Taiwan soil. It is part of
+`ALL_TAIWAN_EVENTS`, so `buildPhase2` loads it without wiring. Nothing in it can fire in an ordinary Taiwan game.
+
+| Part | Export | Count | Gate |
+|---|---|---|---|
+| The scenario's own story | `ABROAD_BY_SCENARIO[id]` | 4 or 5 situations each, 79 in all (131 definitions) | `tw.f.ab_<scenario>` |
+| Reactions any start can cause | `ABROAD_SHARED` | 11 situations (13 definitions) | `ho.active` |
+| Bringing the world home | `ABROAD_LIGHT` | 12 | `ho.active`, plus the spacing of §5.7 |
+
+**Two sides of one situation.** `two()` in `events-abroad/dsl.js` writes a pair: `tw.ab_<id>` when the player did the thing abroad,
+`tw.ab_<id>_alt` when not. Title and choices are the same; the body, hints and effects differ. There are 54 pairs, at least
+two per scenario. Keys that start with `ho.` read a story flag of the first phase directly.
+
+**Slow diseases.** The deer, transfer-orders and hedgerow stories stay open in phases 6 and 7, because the ruleset enters
+"recovery" within a month when little spreads.
+
+**Pacing.** Story scenes carry a high weight, but they and the shared scenes have their own engine categories (`abroad`,
+`abroad-shared`), so they alternate with everything else. Measured over 38 real handoffs (19 scenarios, first or last choice
+throughout abroad, 90 days in Taiwan): 3.6 story scenes, 2.0 shared and 0.6 light among about 16 events; never fewer than two
+story scenes.
+
+**Tone.** No scene blames a nationality; at the restaurant door the kind choice is also the one that finds cases. The nickname of
+chronic wasting disease appears once, in quotation marks, in a headline that the same text corrects. "Not detected" is never
+written as "safe".
 
 ## 6. National variables and endings
 
@@ -448,7 +475,7 @@ This is a simulation data set, **not a citable source**. Baseline: end of 2023, 
 
 ### Fact check (2026-12-25)
 
-The full table, with a source for each claim, is `src/data/taiwan/factcheck.js`: 100 claims: 65 verified-original, 16 verified-extract, 9 secondary, 10 unverified.
+The full table, with a source for each claim, is `src/data/taiwan/factcheck.js`: 102 claims: 67 verified-original, 16 verified-extract, 9 secondary, 10 unverified.
 Before the original pages could be opened it was 84 claims: 52 verified (all by extract), 21 secondary, 11 unverified.
 
 **How it was read.** "Verified-original" means the page was opened and the passage read, on cdc.gov.tw, law.moj.gov.tw, who.int, ecdc.europa.eu or
@@ -509,7 +536,7 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
   `mergeWorld` in `tests/taiwan/engine-smoke.test.mjs` is a working reference; the test plays 300-day games in the real engine with it.
 - A controller must initialise the meters, clamp them to 0–100 (the engine does not clamp flags) and maintain `tw.phase`, `tw.month` and
   `tw.fest.*` each day.
-- Pace: 666 events (1.5 MB of definitions, half of it the spacing conditions of the light scenes; 1.9 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
+- Pace: 822 events (1.9 MB of definitions, much of it the spacing conditions of the light scenes; 2.2 MB of text in three languages, both as UTF-8 JSON) need one every 4–7 days, not 11–22. Because a pending decision halts `step()`, queue no more than one.
 - A follow-up keeps its parent's target county even if its own filter names another. Re-pick the target when `where` fails.
 - Skip the built-in world events in national mode where they assume an international agency.
 - Scenarios map to sim profiles through `simScenario`; `summer_classroom` uses `ev71`. Durations, goals and Case File offers: "Scenario rules" above.
@@ -541,9 +568,10 @@ The eight Case Files of the second field pack (5.6) should also be read by a spe
 | `events-field/*.js` | 62 field-craft events by kind of investigation, `FIELD_BY_TYPE` |
 | `events-ecommerce/*.js` | 30 events in three chains, `ECOMMERCE_BY_FAMILY` |
 | `events-field2/*.js` | 108 field events in ten themes, `FIELD2_BY_THEME` |
-| `events-light/*.js` | 154 light scenes, 8 ticker lines, the opt-in meme pack, 64 easter eggs (§5.7) |
+| `events-light/*.js` | 166 light scenes, 8 ticker lines, the opt-in meme pack, 64 easter eggs (§5.7) |
 | `events-alert/*.js` | The cell broadcast: 12 events of the mechanic, 13 light scenes, 7 memes, 6 eggs, `ALERT_CUES` (§5.8) |
-| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 666 (never the memes) |
+| `events-abroad/*.js` | Taiwan after a start abroad: 79 situations for 19 scenarios, 11 shared, 12 light scenes (§5.9) |
+| `events-all.js` | `ALL_TAIWAN_EVENTS`: all 822 (never the memes) |
 | `endings-draft.js` | 11 endings |
 | `actions-draft.js`, `actions/*.js` | 65 actions |
 | `scenarios-draft.js` | 8 scenarios with history notes |

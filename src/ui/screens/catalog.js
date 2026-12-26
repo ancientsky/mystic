@@ -38,3 +38,7 @@ export function saveTitle(catalogs, meta) {
     return text(nameById(catalogs, 'sc', id));
   });
 }
+
+/** The commander's name as shown. No name, or a default that an older save stored in some language, reads in the current one. */
+const DEFAULT_NAMES = new Set(['Incident Commander', '指揮官']);
+export const commanderLabel = (name) => (name && !DEFAULT_NAMES.has(name) ? name : T('ui.new.commanderPh'));

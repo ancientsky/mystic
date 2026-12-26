@@ -16,7 +16,8 @@ html[lang='ja-JP'] { word-break: auto-phrase; }
 ::selection { background: rgb(79 216 255 / .3); }
 * { scrollbar-width: thin; scrollbar-color: rgb(140 190 230 / .3) transparent; }
 
-:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; box-shadow: 0 0 0 6px rgb(79 216 255 / .16); }
+:focus-visible { outline: var(--focus-ring); outline-offset: 2px; box-shadow: var(--focus-halo); }
+:is(h1, h2)[tabindex='-1']:focus-visible { outline: none; box-shadow: none; } /* moved there by a screen change, not a control */
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }

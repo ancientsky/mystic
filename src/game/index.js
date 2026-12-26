@@ -201,15 +201,16 @@ export async function startGame(app, { config, save, campaign } = {}) {
     pull() {
       const ev = state.events; if (!paceFree() || !ev || !Number.isFinite(ev.nextAt) || view.pendingDecisions.length) return false;
       if (ev.nextAt - view.day < 3 || !director.canInterrupt()) return false;
-      ev.nextAt = view.day + 1; return true;
+      sim.pace.hasten(state, ev.nextAt - view.day - 1); return true;
     },
     /** The budget is spent: push the next optional event back a little (never a queued or story event). */
     defer(c) {
       // every mode: this only ever delays an optional draw by seconds, it never brings one forward or touches a scripted event
       const ev = state.events; if (!ev || !Number.isFinite(ev.nextAt)) return false;
       const days = Math.ceil(((c?.seconds ?? 14) * clock.getSpeed()) / clock.secondsPerDay());
+      sim.pace.hold(state, Math.min(days, 14));             // chained and engine-queued beats wait too (sim round 6): the breather is real
       if (ev.nextAt - view.day >= days) return false;
-      ev.nextAt = view.day + Math.min(days, 40); return true;
+      sim.pace.defer(state, Math.min(days, 40) - Math.max(0, ev.nextAt - view.day)); return true;
     },
     accelerate() {
       if (ui.pace.noAccel || clock.getSpeed() >= 4 || clock.secondsPerDay() > 6 || tutOn()) return false;

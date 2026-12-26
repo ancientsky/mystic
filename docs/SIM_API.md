@@ -1305,3 +1305,108 @@ surveillance levels and flags through the ordinary `start` block of the receivin
   available during play as `view.counterfactual = { verdict, significant, readoutKey, tolerance, forked }`, so the HUD can
   show the neutral readout instead of a number whenever `significant` is false.
 - A scenario def that gives `catDeaths` without `deathRef` now gets a derived `deathRef` (such games could not be saved).
+
+## 18 Since round 6: consistency
+
+### 18.1 Endings that fit the toll
+
+- **Bands.** `DEATH_BANDS = [10, 100, 1000, 10000]` deaths per million of the commander's population (home territory in a
+  national game, the world otherwise); `deathBand(dpm)` → 0 minimal, 1 limited, 2 serious, 3 severe, 4 catastrophic.
+- **Rule** — `endingAllowed(def, { deathsPerMillion, trust, trigger })`, applied to built-in, national and pack endings
+  (`extraEndings`) alike before one is chosen:
+
+  | tone / id | may close the run only if |
+  |---|---|
+  | triumphant | < 1,000 per million and trust ≥ 0.25 |
+  | bittersweet | < 10,000 per million |
+  | catastrophic | ≥ 100 per million, or the trigger is `collapse` (the health system itself failed) |
+  | id `catastrophe` | ≥ 10,000 per million |
+
+  A loss trigger still only earns a dark tone (or `vindicated`). Information endings (`phantom_*`) and `record_ends` are
+  outside the rule. `allowedEndings(ctx, national?)` lists the permitted ids (used by the table test).
+- **New ending `overwhelmed`** (grim, outcome `catastrophe`, in `INFO_ENDINGS` so catalogs keyed on `ENDINGS` are
+  unchanged): the death limit was passed, but not on the scale the `catastrophe` text describes. A built-in ending the
+  rule forbids is replaced by its nearest neighbour (`catastrophe`/`system_collapse` → `overwhelmed`, triumphant →
+  `hard_won`/`coexistence`, bittersweet at band 4 → `pyrrhic`/`stalemate`). A forbidden pack ending is skipped and the
+  next one that matches is taken.
+- **The death limit is never silent.** `view.limits.deathLimit` (`null` in a replay) is the toll that ends the game as
+  lost (`deathLimit(state)`: scenario figure × difficulty; in a national game the home share of it, never less than 500 deaths nor less than 100 per million — a death-limit loss needs at least a *serious* toll; saves keep the limit they were created with). Alerts
+  `sim.warn.death_limit` `{pct, limit}` (`ev.warn = 'death_limit'`) are sent at 50% and 80%.
+- **`summary.endTrigger = { id, key, params, loss, early }`** (also `endTrigger(state, world)`; `null` while the game
+  runs). `key` is `sim.trigger.<id>` for every id in `TRIGGER_KEYS`; `params` always has `day`, and by trigger:
+  `catastrophe {deaths, limit, perMillion}`, `collapse {days, share}`, `ruin|fractured|no_confidence|split|timeout {days}`.
+  `loss` = a loss trigger; `early` = ended before the term. `summary.magnitude = { deaths, population, deathsPerMillion,
+  band, trust }`.
+- **Goals and lost runs.** When the run ends on a loss trigger or with outcome `catastrophe` / `mandate_lost`, a standing
+  (`fixed`) objective is booked as achieved only if its `done` condition really holds; `atDeadline: 'done'` no longer
+  counts. Nothing changes for runs that are not lost.
+
+### 18.2 Variety and pacing
+
+- **`pace.hasten(state, days)`**, **`pace.defer(state, days)`**, **`pace.next(state)`** → `{ day, inDays, lastCategory }`.
+  Hasten never moves the slot before tomorrow; defer at most 90 days out; `days` is clamped to 0..60. No randomness is
+  consumed, so a director may call them freely. Do not write `state.events.nextAt` any more.
+- **Rotation (built in, optional slot only; scripted, queued and `triggerEvent` beats are untouched):**
+  1. never the category of the previous optional decision while an entry of another category is eligible;
+  2. no category holds more than `CATEGORY_CAP` = one third of a draw (one half when only two categories are eligible),
+     however many entries it has; categories under the cap keep the weights their pack gave them;
+  3. `config.recentEvents: string[]` (≤ 400 ids; the host passes the decisions of the player's last runs): those are a
+     quarter as likely while a fresh one is eligible. Same seed + same list = same game.
+  The Taiwan pack went from about two thirds `frontline` to about a fifth, with no back-to-back repeats in the optional
+  slot. State: `state.events.{lastCat, recent, holdUntil}` (validated on load).
+- **`pace.hold(state, days)`** (1..14): nothing new is raised until the hold is over — due follow-ups (chained and
+  engine-queued beats such as `voc`) wait together with the optional slot and are raised afterwards; nothing is lost.
+  This is the lever for a breather after a blocking screen: `defer` alone cannot move a follow-up. `pace.next()` reports
+  `heldUntil`. Only events fired by the controller (`triggerEvent`) pass a hold; a hold cannot exceed 14 days.
+
+### 18.3 Calendar-year gating
+
+- The game's year is `gameYear(state)` (`era.year` in a history game, else the year of `startISO`); `view.limits.year`.
+- **Actions**: `ActionDef.era = { from?, to? }` (years 1000..2200, validated; accepted in the draft shape too). Outside
+  it the action is refused with `sim.reason.era_unavailable` and is **not listed** by `listActions` (it is, as
+  unavailable, with `{ includeHidden: true }`). Descriptors carry `era`. Pack actions without `era` fall back on
+  `ACTION_ERA`, keyed by the last id segment: `hotels, arrival_pcr, cold_chain, efence, footprints, sms_checkin,
+  rapid_mass, mask_ration` from 2020, `cell_broadcast` 2016, `wastewater` 2015, `meme_team` 2010. This table is a stopgap:
+  packs should state `era` on their rows.
+- **Research**: `TECH_ERA` gives the first year of each technology (`vx.mrna` 2018, `vx.vector` 2010, `dig.tracing` 2015,
+  `gen.seq` 1995, `dx.pcr` 1990, `vx.inact` 1936 …). Earlier than that it is absent from the `rd.start` options and from
+  `view.tech`, cannot be started, and is not required as a prerequisite. `era.tech.deny` keeps working as before.
+
+### 18.4 Voice
+
+- `sim.news.ihr_notified` is no longer emitted when the first affected node is one of the home country's own units.
+- `sim.news.objective_new|done|failed`: `params.title` is the objective's own `{zh,en,ja}` title when the def has one
+  (pack objectives), else the `@key` reference as before.
+
+### 18.5 What the result page shows
+
+`summary.display = { endingId, titleKey, title?, tone, source, engineEndingId? }` is the one field for the headline.
+In an ordinary game it repeats the ending (`source: 'ending'`). In a replay with a `historicalOutcome` it is the position
+against the record (`source: 'record'`): `endingId` `hist.lower | hist.within | hist.higher | hist.nofigure | hist.lost`,
+`titleKey` `sim.hist.end.<verdict>.title`, and `engineEndingId` keeps `record_ends`. `summary.historical.verdict` carries
+the same word. The comparison is the debrief's: against `historicalOutcome.band {low, high, count?: 'reported'}` when
+given, else `mine < low × 0.8` → lower, `mine > high × 1.25` → higher (`low`/`high` default to `deaths`); home figures in
+a national replay; `lost` when command was withdrawn before the last recorded day.
+
+### 18.6 Grade
+
+`score = Σ weightᵢ·valueᵢ over the TESTED parts (weights renormalised) × tone multiplier` (with a board: 85% of that
+plus 15 × calibration, as before). `GRADE_WEIGHTS = { lives .35, speed .13, economy .14, trust .10, equity .10,
+credibility .08, objectives .10 }`. A part is left out when the run could not test it:
+
+| part | untested when |
+|---|---|
+| lives | there is no pathogen (`absent`) |
+| speed | no pathogen; or an investigation pack in global mode (the script sets the detection clock) |
+| equity | no vaccine existed at any point (none licensed, none developed) |
+| objectives | none was settled |
+
+In a no-pathogen information emergency `narrative` (peak reach of the story and harm done) takes the weight of `lives`.
+`summary.gradeParts = [{ id, labelKey, value, tested, weight }]` (weights sum to 1 over the tested parts; `calibration`
+is listed with 0.15 when there is a board). `summary.components` is unchanged for existing readers, but a UI should draw
+its rows from `gradeParts` and hide those with `tested: false`. When the counterfactual toll is small (≤ 200 globally,
+≤ 50 at home) `lives` no longer falls off a cliff: a handful of extra deaths (20 / 5) is noise, and beyond that the value
+fades linearly instead of dropping to zero.
+
+`config.coreObjectives: false` turns the built-in rolling goals off. It is the default for an investigation pack (a
+board together with `coreEvents: false`); pass `true` to keep them.

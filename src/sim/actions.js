@@ -1,7 +1,7 @@
 // Player actions: static ACTION_CATALOG (data) + handlers (check / cost / run), listActions and applyAction.
 import { rnd } from './rng.js';
 import { SURV_PROGRAMS, SURV_IDS, TASK_IDS, POSTURES, NPI_IDS, NPI_INDEX, NPI_COUNT, VAX_POLICIES, NPIS } from './catalogs.js';
-import { TECH_TREE, TECH_BY_ID, techBlocked, techStartCost, researchSlots, activeResearch } from './tech.js';
+import { TECH_TREE, TECH_BY_ID, techBlocked, techStartCost, researchSlots, activeResearch, inEra, techInEra } from './tech.js';
 import { wcache } from './worldcache.js';
 import { clamp, clamp01, emit, logT, countryParam } from './util.js';
 import { forkShadow } from './cf.js';
@@ -405,6 +405,15 @@ function lookup(state, type) {
   const c = customOf(state);
   return c && Object.prototype.hasOwnProperty.call(c.defs, type) ? [c.defs[type], c.h[type]] : [null, null];
 }
+/**
+ * Calendar years an action exists in (round 6): `def.era = {from?, to?}`. Pack actions that do not say so yet fall back on this
+ * table, keyed by the last segment of their id (2020-era instruments that no earlier replay may offer).
+ */
+export const ACTION_ERA = Object.freeze({
+  hotels: { from: 2020 }, arrival_pcr: { from: 2020 }, cold_chain: { from: 2020 }, efence: { from: 2020 }, footprints: { from: 2020 }, sms_checkin: { from: 2020 },
+  rapid_mass: { from: 2020 }, wastewater: { from: 2015 }, cell_broadcast: { from: 2016 }, meme_team: { from: 2010 }, mask_ration: { from: 2020 },
+});
+export const eraOfAction = (def) => def.era || (def.custom ? ACTION_ERA[def.id.split('.').pop()] || null : null);
 /** Why the current mode / era / game set-up rules this action out (null = allowed). */
 function gate(state, def, a) {
   const mode = state.config.mode || 'global';
@@ -413,6 +422,8 @@ function gate(state, def, a) {
   if (def.cat === 'board' && !def.custom && !state.board) return R('wrong_mode');
   if (def.cat === 'info' && !def.custom && !state.info) return R('wrong_mode');
   if (def.cat === 'reservoir' && !def.custom && !state.rsv) return R('wrong_mode');
+  if (!inEra(state, eraOfAction(def))) return R('era_unavailable');
+  if (a && (def.id === 'rd.start' || def.id === 'rd.boost') && typeof a.tech === 'string' && !techInEra(state, a.tech)) return R('era_unavailable');
   const era = state.era;
   if (era) {
     if (denied(era.actions.deny, def.id) || denied(era.actions.deny, 'cat:' + def.cat)) return R('era_unavailable');
@@ -473,7 +484,7 @@ function optionsFor(state, world, type, ctx) {
     case 'policy': return VAX_POLICIES.map((p) => ({ value: p.id, labelKey: p.nameKey }));
     case 'team': return state.teams.map((t) => ({ value: t.id, labelKey: 'sim.team.label', params: { n: t.id }, status: t.st }));
     case 'signal': return state.signals.filter((s) => s.st === 'new').map((s) => ({ value: s.id, labelKey: 'sim.signal.' + s.kind, params: { country: countryParam(world, s.ci) } }));
-    case 'tech': return TECH_TREE.filter((t) => techBlocked(state, t) !== 'sim.reason.not_applicable').map((t) => ({ value: t.id, labelKey: t.nameKey }));
+    case 'tech': return TECH_TREE.filter((t) => techInEra(state, t.id) && techBlocked(state, t) !== 'sim.reason.not_applicable').map((t) => ({ value: t.id, labelKey: t.nameKey }));
     case 'axis': return state.board ? state.board.axes.map((a) => ({ value: a.id, labelKey: 'sim.board.axis', id: a.id })) : [];
     case 'targeted': return state.board ? contentOf(state).targeted.map((t) => ({ value: t.id, labelKey: 'sim.board.targeted', id: t.id, axis: t.axis, option: t.option })) : [];
     case 'feed': case 'incident': case 'stance': return infoOptions(state, type) || [];
@@ -505,7 +516,9 @@ export function listActions(state, world, scope, opts) {
     if (def.hidden && !showHidden) continue;             // since round 3: director-only actions
     const g = gate(state, def, null);
     if (g === R('wrong_mode')) continue;
+    if (g && !showHidden && !inEra(state, eraOfAction(def))) continue;   // since round 6: what the year does not have is not on the menu
     const d = { id: def.id, cat: def.cat, nameKey: def.nameKey, descKey: def.descKey, params: def.params.map((p) => ({ ...p })), cooldownDays: def.cooldown };
+    const de = eraOfAction(def); if (de) d.era = { ...de };
     if (def.custom) { d.custom = true; if (def.name) d.name = def.name; if (def.desc) d.desc = def.desc; if (def.tags) d.tags = def.tags; }
     if (g) { d.available = false; d.reason = g; d.cost = { funds: 0, pc: 0 }; out.push(d); continue; }
     const base = { type: def.id };

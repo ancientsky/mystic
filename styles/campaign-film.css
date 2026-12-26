@@ -31,28 +31,29 @@
 .csel-facts { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; align-items: center; color: var(--ink-2); font-size: .86rem; font-weight: 600; letter-spacing: var(--film-track-label); text-transform: uppercase; }
 .csel-meta, .csel-progress { margin: 0; display: inline-flex; gap: .4rem; align-items: center; color: inherit; font-size: inherit; } .csel-progress { color: var(--acc); }
 .csel-more { color: var(--ink-2); max-width: 36rem; } .csel-more summary { cursor: pointer; font-size: .8rem; font-weight: 700; letter-spacing: var(--film-track-label); text-transform: uppercase; color: var(--ink-3); width: fit-content; padding: .15rem 0; }
-.csel-more summary:hover, .csel-more[open] summary { color: var(--ink-1); } .csel-more summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.csel-more summary:hover, .csel-more[open] summary { color: var(--ink-1); } .csel-more summary:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
 .csel-desc { margin: .4rem 0 0; font-size: 1rem; line-height: var(--film-lh-prose); color: var(--ink-1); padding: .7rem .9rem; background: rgb(3 6 12 / .72); border-left: 1px solid var(--acc); max-height: 24vh; overflow: auto; }
 .csel-foot { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.6rem; padding: .7rem 0 0; }
 .csel-foot .btn-primary { min-width: 15rem; letter-spacing: .08em; }
 .csel-opt { display: grid; gap: .3rem; } .csel-opt .kicker { letter-spacing: var(--film-track-label); font-size: .68rem; color: var(--ink-3); }
 .csel-coming { border: 0; padding: .55rem 0; justify-content: flex-start; }
 /* the rail: the other films, as stills */
-.csel-rail { display: flex; gap: 2px; padding: 0 clamp(1.4rem, 4vw, 4rem) clamp(1rem, 3vh, 2rem); overflow-x: auto; scrollbar-width: none; }
-.csel-tab { --acc: var(--cyan); position: relative; flex: 1 1 0; min-width: 10.5rem; height: clamp(4.6rem, 12vh, 7.2rem); display: flex; align-items: flex-end; gap: .6rem; padding: .55rem .8rem; border: 0; background: rgb(6 10 18 / .7); color: var(--ink-2); text-align: left; cursor: pointer; overflow: hidden;
+.csel-rail { position: relative; display: flex; gap: 2px; padding: 0 clamp(1.4rem, 4vw, 4rem) clamp(1rem, 3vh, 2rem); overflow-x: auto; scrollbar-width: none; }
+.csel-tab { --acc: var(--cyan); position: relative; flex: 1 1 0; min-width: 8.6rem; height: clamp(4.6rem, 12vh, 7.2rem); display: flex; align-items: flex-end; gap: .6rem; padding: .55rem .8rem; border: 0; background: rgb(6 10 18 / .7); color: var(--ink-2); text-align: left; cursor: pointer; overflow: hidden;
   transition: flex-grow 520ms var(--film-ease), color var(--t-med), background var(--t-med); }
 .csel-tab[data-accent='amber'] { --acc: #f0b660; } .csel-tab[data-accent='violet'] { --acc: #a99bff; } .csel-tab[data-accent='green'] { --acc: var(--green); } .csel-tab[data-accent='red'] { --acc: #ff8f7a; }
 .csel-tab::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--acc); transform: scaleX(0); transform-origin: left; transition: transform 520ms var(--film-ease); }
 .csel-tab[aria-selected='true'] { flex-grow: 1.7; color: var(--ink-1); } .csel-tab[aria-selected='true']::after { transform: scaleX(1); }
-.csel-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+.csel-tab:focus-visible { outline: var(--focus-ring); outline-offset: -3px; z-index: 3; box-shadow: none; }
 .csel-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; filter: saturate(.75); transition: opacity 520ms var(--film-ease), transform 1200ms var(--film-ease), filter 520ms; }
-.csel-still-blank { display: grid; place-items: center; background: radial-gradient(120% 140% at 70% 120%, color-mix(in srgb, var(--acc) 26%, transparent), transparent 62%); opacity: .9; } .csel-still-blank .icon { width: 2.2rem; height: 2.2rem; color: var(--acc); opacity: .35; margin-left: auto; margin-right: 1rem; }
+.csel-still-blank { display: grid; place-items: center; opacity: .9; background: repeating-radial-gradient(circle at 78% 46%, transparent 0 1.1rem, color-mix(in srgb, var(--acc) 20%, transparent) 1.1rem calc(1.1rem + 1px)), radial-gradient(90% 130% at 78% 46%, color-mix(in srgb, var(--acc) 30%, #060a12), #060a12 72%); }
+.csel-still-blank .icon { position: absolute; left: 78%; top: 46%; width: 2rem; height: 2rem; translate: -50% -50%; color: var(--acc); opacity: .8; }
 .csel-tab:hover .csel-still, .csel-tab[aria-selected='true'] .csel-still { opacity: .8; filter: none; transform: scale(1.05); }
 .csel-tab::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(0deg, rgb(2 4 9 / .92), rgb(2 4 9 / .2) 70%); }
 .csel-tab-no, .csel-tab-text { position: relative; z-index: 2; }
-.csel-tab-no { font-family: var(--film-display); font-size: .74rem; letter-spacing: .2em; color: var(--acc); padding-bottom: .15rem; }
+.csel-tab-no { flex: none; white-space: nowrap; font-family: var(--film-display); font-size: .74rem; letter-spacing: .2em; color: var(--acc); padding-bottom: .15rem; }
 .csel-tab-text { display: grid; min-width: 0; line-height: 1.25; } .csel-tab-tag { font-size: .62rem; font-weight: 700; letter-spacing: var(--film-track-label); text-transform: uppercase; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.csel-tab-text b { font-size: 1rem; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csel-tab-text b { font-size: .95rem; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .csel-tab.is-coming { opacity: .6; }
 html[data-motion='reduced'] .csel-card > *, html[data-motion='reduced'] .csel-rule { animation: none !important; }
 html[data-motion='reduced'] .csel-tab, html[data-motion='reduced'] .csel-still { transition: none; }

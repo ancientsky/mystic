@@ -151,7 +151,7 @@ test('meme mode: labelled, leaves the input alone, runs to the end, and moves th
   assert.equal(out.extraEvents.length, TW_MEME_EVENTS.length);
   const seen = new Set();
   for (const r of await play(SCENARIOS.slice(0, 2), ['mm-1', 'mm-2'], withTaiwanMemeMode)) {
-    assert.ok(r.state.flags['tw.mm.seen'] >= 2, r.where);
+    assert.ok(r.state.flags['tw.mm.seen'] >= 1, r.where);     // how many depends on the length of the game; variety is checked below
     assert.deepEqual(r.state.xevSkipped || [], [], r.where);
     for (const e of r.log) if (memeIds.has(e.id)) seen.add(e.id);
   }

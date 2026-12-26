@@ -77,7 +77,7 @@ export function actionFromDraft(def) {
   if (Array.isArray(effects) && typeof def.sets === 'string' && def.sets) effects.push({ op: 'flag', name: `${pfx}.f.${def.sets}`, x: 1, add: true });
   const out = { id: def.id, cat: String(def.category), target: DRAFT_TARGET[def.scope] ?? def.scope, modes: def.modes || ['national'], cooldown: def.cooldown,
     cost: isObj(def.cost) ? { funds: def.cost.funds, pc: def.cost.pc } : def.cost, effects };
-  for (const k of ['name', 'nameKey', 'desc', 'descKey', 'note', 'tags', 'tool', 'unlock', 'maxUses', 'costScale', 'duration', 'model']) if (def[k] !== undefined) out[k] = def[k];
+  for (const k of ['era', 'name', 'nameKey', 'desc', 'descKey', 'note', 'tags', 'tool', 'unlock', 'maxUses', 'costScale', 'duration', 'model']) if (def[k] !== undefined) out[k] = def[k];
   if (all.length) out.requires = { all };
   return out;
 }
@@ -92,6 +92,7 @@ export function validateActionDef(def0) {
   if (typeof def.cat !== 'string' || !def.cat || def.cat.length > 32) e.push('cat must be a short string');
   textOrKey(def, 'nameKey', 'name', e, true); textOrKey(def, 'descKey', 'desc', e, false);
   if (!modesOk(def.modes)) e.push('modes must be an array of global|national');
+  if (def.era !== undefined && !(isObj(def.era) && Object.keys(def.era).every((k) => k === 'from' || k === 'to') && ['from', 'to'].every((k) => def.era[k] === undefined || (Number.isInteger(def.era[k]) && def.era[k] >= 1000 && def.era[k] <= 2200)) && !(def.era.from > def.era.to))) e.push('era must be {from?, to?} with calendar years 1000..2200');
   numIn(def, 'cooldown', 0, 3650, e); numIn(def, 'maxUses', 1, 1e6, e);
   if (def.hidden !== undefined && typeof def.hidden !== 'boolean') e.push('hidden must be boolean');
   if (def.cost !== undefined && (!isObj(def.cost) || [def.cost.funds, def.cost.pc].some((x) => x !== undefined && !(isNum(x) && x >= 0 && x <= 1e6)))) e.push('cost must be {funds?, pc?}');

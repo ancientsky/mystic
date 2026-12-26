@@ -358,7 +358,7 @@ export default {
   "meta.ach.n.end_vindicated": "遅すぎた謝罪",
   "meta.ach.d.end_vindicated": "解任されたあとで、正しかったと証明される。",
   "meta.ach.n.end_iron": "静かな通り",
-  "meta.ach.d.end_iron": "鉄の拳で勝利する。",
+  "meta.ach.d.end_iron": "鉄の拳で流行を抑え込む。",
   "meta.ach.n.end_treadmill": "ランニングマシン",
   "meta.ach.d.end_treadmill": "終わらない変異の循環にはまる。",
   "meta.ach.n.end_catastrophe": "名前を読む",
@@ -1149,4 +1149,22 @@ export default {
   "meta.ach.d.desks8": "一度の任務で 8 つの異なるパネルを開く",
   "meta.ach.n.modes4": "他部署応援",
   "meta.ach.d.modes4": "4 種類のモードで任務を完了",
+  // --- meta.res
+  "meta.res.route": "{a} → {b}",
+  "meta.res.taiwan": "台湾",
+  "meta.res.daysBoth": "二つの土地で計 {n} 日",
+  "meta.res.phases": "一つの任務、二つの土地",
+  "meta.res.phaseWhere": "場所",
+  "meta.res.phaseEnd": "結末",
+  "meta.res.phaseDays": "日数",
+  "meta.res.phaseDead": "死者",
+  "meta.res.phaseTotal": "合計",
+  "meta.res.then.title": "タイトルへ戻る",
+  "meta.res.then.again": "もう一度挑む",
+  "meta.res.then.other": "次の任務を選ぶ",
+  // --- meta.ach
+  "meta.ach.rule": "「勝利」は評価 C 以上で、結末が悲痛でも壊滅的でもない場合を指します。",
+  // --- meta.scene
+  "meta.scene.opening:abroad": "海の向こうから",
+  "meta.scene.act:abroad-handoff": "もう、向かっています",
 };

@@ -80,8 +80,8 @@ html[lang='ja-JP'] .wordmark-sub { letter-spacing: .13em; margin-right: -.13em; 
 .menu-item::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 3px; background: var(--cyan); box-shadow: 0 0 1rem var(--cyan); transform: scaleY(0); transition: transform var(--t-med) var(--ease); }
 .menu-item .icon { color: var(--ink-3); transition: color var(--t-fast); }
 .menu-item:is(:hover, :focus-visible), .menu-item-lead { color: #fff; }
-.menu-item:is(:hover, :focus-visible) { background: linear-gradient(90deg, rgb(79 216 255 / .2), transparent); outline: 1px solid transparent; outline-offset: 0; box-shadow: none; }
-.menu-item:focus-visible { outline-color: rgb(79 216 255 / .7); }
+.menu-item:is(:hover, :focus-visible) { background: linear-gradient(90deg, rgb(79 216 255 / .2), transparent); box-shadow: none; }
+.menu-item:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
 .menu-item:is(:hover, :focus-visible)::before { transform: none; }
 .menu-item:is(:hover, :focus-visible) .icon, .menu-item-lead .icon { color: var(--cyan); }
 .menu-item-lead { min-height: 3.6rem; padding: .4rem 1rem; font-size: 1.42rem; background: linear-gradient(90deg, rgb(12 26 46 / .75), rgb(12 26 46 / .15)); }
@@ -343,7 +343,7 @@ html:is([lang='zh-TW'], [lang='ja-JP']) .prose { line-height: 1.9; font-size: 1.
   .title-column { align-self: end; padding: 0 var(--s-4) var(--s-3); width: 100%; } .title-menu { width: 100%; margin-top: var(--s-4); gap: var(--s-3); }
   .wordmark-title { font-size: .95rem; } .title-tagline { font-size: var(--fs-md); margin-top: .7rem; } .menu-more { column-gap: var(--s-2); }
   .continue-card { grid-template-columns: 6.5rem minmax(0, 1fr) 1.4rem; }
-  .calib { place-items: start center; } .calib-panel { padding: var(--s-5) var(--s-4) var(--s-4); } .mode-grid { grid-template-columns: 1fr 1fr; } .mode-grid .mode-card { min-height: 0; } .calib-body { min-height: 0; } .calib-patch .emblem { width: 4.6rem; height: 4.6rem; }
+  .calib { place-items: start center; grid-template-columns: minmax(0, 1fr); padding: var(--s-3); } .calib-foot { flex-wrap: wrap; } .calib-foot .btn-primary { min-width: 7rem; flex: 1; } .calib-foot .calib-gap { display: none; } .calib-try .btn { flex: 1; } .calib-panel { padding: var(--s-5) var(--s-4) var(--s-4); } .mode-grid { grid-template-columns: 1fr 1fr; } .mode-grid .mode-card { min-height: 0; } .calib-body { min-height: 0; } .calib-patch .emblem { width: 4.6rem; height: 4.6rem; }
   .idle-line { font-size: 1.4rem; }
   .title-foot { padding: var(--s-3) var(--s-4); font-size: var(--fs-xs); }
   .wordmark { font-size: .72rem; } .wordmark-xl { font-size: .8rem; }
@@ -353,8 +353,11 @@ html:is([lang='zh-TW'], [lang='ja-JP']) .prose { line-height: 1.9; font-size: 1.
 }
 @media (max-height: 800px) and (min-width: 761px) {
   .title-column { padding-top: var(--s-4); padding-bottom: var(--s-2); } .wordmark-title { font-size: 1.36rem; } .title-horizon { margin-top: .7rem; } .title-tagline { margin-top: .6rem; font-size: var(--fs-md); line-height: 1.4; } .title-menu { margin-top: var(--s-3); gap: var(--s-2); } .title-foot { padding-top: var(--s-2); padding-bottom: var(--s-3); }
-  .menu-item { min-height: 2.15rem; padding-block: .1rem; } .menu-item-lead { min-height: 3.1rem; font-size: 1.28rem; } .continue-pic { min-height: 5.6rem; max-height: 6.4rem; } .continue-text { padding: .4rem 0; }
+  .menu-item { min-height: 2.15rem; padding-block: .1rem; } .menu-item-lead { min-height: 3.35rem; font-size: 1.28rem; } .continue-pic { min-height: 5.6rem; max-height: 6.4rem; } .continue-text { padding: .4rem 0; }
   .calib-body { min-height: 15.5rem; padding: var(--s-4) 0; } .calib-panel { padding-top: var(--s-5); }
   .dossier-hero { height: 9rem; }
 }
 @media (forced-colors: active) { .panel, .card, .btn { border: 1px solid; } .card[aria-checked='true'], .seg[aria-checked='true'] { outline: 3px solid Highlight; } }
+/* Short phones: everything in the menu stays reachable below the top bar; the tagline gives way first. */
+@media (max-width: 760px) { .title-column { max-height: 100%; padding-top: 4.4rem; overflow-y: auto; scrollbar-width: none; pointer-events: auto; } }
+@media (max-width: 760px) and (max-height: 760px) { .title-tagline { display: none; } .title-horizon { margin-top: .6rem; } .title-menu { margin-top: var(--s-3); gap: var(--s-2); } .menu-item { min-height: 2.1rem; padding-block: .1rem; font-size: 1.02rem; } .menu-item-lead { min-height: 2.9rem; font-size: 1.2rem; } .continue-pic { min-height: 5rem; max-height: 5.6rem; } .continue-text { padding: .3rem 0; } .title-foot { padding-block: var(--s-2); } }

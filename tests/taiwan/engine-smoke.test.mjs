@@ -45,7 +45,7 @@ test('all events load, fire and resolve in the engine', async () => {
       for (const p of [...st.pendingDecisions]) {
         const id = p.eventId ?? p.event ?? p.def ?? p.id; const def = defs.find((x) => x.id === id);
         if (def) { fired.add(def.id); assert.ok(locales.ja[def.titleKey]); }
-        const choices = def ? def.choices : sim.CORE_EVENTS.find((x) => x.id === id).choices;
+        const choices = def ? def.choices : [...sim.CORE_EVENTS, ...sim.NATIONAL_EVENTS].find((x) => x.id === id).choices;
         assert.ok(choices.some((c) => sim.resolveDecision(st, world, p.id, c.id).ok), `${id}: no choice can be taken`);
       }
       for (const m of TW_METERS) assert.ok(Number.isFinite(st.flags[`tw.m.${m.id}`]), m.id);

@@ -36,7 +36,9 @@ test('no code injects markup, evaluates strings or leaves the origin', () => {
   // The game takes no input from its address. Only dev pages do, and they are not deployed.
   for (const f of walk('src', /\.js$/)) if (/location\.(search|hash)|URLSearchParams/.test(noComments(read(f)))) bad.push(`${f}: reads URL parameters`);
   assert.deepEqual(bad, []);
-  assert.match(read('.github/workflows/pages.yml'), /--exclude='dev'/);
+  // Of dev/, only the audio demo is published. It is copied after the worker's file list is made, so it stays on the network.
+  const yml = read('.github/workflows/pages.yml'); assert.match(yml, /--exclude='dev'/);
+  const copied = [...yml.matchAll(/^.*\bdev\/.*$/gm)].map((m) => m[0]).join(' '); for (const m of copied.matchAll(/(?<!_site\/)\bdev\/([\w.-]+)/g)) assert.match(m[1], /^audio-/, 'a dev page other than the audio demo is published');
 });
 
 test('the page policy is strict', () => {
@@ -120,7 +122,7 @@ test('fuzz: game envelopes and campaign blocks', () => {
 test('the service worker build lists every file with its hash and refuses to run twice', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mystic-site-'));
   try {
-    for (const f of ['index.html', 'sw.js']) cpSync(join(ROOT, f), join(dir, f)); mkdirSync(join(dir, 'assets/audio'), { recursive: true }); writeFileSync(join(dir, 'assets/audio/a.mp3'), 'x'); writeFileSync(join(dir, '.nojekyll'), '');
+    for (const f of ['index.html', 'sw.js']) cpSync(join(ROOT, f), join(dir, f)); mkdirSync(join(dir, 'assets/audio'), { recursive: true }); writeFileSync(join(dir, 'assets/audio/a.mp3'), 'x'); mkdirSync(join(dir, 'dev')); writeFileSync(join(dir, 'dev/audio-demo.html'), 'x'); writeFileSync(join(dir, '.nojekyll'), '');
     const files = buildSw(dir); assert.deepEqual(Object.keys(files.shell), ['index.html']); assert.deepEqual(Object.keys(files.media), ['assets/audio/a.mp3']);
     const html = readFileSync(join(dir, 'index.html')); assert.equal(files.shell['index.html'], createHash('sha256').update(html).digest('hex').slice(0, 32)); assert.ok(html.includes(`content="${files.build}"`));
     assert.match(readFileSync(join(dir, 'sw.js'), 'utf8'), new RegExp(`const FILES = \\{"build":"${files.build}"`)); assert.throws(() => buildSw(dir));

@@ -164,7 +164,9 @@ export function announce(message, { assertive = false } = {}) {
   });
   const el = liveRegions[assertive ? 1 : 0];
   el.textContent = '';
-  setTimeout(() => { el.textContent = text(message); }, 40);
+  // Bound, not copied: a message still in the region follows a change of language. Old news is cleared.
+  clearTimeout(el.__clear); setTimeout(() => { setText(el, message); }, 40);
+  el.__clear = setTimeout(() => el.replaceChildren(), 12000);
 }
 
 /** Element.animate that respects reduced motion and never leaves a promise hanging. */

@@ -36,7 +36,7 @@ import { stepMilestones, MILESTONE_IDS, ANOMALY_IDS } from './milestones.js';
 import { resolveNode, PROCESS_KINDS } from './process.js';
 import { contentOf } from './registry.js';
 import { validateCondition, validateEffects, EVENT_HOME_VARS, EVENT_NAT_VARS, EVENT_WORLD_VARS, EVENT_CAL_VARS, EVENT_NAT_KEYS, EVENT_SIM_HOOKS, EVENT_TEXT_PARAMS, HOOKS, FUNDS_FLOOR } from './events.js';
-import { withVars, fireNow, applyEffectsFrom } from './events.js';
+import { withVars, fireNow, applyEffectsFrom, pace } from './events.js';
 
 export { SCENARIOS, DOCTRINES, DIFFICULTIES, PERKS, ACTION_CATALOG, TECH_TREE, NPIS, SURV_PROGRAMS, POSTURES, TEAM_TASKS, VAX_POLICIES,
   ENDINGS, INFO_ENDINGS, CODAS, MEDAL_IDS, OBJECTIVE_IDS, CORE_EVENTS, EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS,
@@ -289,6 +289,10 @@ export function createGame(world, config) {
     } else { delete state.nat; delete state.natBind; }
   }
   if (cfg.info) initInfo(state, world, cfg.info);
+  if (cfg.recentEvents !== undefined && cfg.recentEvents !== null) {   // since round 6: decisions the player met in recent runs are less likely to come up again
+    if (!Array.isArray(cfg.recentEvents) || cfg.recentEvents.length > 400 || !cfg.recentEvents.every((x) => typeof x === 'string' && /^[A-Za-z][A-Za-z0-9_.:-]{0,79}$/.test(x))) throw badConfig(['recentEvents must be an array of at most 400 event ids']);
+    if (cfg.recentEvents.length) state.events.recent = cfg.recentEvents.slice();
+  }
   if (keyMap && Object.keys(keyMap).length) state.keyMap = keyMap;
   if (ho) initHandoff(state, world, ho, hoPlan);
   if (hasReservoir(path)) {                               // since round 5: One Health levers over animal reservoirs
@@ -300,10 +304,14 @@ export function createGame(world, config) {
       if (ho && ho.reservoir) for (const k of ['test', 'cull', 'move', 'advise', 'ban', 'vax']) state.rsv[k] = Math.min(RSV_LEVERS[k], ho.reservoir.levers[k]);
     }
   }
+  // since round 6: `coreObjectives: false` = no built-in rolling goals (a pack sets its own). An investigation pack (a board and no
+  // built-in events) gets this by default: its player has no headquarters menu to meet them with.
+  if (cfg.coreObjectives !== undefined && typeof cfg.coreObjectives !== 'boolean') throw badConfig(['coreObjectives must be boolean']);
   if (cfg.coreEvents === false) { state.coreEv = []; delete state.natCore; }   // since round 3: no built-in events at all (a pack drives the story)
   const built = buildContent(cfg, RESERVED_ACTIONS, mdefs ? mdefs.map((d) => d.flag) : null);
   if (built.boardErrors) throw badConfig(built.boardErrors.map((m) => 'board: ' + m));
   if (built.boardDef) state.board = createBoard(built.boardDef);
+  if (cfg.coreObjectives === false || (cfg.coreObjectives === undefined && cfg.coreEvents === false && state.board)) state.objectives.core = 0;
   if (built.info.hash) { state.content = built.info; setContent(state, built.content); }
   if (Array.isArray(cfg.extraEvents) && cfg.extraEvents.length) state.xevSkipped = built.skipped.events;
   if (built.skipped.actions.length || built.skipped.endings.length || built.skipped.objectives.length) state.contentSkipped = { actions: built.skipped.actions, endings: built.skipped.endings, objectives: built.skipped.objectives };
@@ -473,3 +481,9 @@ export function resign(state, world) {
 /** Condense a game into a handoff for the next country (see handoff.js / SIM_API §17.3). */
 export function exportHandoff(state, world, opts) { return exportHandoffRaw(state, world, opts); }
 export { composeFocusWorld, validateFocusDef, validateKeyMap, withCountry, validateHandoff, GOVERNANCE, GOVERNANCE_IDS, HUB_KINDS, HANDOFF_FORMAT, HANDOFF_VERSION, ROUTE_KINDS, ENTRY_KINDS, UNKNOWNS, RESERVOIR_ACTIONS, RSV_LEVERS, RSV_HOSTS };
+
+// ------------------------------------------------------------------------------------------------ since round 6
+export { pace };
+export { DEATH_BANDS, deathBand, endingAllowed, allowedEndings, magnitude, deathLimit, endTrigger, TRIGGER_KEYS, GRADE_WEIGHTS } from './endings.js';
+export { ACTION_ERA } from './actions.js';
+export { TECH_ERA, gameYear } from './tech.js';

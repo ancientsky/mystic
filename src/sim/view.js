@@ -2,7 +2,7 @@
 // unfiltered truth for the AAR / debugging.
 import { infoView } from './infosec.js';
 import { NPI_IDS, NPI_COUNT, SURV_PROGRAMS, DIFFICULTIES } from './catalogs.js';
-import { TECH_TREE, techBlocked, researchSlots, activeResearch, techStartCost } from './tech.js';
+import { TECH_TREE, techInEra, gameYear, techBlocked, researchSlots, activeResearch, techStartCost } from './tech.js';
 import { wcache } from './worldcache.js';
 import { clamp, clamp01, calDate } from './util.js';
 import { natStage, eraTerms } from './voice.js';
@@ -19,6 +19,7 @@ import { contentOf } from './registry.js';
 import { reservoirView } from './reservoir.js';
 import { handoffView } from './handoff.js';
 import { counterfactual } from './cf.js';
+import { deathLimit } from './endings.js';
 
 /** Is the gap to the no-response line more than chance? (HUD: show a neutral readout when `significant` is false.) */
 function cfView(state) {
@@ -117,7 +118,7 @@ function buildTech(state) {
   const out = {};
   for (const t of TECH_TREE) {
     const rs = state.tech[t.id], blocked = techBlocked(state, t);
-    if (blocked === 'sim.reason.not_applicable' && !rs) continue;
+    if ((blocked === 'sim.reason.not_applicable' || !techInEra(state, t.id)) && !rs) continue;   // round 6: nothing the year cannot have
     let need = rs?.need || (t.stages ? t.stages[rs?.stage || 0].days : t.days);
     out[t.id] = { id: t.id, branch: t.branch, nameKey: t.nameKey, descKey: t.descKey, status: rs ? rs.st : (blocked ? 'locked' : 'available'), reason: blocked || undefined,
       progress: rs && rs.st === 'active' ? r2(clamp01(rs.p / need)) : rs?.st === 'done' ? 1 : 0, daysLeft: rs && rs.st === 'active' ? Math.max(1, Math.ceil((need - rs.p) / Math.max(0.1, state.mods.rdSpeed * (rs.boost ? 1.5 : 1)))) : null,
@@ -188,7 +189,7 @@ export function getView(state, world, opts) {
     history: { days: hist.d, width: hist.w, repCases: hist.rep, repDeaths: hist.repD, stringency: hist.str, trust: hist.tru, economy: hist.eco, confidence: hist.conf, infodemic: hist.info, vaccinated: hist.vax },
     countryHistory: { stepDays: state.chist.step, series: state.chist.c },
     flags: { ...state.flags },
-    limits: { maxDays: state.maxDays || DIFFICULTIES[state.config.difficulty].maxDays },
+    limits: { maxDays: state.maxDays || DIFFICULTIES[state.config.difficulty].maxDays, deathLimit: state.era && state.era.replay ? null : deathLimit(state), year: gameYear(state) },
     // since round 2 (null when the feature is not in play)
     national: state.nat ? nationalView(state, world) : null,
     // since round 5 (null when the feature is not in play)

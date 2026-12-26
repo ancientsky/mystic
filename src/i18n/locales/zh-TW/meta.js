@@ -358,7 +358,7 @@ export default {
   "meta.ach.n.end_vindicated": "遲來的道歉",
   "meta.ach.d.end_vindicated": "被撤換，然後被證明是對的。",
   "meta.ach.n.end_iron": "安靜的街道",
-  "meta.ach.d.end_iron": "用鐵腕換來勝利。",
+  "meta.ach.d.end_iron": "用鐵腕壓下了疫情。",
   "meta.ach.n.end_treadmill": "跑步機",
   "meta.ach.d.end_treadmill": "陷入無止境的變異循環。",
   "meta.ach.n.end_catastrophe": "念出名字",
@@ -1149,4 +1149,22 @@ export default {
   "meta.ach.d.desks8": "單次行動打開 8 個不同的面板",
   "meta.ach.n.modes4": "跨單位支援",
   "meta.ach.d.modes4": "在 4 種不同模式完成任務",
+  // --- meta.res
+  "meta.res.route": "{a} → {b}",
+  "meta.res.taiwan": "台灣",
+  "meta.res.daysBoth": "兩地共 {n} 天",
+  "meta.res.phases": "一場任務，兩個地方",
+  "meta.res.phaseWhere": "地點",
+  "meta.res.phaseEnd": "結局",
+  "meta.res.phaseDays": "天數",
+  "meta.res.phaseDead": "死亡",
+  "meta.res.phaseTotal": "合計",
+  "meta.res.then.title": "回到標題",
+  "meta.res.then.again": "再打一次這場",
+  "meta.res.then.other": "挑下一場",
+  // --- meta.ach
+  "meta.ach.rule": "「勝利」與「取勝」指評等 C 以上，而且結局不是慘淡或災難。",
+  // --- meta.scene
+  "meta.scene.opening:abroad": "境外起源",
+  "meta.scene.act:abroad-handoff": "它在路上了",
 };

@@ -22,6 +22,7 @@ const KEY_ART = {
   phantom: { lat: 25.03, lon: 121.56, distance: 2.5, tilt: 18, grade: 'phantom', amount: 0.9, channel: 'belief', glitch: true },
   taiwan: { lat: 23.7, lon: 120.95, distance: 1.45, tilt: 30, grade: 'hope', amount: 0.45 },
   history: { lat: 51.51, lon: -0.13, distance: 2.3, tilt: 16, grade: 'archive', amount: 0.9 },
+  abroad: { lat: 27, lon: 152, distance: 2.75, tilt: 20, grade: 'hope', amount: 0.7 },          // the ocean between the outbreak and home
 };
 const artOf = (def) => ({ ...(KEY_ART[def.id] || KEY_ART.global), ...(def.keyArt && typeof def.keyArt === 'object' ? def.keyArt : {}) });
 const two = (n) => String(n).padStart(2, '0');
@@ -121,6 +122,8 @@ export function CampaignSelectScreen(app) {
     if (id !== current) {
       current = id; uiSound('ui.hover'); drawStage();
       for (const b of rail.children) { const on = b.dataset.campaignTab === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
+      // on a narrow screen the rail scrolls: keep the chosen film in it
+      const tab = [...rail.children].find((b) => b.dataset.campaignTab === id); if (tab && rail.scrollWidth > rail.clientWidth) rail.scrollTo({ left: tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2, behavior: reduced() ? 'auto' : 'smooth' });
       const def = listCampaigns().find((d) => d.id === id);
       clearTimeout(flyTimer); flyTimer = setTimeout(() => { if (!gone && def && current === id) showArt(def); }, 140);   // do not chase a sweeping pointer
     }

@@ -213,7 +213,7 @@ export function deserialize(str) {
 }
 
 // ------------------------------------------------------------------------------------------------ since round 5
-const KEY_RE = /^[a-z][A-Za-z0-9_.:-]{0,95}$/, REF_RE = /^@[a-z][A-Za-z0-9_.:-]{0,95}$/, NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/, TOKEN_RE = /^[A-Za-z][A-Za-z0-9_.:-]{0,47}$/;
+const KEY_RE = /^[a-z][A-Za-z0-9_.:-]{0,95}$/, REF_RE = /^@[a-z][A-Za-z0-9_.:-]{0,95}$/, NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/, TOKEN_RE = /^[A-Za-z][A-Za-z0-9_.:-]{0,79}$/;
 const TEXT_OK = (v) => typeof v === 'string' && v.length <= 240 && !/[<>\u0000-\u001f\u007f]/.test(v);
 /**
  * Text that reaches narration from a save file: message keys must look like i18n keys, parameters must be numbers,
@@ -242,6 +242,11 @@ function checkNarration(list, name, max) {
   }
 }
 function checkRound5(s, n) {
+  const ev = s.events;                                    // round 6: variety bookkeeping
+  if (s.objectives.core !== undefined && s.objectives.core !== 0) fail('objectives switch invalid');
+  if (ev.holdUntil !== undefined && !(isInt(ev.holdUntil) && ev.holdUntil >= 0 && ev.holdUntil < 1e6)) fail('event hold invalid');
+  for (const k of ['lastCat']) if (ev[k] !== undefined && ev[k] !== null && !(typeof ev[k] === 'string' && TOKEN_RE.test(ev[k]))) fail('event category invalid');
+  if (ev.recent !== undefined && !(Array.isArray(ev.recent) && ev.recent.length <= 400 && ev.recent.every((x) => typeof x === 'string' && TOKEN_RE.test(x) ))) fail('recent events invalid');
   checkNarration(s.outbox, 'outbox', 400); checkNarration(s.timeline, 'timeline', 700);
   if (s.mdefs !== undefined) { if (!Array.isArray(s.mdefs) || s.mdefs.length > 40) fail('meters invalid'); for (const d of s.mdefs) { if (!isObj(d)) fail('meter invalid'); for (const k of ['nameKey', 'descKey']) if (d[k] !== undefined && d[k] !== null && !(typeof d[k] === 'string' && KEY_RE.test(d[k]))) fail('meter key invalid'); if (d.name !== undefined && d.name !== null && !(TEXT_OK(d.name) || (isObj(d.name) && Object.values(d.name).every(TEXT_OK)))) fail('meter name invalid'); } }
   if (s.config.focus !== undefined && !(typeof s.config.focus === 'string' && TOKEN_RE.test(s.config.focus) && s.config.mode === 'national' && s.config.home === s.config.focus)) fail('config.focus');

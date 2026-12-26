@@ -48,6 +48,17 @@ export const TECH_TREE = Object.freeze([
   T('log.coldchain', 'log', 60, 45, { effects: { cold: 0.75 } }),
   T('log.ultracold', 'log', 90, 60, { requires: ['log.coldchain'], effects: { cold: 0.95 } }),
 ]);
+/** First calendar year each technology can be researched at all (round 6). Anything not listed has no lower bound. */
+export const TECH_ERA = Object.freeze({
+  'gen.seq': 1995, 'dx.pcr': 1990, 'dx.rapid': 2005, 'dx.poc': 2012, 'dig.tracing': 2015, 'ops.forecast': 1995, 'ops.sero': 1940, 'vec.novel': 2010,
+  'tx.repurposed': 1945, 'tx.antiviral': 1990, 'tx.mab': 1998, 'tx.amr': 1945, 'vx.mrna': 2018, 'vx.vector': 2010, 'vx.inact': 1936, 'vx.protein': 1986,
+  'vx.fractional': 2016, 'vx.update': 1970, 'mfg.transfer': 1980, 'log.coldchain': 1975, 'log.ultracold': 2015,
+});
+/** The calendar year the game is played in (the era's year in a history replay). */
+export const gameYear = (state) => (state.era ? state.era.year : Number(String(state.config.startISO || '').slice(0, 4)) || 2027);
+/** Is `era` = {from?, to?} open in the game's year? */
+export const inEra = (state, era) => { if (!era) return true; const y = gameYear(state); return !(era.from !== undefined && y < era.from) && !(era.to !== undefined && y > era.to); };
+export const techInEra = (state, id) => !(TECH_ERA[id] > gameYear(state));
 export const TECH_BY_ID = Object.freeze(Object.fromEntries(TECH_TREE.map((t) => [t.id, t])));
 
 /** Check static + dynamic requirements. Returns null if startable, otherwise an i18n reason key. */
@@ -55,6 +66,7 @@ export function techBlocked(state, t) {
   const sc = state.path, nd = t.needs, done = (id) => state.tech[id]?.st === 'done';
   const cur = state.tech[t.id];
   if (state.era) { for (const d of state.era.tech.deny) if (d === t.id || d === 'branch:' + t.branch || (d.endsWith('*') && t.id.startsWith(d.slice(0, -1)))) return 'sim.reason.era_unavailable'; }   // since round 2
+  if (!techInEra(state, t.id)) return 'sim.reason.era_unavailable';   // since round 6
   if (cur && cur.st === 'active') return 'sim.reason.tech_active';
   if (cur && cur.st === 'done' && !t.repeatable) return 'sim.reason.tech_done';
   if (nd.tag && !sc.tags.includes(nd.tag)) return 'sim.reason.not_applicable';
@@ -65,7 +77,7 @@ export function techBlocked(state, t) {
   if (nd.detected && state.detect.detectDay < 0) return 'sim.reason.need_detection';
   if (nd.identified && !state.know.identified) return 'sim.reason.need_identified';
   if ((nd.tag || nd.notTag) && !state.know.identified && sc.novel) return 'sim.reason.need_identified';
-  const gone = (id) => !!state.era && state.era.tech.deny.some((d) => d === id || (d.endsWith('*') && id.startsWith(d.slice(0, -1))));
+  const gone = (id) => !techInEra(state, id) || (!!state.era && state.era.tech.deny.some((d) => d === id || (d.endsWith('*') && id.startsWith(d.slice(0, -1)))));
   for (const r of t.requires) if (!done(r) && !gone(r)) return 'sim.reason.need_prereq';   // since round 4: a prerequisite the era does not have is not required (a 1957 vaccine needs no sequencing)
   if (nd.vaxReady && !state.main.vax.ready) return 'sim.reason.need_vaccine';
   if (nd.vaxCandidate && !state.main.vax.ready && !sc.counter.vax

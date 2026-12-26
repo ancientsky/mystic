@@ -1,5 +1,5 @@
 // New Operation wizard: scenario → doctrine → command. The dossier rail always shows the current selection.
-import { h, T, text, createScope, arrowNav, clear, animate } from '../kit/dom.js';
+import { h, T, createScope, arrowNav, clear, animate } from '../kit/dom.js';
 import { icon } from '../kit/icons.js';
 import { Button, Stars, TextField, Toggle, FieldRow, IconButton } from '../kit/controls.js';
 import { uiSound } from '../kit/sound.js';
@@ -134,7 +134,7 @@ export function NewGameScreen(app) {
     if (launching) return; launching = true; nextBtn.setDisabled(true);
     sel.commander = cleanName(sel.commander);
     try { app.profile.update({ commander: sel.commander }); } catch { /* a full profile must not block play */ }
-    const config = { seed: sel.daily ? daily.seed : sel.seed || randomSeed(), scenarioId: sel.scenario.id, doctrine: sel.doctrine.id, difficulty: sel.difficulty.id, commander: sel.commander || text(T('ui.new.commanderPh')), daily: sel.daily };
+    const config = { seed: sel.daily ? daily.seed : sel.seed || randomSeed(), scenarioId: sel.scenario.id, doctrine: sel.doctrine.id, difficulty: sel.difficulty.id, commander: sel.commander, daily: sel.daily };
     await app.startGame({ config });
     launching = false; nextBtn.setDisabled(false);
   }
