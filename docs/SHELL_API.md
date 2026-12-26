@@ -20,7 +20,7 @@ Source: `src/main.js`, `src/core/**`, `src/ui/kit/**`, `src/ui/screens/**`, `sty
 | `startGame(arg)` | See section 2 |
 | `saveGame(slotId)` | Async. Saves the session through `getSaveData()`; throws an error with a `code` |
 | `quitToTitle()` | Ends the session and returns to the title |
-| `captureThumb()` | A 320×180 JPEG data URL of the globe for `meta.thumbnail`, or `null` when no picture is available |
+| `captureThumb({ fresh }?)` | A 320×180 JPEG data URL of the globe for `meta.thumbnail`, or `null` when no picture is available. `fresh: false` returns the last one without drawing (use it during play) |
 | `onFrame(fn)` | `fn(dtSeconds)` before every render; returns `off()`. Paused while the tab is hidden |
 | `say(line, opts)` | Voice plus subtitles, section 4 |
 | `ui` | Section 5 |

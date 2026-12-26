@@ -80,7 +80,7 @@ export function Dock(ctx) {
   const list = scope.use(ActionList(ctx, { scope: () => game.scope(), filter: (d) => { const dk = open ? deskById(open) : null; return dk && !dk.custom ? deskFilter(dk)(d) : false; } }));
   const customBox = h('div', { class: 'sheet-custom', hidden: true });
   const sheet = h('section', { class: 'hud-sheet panel', hidden: true, role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'hud-sheet-title', dataset: { hud: 'sheet' } },
-    h('header', { class: 'sheet-head' }, sheetIcon, h('div', { class: 'sheet-heading' }, h('div', { class: 'kicker' }, T('hud.dock.kicker')), sheetTitle), sheetScope,
+    h('header', { class: 'sheet-head' }, sheetIcon, h('div', { class: 'sheet-heading' }, h('div', { class: 'kicker' }, T('hud.dock.kicker'), h('span', { class: 'sheet-held' }, icon('pause'), T('hud.sheet.held'))), sheetTitle), sheetScope,
       h('button', { type: 'button', class: 'icon-btn icon-btn-sm btn-ghost', 'aria-label': T('ui.close'), on: { click: () => { uiSound('ui.close'); closeSheet(); } } }, icon('close'))),
     sheetExtra, h('div', { class: 'sheet-body' }, list, customBox));
   sheetTitle.id = 'hud-sheet-title';

@@ -34,6 +34,8 @@ html[data-film-grain='off'] .film-grain { display: none; }
 .spd.is-on { background: none; color: var(--ink-1); border-color: transparent; box-shadow: inset 0 -2px 0 var(--skin-accent); border-radius: 0; }
 .spd-pause.is-paused { background: none; color: var(--amber); border-color: transparent; box-shadow: inset 0 -2px 0 var(--amber); border-radius: 0; }
 .spd { border-radius: 0; }
+.spd.is-set:not(.is-on) { border-color: transparent; box-shadow: inset 0 -2px 0 rgb(255 179 71 / .55); }
+.spd-pause.is-paused { background: rgb(255 179 71 / .12); }
 
 /* left: the situation reads as a title, a curve and six figures, not a form */
 .sit-head { padding: .85rem 1.05rem .15rem; }

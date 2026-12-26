@@ -38,7 +38,7 @@
   .hud-top { height: var(--top-h); padding: var(--sa-t) calc(.3rem + var(--sa-r)) 0 calc(.3rem + var(--sa-l)); gap: 0; background: rgb(3 5 10 / .94); }
   .top-brand { min-width: 0; padding-right: .4rem; gap: .35rem; } .top-emblem { display: none; }
   .top-date-main { font-size: .82rem; } .top-date-sub { font-size: .64rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
-  .top-speed { padding: 0 .1rem; gap: 0; } .spd { min-width: 44px; height: 44px; padding: 0; }
+  .top-speed { padding: 0 .1rem; gap: 0; } .spd, .spd-pause { min-width: 44px; height: 44px; padding: 0; } .spd-label { display: none; } .day-bar { left: .1rem; right: .1rem; top: 1px; bottom: auto; }
   .top-res { padding: 0; } .hud-top .res, .hud-top .meter { padding: 0 .3rem; gap: .2rem; min-width: 44px; }
   .hud-top .res > .icon, .hud-top .meter > .icon { display: none; } .res-sub, .res-delta { display: none; }
   .hud-top .res-label, .hud-top .meter-label { display: block; font-size: .56rem; letter-spacing: 0; line-height: 1.15; white-space: nowrap; color: var(--ink-3); max-width: 4.2rem; overflow: hidden; text-overflow: ellipsis; }
@@ -104,6 +104,7 @@
   .pace-card { padding: .5rem .6rem; } .pace-card h3 { font-size: .95rem; } .pace-card p { font-size: .82rem; line-height: 1.4; } .pace-btn { min-height: 44px; }
   .pace-wait { flex-wrap: wrap; }
   .hud-receipt, .hud-coach, html.hud-counsel-on .hud .hud-receipt, html.hud-counsel-on .hud .hud-coach { top: calc(var(--top-h) + var(--pad)); bottom: auto; left: calc(var(--safe-l) + var(--tab-l)); right: calc(var(--safe-r) + var(--tab-r)); transform: none; min-height: 44px; max-width: none; width: auto; white-space: normal; font-size: .8rem; z-index: 6; }
+  .hud-state { min-height: 44px; padding: 0 .8rem; } .hud-state > span { display: none; }
   .hud-state, .hud-target, .hud-noncanon { top: calc(var(--top-h) + var(--pad)); max-width: calc(100% - 18rem); font-size: .74rem; } .hud-noncanon { top: calc(var(--top-h) + var(--pad) + 2.2rem); }
   html.in-game:not([data-cine]) .subtitle-root, html.in-game.hud-counsel-on:not([data-cine]) .subtitle-root { bottom: calc(48px + 1.6rem + env(safe-area-inset-bottom, 0px) + .4rem); }
   html.in-game #ui-root .subtitle { font-size: .9rem; max-width: 70vw; }

@@ -16,15 +16,20 @@ const toneOf = (m, v) => (m.bad === 'low' ? (v < 0.3 ? 'red' : v < 0.5 ? 'amber'
 
 export function TopBar(ctx) {
   const { game } = ctx; const scope = createScope();
-  let view = null;
+  let view = null; let mode = 'run'; let shownGo = false;
+  const TIP = { held: 'hud.speed.held', wait: 'hud.speed.wait', busy: 'hud.speed.busy' };
 
   // ---- date & speed
   const dateMain = h('div', { class: 'top-date-main num' }); const dateSub = h('div', { class: 'top-date-sub' });
-  const pauseBtn = h('button', { type: 'button', class: 'spd spd-pause', dataset: { hud: 'speed-pause' }, 'aria-label': T('hud.speed.toggle'), on: { click: () => { uiSound('ui.click'); game.togglePause(); } } }, icon('pause'));
-  const speedBtns = SPEEDS.map((s) => h('button', { type: 'button', class: 'spd', dataset: { speed: String(s), hud: `speed-${s}` }, 'aria-label': T(() => `${s}× ${t('hud.speed.n', { n: s })}`), on: { click: () => { uiSound('ui.click'); game.setSpeed(s); game.resume('user'); } } },
+  // after a click with the pointer the button gives the focus back, so that the space bar always means pause
+  const letGo = (ev) => { if (ev.detail > 0) ev.currentTarget.blur(); };
+  const pauseIcon = h('span', { class: 'spd-ico' }, icon('pause')); const pauseLabel = h('span', { class: 'spd-label' });
+  const pauseBtn = h('button', { type: 'button', class: 'spd spd-pause', dataset: { hud: 'speed-pause' }, on: { click: (ev) => { letGo(ev); if (pauseBtn.getAttribute('aria-disabled') === 'true') return; uiSound('ui.click'); game.togglePause(); } } }, pauseIcon, pauseLabel);
+  const speedBtns = SPEEDS.map((s) => h('button', { type: 'button', class: 'spd', dataset: { speed: String(s), hud: `speed-${s}` }, 'aria-label': T(() => `${s}× ${t('hud.speed.n', { n: s })}`), on: { click: (ev) => { letGo(ev); uiSound('ui.click'); game.chooseSpeed(s); } } },
     h('span', { class: 'num' }, `${s}×`)));
-  const speed = h('div', { class: 'top-speed', role: 'group', 'aria-label': T('hud.speed.label'), dataset: { hud: 'speed' } }, pauseBtn, speedBtns);
-  scope.add(tooltip(pauseBtn, () => h('span', null, t('hud.speed.toggle'), ' ', key(t('ui.key.space'))), { placement: 'bottom' }));
+  const dayFill = h('i'); let dayShown = -1;   // how much of the current day has passed: the sign that time is moving
+  const speed = h('div', { class: 'top-speed', role: 'group', 'aria-label': T('hud.speed.label'), dataset: { hud: 'speed' } }, pauseBtn, speedBtns, h('span', { class: 'day-bar', 'aria-hidden': 'true' }, dayFill));
+  scope.add(tooltip(pauseBtn, () => h('span', null, t(TIP[mode] || 'hud.speed.toggle'), ' ', key(t('ui.key.space'))), { placement: 'bottom' }));
 
   // ---- resources
   function Res(id, ic, tip) {
@@ -166,12 +171,15 @@ export function TopBar(ctx) {
   }
 
   function setClock(snap) {
-    const running = !snap.paused;
-    setKids(pauseBtn, icon(running ? 'pause' : 'play'));
-    pauseBtn.setAttribute('aria-pressed', String(!running)); cls(pauseBtn, 'is-paused', !running);
+    const running = !snap.paused; mode = snap.mode || (running ? 'run' : snap.user ? 'paused' : 'busy');
+    const go = mode === 'paused' || mode === 'held' || mode === 'wait'; const label = go ? 'hud.speed.play' : 'hud.speed.pause';
+    if (go !== shownGo) { shownGo = go; setKids(pauseIcon, icon(go ? 'play' : 'pause')); }
+    txt(pauseLabel, t(label)); pauseBtn.setAttribute('aria-label', TIP[mode] ? `${t(label)}: ${t(TIP[mode])}` : t(label));
+    cls(pauseBtn, 'is-paused', go); pauseBtn.setAttribute('aria-disabled', String(mode === 'busy' || mode === 'ended'));
     for (const b of speedBtns) { const on = Number(b.dataset.speed) === snap.speed; b.setAttribute('aria-pressed', String(on)); cls(b, 'is-on', on && running); cls(b, 'is-set', on); }
     data(el, 'clock', running ? 'run' : snap.user ? 'paused' : 'held');
   }
+  function setDayProgress(f) { const n = Math.round(clamp01(f) * 60); if (n !== dayShown) { dayShown = n; dayFill.style.transform = `scaleX(${n / 60})`; } }
 
-  return { el, saved, update, setClock, destroy() { stopRoll?.(); scope.destroy(); } };
+  return { el, saved, update, setClock, setDayProgress, destroy() { stopRoll?.(); scope.destroy(); } };
 }

@@ -71,6 +71,8 @@ export function PacingLayer() {
       });
     },
     waiting: () => !!waitDone,
+    /** The player asked for time to go on: the matter at the door comes in now. */
+    bringIn() { if (waitDone) endWait('now'); },
     destroy() { clear(null); endWait('time'); el.remove(); },
   };
 }

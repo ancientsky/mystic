@@ -10,7 +10,7 @@
 六個入口：新任務（全球）、未明、幽靈疫情、台灣指揮中心、歷史重演、境外起源（日韓菲星美英 19 劇本 → 台灣）。
 
 各層的契約文件在 `docs/`：`DESIGN.md`、`SIM_API.md`、`CAMPAIGN_API.md`、`CINE_API.md`、`META_API.md`、
-`AUDIO_API.md`、`PACING.md`、`ABROAD_INTEGRATION.md`、`TAIWAN_BIBLE.md`、`ABROAD_BIBLE_A/B.md`。
+`AUDIO_API.md`、`PACING.md`、`DEMO.md`、`ABROAD_INTEGRATION.md`、`TAIWAN_BIBLE.md`、`ABROAD_BIBLE_A/B.md`。
 
 ## 2. 使用者的常設指示
 
@@ -53,6 +53,7 @@
 | 台灣資料與事件 | `src/data/taiwan/**`、`tests/taiwan/**` |
 | 境外劇本 | `src/data/abroad/**`、`src/campaign/abroad/**`、`src/ui/national/**`、`tests/abroad/**`、`tests/campaign-abroad/**` |
 | 疫調檔案 | `src/casefile/**` |
+| AI 展示模式 | `src/demo/**`、`src/ui/demo/**`、`styles/demo.css`、`tests/demo/**` |
 | 歷史、未明、幽靈疫情 | `src/campaign/{history,unknown,phantom}/**` |
 
 ## 6. 目前狀態與已知問題
@@ -65,6 +66,11 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 **真實裝置回饋（Pixel 10 Pro XL，Android Chrome，橫向）**
 - 空白卡片：廣告過濾規則 `##.adv-text` 藏掉文字；已改名並有測試（`tests/core/adfilter.test.mjs`）。
 - 手機橫向版面已重做；聲音破碎已改用輕量音訊設定檔，**待使用者用耳朵確認**。
+
+**時間控制與短暫卡住（已修）**
+- 卡住的主因：自動存檔每 7 天擷取一次 3D 縮圖（重畫並從顯示卡讀回）。遊玩中改用上一張縮圖，不要再改回每次重拍。
+- 按鈕狀態只有一個來源：`src/game/index.js` 的 `timeMode()`，說明在 `docs/PACING.md` 的 Time controls。
+- **待使用者在真機確認**：實際順暢度。
 
 **進行中**：無。所有工作皆已提交。
 

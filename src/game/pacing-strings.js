@@ -40,6 +40,7 @@ const S = {
   'pace.ui.incomingIn': ['{n} 秒後送進來', 'coming in {n} s', '{n} 秒後に届きます'],
   'pace.ui.incomingNow': ['現在就看', 'Bring it in now', '今すぐ見る'],
   'pace.ui.slowed': ['決定來得太密，時間已回到 1×。', 'Decisions are coming thick and fast: time is back to 1×.', '判断が立て続けです。時間を 1× に戻しました。'],
+  'pace.ui.slowedBack': ['回到 {n}×', 'Back to {n}×', '{n}× に戻す'],
   'pace.keys.now': ['現在可以做什麼', 'What can I do now?', '今できること'],
 };
 const tables = { 'zh-TW': {}, en: {}, ja: {} };

@@ -51,6 +51,7 @@ function createPlayer(app, cf, opts, finish) {
   const root = h('div', { class: ['cf', `cf-era-${era}`], role: 'dialog', 'aria-modal': 'true', 'aria-label': L(cf.title), dataset: { view: 'card', mood: 'calm' }, tabIndex: -1 }, h('div', { class: 'cf-grade', 'aria-hidden': 'true' }), stage.reticle, narr, desk.el, desk.board, bar, card);
   const covered = [app.ui.hudRoot, document.getElementById('screen-root')].filter(Boolean).map((n) => [n, n.inert]); covered.forEach(([n]) => { n.inert = true; });
   document.documentElement.classList.add('cf-open'); app.ui.root.append(root); const release = trapFocus(root, { initial: root });
+  app.bus?.emit('casefile:open', { cf, node: () => (state ? E.nodeOf(cf, state) : null) });   // the demo mode reads along (src/demo)
   scope.on(root, 'keydown', (ev) => onKey(ev));
   // Focus can be left on the page or on the campaign behind (even in a text field): the case still hears every key and takes the focus back.
   scope.on(window, 'keydown', (ev) => {

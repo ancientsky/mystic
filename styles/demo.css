@@ -1,0 +1,43 @@
+/* Demo mode (docs/DEMO.md): the strip along the bottom, the pointer, and the picker. */
+:root { --demo-h: 2.9rem; }
+/* the whole interface ends above the strip; `contain: layout` makes it the frame for its position: fixed layers too */
+html.is-demo #ui-root { bottom: var(--demo-h); contain: layout; }
+html.is-demo .db-frame { height: min(54rem, calc(94vh - var(--demo-h))); } html.is-demo .debrief .db-page { max-height: calc(100vh - 11rem - var(--demo-h)); }
+
+.demo-bar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--demo-h); z-index: calc(var(--z-fatal) - 1); display: flex; align-items: center; gap: 1rem; padding: 0 .6rem 0 .9rem; background: linear-gradient(180deg, #0a1424, #060b15); border-top: 1px solid rgb(77 255 181 / .38); color: var(--ink-1); font-family: var(--font-ui); }
+.demo-badge { flex: none; display: flex; align-items: center; gap: .5rem; padding-right: 1rem; border-right: 1px solid var(--line-strong); white-space: nowrap; }
+.demo-badge i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--green); box-shadow: 0 0 .6rem var(--green); animation: demo-beat 1.8s ease-in-out infinite; }
+.demo-badge b { font-size: .95rem; letter-spacing: .04em; color: var(--green); } .demo-badge span { font-size: .78rem; color: var(--ink-3); }
+.demo-bar[data-state='paused'] i, .demo-bar[data-state='yours'] i { background: var(--amber); box-shadow: 0 0 .6rem var(--amber); animation: none; }
+@keyframes demo-beat { 50% { opacity: .35; } }
+.demo-now { flex: 1; min-width: 0; margin: 0; display: flex; align-items: baseline; gap: .8rem; overflow: hidden; }
+.demo-now b { flex: none; max-width: 100%; font-size: 1.02rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-now span { min-width: 0; font-size: .95rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-now span[hidden] { display: none; }
+.demo-acts { flex: none; display: flex; gap: .35rem; }
+.demo-btn { display: inline-flex; align-items: center; gap: .4rem; height: 2.15rem; padding: 0 .7rem; border: 1px solid var(--line-strong); border-radius: .35rem; background: rgb(79 216 255 / .05); color: var(--ink-1); font: inherit; font-size: .88rem; white-space: nowrap; cursor: pointer; }
+.demo-btn .icon { width: 1.05rem; height: 1.05rem; } .demo-btn:hover { background: rgb(79 216 255 / .16); border-color: var(--cyan); } .demo-btn:focus-visible { outline: var(--focus-ring); outline-offset: -2px; } .demo-btn:disabled { opacity: .5; cursor: default; }
+.demo-btn.is-go { background: rgb(77 255 181 / .16); border-color: var(--green); }
+
+.demo-hand { position: fixed; left: 0; top: 0; z-index: calc(var(--z-fatal) - 1); width: 0; height: 0; pointer-events: none; }
+.demo-hand[hidden] { display: none; }
+.demo-hand > i { position: absolute; left: -.7rem; top: -.7rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid #fff; background: rgb(77 255 181 / .55); box-shadow: 0 0 0 2px rgb(2 6 13 / .7), 0 0 1.1rem rgb(77 255 181 / .8); }
+.demo-hand > b { position: absolute; left: -1.7rem; top: -1.7rem; width: 3.4rem; height: 3.4rem; border-radius: 50%; border: 2px solid var(--green); }
+
+.demo-lead { margin: 0 0 1rem; color: var(--ink-1); } .modal-demo h3.kicker { margin: 0 0 .5rem; }
+.demo-list { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.demo-item { display: flex; align-items: flex-start; gap: .75rem; padding: .8rem .9rem; text-align: left; border: 1px solid var(--line-strong); border-radius: .45rem; background: rgb(79 216 255 / .03); color: var(--ink-1); font: inherit; cursor: pointer; }
+.demo-item .icon { flex: none; width: 1.4rem; height: 1.4rem; margin-top: .1rem; color: var(--ink-3); } .demo-item > span { display: grid; gap: .2rem; min-width: 0; }
+.demo-item span span { font-size: .9rem; line-height: 1.5; color: var(--ink-2); } .demo-item:hover { background: rgb(79 216 255 / .09); }
+.demo-item[aria-checked='true'] { border-color: var(--green); background: rgb(77 255 181 / .09); box-shadow: inset 0 0 0 1px var(--green); } .demo-item[aria-checked='true'] .icon { color: var(--green); } .demo-item:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.demo-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center; margin: 1.1rem 0 .9rem; } .demo-opts > div:first-child { display: grid; gap: .4rem; justify-items: start; }
+.demo-pace-note { margin: 0; font-size: .88rem; color: var(--ink-2); } .demo-note { display: flex; gap: .55rem; margin: 0; font-size: .88rem; line-height: 1.6; color: var(--ink-2); } .demo-note .icon { flex: none; width: 1.05rem; height: 1.05rem; margin-top: .25em; color: var(--cyan); }
+
+@media (max-width: 1000px) { .demo-badge span, .demo-acts .demo-btn:not(.is-go) span { display: none; } .demo-btn { min-width: 44px; justify-content: center; } }
+@media (hover: none) and (pointer: coarse) { :root { --demo-h: 46px; } .demo-btn { height: 44px; } }
+@media (max-height: 520px) and (orientation: landscape), (max-width: 640px) {
+  .demo-list, .demo-opts { grid-template-columns: 1fr; } .demo-bar { gap: .5rem; padding: 0 .3rem 0 .5rem; } .demo-badge { padding-right: .5rem; } .demo-now b { font-size: .88rem; } .demo-now span { font-size: .8rem; }
+}
+/* upright phone: two short lines instead of one cut off */
+@media (max-width: 640px) { :root { --demo-h: 52px; } .demo-badge b { display: none; } .demo-now { flex-direction: column; gap: 0; align-items: stretch; } .demo-now b { font-size: .84rem; line-height: 1.35; } .demo-now span { font-size: .74rem; line-height: 1.35; } .demo-btn.is-go span { display: none; } }
+html[data-motion='reduced'] .demo-badge i { animation: none; }

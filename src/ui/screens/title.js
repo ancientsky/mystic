@@ -1,5 +1,6 @@
 // Title screen over the live globe.
 import '../../campaign/strings.js';
+import { registerDemoStrings } from '../../demo/strings.js';
 import { h, T, setText, arrowNav, createScope } from '../kit/dom.js';
 import { icon } from '../kit/icons.js';
 import { uiSound } from '../kit/sound.js';
@@ -34,6 +35,7 @@ function ContinueCard(app, save) {
       h('span', { class: 'menu-note' }, T(() => t('ui.title.savedAt', { when: when(save.savedAt) })))), icon('play', { class: 'continue-go' })];
 }
 
+registerDemoStrings();
 let opened = false; let introAsked = false;
 export function TitleScreen(app) {
   const scope = createScope();
@@ -44,6 +46,7 @@ export function TitleScreen(app) {
     { key: 'continue', rank: 1, card: () => ContinueCard(app, latest), run: () => app.startGame(latest.slotId), hidden: !latest },
     { key: 'new', rank: 1, icon: 'globe', run: go('newgame'), note: T('ui.title.newNote') },
     { key: 'campaigns', rank: 1, label: 'campaign.menu', icon: 'film', note: T('ui.title.campaignNote'), run: () => import('../campaign/select.js').then((m) => m.openCampaignSelect(app)) },
+    { key: 'demo', label: 'demo.menu', icon: 'play', note: T('demo.menu.note'), run: () => import('../demo/picker.js').then((m) => m.openDemoPicker(app)) },
     app.meta && { key: 'daily', label: 'meta.title.daily', icon: 'calendar', run: go('daily'), note: app.meta.dailyNote() },
     app.meta && { key: 'career', label: 'meta.title.career', icon: 'award', run: go('career'), note: app.meta.careerNote() },
     app.meta && app.cine && { key: 'theatre', label: 'hud.menu.theatre', icon: 'film', run: go('theatre') },
