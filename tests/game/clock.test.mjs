@@ -50,3 +50,17 @@ test('listeners hear speed and pause changes', () => {
   c.setSpeed(2); c.setSpeed(2); c.pause('flow'); c.pause('user'); c.resume('user'); c.resume('flow'); off(); c.setSpeed(4);
   assert.deepEqual(seen, ['2r', '2p', '2pu', '2p', '2r']);
 });
+
+test('a hold keeps the part of the day already played, however many holds there are', () => {
+  let days = 0; const c = createClock({ onDay: () => { days++; } });
+  for (let i = 0; i < 8; i++) c.update(0.125);                      // 1.0 s of a 1.5 s day
+  const f = c.fraction(); assert.ok(f > 0.6);
+  for (let i = 0; i < 5; i++) { c.pause('panel'); c.update(0.25); assert.equal(c.fraction(), f, 'the sun stays where it was'); c.resume('panel'); }
+  for (let i = 0; i < 5; i++) c.update(0.125);
+  assert.equal(days, 1, 'opening a desk five times did not start the day over');
+});
+
+test('every new reason is heard once, so that the controls can say why time is held', () => {
+  const c = createClock(); let n = 0; c.onChange(() => { n++; });
+  c.pause('panel'); c.pause('flow'); c.pause('flow'); assert.equal(n, 2); c.resume('panel'); c.resume('panel'); assert.equal(n, 3);
+});

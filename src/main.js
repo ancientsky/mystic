@@ -44,14 +44,14 @@ function isUnlocked(id, kind = 'scenario') {
 
 /* ---------- Frame loop ---------- */
 const frameFns = new Set();
-/** onFrame(dtSeconds => …) → off(). Runs before each render. */
+/** onFrame((dtSeconds, realSeconds) => …) → off(). Runs before each render. dt is capped for animation; real is the time that passed (up to half a second), for clocks. */
 function onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); }
 let last = 0; let renderFailures = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  const real = Math.min(0.5, Math.max(0, (now - last) / 1000)); const dt = Math.min(0.1, real); last = now;
   if (document.hidden || !app.renderer) return;
-  for (const fn of [...frameFns]) { try { fn(dt); } catch (e) { frameFns.delete(fn); showFatal(e, { app, recoverable: true }); } }
+  for (const fn of [...frameFns]) { try { fn(dt, real); } catch (e) { frameFns.delete(fn); showFatal(e, { app, recoverable: true }); } }
   try { app.renderer.render(dt); renderFailures = 0; } catch (e) {
     console.error('[render]', e);
     if (++renderFailures >= 5) useFallbackStage();
@@ -133,7 +133,9 @@ async function say(line, { role = 'narrator', speaker, interrupt, priority } = {
 /* ---------- Save thumbnails ---------- */
 let thumb = null;
 /** Small JPEG of the globe for save metadata, or null. In a hidden tab (autosave on leaving) the last picture is reused. */
-function captureThumb() {
+/** captureThumb({ fresh: false }) hands back the last picture: taking one draws a frame and reads it back, a visible hitch during play. */
+function captureThumb({ fresh = true } = {}) {
+  if (!fresh && thumb) return thumb;
   if (!app.webgl || !app.renderer || app.renderer.isFallback || document.hidden || !canvas.width) return thumb;
   try {
     app.renderer.render(0); // the drawing buffer is only readable in the task that drew it

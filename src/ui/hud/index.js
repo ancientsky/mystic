@@ -31,7 +31,7 @@ export function createHud(ctx) {
   const top = TopBar(ctx); const left = Situation(ctx); const right = Context(ctx); const objectives = Objectives(ctx); const dock = Dock(ctx);
   const ticker = Ticker(ctx); const advisor = AdvisorStrip(ctx); const receipt = Receipt(); const hover = HoverLabel(ctx);
   const target = TargetBanner({ onCancel: () => game.cancelTarget() });
-  const stateChip = h('div', { class: 'hud-state', hidden: true, role: 'status' });
+  const stateChip = h('button', { type: 'button', class: 'hud-state', hidden: true, on: { click: () => { uiSound('ui.click'); game.togglePause(); } } });
   const hint = h('div', { class: 'hud-coach', hidden: true, role: 'status' });
   const pacing = PacingLayer();
   const rightCol = h('div', { class: 'hud-right' }, objectives, right);
@@ -140,11 +140,13 @@ export function createHud(ctx) {
   }
 
   // ---- clock / state chip
+  let lastSnap = null;
   function setClock(snap) {
+    lastSnap = snap;
     top.setClock(snap);
-    const reason = snap.paused ? (snap.user ? 'paused' : null) : null;
-    stateChip.hidden = !reason;
-    if (reason) setKids(stateChip, icon('pause'), h('span', null, T('hud.state.paused')), h('kbd', { class: 'key hud-key' }, T('ui.key.space')));
+    const paused = snap.mode ? snap.mode === 'paused' : snap.paused && snap.user;
+    if (paused && stateChip.hidden) setKids(stateChip, icon('play'), h('b', null, T('hud.state.paused')), h('span', null, T('hud.state.goOn')), h('kbd', { class: 'key hud-key' }, T('ui.key.space')));
+    stateChip.hidden = !paused;
     data(el, 'clock', snap.paused ? 'paused' : 'run');
   }
 
@@ -177,11 +179,11 @@ export function createHud(ctx) {
     else if (entry.s === 'warn' || entry.s === 'bad' || entry.s === 'critical') { unread = Math.min(99, unread + 1); dock.setLogBadge(unread); }
   }
 
-  const offLang = onLangChange(() => { if (view && !destroyed) { update(view, meta); dock.refreshScope(); dock.drawLayers(); } });
+  const offLang = onLangChange(() => { if (view && !destroyed) { if (lastSnap) top.setClock(lastSnap); update(view, meta); dock.refreshScope(); dock.drawLayers(); } });
   const offResize = app.bus.on('ui:resize', () => { if (ext.situation !== false) left.redraw(); });
 
   return {
-    el, update, feed, setClock, openPanel, closePanel, openPanelId, highlight, clearHighlight,
+    el, update, feed, setClock, setDayProgress: top.setDayProgress, openPanel, closePanel, openPanelId, highlight, clearHighlight,
     receipt: (r) => receipt.show(r), mountWidgets,
     /** Small status chip for controller states that are not a pause ('ff' = fast-forward). */
     setState(kind) { data(el, 'state', kind || null); },

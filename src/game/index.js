@@ -105,7 +105,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     perform, pickTarget, cancelTarget, notify,
     select, selected: () => selected, focus: (id) => render.focus(id),
     scope: () => scope, setScope,
-    togglePause: () => { if (!flow.depth() && !ended) { const running = clock.toggle('user'); if (!running) autosaver.flush('pause', view.day); } },
+    togglePause, chooseSpeed,
     setSpeed: (n) => clock.setSpeed(n), resume: (r) => clock.resume(r), pause: (r) => clock.pause(r),
     layer: () => render.getLayer(), layers: () => render.LAYERS, layerLegend: (id) => render.legend(id),
     setLayer: (id) => { if (render.setLayer(id, view)) { ui.layer = id; hud.dock.drawLayers(); audio.sfx('ui.click'); } },
@@ -128,10 +128,10 @@ export async function startGame(app, { config, save, campaign } = {}) {
   hud.advisor.setMuted(!pref('advisors'));
   offs.push(app.settings.onChange?.((k, v) => { if (k === 'advisors') hud.advisor.setMuted(!v); }) || (() => {}));
 
-  const autosaver = createAutosaver({ interval: () => (ended && endStarted ? 0 : app.settings.get('autosave')), startDay: view.day, save: () => { writeSave(app.storage.AUTOSAVE_SLOT); return true; } });
+  const autosaver = createAutosaver({ interval: () => (ended && endStarted ? 0 : app.settings.get('autosave')), startDay: view.day, save: (reason) => { writeSave(app.storage.AUTOSAVE_SLOT, { fresh: reason === 'quit' || reason === 'sitrep' }); return true; } });   // a new picture only where time stands still anyway
 
   // ------------------------------------------------------------------ saving
-  function getSaveData() {
+  function getSaveData({ fresh = true } = {}) {
     ui.speed = clock.getSpeed(); ui.layer = render.getLayer(); ui.selected = selected; ui.originCi = render.getOrigin(); ui.camera = render.camera(); ui.beats = [...seen].slice(-64);
     const summary = view.ended ? safe(() => sim.summarize(state, world)) : null;
     const label = campDef && hasKey(campDef.titleKey) ? t(campDef.titleKey) : hasKey(view.scenario.nameKey) ? t(view.scenario.nameKey) : '';
@@ -139,11 +139,11 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (host) { block = host.saveBlock(); if (!block) throw Object.assign(new Error('hud.error.campaignSave'), { code: 'hud.error.campaignSave' }); }
     const meta = buildSaveMeta({ view, config: cfg, summary: plugin?.ownsEnding ? null : summary, playSeconds, lang: getLang(), version: app.version, label });
     if (campDesc) meta.campaign = campDesc.id;
-    const thumb = app.captureThumb?.(); if (thumb) meta.thumbnail = thumb;                // shown on the title's Continue card
+    const thumb = app.captureThumb?.({ fresh }); if (thumb) meta.thumbnail = thumb;                // shown on the title's Continue card
     if (plugin?.ownsEnding) delete meta.outcome;       // the engine's own ending is never shown in a story campaign
     return { meta, payload: packSave({ simText: sim.serialize(state), config: cfg, ui, log: log.toJSON(), playSeconds, campaign: block }) };
   }
-  function writeSave(slot) { const d = getSaveData(); app.storage.writeSave(slot, d); return d; }
+  function writeSave(slot, opts) { const d = getSaveData(opts); app.storage.writeSave(slot, d); return d; }
   const safe = (fn) => { try { return fn(); } catch (e) { console.warn('[game]', e); return null; } };
 
   setKeyMap(view.keyMap || null);   // a focus-country pack's wording for the engine's static keys (SIM_API §17.1)
@@ -244,7 +244,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (!g.wait || destroyed || ended || pace.closing || tutOn()) return true;
     if (optional) return false;
     const t0 = performance.now();
-    const r = await hud.pacing.incoming({ seconds: g.wait });
+    const door = hud.pacing.incoming({ seconds: g.wait }); showClock();
+    const r = await door; if (!destroyed) showClock();
     director.waited((performance.now() - t0) / 1000);
     return r === 'now' ? 'asked' : true;
   }
@@ -514,7 +515,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
         } });
         director.modal(false);
         // decisions are arriving faster than they can be read at this speed: time goes back to 1x (the player may raise it again)
-        if (clock.getSpeed() > 1 && !director.canInterrupt() && director.enabled()) { hud.pacing.accel(false); clock.setSpeed(1); app.ui.toasts.show({ tone: 'info', icon: 'info', message: T('pace.ui.slowed'), timeout: 4200 }); }
+        if (clock.getSpeed() > 1 && !director.canInterrupt() && director.enabled()) { hud.pacing.accel(false); const was = clock.getSpeed(); clock.setSpeed(1); app.ui.toasts.show({ tone: 'info', icon: 'info', message: T('pace.ui.slowed'), timeout: 6000, action: { label: T('pace.ui.slowedBack', { n: was }), onClick: () => { if (!destroyed && !ended) chooseSpeed(was); } } }); }
         if (failed) break;
       }
     } finally {
@@ -548,6 +549,39 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (targetId) hud.highlight(targetId, { text: T(step.key, step.params), seconds: 12 });
   }
   let tutorialRunning = false;
+
+  // ------------------------------------------------------------------ time controls
+  /**
+   * What the time controls say and do (docs/PACING.md):
+   *   run · paused (by the player) · held (a desk, a panel or target mode the player opened) · wait (a matter at the door)
+   *   · busy (a scene or a question is on: nothing to press) · ended
+   */
+  function timeMode() {
+    if (ended || failed) return 'ended';
+    if (hud.pacing.waiting()) return 'wait';
+    if (flow.depth()) return 'busy';
+    if (clock.has('user')) return 'paused';
+    if (clock.has('panel') || clock.has('target')) return 'held';
+    return clock.isPaused() ? 'busy' : 'run';
+  }
+  function showClock() { hud.setClock({ ...clock.snapshot(), mode: timeMode() }); }
+  /** "Go on" always means that time runs again: whatever the player had opened that holds it is put away. */
+  function goOn() {
+    clock.resume('user');
+    if (hud.pacing.waiting()) hud.pacing.bringIn();
+    if (clock.has('panel')) hud.closePanel();
+    cancelTarget();
+  }
+  function togglePause() {
+    const mode = timeMode(); if (destroyed || mode === 'busy' || mode === 'ended') return;
+    if (mode === 'run') { clock.pause('user'); autosaver.flush('pause', view.day); } else goOn();
+  }
+  /** The player picks a speed: it is theirs (the director lets go of it), and time runs unless `go` is false. */
+  function chooseSpeed(n, { go = true } = {}) {
+    if (destroyed) return;
+    director.released(); hud.pacing.accel(false); clock.setSpeed(n);
+    const mode = timeMode(); if (go && (mode === 'paused' || mode === 'held')) goOn();
+  }
 
   // ------------------------------------------------------------------ player commands
   function notify({ tone = 'info', title, message }) { app.ui.toasts.show({ tone, title, message, timeout: 4200 }); }
@@ -717,11 +751,11 @@ export async function startGame(app, { config, save, campaign } = {}) {
   }
 
   // ------------------------------------------------------------------ wiring
-  offs.push(clock.onChange((snap) => { if (director.accelerated() && snap.speed !== 4) { director.released(); hud.pacing.accel(false); } hud.setClock(snap); app.bus.emit('game:speed', { speed: snap.speed, paused: snap.paused }); }));
-  offs.push(app.onFrame((dt) => {
+  offs.push(clock.onChange((snap) => { if (director.accelerated() && snap.speed !== 4) { director.released(); hud.pacing.accel(false); } showClock(); app.bus.emit('game:speed', { speed: snap.speed, paused: snap.paused }); }));
+  offs.push(app.onFrame((dt, real = dt) => {
     if (destroyed) return;
     playSeconds += dt;
-    try { clock.update(dt); if (host && !clock.isPaused()) host.hours(); render.frame(); } catch (e) { simFailure(e); }
+    try { clock.update(real); hud.setDayProgress(clock.fraction()); if (host && !clock.isPaused()) host.hours(); render.frame(); } catch (e) { simFailure(e); }
   }));
   const onHide = () => { if (document.hidden && !destroyed) safe(() => autosaver.flush('hidden', view.day)); };
   const onLeave = () => { if (!destroyed) safe(() => autosaver.flush('unload', view.day)); };
@@ -731,9 +765,9 @@ export async function startGame(app, { config, save, campaign } = {}) {
 
   const live = () => !destroyed && !flow.depth() && !ended && !failed;
   const sc = (combo, descKey, handler, extra = {}) => offs.push(app.shortcuts.register({ combo, descKey, group: 'hud.keys', handler, enabled: live, ...extra }));
-  sc('Space', 'hud.keys.pause', () => game.togglePause());
-  sc(['+', '=', ']'], 'hud.keys.faster', () => { clock.nudge(1); clock.resume('user'); });
-  sc(['-', '_', '['], 'hud.keys.slower', () => clock.nudge(-1));
+  sc('Space', 'hud.keys.pause', (ev) => { if (!ev?.repeat) togglePause(); }, { enabled: () => live() || (!destroyed && hud.pacing.waiting()) });
+  sc(['+', '=', ']'], 'hud.keys.faster', () => chooseSpeed(clock.nudge(1)));
+  sc(['-', '_', '['], 'hud.keys.slower', () => chooseSpeed(clock.nudge(-1), { go: false }));
   hud.dock.desks().slice(0, 9).forEach((d, i) => sc(String(i + 1), d.labelKey || `hud.dock.${d.id}`, () => {
     if (hud.dock.layersOpen()) { const id = render.LAYERS[i]; if (id) game.setLayer(id); return; }
     hud.dock.toggle(d.id);
@@ -828,7 +862,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     render.start(view, { camera: ui.camera });
     audio.start(view);
     hud.update(view, { threat: threatLevel(view, tension), receding: isReceding(view), acted: state.stats?.actions ?? 0 });
-    hud.setClock(clock.snapshot());
+    showClock();
     for (const e of log.list('all', 4).reverse()) hud.ticker.push(e);
     hud.ticker.idle('hud.ticker.idle');
     if (ui.selected) select(ui.selected);
@@ -855,7 +889,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
         if (view.hq && !destroyed) {
           const skip = () => render.skipShots(); addEventListener('keydown', skip, true); addEventListener('pointerdown', skip, true);
           try { app.ui.letterbox(true); await render.establishing({ lat: view.hq.lat, lon: view.hq.lon }, { seconds: 7 }); }
-          finally { removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); app.ui.letterbox(false); }
+          finally { safe(() => app.captureThumb?.()); removeEventListener('keydown', skip, true); removeEventListener('pointerdown', skip, true); app.ui.letterbox(false); }
         }
         if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 2.4, seconds: 1.6 });
         const tut = meta?.tutorial;
@@ -863,6 +897,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
       });
     } else if (view.pendingDecisions.length && !decisionsQueued) { decisionsQueued = true; enqueue(runDecisions); }
     if (host) { hud.mountWidgets(); hud.update(view, { threat: threatLevel(view, tension) }); enqueue(() => host.start(!!save)); }
+    if (save) safe(() => app.captureThumb?.());   // the first picture is taken behind the curtain, not in the middle of play
     clock.resume('intro');
     if (save) clock.pause('user');
   }

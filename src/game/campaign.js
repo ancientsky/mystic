@@ -220,8 +220,8 @@ export function createCampaignHost(deps) {
       day: () => deps.view().day,
       pause: (reason = 'campaign') => clock.pause(reason), resume: (reason = 'campaign') => clock.resume(reason),
       setSpeed: (n) => clock.setSpeed(n), speed: () => clock.getSpeed(),
-      /** Pace of the day; hour-paced stories (s > 6) keep the played part of a day across pauses. */
-      setSecondsPerDay(s) { const v = clock.setSecondsPerDay(s); clock.keepFraction(v > 6); return v; }, secondsPerDay: () => clock.secondsPerDay(),
+      /** Pace of the day, in real seconds. */
+      setSecondsPerDay(s) { return clock.setSecondsPerDay(s); }, secondsPerDay: () => clock.secondsPerDay(),
       fastForward: (toDay, o) => deps.fastForward(toDay, o),
       hour, stamp,
       setHourOffset(h) { if (Number.isFinite(h)) { hourOffset = Math.min(48, Math.max(-48, h)); } },
