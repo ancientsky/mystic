@@ -88,27 +88,42 @@ function* worldOrders(v, memo) {
 function* nationalOrders(v, memo) {
   const n = v.national; const day = v.day; const due = (key, every) => day - (memo.at[key] ?? -1e6) >= every; const funds = v.resources.funds;
   const known = !!v.global.detected || (n.totals?.repCases ?? 0) > 0;
+  const bites = (v.pathogen?.routes?.vector || 0) > 0.5;                          // mosquito-borne: hotels and masks would be theatre
   if (due('border', 1e5)) yield { key: 'border', action: { type: 'surv.upgrade', program: 'border' }, why: 'demo.why.border' };
   if (day >= 1 && due('labnet', 1e5)) yield { key: 'labnet', action: { type: 'surv.upgrade', program: 'labnet' }, why: 'demo.why.lab' };
-  if (day >= 2 && due('supply', 60)) yield { key: 'supply', action: { type: 'nat.supply.production' }, why: 'demo.why.supply' };
-  if (known && n.briefing?.dueIn <= 0 && due('brief', 2)) yield { key: 'brief', action: { type: 'nat.brief', stance: 'candid' }, why: 'demo.why.candid' };
+  if (!bites && known && (v.pathogen?.identified || day >= 20) && due('supply', 60)) yield { key: 'supply', action: { type: 'nat.supply.production' }, why: 'demo.why.supply' };
   const fresh = v.signals.filter((x) => x.status === 'new' && x.strength >= 0.2).sort((a, b) => b.strength - a.strength);
-  if (fresh.length && due('verify', 5)) yield { key: 'verify', action: { type: 'intel.verify', signal: fresh[0].id }, why: 'demo.why.verify', params: { n: fresh.length } };
+  if (fresh.length && due('verify', bites ? 12 : 5)) yield { key: 'verify', action: { type: 'intel.verify', signal: fresh[0].id }, why: 'demo.why.verify', params: { n: fresh.length } };
   if (!known) return;
-  const cur = n.alert?.level ?? 0; const want = Math.min(3, n.alert?.suggested ?? 0);
+  const cur = n.alert?.level ?? 0; const want = Math.min(bites ? 1 : 3, n.alert?.suggested ?? 0);
   if (want > cur && due('alert', 4)) yield { key: 'alert', action: { type: 'nat.alert', scope: HOME, level: want }, why: 'demo.why.alertUp', params: { n: want } };
   if (want < cur && (n.totals?.zeroDays > 10 || want <= cur - 2) && due('alert', 10)) yield { key: 'alert', action: { type: 'nat.alert', scope: HOME, level: cur - 1 }, why: 'demo.why.alertDown', params: { n: cur - 1 } };
-  if (due('tier', 60)) yield { key: 'tier', action: { type: 'nat.border.tier', region: 'all', tier: 1 }, why: 'demo.why.border' };
-  if (due('testing', 120)) yield { key: 'testing', action: { type: 'nat.border.testing', level: 1 }, why: 'demo.why.border' };
-  if (n.tracing?.load > 0.6 && due('trace', 9)) yield { key: 'trace', action: { type: 'nat.trace.hire' }, why: 'demo.why.trace', params: { pct: Math.round(n.tracing.load * 100) } };
-  if (n.border?.load > 0.8 && due('hotels', 14)) yield { key: 'hotels', action: { type: 'nat.border.hotels' }, why: 'demo.why.hotels' };
+  if (bites) {
+    if (n.briefing?.dueIn <= 1 && due('brief', 5)) yield { key: 'brief', action: { type: 'nat.brief', stance: 'candid' }, why: 'demo.why.candid' };
+    const hot = n.counties.filter((c) => c.newCases7 > 0).sort((a, b) => b.newCases7 - a.newCases7);
+    if (due('mosquito', 60)) yield { key: 'mosquito', action: { type: 'npi.recommend', scope: HOME, npi: 'vector', level: 3 }, why: 'demo.why.nationwide' };
+    for (const c of hot.slice(0, 4)) if (due(`clear:${c.id}`, 35)) { yield { key: `clear:${c.id}`, action: { type: 'tw.act.source_clear', country: c.id }, why: 'demo.why.clear', params: { n: c.newCases7 }, place: c.id }; break; }
+    const team = v.teams.find((x) => x.status === 'idle'); const there = hot.find((c) => !v.teams.some((x) => x.country === c.id));
+    if (team && there && due('team', 4)) yield { key: 'team', action: { type: 'team.deploy', team: team.id, country: there.id, task: 'vector' }, why: 'demo.why.vector', params: { n: there.newCases7 }, place: there.id };
+    for (const c of hot.slice(0, 3)) if (due(`talk:${c.id}`, 90)) { yield { key: `talk:${c.id}`, action: { type: 'comms.community', country: c.id }, why: 'demo.why.community', place: c.id }; break; }
+    if (due('summit', 45)) yield { key: 'summit', action: { type: 'nat.local.summit' }, why: 'demo.why.summit' };
+  } else {
+    if (due('tier', 60)) yield { key: 'tier', action: { type: 'nat.border.tier', region: 'all', tier: 1 }, why: 'demo.why.border' };
+    if (due('testing', 120)) yield { key: 'testing', action: { type: 'nat.border.testing', level: 1 }, why: 'demo.why.border' };
+    if (n.tracing?.load > 0.6 && due('trace', 9)) yield { key: 'trace', action: { type: 'nat.trace.hire' }, why: n.tracing.load > 1 ? 'demo.why.traceOver' : 'demo.why.trace', params: { pct: Math.round(n.tracing.load * 100) } };
+    if (n.border?.load > 0.8 && due('hotels', 14)) yield { key: 'hotels', action: { type: 'nat.border.hotels' }, why: 'demo.why.hotels' };
+  }
+  if (!bites && n.briefing?.dueIn <= 1 && due('brief', 5)) yield { key: 'brief', action: { type: 'nat.brief', stance: 'candid' }, why: 'demo.why.candid' };
+  if (n.meters?.find((m) => m.id === 'burn')?.value > 45 && due('staff', 40)) yield { key: 'staff', action: { type: 'tw.act.nurse_support' }, why: 'demo.why.staff' };
+  if (v.meters.infodemic > 0.15 && funds > 60 && due('rumor', 15)) yield { key: 'rumor', action: { type: 'comms.rumor' }, why: 'demo.why.rumor', params: { pct: Math.round(v.meters.infodemic * 100) } };
   if (n.totals?.hospLoad > 0.6 && due('beds', 12)) yield { key: 'beds', action: { type: 'nat.beds.transfer' }, why: 'demo.why.beds', params: { pct: Math.round(n.totals.hospLoad * 100) } };
-  if (n.supplies?.gauge < 40 && due('ration', 45)) yield { key: 'ration', action: { type: 'nat.supply.ration', on: 1 }, why: 'demo.why.supply' };
-  if (due('vaxb', 30)) yield { key: 'vaxb', action: { type: 'nat.vax.order', source: 'b' }, why: 'demo.why.vaccineOrder' };
-  if (due('vaxa', 30)) yield { key: 'vaxa', action: { type: 'nat.vax.order', source: 'a' }, why: 'demo.why.vaccineOrder' };
+  if (!bites && n.supplies?.gauge < 40 && due('ration', 45)) yield { key: 'ration', action: { type: 'nat.supply.ration', on: 1 }, why: 'demo.why.supply' };
+  if (!bites && due('vaxb', 30)) yield { key: 'vaxb', action: { type: 'nat.vax.order', source: 'b' }, why: 'demo.why.vaccineOrder' };
+  if (!bites && due('vaxa', 30)) yield { key: 'vaxa', action: { type: 'nat.vax.order', source: 'a' }, why: 'demo.why.vaccineOrder' };
   if (funds < 60 && due('budget', 30)) yield { key: 'budget', action: { type: 'nat.budget.special' }, why: 'demo.why.donor' };
   if (n.totals?.economy < 0.9 && due('relief', 40)) yield { key: 'relief', action: { type: 'nat.relief' }, why: 'demo.why.relief' };
-  for (const id of RESEARCH) { const x = v.tech?.[id]; if (x && ['available', 'failed', 'stalled'].includes(x.status) && funds > x.cost + 90 && due(`rd:${id}`, 20)) yield { key: `rd:${id}`, action: { type: 'rd.start', tech: id }, why: 'demo.why.research' }; }
+  for (const id of bites ? ['vec.novel', ...RESEARCH] : RESEARCH) { if (bites && /^(vx|mfg|log)\./.test(id)) continue; const x = v.tech?.[id]; if (x && ['available', 'failed', 'stalled'].includes(x.status) && funds > x.cost + 90 && due(`rd:${id}`, 20)) yield { key: `rd:${id}`, action: { type: 'rd.start', tech: id }, why: 'demo.why.research' }; }
+  if (funds > 150 && due('surv', 25)) for (const p of ['ebs', 'sentinel', 'labnet', 'genomics']) if (v.surveillance?.[p]?.level < 3) { yield { key: 'surv', action: { type: 'surv.upgrade', program: p }, why: 'demo.why.watch' }; break; }
   if (due('report', 45)) yield { key: 'report', action: { type: 'nat.ly.report' }, why: 'demo.why.report' };
 }
 

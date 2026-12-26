@@ -56,3 +56,10 @@ test('a case file: the teaching answer, and the road worth most among those offe
   assert.deepEqual(chooseInCase({ type: 'deduce', answer: ['x', 'y'] }, []).answer, ['x', 'y']);
   assert.equal(chooseInCase({ type: 'scene', choices: [{ id: 'p', points: 1 }, { id: 'q', points: 5 }, { id: 'r', points: 9 }] }, ['p', 'q']).choice, 'q');
 });
+
+test('dengue in the south: breeding sites, not quarantine hotels and vaccines', async () => {
+  const { world } = await taiwanWorld(); const { config } = await taiwanConfig('tw.sc.southern_summer');
+  const r = play(world, { seed: 'demo-3', difficulty: 'officer', ...config }, { every: 2, maxDays: 400 });
+  assert.equal(r.refused, 0); checkWords(r.whys); assert.ok(r.used['tw.act.source_clear'] >= 3, JSON.stringify(r.used));
+  for (const id of ['nat.border.hotels', 'nat.vax.order', 'nat.supply.production']) assert.ok(!r.used[id], `${id} makes no sense against mosquitoes`);
+});
