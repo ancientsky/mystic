@@ -71,13 +71,19 @@ export function confirmDialog({ title, message, confirmLabel = T('ui.confirm'), 
 }
 
 let tipEl; let tipTimer; let tipOwner;
-/** tooltip(el, content, { placement?: 'top'|'bottom'|'left'|'right', delay? }) → off(). Content: string, T() or () => Node. */
-export function tooltip(target, content, { placement = 'top', delay = 350 } = {}) {
-  const id = nextId('tip');
-  const show = () => {
+/**
+ * tooltip(el, content, { placement?: 'top'|'bottom'|'left'|'right', delay?, tap? }) → off(). Content: string, T() or () => Node.
+ * On a touch screen a tap opens it, and a second tap or a tap elsewhere closes it. A button keeps its tap for its own
+ * action, so buttons and links do not open one unless `tap: true`.
+ */
+export function tooltip(target, content, { placement = 'top', delay = 350, tap = !target.matches('button, a, input, select') } = {}) {
+  const id = nextId('tip'); let touch = false; let wasOpen = false;
+  const outside = (ev) => { if (!target.contains(ev.target)) hide(); };
+  const show = (wait = delay) => {
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => {
       if (!target.isConnected) return;
+      if (tipOwner && tipOwner !== target) tipOwner.removeAttribute('aria-describedby');
       tipEl ??= h('div', { class: 'tooltip', role: 'tooltip' });
       const c = typeof content === 'function' ? content() : text(content);
       tipEl.replaceChildren(c?.el ?? c); tipEl.id = id;
@@ -90,40 +96,58 @@ export function tooltip(target, content, { placement = 'top', delay = 350 } = {}
       if (x < 8 || y < 8 || x + b.width > innerWidth - 8 || y + b.height > innerHeight - 8) [x, y] = ['left', 'right'].includes(placement) || y < 8 || y + b.height > innerHeight - 8 ? spots[flip[placement]] : [x, y];
       tipEl.style.left = `${Math.round(Math.min(Math.max(8, x), Math.max(8, innerWidth - b.width - 8)))}px`;
       tipEl.style.top = `${Math.round(Math.min(Math.max(8, y), Math.max(8, innerHeight - b.height - 8)))}px`;
-    }, delay);
+    }, wait);
+    document.addEventListener('pointerdown', outside, true);
   };
-  const hide = () => { clearTimeout(tipTimer); if (tipOwner === target) { tipEl?.remove(); target.removeAttribute('aria-describedby'); tipOwner = null; } };
-  const offs = [on(target, 'pointerenter', (e) => { if (e.pointerType !== 'touch') show(); }), on(target, 'pointerleave', hide), on(target, 'focus', () => { if (target.matches(':focus-visible')) show(); }), on(target, 'blur', hide), on(target, 'pointerdown', hide)];
+  const hide = () => { clearTimeout(tipTimer); document.removeEventListener('pointerdown', outside, true); if (tipOwner === target) { tipEl?.remove(); target.removeAttribute('aria-describedby'); tipOwner = null; } };
+  const offs = [on(target, 'pointerenter', (e) => { if (e.pointerType !== 'touch') show(); }), on(target, 'pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); }), on(target, 'focus', () => { if (target.matches(':focus-visible')) show(); }), on(target, 'blur', hide), on(target, 'pointerdown', (e) => { touch = e.pointerType === 'touch'; wasOpen = tipOwner === target; if (!touch || !tap) hide(); }),
+    on(target, 'click', () => { if (!touch || !tap) return; if (wasOpen) hide(); else show(0); })];
   return () => { hide(); offs.forEach((f) => f()); };
 }
 
 const TONE_ICON = { info: 'info', success: 'success', warning: 'warning', critical: 'critical' };
-/** createToasts() → { show({ title, message?, tone?, icon?, timeout?, action?: { label, onClick } }) → dismiss, clear, destroy } */
+/** A phone held sideways or upright. The same two conditions as styles/shell-compact.css and the HUD's COMPACT_QUERY. */
+export const COMPACT = '(max-height: 520px) and (orientation: landscape), (max-width: 640px)';
+/**
+ * createToasts() → { show({ title, message?, tone?, icon?, timeout?, action?: { label, onClick } }) → dismiss, clear, destroy }
+ * On a compact screen one is shown at a time and the rest wait their turn; a critical one goes first, and one that stays
+ * until it is answered (timeout 0) steps aside for news and comes back.
+ */
 export function createToasts({ max = 5 } = {}) {
   const el = h('div', { class: 'toast-root', id: 'toast-root' });
   (document.getElementById('ui-root') ?? document.body).append(el);
-  const live = [];
-  function show({ title, message, tone = 'info', icon, timeout = tone === 'critical' ? 12000 : 5500, action }) {
-    let timer; let gone = false;
-    const node = h('div', { class: ['toast', `toast-${tone}`] },
+  const live = []; let waiting = []; const small = globalThis.matchMedia?.(COMPACT);
+  const leave = (x) => { clearTimeout(x.timer); const node = x.node; x.node = null; if (live.includes(x)) live.splice(live.indexOf(x), 1); return node; };
+  const next = () => { while (waiting.length && live.length < (small?.matches ? 1 : max)) { const i = waiting.findIndex((y) => y.timeout > 0); open(waiting.splice(Math.max(0, i), 1)[0]); } }; // lasting ones after the news
+  function open(x) {
+    const { title, message, tone, icon, timeout, action } = x;
+    const node = x.node = h('div', { class: ['toast', `toast-${tone}`] },
       makeIcon(icon ?? TONE_ICON[tone] ?? 'info', { class: 'toast-icon' }),
       h('div', { class: 'toast-text' }, h('div', { class: 'toast-title' }, title), message && h('div', { class: 'toast-message' }, message),
-        action && Button({ label: action.label, size: 'sm', variant: 'ghost', onClick: () => { dismiss(); action.onClick(); } })),
-      IconButton({ icon: 'close', label: T('ui.dismiss'), size: 'sm', onClick: () => dismiss(), sound: 'ui.close' }));
-    const arm = () => { clearTimeout(timer); if (timeout > 0) timer = setTimeout(dismiss, timeout); };
-    function dismiss() {
-      if (gone) return; gone = true; clearTimeout(timer); live.splice(live.indexOf(dismiss), 1);
-      animate(node, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(24px)' }], { duration: 180, fill: 'forwards' }).then(() => node.remove());
-    }
-    node.addEventListener('pointerenter', () => clearTimeout(timer)); node.addEventListener('pointerleave', arm);
-    node.addEventListener('focusin', () => clearTimeout(timer)); node.addEventListener('focusout', arm);
-    while (live.length >= max) live[0]();
-    live.push(dismiss); el.append(node); arm();
+        action && Button({ label: action.label, size: 'sm', variant: 'ghost', onClick: () => { x.dismiss(); action.onClick(); } })),
+      IconButton({ icon: 'close', label: T('ui.dismiss'), size: 'sm', onClick: () => x.dismiss(), sound: 'ui.close' }));
+    const arm = () => { clearTimeout(x.timer); if (timeout > 0 && x.node === node) x.timer = setTimeout(x.dismiss, timeout); };
+    node.addEventListener('pointerenter', () => clearTimeout(x.timer)); node.addEventListener('pointerleave', arm);
+    node.addEventListener('focusin', () => clearTimeout(x.timer)); node.addEventListener('focusout', arm);
+    live.push(x); el.append(node); arm();
     animate(node, [{ opacity: 0, transform: 'translateX(32px)' }, { opacity: 1, transform: 'none' }], { duration: 280 });
-    announce([text(title), text(message)].filter(Boolean).join('. '), { assertive: tone === 'critical' });
-    return dismiss;
+    if (!x.told) announce([text(title), text(message)].filter(Boolean).join('. '), { assertive: tone === 'critical' });
+    x.told = true;
   }
-  return { el, show, clear: () => { [...live].forEach((d) => d()); }, destroy: () => el.remove() };
+  function show({ title, message, tone = 'info', icon, timeout = tone === 'critical' ? 12000 : 5500, action }) {
+    const x = { title, message, tone, icon, timeout, action, node: null, timer: 0, gone: false };
+    x.dismiss = () => {
+      if (x.gone) return; x.gone = true; waiting = waiting.filter((y) => y !== x); const node = leave(x);
+      if (node) animate(node, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(24px)' }], { duration: 180, fill: 'forwards' }).then(() => { node.remove(); next(); });
+    };
+    if (small?.matches && live.length) {
+      if (tone !== 'critical' && live.every((y) => y.timeout > 0)) { waiting.push(x); if (waiting.length > max) (waiting.find((y) => y.timeout > 0 && y.tone !== 'critical') ?? waiting[0]).dismiss(); return x.dismiss; }
+      for (const y of [...live]) { leave(y)?.remove(); waiting.unshift(y); }
+    }
+    while (live.length >= max) live[0].dismiss();
+    open(x); return x.dismiss;
+  }
+  return { el, show, clear: () => { [...waiting, ...live].forEach((x) => x.dismiss()); }, destroy: () => el.remove() };
 }
 
 /** createSubtitles() → { show({ speaker?, text, duration? }), hide() }. One line at a time, above the letterbox. */

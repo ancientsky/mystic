@@ -19,9 +19,10 @@ export function PauseMenu(app) {
   const item = (key, ic, run, variant = 'secondary') => Button({ label: T(`ui.pause.${key}`), icon: ic, variant, block: true, size: 'lg', onClick: run });
   const canSave = typeof app.session?.getSaveData === 'function';
   const save = item('save', 'save', () => { const m = openPanel(app, 'save', { onDone: () => m.close() }); }); save.setDisabled(!canSave);
+  const help = item('help', 'keyboard', () => HelpOverlay(app)); help.el.classList.add('only-keys'); // a touch-only device has no keyboard (styles/hud-compact.css)
   const body = h('div', { class: 'pause-menu' }, item('resume', 'play', () => modal.close(), 'primary'), save,
     item('load', 'folder', () => { const m = openPanel(app, 'load', { onDone: () => { leaving = true; m.close(); modal.close(); } }); }),
-    item('settings', 'settings', () => openPanel(app, 'settings')), item('help', 'keyboard', () => HelpOverlay(app)),
+    item('settings', 'settings', () => openPanel(app, 'settings')), help,
     item('quit', 'exit', async () => { if (await confirmDialog({ title: T('ui.pause.quitTitle'), message: T('ui.pause.quitMsg'), confirmLabel: T('ui.pause.quit'), danger: true })) { leaving = true; modal.close(); app.quitToTitle(); } }, 'ghost'));
   app.session?.pause?.();
   modal = Modal({ title: T('ui.pause.title'), body, size: 'sm', class: 'modal-pause', initialFocus: body.querySelector('.btn-primary'), onClose: () => { off(); if (!leaving) app.session?.resume?.(); } });

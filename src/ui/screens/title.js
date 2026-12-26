@@ -64,6 +64,7 @@ export function TitleScreen(app) {
   const lang = scope.use(LanguageSwitcher(app));
   const mute = IconButton({ icon: app.settings.get('muted') ? 'mute' : 'volume', label: T('ui.mute'), pressed: app.settings.get('muted'), onClick: () => app.settings.set('muted', !app.settings.get('muted')) });
   const help = IconButton({ icon: 'keyboard', label: T('ui.help.title'), onClick: () => app.ui.showHelp() });
+  help.el.classList.add('only-keys');
   scope.add(app.settings.onChange((k, v) => { if (k === 'muted') { mute.setIcon(v ? 'mute' : 'volume'); mute.setPressed(v); } }));
   scope.add(tooltip(mute.el, T('ui.mute'), { placement: 'bottom' })); mute.el.removeAttribute('title');
   scope.add(tooltip(help.el, T('ui.help.title'), { placement: 'bottom' })); help.el.removeAttribute('title');
