@@ -34,7 +34,8 @@ builds `src/data/abroad/index.js` and the campaign plugin from the exports liste
 | Institutions described | 14 | 15 | 16 | 45 |
 | Subnational units | 5 | 7 | 6 | 18 |
 
-Source table: 31 entries. 8 verified-original, 4 verified-extract, 9 secondary, 10 unverified, 0 corrected.
+Source table (after the independent check in `docs/FACTCHECK_ABROAD.md`): 51 entries. 30 verified-original,
+4 verified-extract, 8 secondary, 9 unverified, 0 corrected.
 
 ## The scenarios
 
@@ -132,8 +133,9 @@ in the pack; a test holds a list.
 
 ## Sources
 
-Only `www.who.int` and `www.ecdc.europa.eu` could be opened from the authoring environment. National sites
-(gov.uk, cdc.gov, usda.gov, fda.gov, moh.gov.sg, cda.gov.sg) did not resolve. Nothing was invented to fill the gap:
+At authoring time only `www.who.int` and `www.ecdc.europa.eu` could be opened. A later independent check
+(`docs/FACTCHECK_ABROAD.md`) read gov.uk, cda.gov.sg, moh.gov.sg, usgs.gov and fda.gov and raised those rows; APHIS,
+FSIS, CMS, the Singapore statute site and food.gov.uk remain unread. Nothing was invented to fill the gap:
 desks are described by function, and scenario events avoid statute numbers, thresholds, alert-level names and dates.
 Each institution carries a `status` that matches an entry in `factcheck-b.js`, and `PRACTITIONER_REVIEW` lists the
 scenes a practitioner should read (tribal consultation, prion carcass disposal, Taiwan deer farms and velvet antler,
