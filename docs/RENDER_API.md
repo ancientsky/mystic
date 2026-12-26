@@ -117,14 +117,15 @@ is unavailable or an asset fails to load (everything already created is released
 | `dispose()` | Removes listeners, resolves pending transits/camera promises, frees every GPU resource. Idempotent. |
 | `setQuality(q)` | Switches tier at runtime (rebuilds post chain, geometry detail, ID map; reloads 4K textures asynchronously when moving up from `low`). |
 | `getQuality()` **(ext)** | Current tier name. |
-| `setAutoQuality(bool)` **(ext)** | Default `true`: if the average frame interval stays above ~42 ms for ~2.5 s the renderer drops one tier; at `low` it sheds resolution instead (×0.8 steps down to ×0.5). Emits `'quality'`. It never upgrades by itself; an explicit `setQuality` resets the resolution scale. |
+| `setAutoQuality(bool)` **(ext)** | Default `true`. Adaptive quality from the measured interval between drawn frames (`pace.js`): too slow for 2.5 s in total → resolution ×0.85 (twice), then one tier down, then resolution again at `low` (floor ×0.5). On pace for 8 s → resolution ×1.12 up to 1; a rise that has to be undone within 45 s doubles the next wait (max 2 min). Desktop limits 24 / 48 fps; on touch devices the asked-for pace × 1.3 / × 1.12. The tier itself never rises by itself. Emits `'quality'`. |
+| `usesHdTextures()` **(ext)** | Whether the current tier ever loads the 8K maps on this device (never on touch): use it to decide what to cache offline. |
 
 ### Quality tiers
 
 | | low | medium | high | ultra |
 | --- | --- | --- | --- | --- |
 | DPR cap | 1 | 1.25 | 1.5 | 2 |
-| Earth texture set (day, lights, clouds, topography) | 2048 (4K files, downsampled) | 4096 | 4096 first, 8192 streamed in after the first frame | same as high |
+| Earth texture set (day, lights, clouds, topography) | 2048 (own 2K files; no topography, normal map or star map) | 4096 | 4096 first, 8192 streamed in after the first frame | same as high |
 | Country-ID map / borders | 2048, 1:110m | 4096, 1:50m | 8192, 1:50m | 8192, 1:50m |
 | Sphere segments | 64 | 96 | 160 | 256 |
 | Post chain | lite: scene → one final pass (ACES, mood grade, vignette; no bloom) — falls back to none without float render targets | bloom + mood grade + sharpen + tilt-shift (6 taps) | + MSAA×4, grain, anamorphic streaks, sun shafts, halation, 9-tap DoF | + chromatic aberration, lens dirt, 12-tap DoF |
@@ -135,6 +136,33 @@ is unavailable or an asset fails to load (everything already created is released
 | Max flights / arc segments | 160 / 24 | 320 / 40 | 640 / 56 | 1024 / 72 |
 | Max hotspots | 96 | 192 | 256 | 384 |
 | Anisotropy | 1 | 4 | 8 | 16 |
+
+### Phones and tablets
+
+`createRenderer(canvas, { touch })`; default: `(hover: none) and (pointer: coarse)`. A touch device gets the tier it is
+given with the `TOUCH` overlay of `quality.js`: same grades and film effects, but
+
+| | low | medium | high | ultra |
+| --- | --- | --- | --- | --- |
+| DPR cap / total-pixel cap | 1.25 / 0.6 M | 1.5 / 0.8 M | 1.5 / 0.9 M | 2 / 1.4 M |
+| Earth maps / star map / ID map | 2K / none / 2K | 4K / 2K / 4K | 4K / 2K / 4K | 4K / 4K / 4K |
+| MSAA, bloom size | none | none, half | none, half | none, half |
+| Surface detail | as desktop | as desktop | as desktop `medium` | as desktop, no cirrus |
+
+**Pace** (`pace.js`). `render(dt)` may be called at any display rate; it draws only when due. Touch: 60 fps while
+dragging or flying, 30 otherwise, 24 after 20 s without input or camera movement, 20 behind a scrim, 12 behind a dark
+page (24 while the camera flies there). Desktop: every call. On every device, behind an opaque page: 1 draw per second,
+while camera moves, fades and transits keep their clock (10 steps per second), so their promises resolve. `render(0)`
+always draws.
+
+**Cover** (`cover.js`). No screen announces itself: every 400 ms (120 ms while covered, and right after a tap or a key)
+eleven points of the canvas are tested against the computed background alpha and opacity of what lies above. Minimum
+alpha ≥ 0.4 = dimmed, ≥ 0.7 = veiled, ≥ 0.92 = covered. Pictures, videos and other canvases count as transparent, so a
+page made only of those is treated as clear. About 0.1–0.3 ms per test in desktop Chromium.
+
+`getStats()` also returns `touch`, `cover` (0–3), `drawn`, `skipped`, `budgetMs`, `textureWidths` and `gpuMs` (GPU time
+where the browser offers `EXT_disjoint_timer_query_webgl2`, else `null`). `dev/render-demo.html` shows them: open it
+on the device to measure.
 
 Markers are capped at 256, simultaneous transits at 48, simultaneous pulses at 48 (oldest is recycled), city glows
 at 1536 — per space (globe and theatre each have their own pools).
@@ -170,6 +198,15 @@ r.setHighlighted(['JPN', 'KOR']);        // medium outline + hatch
   flat tint (no distance field).
 - `setSelected(id | null)`, `setHighlighted(ids[])` — unknown ids are ignored. The hovered country gets a subtle
   highlight automatically while the renderer is interactive.
+- **(r6)** `setEra(year | null)` — dims the city-light network on the globe to what existed that year (0 before 1880, 12 % in 1918,
+  45 % in 1957, full from 1995), in every tier; outbreak embers keep their regional glow. Without a call the era is
+  read from a `'lights'` channel that darkens at least 140 countries by one same value ≥ 0.75 (what the game sends before
+  1930), else from `html[data-era]` (`gaslight`, `typed`).
+- **(r6)** Singapore (`SGP`) is a region of the renderer's map although `countries.json` lacks it (`places.js`): borders,
+  tint, `flyToCountry`, picking. A cyan ring marks it while it carries data, is selected or highlighted, or is the last
+  `flyTo` target. While none of these holds, a click there still means `MYS`.
+- **(r6)** `setRegions([{ id, lat, lon }])` — light dots for the regions of a focus country (max 64, `[]` clears). Values
+  given to `setCountryValues` under the same ids turn a dot warm and enlarge it.
 - **(ext)** `setPalette('default' | 'cvd')` (colour-vision-safe ramps — wire to the `colorblind` setting),
   `getLayerLegend(layer, palette?) → [{ at, color, alpha }]` (ramp stops for UI legends), `setOverlayOpacity(0..1)`,
   `setGrid(0..1)` (graticule strength, default 0.045), `setBorderOpacity(0..3)`, `setFx({ pattern: 0..2 })` (isoline /
@@ -444,6 +481,10 @@ public GitHub mirrors, resampled and re-encoded with Pillow.
 | `textures/starmap-4k.jpg` | 2.1 MB | NASA SVS Deep Star Maps 2020 (`starmap_4k`) | Public domain. Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio; Gaia DR2: ESA/Gaia/DPAC. |
 | `geo/taiwan-dem.png` | 0.4 MB | Terrarium elevation tiles, zoom 9 (Mapzen / AWS Open Data Terrain Tiles; SRTM and other open sources), mosaicked and resampled to 768×890 over the theatre view; elevation in metres × 16, big-endian in R,G | Terrain Tiles attribution: data courtesy of USGS (SRTM, public domain) and the other Mapzen Terrain Tiles sources (ETOPO1, GMTED). Tiles were taken from an MIT-licensed GitHub repository that redistributes them. |
 
+`earth-{day,lights,clouds,topo}-2k.jpg` and `starmap-2k.jpg` (1.5 MB together) are resampled from the files above by
+`scripts/build-textures.py`. The two cloud maps are retouched by the same script: the storm that the NASA composite has
+right on the sea south of Taiwan read as a flat pale patch and is replaced by open-ocean cloud from 38.5° further east.
+
 The previous files (`earth-blue-marble.jpg`, `earth-night.jpg`, `earth_clouds_1024.png`, `earth-topology.png`,
 `night-sky.png`) are no longer loaded by the renderer; `styles/screens.css` still uses two of them as a fallback.
 
@@ -464,4 +505,8 @@ The previous files (`earth-blue-marble.jpg`, `earth-night.jpg`, `earth_clouds_10
   relative): round 4 globe / theatre ms per frame — `low` 120 / 160 (2 passes), `medium` 412 / 298, `high` 873 / 649,
   `ultra` 897 / 662; auto-quality steps `high` down to `low` within a few seconds and survives context loss in the
   theatre. No real-GPU measurement was possible.
-- GPU memory for the Earth set: ≈ 90 MB with mips at 4K, ≈ 350 MB once the 8K set has streamed in (`high`/`ultra`).
+- GPU memory for the Earth set: ≈ 90 MB with mips at 4K, ≈ 350 MB once the 8K set has streamed in (`high`/`ultra`, desktop).
+- Phone at 915×380, DPR 3, tier `high` (what `auto` picks): textures 424 → 122 MB, render targets 103 → 22 MB, full-screen
+  pass pixels 2.48 → 1.79 M per frame, no 4× multisampling, and at most 60 / 30 frames per second instead of the
+  display's 120. Tier `low`: textures 32 → 23 MB, from 2K files (1.3 MB instead of 7.2 MB to download). Computed from the
+  GL calls, not measured on a phone.

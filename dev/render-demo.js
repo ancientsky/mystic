@@ -155,6 +155,7 @@ function frame(now) {
     fps = frames / acc; acc = 0; frames = 0;
     const s = r.getStats(), p = r.getCameraPose();
     status.textContent = `${fps.toFixed(0)} fps · ${s.quality} · dpr ${s.pixelRatio.toFixed(2)} · ${s.drawCalls} calls · ${(s.triangles / 1000).toFixed(0)}k tris\n`
+      + `${s.touch ? 'touch' : 'mouse'} · drawn ${s.drawn} skipped ${s.skipped} · frame ${s.frameMs.toFixed(1)} / ${s.budgetMs.toFixed(1)} ms · gpu ${s.gpuMs === null ? 'n/a' : s.gpuMs.toFixed(1) + ' ms'} · ${(s.pixels / 1e6).toFixed(2)} Mpx ×${s.scale.toFixed(2)}\n`
       + `cam ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)} d${p.distance.toFixed(2)} tilt ${p.tilt.toFixed(0)} hdg ${p.heading.toFixed(0)}\n`
       + `hover ${log.hover?.countyId ?? log.hover?.countryId ?? '—'} · pick ${log.pick?.countyId ?? log.pick?.countryId ?? '—'}`;
   }

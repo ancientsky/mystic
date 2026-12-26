@@ -291,7 +291,7 @@ function startPwa({ light }) {
       if (!(await apply()).ok) toasts.show({ tone: 'warning', title: T('ui.update.tabs') });
     } } }),
     onOfflineReady: () => { if (!app.session) toasts.show({ tone: 'success', title: T('ui.offline.ready') }); },
-    warmOptions: () => ({ lang: getLang(), light, hd: !light && ['high', 'ultra'].includes(app.renderer.getQuality?.()) }),
+    warmOptions: () => ({ lang: getLang(), light, hd: !light && !!(app.renderer.usesHdTextures?.() ?? ['high', 'ultra'].includes(app.renderer.getQuality?.())) }),
   });
   app.ui.router.onChange(() => app.pwa.check()); bus.on('session:end', () => app.pwa.check());
   later(() => app.pwa.start());

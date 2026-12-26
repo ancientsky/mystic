@@ -35,6 +35,8 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
     doy0 = dayOfYear(view.startISO); day = view.day;
     eraYear = Number.isFinite(view.era?.year) ? view.era.year : 0;
     r.stopShots?.(); r.setInteractive?.(true); r.setAutoRotate?.(false);
+    // regions of a focus country (abroad campaign); Taiwan's counties have the table map instead
+    r.setRegions?.((world?.countries || []).filter((c) => c.parent && c.parent !== 'TWN').map(({ id, lat, lon }) => ({ id, lat, lon })));
     if (has('setViewOffset')) r.setViewOffset(0, 0.02);
     r.setActiveLayer?.(layer);
     if (reducedMotion()) r.setFx?.({ pattern: 0 });
@@ -194,6 +196,7 @@ export function createRenderBinding({ app, world, clock, reducedMotion = () => f
       for (const off of offs) { try { off?.(); } catch { /* ignore */ } }
       pickFns.clear(); hoverFns.clear();
       const r = R(); if (!r) return;
+      try { r.setRegions?.([]); } catch { /* ignore */ }
       try {
         r.setSelected?.(null); r.setHighlighted?.([]); r.setHotspots?.([]); r.setFlights?.([]); r.setMarkers?.([]);
         if (has('setCityGlows')) r.setCityGlows([]);

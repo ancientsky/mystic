@@ -24,7 +24,7 @@ uniform sampler2D uDay, uLights, uNormal, uSpec, uClouds, uId, uDist, uData, uRa
 uniform vec2 uIdSize;
 uniform vec3 uSun;
 uniform float uTime, uCloudShift, uCloudOpacity;
-uniform float uLayerA, uLayerB, uLayerMix, uOverlay, uGrid, uNightGain, uRelief, uClose, uPattern, uNightFill, uWashGain;
+uniform float uLayerA, uLayerB, uLayerMix, uOverlay, uGrid, uNightGain, uRelief, uClose, uPattern, uNightFill, uWashGain, uEra;
 varying vec2 vUv;
 varying vec3 vPos;
 
@@ -155,7 +155,8 @@ void main(){
 #endif
   float ndh = max(dot(normalize(gN), H), 0.0);
   float fres = pow(1.0 - ndv, 4.0);
-  float spec = pow(ndh, mix(70.0, 620.0, ndv * ndv)) * mix(0.9, 0.55, ndv) + pow(ndh, 26.0) * 0.05;
+  float spec = pow(ndh, mix(60.0, 170.0, ndv * ndv)) * mix(0.9, 0.15, ndv) + pow(ndh, 26.0) * 0.04;
+  if (water > 0.05 && ndh > 0.955) spec *= 0.6 + 0.5 * vnoise(vPos * vec3(26.0, 60.0, 26.0)) + 0.3 * vnoise(vPos * vec3(160.0, 330.0, 160.0));      // wind lanes: seen from above the glint is broken silver, not a disc
   lit += sunCol * spec * water * shadow * day * (0.45 + 1.6 * fres) * smoothstep(0.0, 0.2, ndv);
 
   // --- city lights (sharp network + regional density) ---
@@ -166,6 +167,13 @@ void main(){
   float lt = textureGrad(uLights, vUv, dFdx(vUv), dFdy(vUv)).r;
   float ltWide = lt * 0.5;
 #endif
+
+  // before today's grid: only the biggest places are lit, and faintly (uEra = 1 now, 0 before electric light)
+  float lampLt = lt, lampWide = ltWide;
+  if (uEra < 0.999) {
+    float gate = (1.0 - uEra) * 0.8;
+    lampLt *= smoothstep(gate, gate + 0.3, lt) * uEra; lampWide *= uEra * uEra;
+  }
 
   // --- country lookup ---
   vec2 idUv = vec2(vUv.x, 1.0 - vUv.y);
@@ -221,7 +229,7 @@ void main(){
                                                                            // planet half the power reads the same and does not flood the bloom
     // embers: the settlement network itself, sharp cores plus a regional bloom, breathing out of phase city by city
     float breathe = 0.8 + 0.2 * sin(uTime * 1.25 + ltWide * 17.0 + val * 5.0);
-    float cores = pow(lt, mix(1.5, 0.8, val));
+    float cores = pow(mix(lampLt, lt, 0.35), mix(1.5, 0.8, val));
     float ember = (cores * 1.5 + ltWide * mix(0.6, 2.6, val)) * breathe;
     // inner glow: brightest on the border, falling off inward — a lit edge, never a filled polygon
     float rimW = mix(0.34, 0.13, val);
@@ -251,11 +259,11 @@ void main(){
 
   // --- city lights: sodium networks with cooler, whiter cores; under an outbreak they are the embers above ---
   float tint = vnoise(vPos * 23.0);
-  vec3 lampCol = mix(vec3(1.0, 0.66, 0.34), vec3(0.86, 0.92, 1.0), smoothstep(0.55, 1.0, lt) * 0.55 + (tint - 0.5) * 0.35);
-  vec3 lights = lampCol * (pow(lt, 1.35) * 1.6 + ltWide * 0.18) * uNightGain;
+  vec3 lampCol = mix(vec3(1.0, 0.66, 0.34), vec3(0.86, 0.92, 1.0), smoothstep(0.55, 1.0, lampLt) * 0.55 + (tint - 0.5) * 0.35);
+  vec3 lights = lampCol * (pow(lampLt, 1.35) * 1.6 + lampWide * 0.18) * uNightGain;
   lights *= nightK * nightK * (1.0 - cloudAbove * 0.7);
   // lockdown: the cities go dark — what remains is sparse and cold
-  lights = mix(lights, vec3(0.55, 0.72, 1.0) * smoothstep(0.72, 1.0, lt) * 0.55 * uNightGain * nightK * nightK, aux.x);
+  lights = mix(lights, vec3(0.55, 0.72, 1.0) * smoothstep(0.72, 1.0, lampLt) * 0.55 * uNightGain * nightK * nightK, aux.x);
   lights *= 1.0 - clamp(oa * 1.2, 0.0, 0.85);                                  // inside an outbreak the embers replace them
   lit += lights * mix(0.2, 1.0, land);
 
@@ -319,7 +327,7 @@ void main(){
   float a = (dens(uv) + dens(uv + vec2(0.006, 0.0)) + dens(uv - vec2(0.006, 0.0))) / 3.0;
   a *= dens(vUv + vec2(uCloudShift * 2.0 + 0.61, 0.0)) * 0.6 + 0.25;
   a = smoothstep(0.2, 1.0, a) * 0.3 * smoothstep(0.02, 0.2, 1.0 - abs(N.y));
-  float occ = 0.0, thick = 0.0;
+  float occ = 0.0, thick = 0.0, slope = 0.0;
 #else
   vec2 uv = vUv + vec2(uCloudShift, 0.0);
   float a = dens(uv);
@@ -330,9 +338,12 @@ void main(){
   vec2 sdir = vec2(dot(L, T) / (2.0 * cosLat), dot(L, B));
   // self-shadowing: how much cloud lies between this point and the sun (two steps; longer at low sun)
   float sl = 0.0016 + 0.005 * (1.0 - smoothstep(0.0, 0.5, ndl));
-  float occ = dens(uv + sdir * sl) * 0.6 + dens(uv + sdir * sl * 2.4) * 0.4;
+  float near = dens(uv + sdir * sl);
+  float occ = near * 0.6 + dens(uv + sdir * sl * 2.4) * 0.4;
+  // thick decks saturate the map: the slope toward the sun keeps their tops modelled instead of one flat sheet
+  float slope = clamp((a - near) * 1.6, -0.3, 0.3);
   #else
-  float occ = a;
+  float occ = a, slope = 0.0;
   #endif
   #if DETAIL > 0
   if (uClose > 0.01 && a > 0.01) {
@@ -353,7 +364,7 @@ void main(){
   float day = smoothstep(-0.2, 0.25, ndl);
   vec3 sunCol = mix(vec3(1.0, 0.3, 0.1), mix(vec3(1.0, 0.62, 0.34), vec3(1.0, 0.97, 0.94), smoothstep(0.08, 0.45, ndl)), smoothstep(-0.1, 0.14, ndl));
   // thick cores are bright on top and grey underneath; the side away from the sun falls into its own shadow
-  float shade = (1.0 - 0.62 * occ * (0.4 + 0.6 * thick)) * mix(1.0, 0.82, thick * thick);
+  float shade = (1.0 - 0.5 * occ * (0.4 + 0.6 * thick)) * mix(1.0, 0.88, thick * thick) + slope * thick;
   vec3 col = sunCol * (clamp(ndl * 0.9 + 0.22, 0.0, 1.0) * 0.86 * shade) + vec3(0.03, 0.045, 0.075) * (0.4 + 0.6 * day) + vec3(0.03, 0.045, 0.085) * (1.0 - day);
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
   col = mix(col, vec3(0.45, 0.62, 1.0) * (0.15 + 0.85 * day), rim * 0.45);          // haze swallows the deck toward the limb

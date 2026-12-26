@@ -257,6 +257,8 @@ export function createPost(renderer, scene, camera, tier, w, h, pr) {
   let bloom = null;
   if (tier.bloom) {
     bloom = new UnrealBloomPass(new Vector2(w * pr, h * pr), 0.62, 0.55, 0.92);
+    const k = tier.bloomScale || 1;                                    // touch tiers blur a half-size picture: a quarter of the pixels
+    if (k !== 1) { bloom.strength *= 0.85; const full = bloom.setSize.bind(bloom); bloom.setSize = (bw, bh) => full(Math.max(2, Math.round(bw * k)), Math.max(2, Math.round(bh * k))); }
     composer.addPass(bloom);
   }
   const flare = tier.flares ? createFlarePass() : null;

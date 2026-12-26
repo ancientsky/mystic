@@ -5,9 +5,9 @@ import { CanvasTexture, InstancedBufferGeometry, InstancedBufferAttribute, Buffe
 import { latLonToVec3, damp, hashStr } from './geo.js';
 import { SURFACE } from './shaders/surface.glsl.js';
 
-export const ICON = { hq: 0, team: 1, lab: 2, origin: 3, vaccine: 4, supply: 5, sample: 6, dot: 7, airport: 8, port: 9, hospital: 10, station: 11, checkpoint: 12 };
+export const ICON = { hq: 0, team: 1, lab: 2, origin: 3, vaccine: 4, supply: 5, sample: 6, dot: 7, airport: 8, port: 9, hospital: 10, station: 11, checkpoint: 12, place: 13, region: 14, regionHot: 15 };
 const CELL = 128, CELLS = 16, DRAW = 0.5;     // 16 × 128 px cells (2048 px atlas); glyphs are authored on a 256 grid
-const SIZE_PX = [34, 26, 26, 30, 24, 24, 24, 14, 22, 22, 24, 16, 24, 14, 14, 14];
+const SIZE_PX = [34, 26, 26, 30, 24, 24, 24, 14, 22, 22, 24, 16, 24, 34, 13, 14];
 
 function poly(g, pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }
 function ngon(g, n, r, rot = 0) { const p = []; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; p.push([Math.cos(a) * r, Math.sin(a) * r]); } poly(g, p); }
@@ -87,6 +87,16 @@ function drawAtlas() {
       g.beginPath(); g.moveTo(-40, -44); g.lineTo(40, -44); g.lineTo(40, 2); g.quadraticCurveTo(36, 40, 0, 56); g.quadraticCurveTo(-36, 40, -40, 2); g.closePath(); g.stroke();
       g.beginPath(); g.moveTo(-18, 2); g.lineTo(-4, 18); g.lineTo(22, -16); g.stroke();
     },
+    () => { // place: an open ring with four ticks, so the tiny country inside stays visible
+      g.strokeStyle = G; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 74, 0, 7); g.stroke();
+      g.strokeStyle = R; g.lineWidth = 13;
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.beginPath(); g.moveTo(Math.cos(a) * 62, Math.sin(a) * 62); g.lineTo(Math.cos(a) * 104, Math.sin(a) * 104); g.stroke(); }
+    },
+    ...[0, 1].map(() => () => { // region of the focus country (calm / with cases): a dot in a thin ring
+      g.fillStyle = B; g.beginPath(); g.arc(0, 0, 96, 0, 7); g.fill();
+      g.strokeStyle = G; g.lineWidth = 16; g.beginPath(); g.arc(0, 0, 84, 0, 7); g.stroke();
+      g.fillStyle = R; g.beginPath(); g.arc(0, 0, 38, 0, 7); g.fill();
+    }),
   );
   glyphs.forEach((fn, i) => { g.save(); g.beginPath(); g.rect(i * CELL, 0, CELL, CELL); g.clip(); g.translate(i * CELL + CELL / 2, CELL / 2); g.scale(DRAW, DRAW); fn(); g.restore(); });
   const tex = new CanvasTexture(c);
@@ -137,12 +147,13 @@ varying vec2 vUv; varying vec4 vP;
 const vec3 COL[16] = vec3[16](vec3(0.31, 0.85, 1.0), vec3(0.31, 0.85, 1.0), vec3(0.72, 0.62, 1.0), vec3(1.0, 0.3, 0.37),
                               vec3(0.3, 1.0, 0.71), vec3(1.0, 0.7, 0.28), vec3(0.78, 0.62, 1.0), vec3(1.0),
                               vec3(0.55, 0.8, 1.0), vec3(0.45, 0.9, 0.95), vec3(0.3, 1.0, 0.71), vec3(0.7, 0.9, 1.0),
-                              vec3(1.0, 0.7, 0.28), vec3(1.0), vec3(1.0), vec3(1.0));
+                              vec3(1.0, 0.7, 0.28), vec3(0.31, 0.85, 1.0), vec3(0.45, 0.85, 1.0), vec3(1.0, 0.42, 0.3));
 void main(){
   float k = floor(vP.x + 0.5);
   vec3 m = texture2D(uAtlas, vec2((k + clamp(vUv.x, 0.004, 0.996)) / ${CELLS}.0, vUv.y)).rgb;
   vec3 col = COL[int(k)];
   float pulse = k == 3.0 ? 0.75 + 0.25 * sin(uTime * 4.0 + vP.w * 6.28) : 1.0;
+  if (k == 13.0) pulse = 0.85 + 0.15 * sin(uTime * 2.4);
   if (k == 8.0 || k == 9.0) pulse = 0.7 + 0.3 * step(0.82, fract(uTime * 0.5 + vP.w));      // beacons blink
   vec3 c = vec3(0.012, 0.03, 0.06) * m.b;
   c = mix(c, col * 1.25 * pulse, m.g);
@@ -195,10 +206,11 @@ export function createBillboards(kit, max, renderOrder, material = kit.material)
 }
 
 const MAX_MARKERS = 256;
-export function createMarkers(kit, { planar = null, project = (lat, lon, out) => latLonToVec3(lat, lon, 1.012, out) } = {}) {
-  const bb = createBillboards(kit, MAX_MARKERS, 20, planar ? kit.materialFor(planar) : kit.material);
+export function createMarkers(kit, { planar = null, max = MAX_MARKERS, project = (lat, lon, out) => latLonToVec3(lat, lon, 1.012, out) } = {}) {
+  const bb = createBillboards(kit, max, 20, planar ? kit.materialFor(planar) : kit.material);
   const recs = new Map(), list = [];
   let unsettled = false;
+  bb.mesh.visible = false;                    // no draw call while there is nothing to show
   return {
     mesh: bb.mesh, list,
     setMarkers(arr) {
@@ -207,10 +219,10 @@ export function createMarkers(kit, { planar = null, project = (lat, lon, out) =>
         if (!m || typeof m.lat !== 'number' || typeof m.lon !== 'number') continue;
         const id = String(m.id ?? `${m.kind}:${m.lat},${m.lon}`);
         let r = recs.get(id);
-        if (!r) { if (list.length >= MAX_MARKERS) continue; r = { id, pos: new Vector3(), alpha: 0, tAlpha: 1, icon: 0, seed: hashStr(id), lat: 0, lon: 0, kind: '', label: undefined }; recs.set(id, r); list.push(r); }
+        if (!r) { if (list.length >= max) continue; r = { id, pos: new Vector3(), alpha: 0, tAlpha: 1, scale: 1, icon: 0, seed: hashStr(id), lat: 0, lon: 0, kind: '', label: undefined }; recs.set(id, r); list.push(r); }
         project(m.lat, m.lon, r.pos);
         r.lat = m.lat; r.lon = m.lon; r.kind = m.kind; r.label = m.label;
-        r.icon = ICON[m.kind] ?? ICON.dot; r.tAlpha = 1;
+        r.icon = ICON[m.kind] ?? ICON.dot; r.tAlpha = 1; r.scale = m.scale > 0 ? m.scale : 1;
       }
       unsettled = true;
     },
@@ -223,8 +235,8 @@ export function createMarkers(kit, { planar = null, project = (lat, lon, out) =>
         if (r.tAlpha === 0 && r.alpha < 0.01) { recs.delete(r.id); list[i] = list[list.length - 1]; list.pop(); }
       }
       bb.begin();
-      for (let i = 0; i < list.length; i++) bb.push(list[i].pos, list[i].icon, list[i].alpha, list[i].seed);
-      bb.end();
+      for (let i = 0; i < list.length; i++) bb.push(list[i].pos, list[i].icon, list[i].alpha, list[i].seed, list[i].scale);
+      bb.end(); bb.mesh.visible = list.length > 0;
       unsettled = moving;
     },
     dispose() { bb.dispose(); },

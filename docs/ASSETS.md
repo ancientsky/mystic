@@ -32,11 +32,11 @@ The subsets are modified versions, so they carry their own family names (`Mystic
 
 | File | Origin | Licence and credit |
 |---|---|---|
-| `earth-day-4k.jpg`, `earth-day-8k.jpg` | NASA Blue Marble Next Generation, December 2004 | Public domain. NASA Earth Observatory (R. Stöckli) |
-| `earth-lights-4k.jpg`, `earth-lights-8k.jpg` | NASA Black Marble 2016, reduced to a light mask | Public domain. NASA Earth Observatory / NOAA NGDC |
-| `earth-clouds-4k.jpg`, `earth-clouds-8k.jpg` | NASA Visible Earth, Blue Marble clouds | Public domain. NASA Visible Earth |
-| `earth-topo-4k.jpg`, `earth-topo-8k.jpg` | NASA Blue Marble topography from the GEBCO_08 Grid | NASA imagery is public domain. The grid is free to use with attribution to GEBCO |
-| `starmap-4k.jpg` | NASA SVS Deep Star Maps 2020 | Public domain. NASA/GSFC SVS; Gaia DR2: ESA/Gaia/DPAC |
+| `earth-day-2k.jpg`, `earth-day-4k.jpg`, `earth-day-8k.jpg` | NASA Blue Marble Next Generation, December 2004 | Public domain. NASA Earth Observatory (R. Stöckli) |
+| `earth-lights-2k.jpg`, `earth-lights-4k.jpg`, `earth-lights-8k.jpg` | NASA Black Marble 2016, reduced to a light mask | Public domain. NASA Earth Observatory / NOAA NGDC |
+| `earth-clouds-2k.jpg`, `earth-clouds-4k.jpg`, `earth-clouds-8k.jpg` | NASA Visible Earth, Blue Marble clouds; one storm south of Taiwan retouched (`scripts/build-textures.py`) | Public domain. NASA Visible Earth |
+| `earth-topo-2k.jpg`, `earth-topo-4k.jpg`, `earth-topo-8k.jpg` | NASA Blue Marble topography from the GEBCO_08 Grid | NASA imagery is public domain. The grid is free to use with attribution to GEBCO |
+| `starmap-2k.jpg`, `starmap-4k.jpg` | NASA SVS Deep Star Maps 2020 | Public domain. NASA/GSFC SVS; Gaia DR2: ESA/Gaia/DPAC |
 | `earth_normal_2048.jpg`, `earth_specular_2048.jpg` | three.js r170 `examples/textures/planets`, byte-identical | Repository licence MIT. The original author of the planet maps is not stated there |
 | `night-sky.png` | vasturiano/three-globe `example/img`, byte-identical; background of the no-WebGL stage | Repository licence MIT. Image source not stated there |
 | `earth-blue-marble.jpg`, `earth-night.jpg`, `earth-topology.png`, `earth-water.png` | three-globe `example/img`, byte-identical. **Not used** | As above; the images derive from NASA imagery |

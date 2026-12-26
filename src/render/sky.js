@@ -92,7 +92,7 @@ function buildStars(count) {
 export function createSky({ textures, tier, sun }) {
   const group = new Group();
   const domeMat = new ShaderMaterial({
-    uniforms: { uMap: { value: textures.sky }, uGain: { value: 1.25 } },
+    uniforms: { uMap: { value: textures.sky || null }, uGain: { value: 1.25 } },
     vertexShader: domeVert, fragmentShader: domeFrag, side: BackSide, depthWrite: false, depthTest: false,
   });
   const dome = new Mesh(new SphereGeometry(45, 48, 24), domeMat);

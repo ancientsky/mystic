@@ -1,17 +1,21 @@
 // MYSTIC globe renderer — public entry point. See docs/RENDER_API.md.
 import { WebGLRenderer, Scene, PerspectiveCamera, Vector2, Vector3, ACESFilmicToneMapping, NoToneMapping,
   SRGBColorSpace } from '../../vendor/three.bundle.js';
-import { TIERS, tierOf, lowerTier, QUALITY_ORDER } from './quality.js';
+import { TIERS, tierOf, lowerTier, isTouchDevice, pixelRatioFor, QUALITY_ORDER } from './quality.js';
+import { createPacer, createGovernor, COVER } from './pace.js';
+import { createCoverProbe } from './cover.js';
+import { PLACES, createPlaceMarks } from './places.js';
 import { loadImage, loadJSON, makeTexture, createProgress } from './assets.js';
 import { createCountries, LAYERS, LAYER_INDEX } from './countries.js';
 import { layerLegend } from './ramps.js';
-import { createEarth } from './earth.js';
+import { createEarth, eraLights } from './earth.js';
 import { createSky } from './sky.js';
 import { createDecals } from './decals.js';
 import { createIconKit, createMarkers } from './markers.js';
 import { createArcs } from './arcs.js';
 import { createCameraRig, createGlobeSpace, CAM } from './camera.js';
 import { createGlows } from './glows.js';
+import { createGpuTimer } from './gputime.js';
 import { createTheater } from './theater.js';
 import { createPost, MOODS } from './post.js';
 import { latLonToVec3, vec3ToLatLon, clamp, damp, DEG } from './geo.js';
@@ -23,46 +27,64 @@ export const LOAD_KEYS = Object.freeze({
   shaders: 'ui.loading.shaders', ready: 'ui.loading.ready',
 });
 
-const TEX = [ // key, 4K file, srgb, weight (≈ MB), 8K file (high / ultra, loaded lazily after the first frame), single channel
-  ['day', 'earth-day-4k.jpg', true, 1.5, 'earth-day-8k.jpg', false],
-  ['lights', 'earth-lights-4k.jpg', false, 0.4, 'earth-lights-8k.jpg', true],
-  ['clouds', 'earth-clouds-4k.jpg', false, 2.3, 'earth-clouds-8k.jpg', true],
-  ['topo', 'earth-topo-4k.jpg', false, 0.3, 'earth-topo-8k.jpg', true],
-  ['normal', 'earth_normal_2048.jpg', false, 0.35, null, false],
-  ['spec', 'earth_specular_2048.jpg', false, 0.25, null, false],
-  ['sky', 'starmap-4k.jpg', true, 2.1, null, false],
+export const TEXTURES = [ // key, widths on disk (`*` in the name; 8K is streamed in after the first frame), srgb, single channel, weight (≈ MB at 4K), needed by
+  { key: 'day', file: 'earth-day-*.jpg', sizes: [2048, 4096, 8192], srgb: true, mb: 1.5 },
+  { key: 'lights', file: 'earth-lights-*.jpg', sizes: [2048, 4096, 8192], red: true, mb: 0.4 },
+  { key: 'clouds', file: 'earth-clouds-*.jpg', sizes: [2048, 4096, 8192], red: true, mb: 2.3 },
+  { key: 'topo', file: 'earth-topo-*.jpg', sizes: [2048, 4096, 8192], red: true, mb: 0.3, need: (t) => t.detail > 0 },
+  { key: 'normal', file: 'earth_normal_2048.jpg', sizes: [2048], mb: 0.35, need: (t) => t.detail > 0 },
+  { key: 'spec', file: 'earth_specular_2048.jpg', sizes: [2048], red: true, mb: 0.25 },
+  { key: 'sky', file: 'starmap-*.jpg', sizes: [2048, 4096], srgb: true, mb: 2.1, need: (t) => t.skyDome !== false },
 ];
+/** Width of the file a tier wants for a map: 0 = not needed at all. */
+export function textureWidth(def, t, maxTex = 8192) {
+  if (def.need && !def.need(t)) return 0;
+  const cap = Math.min(maxTex, (def.key === 'sky' && t.skyMax) || t.texMax);
+  return def.sizes.filter((s) => s <= cap).at(-1) ?? def.sizes[0];
+}
+const texWeight = (def, w) => def.mb * (def.sizes.length > 1 && w <= 2048 ? 0.25 : 1);
 
-export async function createRenderer(canvas, { quality = 'high', assetsBase = './assets/', onProgress } = {}) {
+/**
+ * The game marks a world before electric cities by darkening every country alike (0.8 before 1930, 1 before 1900).
+ * No lockdown does that: → a year for the light network, or null.
+ */
+export function eraFromLights(values, count = 176) {
+  const v = values && typeof values === 'object' ? Object.values(values) : [];
+  if (v.length < Math.min(100, count * 0.8) || !(v[0] >= 0.75) || v.some((x) => x !== v[0])) return null;
+  return v[0] >= 0.99 ? 1885 : 1918;
+}
+
+export async function createRenderer(canvas, { quality = 'high', assetsBase = './assets/', onProgress, touch = isTouchDevice() } = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') throw new Error('render: a canvas element is required');
   let qName = TIERS[quality] ? quality : 'high';
-  let tier = tierOf(qName);
+  let tier = tierOf(qName, touch);
   const base = assetsBase.endsWith('/') ? assetsBase : assetsBase + '/';
 
   const gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: true, powerPreference: 'high-performance' });
   if (!gl.capabilities.isWebGL2) { gl.dispose(); throw new Error('render: WebGL2 is required'); }
   gl.outputColorSpace = SRGBColorSpace;
-  gl.setClearColor(0x05080f, 1);
+  gl.setClearColor(0x010204, 1);
   gl.info.autoReset = false;
   const maxAniso = gl.capabilities.getMaxAnisotropy();
   const maxTex = gl.capabilities.maxTextureSize;
 
   // ---------- assets ----------
   const progress = createProgress(onProgress);
-  progress.add(1); for (const t of TEX) progress.add(t[3]); progress.add(1.2);
+  progress.add(1); const first = new Map(TEXTURES.map((d) => [d.key, Math.min(4096, textureWidth(d, tier, maxTex))]));      // 8K comes later
+  for (const d of TEXTURES) if (first.get(d.key)) progress.add(texWeight(d, first.get(d.key)));
+  progress.add(1.2);
   if (tier.hiGeo) progress.add(1.5);
   progress.label(LOAD_KEYS.geo);
   const textures = {};
-  const loadedWidth = {}, loadedFull = {};
-  const loadTex = async ([key, file, srgb, , hd, red], t, wantHd = false) => {
-    const cap = Math.min(maxTex, t.texMax);
-    const img = await loadImage(base + 'textures/' + (wantHd && hd ? hd : file), cap);
-    loadedWidth[key] = img.width || img.naturalWidth; loadedFull[key] = !(img instanceof HTMLCanvasElement);
-    return makeTexture(img, { srgb, red, aniso: Math.min(maxAniso, t.aniso), repeatX: true });
+  const loadedWidth = {};
+  const loadTex = async (def, t, width) => {
+    const img = await loadImage(base + 'textures/' + def.file.replace('*', `${width >> 10}k`), Math.min(maxTex, width));
+    loadedWidth[def.key] = width;
+    return makeTexture(img, { srgb: def.srgb, red: def.red, aniso: Math.min(maxAniso, t.aniso), repeatX: true });
   };
   let countriesJson, hiJson = null;
   try {
-    const jobs = TEX.map(async (def) => { textures[def[0]] = await progress.track(loadTex(def, tier), def[3], LOAD_KEYS.textures); });
+    const jobs = TEXTURES.filter((d) => first.get(d.key)).map(async (d) => { const w = first.get(d.key); textures[d.key] = await progress.track(loadTex(d, tier, w), texWeight(d, w), LOAD_KEYS.textures); });
     const hiJob = tier.hiGeo ? progress.track(loadJSON(base + 'geo/countries-hi.json'), 1.5, LOAD_KEYS.textures).catch((e) => { console.warn('render: hi-res borders unavailable', e); return null; }) : null;
     countriesJson = await progress.track(loadJSON(base + 'geo/countries.json'), 1, LOAD_KEYS.textures);
     if (hiJob) hiJson = await hiJob;
@@ -75,7 +97,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
 
   progress.label(LOAD_KEYS.build);
   await new Promise(r => setTimeout(r, 0));                 // let the loading UI paint before the heavy raster step
-  const countries = createCountries(countriesJson, tier);
+  const countries = createCountries(countriesJson, tier, PLACES);
   const idWidthFor = (t) => Math.min(t.idWidth, maxTex);
   let hiMesh = null;
   if (hiJson) { hiMesh = countries.setHiData(hiJson); countries.rebuildIds(idWidthFor(tier), true); }
@@ -89,10 +111,12 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   const decals = createDecals(tier);
   const kit = createIconKit();
   const markers = createMarkers(kit);
+  const marks = createPlaceMarks(), markMesh = createMarkers(kit, { max: 80 });      // rings for city-states, dots for the focus country's regions
+  let marksSeen = -1;
   const arcs = createArcs(tier, kit, (tr) => { decals.spawnPulse({ lat: tr.lat, lon: tr.lon, kind: 'arrive', scale: 1 }); });
   const glows = createGlows(1536, { sun: earth.sun });
   const handsets = createGlows(2048, { sun: earth.sun, handset: true });
-  scene.add(sky.group, earth.group, countries.borders, glows.mesh, handsets.mesh, ...decals.meshes, ...arcs.meshes, markers.mesh);
+  scene.add(sky.group, earth.group, countries.borders, glows.mesh, handsets.mesh, ...decals.meshes, ...arcs.meshes, markMesh.mesh, markers.mesh);
   const globe = { decals, markers, arcs, glows, handsets };
   const globeSpace = createGlobeSpace();
   let theater = null, theaterJob = null;
@@ -110,7 +134,10 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   const res = new Vector2(1, 1);
   let post = null, time = 0, disposed = false, contextLost = false, firstFrame = true;
   let layerMix = 1, overlayGoal = 1;
-  let autoQuality = true, perfEma = 16, perfBad = 0, perfWarm = 0, perfSlow = 0, lastStamp = 0, dynScale = 1;
+  let autoQuality = true, lastStamp = 0, dynScale = 1;
+  const governor = createGovernor(), pacer = createPacer(touch), cover = createCoverProbe(canvas), gpu = createGpuTimer(gl);
+  const pace = { cover: 0, active: false, moving: true, idle: 0 };
+  let drawn = 0, skipped = 0;
   let sunMode = 'camera';
   const sunTarget = new Vector3(1, 0.3, 0.5).normalize();
   const hoverLL = { lat: 0, lon: 0 }, pickLL = { lat: 0, lon: 0 };
@@ -118,13 +145,13 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   const _v = new Vector3(), _r = new Vector3(), _u = new Vector3(), _n = new Vector3(), _ll = { lat: 0, lon: 0 };
   let fxOverride = {};
   const mood = { grade: 'neutral', amount: 0 };
-  let sunAssist = 0, fxDof = 0, kick = 0, passCount = 0, dofOk = true, sunLock = false, sunEase = 0, perfGood = 0;
+  let sunAssist = 0, fxDof = 0, kick = 0, passCount = 0, sunLock = false, sunEase = 0;
   const _sun = new Vector3();
 
   const pickPayload = (x, y, ll) => {
     const hit = rig.raycast(x, y, ll);
     if (rig.space !== globeSpace) return theater.payload(hit, {});
-    return hit ? { countryId: countries.pick(ll.lat, ll.lon), lat: ll.lat, lon: ll.lon } : { countryId: null, lat: null, lon: null };
+    return hit ? { countryId: pickCountry(ll.lat, ll.lon), lat: ll.lat, lon: ll.lon } : { countryId: null, lat: null, lon: null };
   };
   const rig = createCameraRig(camera, canvas, {
     onClick(x, y) { emit('pick', pickPayload(x, y, pickLL)); },
@@ -152,7 +179,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     }
   }
   function applySize() {
-    pr = Math.max(0.4, Math.min(deviceDpr, tier.dprCap) * dynScale);
+    pr = pixelRatioFor(tier, width, height, deviceDpr, dynScale);
     gl.setPixelRatio(pr);
     gl.setSize(width, height, false);
     res.set(width * pr, height * pr);
@@ -162,6 +189,21 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     post?.setSize(width, height, pr);
   }
   applySize(); buildPost();
+
+  /** Country under a point. A city-state answers only while it is in play; a finger may miss its few kilometres. */
+  function pickCountry(lat, lon) {
+    for (const p of PLACES) if (marks.active(p.id)) { const near = 0.35 + 0.5 * Math.max(0, camera.position.length() - 1); if (Math.hypot(lat - p.lat, lon - p.lon) < near) return p.id; }
+    const id = countries.pick(lat, lon);
+    return id && marks.has(id) ? (marks.active(id) ? id : marks.within(id)) : id;
+  }
+
+  // ---------- era ----------
+  let eraSet = null, eraSeen = null;
+  /** setEra() wins; otherwise the year is read from what the game already does (a world-wide dark 'lights' channel, the page's data-era). */
+  function applyEra() {
+    const page = typeof document !== 'undefined' ? { gaslight: 1918, typed: 1965 }[document.documentElement.dataset.era] : undefined;
+    earth.uniforms.uEra.value = eraLights(eraSet ?? eraSeen ?? page ?? null);
+  }
 
   // ---------- sun ----------
   let pendingSun = null;
@@ -205,32 +247,34 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     else if (key === 'lights') earth.uniforms.uLights.value = tex;
     else if (key === 'clouds') earth.uniforms.uClouds.value = tex;
     else if (key === 'topo') earth.uniforms.uTopo.value = tex;
+    else if (key === 'normal') earth.uniforms.uNormal.value = tex;
+    else if (key === 'spec') earth.uniforms.uSpec.value = tex;
     else if (key === 'sky') sky.setMap(tex);
   };
   let upgrading = null;
-  /** Lazy texture streaming: 4K when moving up from 'low', then the 8K set on tiers that ask for it — one at a time. */
+  const wanted = (def, t) => (failed.has(def.key) ? 0 : textureWidth(def, t, maxTex));
+  /** Lazy texture streaming, one map at a time: what 'low' left out when moving up, then the 8K set where a tier asks for it. */
   function upgradeTextures(t) {
     if (upgrading) return upgrading;
     upgrading = (async () => {
-      const want = Math.min(maxTex, t.texMax);
-      for (const def of TEX) {
+      for (const def of TEXTURES) {
         if (disposed || tier !== t) break;
-        const have = loadedWidth[def[0]] || 0, hd = !!def[4] && want >= 8192 && !hdFailed.has(def[0]);
-        if (hd ? have >= 8192 : (loadedFull[def[0]] || have >= Math.min(want, 4096))) continue;
+        const want = wanted(def, t);
+        if ((loadedWidth[def.key] || 0) >= want) continue;
         try {
-          const tex = await loadTex(def, t, hd);
+          const tex = await loadTex(def, t, want);
           if (disposed) { tex.dispose(); return; }
-          const old = textures[def[0]]; textures[def[0]] = tex;
-          bindTex(def[0], tex);
-          old.dispose();
+          const old = textures[def.key]; textures[def.key] = tex;
+          bindTex(def.key, tex);
+          old?.dispose();
           await new Promise(r => setTimeout(r, 250));          // spread the uploads: one hitch at a time
-        } catch (e) { hdFailed.add(def[0]); console.warn('render: texture upgrade failed', e); }
+        } catch (e) { failed.add(def.key); console.warn('render: texture upgrade failed', e); }
       }
-    })().finally(() => { upgrading = null; if (!disposed && hdPending()) upgradeTextures(tier); });
+    })().finally(() => { upgrading = null; if (!disposed && pending()) upgradeTextures(tier); });
     return upgrading;
   }
-  const hdFailed = new Set();
-  const hdPending = () => TEX.some(d => d[4] && !hdFailed.has(d[0]) && Math.min(maxTex, tier.texMax) >= 8192 && (loadedWidth[d[0]] || 0) < 8192);
+  const failed = new Set();
+  const pending = () => TEXTURES.some((d) => (loadedWidth[d.key] || 0) < wanted(d, tier));
   function syncIds() {
     countries.rebuildIds(idWidthFor(tier), !!tier.hiGeo);
     earth.uniforms.uIdSize.value.set(countries.idWidth, countries.idHeight);
@@ -249,8 +293,8 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   function setQuality(q) {
     if (!TIERS[q] || disposed) return;
     const changed = q !== qName;
-    qName = q; tier = tierOf(q);
-    perfWarm = 0; perfBad = 0;
+    qName = q; tier = tierOf(q, touch);
+    governor.reset();
     if (!changed && dynScale === 1) return;
     dynScale = 1;
     if (!changed) { applySize(); return; }
@@ -262,35 +306,20 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     ensureHiGeo();
     emit('quality', { quality: qName, scale: 1 });
   }
-  function monitor() {
-    const now = performance.now();
-    const gap = now - lastStamp; lastStamp = now;
-    if (!autoQuality || gap <= 0 || gap > 3000) { perfSlow = 0; return; }
-    if (gap > 250) {
-      // one long gap is a hitch or a tab switch; five in a row is a machine that cannot run this tier at all
-      if (++perfSlow >= 5) {
-        perfSlow = 0; perfBad = 0; perfWarm = 0; perfGood = 0; dofOk = false;
-        if (qName !== 'low') setQuality(gap > 420 ? 'low' : lowerTier(qName));
-        else if (dynScale > 0.5) { dynScale = Math.max(0.5, dynScale * 0.75); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
-      }
-      return;
-    }
-    perfSlow = 0;
-    if (++perfWarm < 90) { perfEma = Math.min(gap, 34); return; }
-    perfEma += (gap - perfEma) * 0.05;
-    if (perfEma > 42) perfBad += gap; else perfBad = Math.max(0, perfBad - gap * 2);
-    dofOk = perfEma < (dofOk ? 48 : 36);              // blur is the first thing to go when the frame budget is blown
-    if (perfBad > 2500) {
-      const lower = lowerTier(qName);
-      perfBad = 0; perfWarm = 0; perfGood = 0;
+  let lastBudget = 0;
+  function rescale(k, floor) { dynScale = Math.max(floor, Math.min(1, dynScale * k)); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
+  /** Adaptive quality from the interval between drawn frames, judged against the pace that was asked for. */
+  function monitor(budget) {
+    const now = performance.now(), gap = lastStamp ? now - lastStamp : 0; lastStamp = now;
+    if (Number.isFinite(budget) && budget > 0) lastBudget = budget;
+    if (!autoQuality) return;
+    const verdict = governor.sample(gap, budget, dynScale < 1), lower = lowerTier(qName);
+    if (verdict === 'collapse') {
+      if (lower) setQuality(gap > 420 ? 'low' : lower); else if (dynScale > 0.5) rescale(0.75, 0.5);
+    } else if (verdict === 'down') {
       // shed resolution first (cheap, invisible in motion), then a tier, then more resolution at the lowest tier
-      if (dynScale > 0.76) { dynScale = Math.max(0.72, dynScale * 0.85); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
-      else if (lower) setQuality(lower);
-      else if (dynScale > 0.5) { dynScale = Math.max(0.5, dynScale * 0.8); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
-    } else if (dynScale < 1 && perfEma < 21) {
-      perfGood += gap;
-      if (perfGood > 8000) { perfGood = 0; perfWarm = 0; dynScale = Math.min(1, dynScale * 1.12); applySize(); emit('quality', { quality: qName, scale: dynScale }); }
-    } else perfGood = 0;
+      if (dynScale > 0.76) rescale(0.85, 0.72); else if (lower) setQuality(lower); else if (dynScale > 0.5) rescale(0.8, 0.5);
+    } else if (verdict === 'up') rescale(1.12, 0.5);
   }
 
   // ---------- theatre ----------
@@ -364,7 +393,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     const inT = rig.space !== globeSpace;
     if (rig.interactive && rig.pointer.inside && !rig.drag.active && !fade.active) {
       const hit = rig.raycast(rig.pointer.x, rig.pointer.y, hoverLL);
-      const id = !hit ? null : inT ? theater.ids[theater.hit.id - 1] ?? null : countries.pick(hoverLL.lat, hoverLL.lon);
+      const id = !hit ? null : inT ? theater.ids[theater.hit.id - 1] ?? null : pickCountry(hoverLL.lat, hoverLL.lon);
       if (id !== hoverId || hit !== hoverOnGlobe) {
         const idChanged = id !== hoverId;
         hoverId = id; hoverOnGlobe = hit;
@@ -384,7 +413,13 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
   function render(dtSeconds) {
     if (disposed || contextLost) return;
     if (typeof document !== 'undefined' && document.hidden) { lastStamp = 0; return; }
-    const dt = clamp(+dtSeconds || 0, 0, 0.1);
+    // how often: see pace.js. A covered canvas keeps its clock (transits, moves and fades finish) but is hardly drawn.
+    pace.cover = firstFrame ? COVER.clear : cover.poll(performance.now());
+    pace.active = rig.drag.active || rig.mode === 'fly' || rig.idle < 1.2 || fade.active;
+    pace.moving = rig.moved; pace.idle = rig.idle;
+    const step = pacer.tick(clamp(+dtSeconds || 0, 0, 0.1), pace);
+    if (!step && !firstFrame) { skipped++; return; }
+    const dt = step ? step.dt : 0, draw = !step || step.draw || firstFrame;
     time += dt;
     gl.info.reset();                                       // stats cover the whole frame, including post passes
     rig.update(dt);
@@ -399,7 +434,8 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       earth.update(dt, time, camDist);
       const zoom = 1 - clamp((camDist - 1.3) / 2.4, 0, 1);
       countries.update(dt, time, res, pr, zoom, camDist);
-      markers.update(dt);
+      if (marksSeen !== marks.version) { marksSeen = marks.version; markMesh.setMarkers(marks.list()); }
+      markers.update(dt); markMesh.update(dt);
       glows.update(dt, time); handsets.update(dt, time);
       sky.update(time, camera, pr, width / height);
     }
@@ -424,6 +460,9 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
         const done = fade.resolve; fade.resolve = null; queueMicrotask(() => done?.(true));
       }
     }
+    if (!draw) { skipped++; lastStamp = 0; return; }
+    if (!(drawn++ & 31)) applyEra();                        // the page's era may change without a call
+    gpu.begin();
     const mainScene = view === 'theater' ? theater.scene : scene, mainCam = view === 'theater' ? theater.camera : camera;
     if (post) {
       if (fade.active) {
@@ -439,7 +478,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       }
       post.setSun(sx, sy, vis);
       if (kick > 0) { kick = Math.max(0, kick - dt * 1.4); post.setKick(kick); }
-      post.setDof(dofOk || !autoQuality ? Math.max(fxDof, rig.live.dof) : 0, 1 - rig.live.focus);
+      post.setDof(governor.soft || !autoQuality ? Math.max(fxDof, rig.live.dof) : 0, 1 - rig.live.focus);
       post.render(dt, time);
     } else {
       // no post chain: hard cut at the midpoint, hidden behind an exposure dip
@@ -448,13 +487,14 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       const sc = useTo ? (fade.to === 'theater' ? theater.scene : scene) : mainScene, cm = useTo ? (fade.to === 'theater' ? theater.camera : camera) : mainCam;
       gl.render(sc, cm);
     }
-    if (firstFrame) { firstFrame = false; queueMicrotask(() => emit('ready', { quality: qName })); if (hdPending()) setTimeout(() => { if (!disposed) upgradeTextures(tier); }, 600); }
-    monitor();
+    gpu.end();
+    if (firstFrame) { firstFrame = false; queueMicrotask(() => emit('ready', { quality: qName })); if (pending()) setTimeout(() => { if (!disposed) upgradeTextures(tier); }, 600); }
+    monitor(step && dt > 0 ? step.budget : 0);
   }
 
   // ---------- context loss ----------
   const onLost = (e) => { e.preventDefault(); contextLost = true; emit('contextlost', {}); };
-  const onRestored = () => { contextLost = false; lastStamp = 0; perfWarm = 0; buildPost(); applySize(); emit('contextrestored', {}); };
+  const onRestored = () => { contextLost = false; lastStamp = 0; governor.reset(); buildPost(); applySize(); emit('contextrestored', {}); };
   canvas.addEventListener('webglcontextlost', onLost, false);
   canvas.addEventListener('webglcontextrestored', onRestored, false);
 
@@ -475,7 +515,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       if (disposed) return;
       disposed = true;
       transitionId++; if (fade.active) { fade.active = false; fade.resolve?.(false); }
-      arcs.flush(); theater?.arcs.flush(); rig.dispose(); theater?.dispose(); glows.dispose(); handsets.dispose();
+      arcs.flush(); theater?.arcs.flush(); rig.dispose(); theater?.dispose(); glows.dispose(); handsets.dispose(); markMesh.dispose(); cover.dispose(); gpu.dispose();
       canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored);
       canvas.style.cursor = '';
       post?.dispose(); earth.dispose(); sky.dispose(); countries.dispose(); decals.dispose(); arcs.dispose(); markers.dispose(); kit.dispose();
@@ -485,9 +525,11 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     },
     setQuality,
     getQuality: () => qName,
-    setAutoQuality(v) { autoQuality = !!v; perfBad = 0; perfWarm = 0; },
+    /** Does this device ever load the 8K maps at the current tier? (Touch tiers never do: no need to cache them offline.) */
+    usesHdTextures: () => TEXTURES.some((d) => textureWidth(d, tier, maxTex) >= 8192),
+    setAutoQuality(v) { autoQuality = !!v; governor.reset(); },
     // --- data layers ---
-    setCountryValues(layer, values) { return countries.setValues(layer, values); },
+    setCountryValues(layer, values) { marks.data(layer, values); return countries.setValues(layer, values); },
     setActiveLayer(layer) {
       const idx = layer == null || layer === 'none' ? -1 : LAYER_INDEX[layer];
       if (idx === undefined || idx === earth.uniforms.uLayerA.value) return;
@@ -495,8 +537,12 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       earth.uniforms.uLayerA.value = idx;
       layerMix = 0; earth.uniforms.uLayerMix.value = 0;
     },
-    setSelected(id) { countries.setSelected(id); },
-    setHighlighted(ids) { countries.setHighlighted(ids); },
+    setSelected(id) { marks.select(id); countries.setSelected(id); },
+    setHighlighted(ids) { marks.highlight(ids); countries.setHighlighted(ids); },
+    /** Light dots for the regions of a focus country: [{ id, lat, lon }] (up to 64), [] to clear. Values given to setCountryValues under these ids warm and enlarge them. */
+    setRegions(list) { marks.setRegions(list); },
+    /** Year the picture is set in: dims the city-light network to what existed then. null = today. */
+    setEra(year) { eraSet = Number.isFinite(year) ? year : null; applyEra(); },
     // overlays address the theatre while it is entered (see enterTheater), otherwise the globe
     setHotspots(list) { sys().decals.setHotspots(list); },
     setFlights(list) { sys().arcs.setFlights(list); },
@@ -511,7 +557,7 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     /** Night-side "handset" points (cool, pixel-sharp, flickering): [{ lat, lon, intensity }], up to 2048, diffed by index. */
     setHandsets(list) { sys().handsets.setCityGlows(list); },
     /** Story channels per country: 'lights' (lockdown: city lights dim), 'belief' (amber haze), 'fog' (uncertainty). */
-    setCountryChannel(name, values) { return countries.setAux(name, values); },
+    setCountryChannel(name, values) { if (name === 'lights') { eraSeen = eraFromLights(values, countries.ids.length); applyEra(); } marks.data('ch:' + name, values); return countries.setAux(name, values); },
     setTheaterChannel(name, values) { withTheater(t => t.table.setAux(name, values)); return true; },
     setTheaterLabels(lang) { withTheater(t => t.setLabels(lang)); },
     /** Restrained integrity glitch: a few scan-line bands tear for ~0.12 s and the picture drains of colour. No-op at 'low'. */
@@ -540,11 +586,12 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
     setSunMode(m) { if (m === 'camera' || m === 'world') sunMode = m; },   // (a setSunDirection sun is 'fixed' until one of these is called)
     setAutoRotate(v) { rig.setAutoRotate(v); },
     setInteractive(v) { rig.setInteractive(v); updateCursor(); },
-    flyTo(o) { return rig.flyTo(o || {}); },
+    flyTo(o) { if (o && rig.space === globeSpace && typeof o.lat === 'number' && typeof o.lon === 'number') marks.aim(o.lat, o.lon); return rig.flyTo(o || {}); },
     flyToCountry(id, o = {}) {
       const c = countries.info(id);
       if (!c) return Promise.resolve(false);
-      return rig.flyTo({ lat: c.lat, lon: c.lon, distance: clamp(1.26 + c.span * 0.03, 1.36, 2.6), ...o });       // the country fills the frame; the limb cuts it
+      marks.aim(c.lat, c.lon);
+      return rig.flyTo({ lat: c.lat, lon: c.lon, distance: marks.has(id) ? 1.6 : clamp(1.26 + c.span * 0.03, 1.36, 2.6), ...o });       // the country fills the frame; the limb cuts it
     },
     playShots(shots, o) { return rig.playShots(shots, o); },
     stopShots() { rig.stopShots(false); },
@@ -622,9 +669,9 @@ export async function createRenderer(canvas, { quality = 'high', assetsBase = '.
       return out;
     },
     pickAt(x, y) { return pickPayload(x, y, _ll); },
-    countryAt: (lat, lon) => countries.pick(lat, lon),
+    countryAt: (lat, lon) => pickCountry(lat, lon),
     getCountryIds: () => countries.ids.slice(),
-    getStats() { const i = gl.info; return { passes: post ? passCount : 1, scale: dynScale, pixels: Math.round(res.x * res.y), quality: qName, pixelRatio: pr, frameMs: perfEma, drawCalls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries }; },
+    getStats() { const i = gl.info; return { passes: post ? passCount : 1, scale: dynScale, touch, cover: pace.cover, drawn, skipped, budgetMs: lastBudget, gpuMs: gpu.ms, textureWidths: { ...loadedWidth }, pixels: Math.round(res.x * res.y), quality: qName, pixelRatio: pr, frameMs: governor.ema, drawCalls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries }; },
   };
   return api;
 }

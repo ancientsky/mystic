@@ -89,7 +89,9 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
-export function createCountries(countriesJson, tier) {
+export function createCountries(worldJson, tier, places = []) {
+  // places the world file lacks (city-states) are appended as regions of their own
+  const countriesJson = [...worldJson, ...places.filter((p) => !worldJson.some((c) => c.id === p.id))];
   const ids = countriesJson.map(c => c.id);
   const table = createDataTable(ids);
   const indexOf = new Map(ids.map((id, i) => [id, i + 1]));
@@ -123,7 +125,7 @@ export function createCountries(countriesJson, tier) {
     idData = new Uint8Array(idWidth * idHeight);
     const scratch = makeScratch();
     if (hiRes) {
-      for (const c of hiJson) { const k = c.known ? (indexOf.get(c.id) || 0) : 0; if (k) fillPolys(idData, idWidth, idHeight, c.polys, k, WORLD, scratch); }
+      for (const c of hiJson) { const k = indexOf.get(c.id) || 0; if (k) fillPolys(idData, idWidth, idHeight, c.polys, k, WORLD, scratch); }
       pickRadius = Math.max(3, Math.round(idWidth / 4096 * 5));
     } else {
       for (let k = 0; k < countriesJson.length; k++) fillPolys(idData, idWidth, idHeight, countriesJson[k].polys, k + 1, WORLD, scratch);
@@ -184,7 +186,7 @@ export function createCountries(countriesJson, tier) {
     setHiData(json) {
       if (hiJson || !Array.isArray(json)) return null;
       hiJson = json;
-      bordersHi = mkBorders(buildBorderSegments(json, (c) => (c.known ? (indexOf.get(c.id) || 0) : 0)), 5);
+      bordersHi = mkBorders(buildBorderSegments(json, (c) => indexOf.get(c.id) || 0), 5);
       return bordersHi;
     },
     rebuildIds(W, useHi) { const hi = !!(useHi && hiJson); if (W !== idWidth || hi !== hiRes) buildIds(W, hi); },

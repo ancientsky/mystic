@@ -426,6 +426,8 @@ export function createCameraRig(firstCamera, canvas, hooks = {}, initialSpace = 
     get space() { return space; },
     get mode() { return mode; },
     get moved() { return moved; },
+    /** Seconds since the last touch, drag or wheel. */
+    get idle() { return idle; },
     update, apply, raycast, flyTo, playShots, stopShots, shake,
     setHandheld(v) { handheld = clamp(+v || 0, 0, 3); },
     /** Switches coordinate space; each space remembers its own pose. Pending moves are cancelled. */

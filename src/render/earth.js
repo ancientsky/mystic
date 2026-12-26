@@ -1,21 +1,33 @@
 // Earth surface + cloud shell + atmosphere limb.
 import { Mesh, SphereGeometry, ShaderMaterial, Vector2, Vector3, BackSide, AdditiveBlending, NormalBlending,
-  Group, Quaternion, DoubleSide } from '../../vendor/three.bundle.js';
+  Group, Quaternion, DataTexture, DoubleSide } from '../../vendor/three.bundle.js';
 import { earthVert, earthFrag, cloudVert, cloudFrag, atmoVert, atmoFrag, auroraVert, auroraFrag, beliefFrag } from './shaders/earth.glsl.js';
 import { latLonToVec3 } from './geo.js';
 
 export const CLOUD_RADIUS = 1.0075;
 export const ATMO_RADIUS = 1.14;
+// stands in while a tier without relief is running: "no slope" instead of the black of an unbound texture
+const FLAT_NORMAL = new DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); FLAT_NORMAL.needsUpdate = true;
 const CIRRUS_RADIUS = 1.0135, AURORA_RADIUS = 1.017, BELIEF_RADIUS = 1.0105;
+
+const hasCirrus = (t) => t.detail > 1 && t.cirrus !== false;
+/** How much of today's night-time light network existed in a year (0..1): gaslight, first grids, suburbs, sodium. */
+export function eraLights(year) {
+  if (!(year > 0)) return 1;
+  const K = [[1880, 0], [1918, 0.12], [1930, 0.22], [1957, 0.45], [1976, 0.7], [1995, 1]];
+  if (year <= K[0][0]) return 0;
+  for (let i = 1; i < K.length; i++) if (year <= K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * (year - K[i - 1][0]) / (K[i][0] - K[i - 1][0]);
+  return 1;
+}
 
 export function createEarth({ textures, countries, tier }) {
   const group = new Group();
   const sun = new Vector3(1, 0.2, 0.4).normalize();
 
   const uniforms = {
-    uDay: { value: textures.day }, uLights: { value: textures.lights }, uNormal: { value: textures.normal },
-    uSpec: { value: textures.spec }, uClouds: { value: textures.clouds },
-    uId: { value: countries.idTexture }, uDist: { value: countries.distTexture }, uTopo: { value: textures.topo },
+    uDay: { value: textures.day }, uLights: { value: textures.lights }, uNormal: { value: textures.normal || FLAT_NORMAL },
+    uSpec: { value: textures.spec }, uEra: { value: 1 }, uClouds: { value: textures.clouds },
+    uId: { value: countries.idTexture }, uDist: { value: countries.distTexture }, uTopo: { value: textures.topo || null },
     uData: { value: countries.dataTexture }, uRamp: { value: countries.rampTexture },
     uIdSize: { value: new Vector2(countries.idWidth, countries.idHeight) },
     uSun: { value: sun }, uTime: { value: 0 }, uCloudShift: { value: 0 }, uCloudOpacity: { value: 1 },
@@ -67,7 +79,7 @@ export function createEarth({ textures, countries, tier }) {
   });
   const cirrus = new Mesh(new SphereGeometry(CIRRUS_RADIUS, 64, 32), cirrusMat);
   cirrus.renderOrder = 2.5; cirrus.frustumCulled = false; cirrus.matrixAutoUpdate = false;
-  cirrus.visible = tier.detail > 1;
+  cirrus.visible = hasCirrus(tier);
   group.add(cirrus);
 
   // belief haze: its own shell between the cloud deck and the cirrus, drawn only while some country carries belief
@@ -108,7 +120,7 @@ export function createEarth({ textures, countries, tier }) {
     setTier(t) {
       earthMat.defines = defines(t); earthMat.needsUpdate = true;
       cloudMat.defines = { DETAIL: t.detail }; cloudMat.needsUpdate = true;
-      cirrus.visible = t.detail > 1; for (const m of auroras) m.visible = t.detail > 0;
+      cirrus.visible = hasCirrus(t); for (const m of auroras) m.visible = t.detail > 0;
       earth.geometry.dispose();
       earth.geometry = new SphereGeometry(1, t.segments, t.segments >> 1);
       clouds.geometry.dispose();
