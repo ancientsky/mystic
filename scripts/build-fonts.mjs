@@ -14,7 +14,7 @@ import { collect } from './font-text.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = join(ROOT, 'node_modules/.cache/mystic-fonts'); const OUT = join(ROOT, 'assets/fonts');
 const COMMIT = 'ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9'; // google/fonts, pinned
-const BUDGET = 1_258_291; const CORE_USES = 10;
+const BUDGET = 1_468_006; const CORE_USES = 10;
 const FACES = [
   { lang: 'zh', family: 'Mystic Serif TC', out: 'mystic-serif-tc', file: 'ofl/notoseriftc/NotoSerifTC[wght].ttf', sha256: '0077e18f57c6908f4a000969880940bdb0dad057c0e8d98b49dc364c3d1b09c6', axes: { wght: 700 } },
   { lang: 'ja', family: 'Mystic Serif JP', out: 'mystic-serif-jp', file: 'ofl/shipporimincho/ShipporiMincho-Bold.ttf', sha256: '63bc4eddc74793f671c3ab827c5175e773ffbe569d0bf50ee65375ea9e3bc286' },

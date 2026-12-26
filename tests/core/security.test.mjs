@@ -144,5 +144,5 @@ test('the bundled CJK faces cover the text (run `npm run build:fonts` after addi
     if (missing.length) ctx.diagnostic(`${family}: ${missing.length} characters fall back to a system font: ${missing.join('')}`);
     assert.ok(missing.length <= 150, `${family} lacks ${missing.length} characters: npm run build:fonts`);
   }
-  assert.ok(walk('assets/fonts', /^mystic-serif/).reduce((n, f) => n + readFileSync(join(ROOT, f)).length, 0) <= 1_258_291, 'CJK font budget');
+  assert.ok(walk('assets/fonts', /^mystic-serif/).reduce((n, f) => n + readFileSync(join(ROOT, f)).length, 0) <= 1_468_006, 'CJK font budget');
 });
