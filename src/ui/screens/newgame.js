@@ -85,8 +85,8 @@ export function NewGameScreen(app) {
       h('span', { class: 'difficulty-rank', 'aria-hidden': 'true' }, Array.from({ length: i + 1 }, () => h('i'))), h('span', { class: 'card-title' }, nameOf('diff', d)), h('span', { class: 'card-desc' }, descOf('diff', d)))));
     stepScope.add(arrowNav(group, '.card', { keys: 'both' }));
     const name = TextField({ label: T('ui.new.commander'), value: sel.commander, maxLength: MAX_NAME, placeholder: T('ui.new.commanderPh'), sanitize: cleanName, onInput: (v) => { sel.commander = v; drawDossier(); }, attrs: { name: 'commander' } });
-    const seed = TextField({ label: T('ui.new.seed'), value: sel.seed, maxLength: 32, placeholder: T('ui.new.seedPh'), hint: T('ui.new.seedHint'), sanitize: cleanSeed, onInput: (v) => { sel.seed = v; drawDossier(); }, attrs: { name: 'seed' } });
-    const dice = IconButton({ icon: 'dice', label: T('ui.new.seedRoll'), onClick: () => { sel.seed = randomSeed(); seed.set(sel.seed); drawDossier(); } });
+    const seed = TextField({ label: T('ui.new.seed'), value: sel.seed, maxLength: 32, placeholder: T('ui.new.seedPh'), hint: T('ui.new.seedHint'), sanitize: cleanSeed, onInput: (v) => { sel.typed = !!v; sel.seed = v; drawDossier(); }, attrs: { name: 'seed' } });
+    const dice = IconButton({ icon: 'dice', label: T('ui.new.seedRoll'), onClick: () => { sel.typed = false; sel.seed = randomSeed(); seed.set(sel.seed); drawDossier(); } });
     const syncSeed = () => { seed.input.disabled = sel.daily; dice.setDisabled(sel.daily); seed.set(sel.daily ? daily.seed : sel.seed); };
     const dailyToggle = Toggle({ label: T('ui.new.daily'), value: sel.daily, onChange: (v) => {
       sel.daily = v;
@@ -134,7 +134,7 @@ export function NewGameScreen(app) {
     if (launching) return; launching = true; nextBtn.setDisabled(true);
     sel.commander = cleanName(sel.commander);
     try { app.profile.update({ commander: sel.commander }); } catch { /* a full profile must not block play */ }
-    const config = { seed: sel.daily ? daily.seed : sel.seed || randomSeed(), scenarioId: sel.scenario.id, doctrine: sel.doctrine.id, difficulty: sel.difficulty.id, commander: sel.commander, daily: sel.daily };
+    const config = { seed: sel.daily ? daily.seed : sel.seed || randomSeed(), seedTyped: !!sel.typed && !!sel.seed, scenarioId: sel.scenario.id, doctrine: sel.doctrine.id, difficulty: sel.difficulty.id, commander: sel.commander, daily: sel.daily };
     await app.startGame({ config });
     launching = false; nextBtn.setDisabled(false);
   }

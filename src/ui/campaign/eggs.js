@@ -65,8 +65,15 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
     cardTimer = setTimeout(() => { try { card?.classList.add('is-leaving'); const c0 = card; setTimeout(() => c0?.remove(), 600); } catch { /* gone */ } place(e); }, 9000);
   }
   for (const e of list) if (state.eggs.includes(e.id)) place(e);          // a restored run finds its desk as it left it
-  const session = new Set(); const offs = []; let gone = false; let lastShown = 0; let lastInput = Date.now(); let typed = '';
+  const session = new Set(); const offs = []; let gone = false; let lastShown = 0; let lastInput = Date.now(); let typed = ''; let tune = false;
   const enabled = () => { try { return app.settings?.get?.('eggs') !== false; } catch { return true; } };
+  // switched off, on the way in or in the middle of a run: the desk is cleared at once; switched on again, it comes back
+  function apply() {
+    const on = enabled(); shelf.hidden = !on; if (on) return;
+    unroom(); clearTimeout(cardTimer); card?.remove(); card = null; if (tune) { tune = false; try { app.audio?.stopMelody?.(); } catch { /* gone */ } }
+    document.documentElement.classList.remove('egg-cursor-megaphone'); if (!front) clearCellAlert(app);
+  }
+  const offSetting = app.settings?.onChange?.((k) => { if (k === 'eggs' && !gone) apply(); }); if (typeof offSetting === 'function') offs.push(offSetting);
   const today = () => new Date().toISOString().slice(0, 10);
   const career = () => { try { const c = app.profile?.get?.('eggs', {}); return c && typeof c === 'object' ? c : {}; } catch { return {}; } };
   const remember = (e) => {
@@ -101,11 +108,11 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
     return any;
   }
 
-  let tune = false;
+  apply();
   const points = () => { try { const w = ctx?.sim?.world; return (w?.countries || []).filter((c) => /^TW-/.test(String(c.id))).map((c) => ({ lat: c.lat, lon: c.lon })); } catch { return []; } };
   /** The day's SimEvents: a card or a ticker line listed in the pack's ALERT_CUES sets the phones off. */
   function onEvents(events) {
-    if (gone || front || !cues || !Array.isArray(events)) return;
+    if (gone || front || !enabled() || !cues || !Array.isArray(events)) return;
     for (const ev of events) { const id = alertEventId(ev); if (id && Object.prototype.hasOwnProperty.call(cues, id) && cues[id]?.sfx === 'alert.cbs') { try { cellAlert(app, cues[id].opts, { points: points() }); } catch { /* optional */ } break; } }
   }
   const gameHit = (e) => { const t = e.trigger || {}; try { if (t.festival) return evalCond({ flag: `tw.fest.${t.festival}` }); if (t.when) return evalCond(t.when); } catch { /* unreadable */ } return false; };

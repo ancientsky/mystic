@@ -144,16 +144,16 @@ export const EVENTS_EARLY = [
     [
       C('other', T('不用那個帳號；由縣市與夥伴帳號同時發出共同聲明', 'Do not use that account; counties and partners publish a joint statement at once', 'そのアカウントは使わない。自治体と連携先のアカウントから共同声明を同時に出す'), T('不要用可能被動過的嘴巴說「我沒被動過」。', 'Do not use a mouth that may have been tampered with to say "I have not been tampered with".', '改変されたかもしれない口で、「改変されていない」と言ってはならない。'), 'cred+3 nar:counter:0.3 sys:social:downtime staff-2 flag:callback_used', 'auth_msgs'),
       C('same', T('用同一個帳號立刻發文否認', 'Deny it at once from the same account', '同じアカウントから直ちに否定を投稿する'), T('最快。如果帳號真的在別人手上，你的否認會被刪掉。', 'Quickest. If the account is in somebody else\'s hands, your denial will be deleted.', '最も早い。アカウントが本当に他人の手にあるなら、あなたの否定は削除される。'), 'nar:counter:0.2 sys:social:assume cred-1'),
-      C('wait', T('等平臺四十分鐘', 'Give the platform its forty minutes', 'プラットフォームの40分を待つ'), T('你會知道真相。那則貼文會多掛四十分鐘。', 'You will know the truth. The post will stand forty minutes longer.', '真相は分かる。その投稿は、あと40分掲載され続ける。'), 'panic+6 fog-2 sys:social:verify cast:park:working', 'platform'),
+      C('wait', T('等平台四十分鐘', 'Give the platform its forty minutes', 'プラットフォームの40分を待つ'), T('你會知道真相。那則貼文會多掛四十分鐘。', 'You will know the truth. The post will stand forty minutes longer.', '真相は分かる。その投稿は、あと40分掲載され続ける。'), 'panic+6 fog-2 sys:social:verify cast:park:working', 'platform'),
     ]),
   EV('precaution-switch', 2, 'abcdefg', 'both', 'su', { note: 'Day 5, with inc.hospital-it (not H: there the systems are already locked). A hospital asks whether to shut down as a precaution.', day: [5, 6] },
     T('要不要自己關', 'Whether to switch it off yourself', '自分で止めるかどうか'),
-    T('蘇芷寧：「廠商說可能有異常存取，沒說是哪一家。我現在看不到任何被動過的跡象。我可以預防性把全院切到紙本，二十分鐘。切回來九天。明天排了四十一臺刀。要我按嗎？」',
+    T('蘇芷寧：「廠商說可能有異常存取，沒說是哪一家。我現在看不到任何被動過的跡象。我可以預防性把全院切到紙本，二十分鐘。切回來九天。明天排了四十一台刀。要我按嗎？」',
       'Su Chih-ning: "The vendor says there may have been anomalous access and does not say where. I see no sign of tampering at present. I can take the whole hospital to paper as a precaution in twenty minutes. Coming back takes nine days. Forty-one operations are listed for tomorrow. Do I press it?"',
       '蘇芷寧が言う。「業者は異常なアクセスの可能性があると言うだけで、どの病院かは言いません。今のところ、改変の兆候は見当たりません。予防的に全院を紙の運用へ切り替えることはできます。20分です。戻すには9日。明日は手術が41件入っています。押しますか」'),
     [
       C('partial', T('只隔離由該廠商維護的子系統，其餘照常', 'Isolate only the subsystems that vendor maintains; the rest carry on', 'その業者が保守するサブシステムだけを切り離し、他は通常どおりとする'), T('需要她的人逐一確認。六個小時。', 'Her people must check each in turn. Six hours.', '彼女のスタッフが一つずつ確認する必要がある。6時間。'), 'hours+6 staff-3 fog-3 trust+1 flag:targeted_isolation', 'cert'),
-      C('paper', T('全院切紙本', 'Take the whole hospital to paper', '全院を紙の運用に切り替える'), T('不會被打個措手不及。四十一臺刀裡，大概延二十臺。', 'No being caught unprepared. Of forty-one operations, perhaps twenty are postponed.', '不意打ちを食うことはない。41件の手術のうち、おそらく20件が延期になる。'), 'harm+5 trust-2 sys:his:downtime flag:paper_mode', 'downtime'),
+      C('paper', T('全院切紙本', 'Take the whole hospital to paper', '全院を紙の運用に切り替える'), T('不會被打個措手不及。四十一台刀裡，大概延二十台。', 'No being caught unprepared. Of forty-one operations, perhaps twenty are postponed.', '不意打ちを食うことはない。41件の手術のうち、おそらく20件が延期になる。'), 'harm+5 trust-2 sys:his:downtime flag:paper_mode', 'downtime'),
       C('carry', T('照常運作，備妥停機手冊', 'Carry on, with the downtime binders ready', '通常運用を続け、ダウンタイム手順書を用意しておく'), T('沒有證據就不關。手冊上次演練是三年前。', 'No shutdown without evidence. The binders were last rehearsed three years ago.', '証拠がなければ止めない。手順書の最後の訓練は3年前だ。'), 'morale+1 flag:carried_on'),
     ]),
   EV('ransom', 2, ['h'], 'both', 'su', { note: 'Variant H only. Day 4-5: the note. Grants ev.h.01.', day: [4, 5] },
@@ -232,7 +232,7 @@ export const EVENTS_EARLY = [
       'Three local leaders have closed their schools in one morning, "just in case". The minister: "They ask why we do not follow. If we do not, we do not care about children. If we do, we have confirmed it."',
       '3人の自治体首長が、同じ午前のうちに休校を発表した。「念のため」だという。部長が言う。「なぜ我々が追随しないのかと問われています。追随しなければ、子どものことを考えていないことになる。追随すれば、確認したことになります」'),
     [
-      C('criteria', T('不跟進；公布「停課需要什麼條件」，並說明目前一項都沒有達到', 'Do not follow; publish the criteria for closing schools and say that none is met at present', '追随しない。「休校に必要な条件」を公表し、現時点で一つも満たされていないと説明する'), T('給地方一個可以下臺的臺階，也給自己一條日後要守的線。', 'Gives local leaders a way to climb down, and yourself a line you must keep to later.', '自治体に引き下がるための足場を与える。同時に、あなた自身が後で守らねばならない一線にもなる。'), 'cred+3 trust+1 pc-3 flag:criteria_published', 'holding'),
+      C('criteria', T('不跟進；公布「停課需要什麼條件」，並說明目前一項都沒有達到', 'Do not follow; publish the criteria for closing schools and say that none is met at present', '追随しない。「休校に必要な条件」を公表し、現時点で一つも満たされていないと説明する'), T('給地方一個可以下台的台階，也給自己一條日後要守的線。', 'Gives local leaders a way to climb down, and yourself a line you must keep to later.', '自治体に引き下がるための足場を与える。同時に、あなた自身が後で守らねばならない一線にもなる。'), 'cred+3 trust+1 pc-3 flag:criteria_published', 'holding'),
       C('follow', T('全國一致停課一週', 'Close schools nationwide for a week, for consistency', '全国一律で1週間の休校とする'), T('一致。也就是由你來確認。', 'Consistent. Which is to say, the confirmation comes from you.', '足並みは揃う。つまり、確認するのはあなただ。'), 'say:confirm:0.7 panic+10 trust+1 flag:lockdown flag:schools_closed', 'lockdown'),
       C('order', T('要求地方撤回', 'Tell the local leaders to reverse it', '自治体に撤回を求める'), T('你有這個權限嗎？有的話，值不值得為這件事用？', 'Have you the authority? If so, is this what to spend it on?', 'あなたにその権限はあるのか。あるとして、この件に使う価値はあるのか。'), 'pc-8 trust-3 cred-1 flag:centre_local_clash'),
     ]),

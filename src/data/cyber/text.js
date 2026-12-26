@@ -64,7 +64,7 @@ const METER_NAMES = {
   pc: T('政治資本', 'Political capital', '政治資本'), morale: T('團隊士氣', 'Team morale', 'チームの士気'),
 };
 const CAT_NAMES = {
-  verify: T('查證', 'Verify', '確認する'), operate: T('維持運作', 'Keep it running', '運用を保つ'), platform: T('平臺與法規', 'Platforms and law', 'プラットフォームと法'),
+  verify: T('查證', 'Verify', '確認する'), operate: T('維持運作', 'Keep it running', '運用を保つ'), platform: T('平台與法規', 'Platforms and law', 'プラットフォームと法'),
   speak: T('對外說明', 'Speak', '発信する'), heavy: T('重大處置', 'Heavy measures', '重い措置'),
 };
 const STANCE_NAMES = {

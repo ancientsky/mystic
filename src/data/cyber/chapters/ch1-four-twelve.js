@@ -5,7 +5,7 @@ import { T, ch, scene, deduce, ending, doc, table, timeline } from '../helpers.j
 export default {
   id: 'cf.ph-01-four-twelve',
   kind: 'mystery',
-  era: { year: 2033, place: T('臺北', 'Taipei', '台北'), lat: 25.04, lon: 121.56 },
+  era: { year: 2033, place: T('台北', 'Taipei', '台北'), lat: 25.04, lon: 121.56 },
   title: T('四點十二分', '04:12', '午前4時12分'),
   subtitle: T('幽靈疫情・序章', 'PHANTOM OUTBREAK: Prologue', '幻影のアウトブレイク・序章'),
   teaser: T('一則警報出現在兩個真的網站上。兩個機關都說：不是我們發的。離晨間新聞還有三個小時，你得決定第一句話怎麼說。',
@@ -19,7 +19,7 @@ export default {
   start: 'n.buzz',
   nodes: {
     'n.buzz': scene(
-      T('手機在值班室的桌上震了一下。是輿情監測的自動通知：「關鍵字『出血性肺炎』聲量異常。」\n\n你點進去。第一則結果不是貼文，是一個網址。你認得那個網址。那是國際衛生機關的疫情公告頁。標題：「不明出血性肺炎——臺灣中部」。發布時間：四點十二分。現在是四點十四分。',
+      T('手機在值班室的桌上震了一下。是輿情監測的自動通知：「關鍵字『出血性肺炎』聲量異常。」\n\n你點進去。第一則結果不是貼文，是一個網址。你認得那個網址。那是國際衛生機關的疫情公告頁。標題：「不明出血性肺炎——台灣中部」。發布時間：四點十二分。現在是四點十四分。',
         'The telephone shivers once on the duty-room desk. An automatic notice from media monitoring: "Abnormal volume for keyword \'haemorrhagic pneumonia\'."\n\nYou open it. The first result is not a post but a web address, one you know: the outbreak-news page of the international health agency. Headline: "Unexplained haemorrhagic pneumonia: central Taiwan". Published 04:12. It is now 04:14.',
         '当直室の机の上で、携帯が一度震えた。世論モニタリングの自動通知だ。「キーワード『出血性肺炎』の声量が異常」。\n\n開いてみる。最初の結果は投稿ではなく、URLだった。見覚えのあるURLだ。国際保健機関の流行情報ページ。見出しは「原因不明の出血性肺炎——台湾中部」。公開時刻は午前4時12分。今は4時14分だ。'),
       [
@@ -59,7 +59,7 @@ export default {
         '呼び出し音が6回鳴った。\n\n「アールトです」。はっきりした声だ。向こうは夜の9時過ぎである。\n\nあなたは見出しを読み上げた。電話の向こうが、4秒ほど沈黙した。\n\n「今、そのページを見ています。私の名前があります」。彼はゆっくりと言った。「私は書いていません。今夜、我々は何も公開していません」'),
       [
         ch('down', 'n.takedown-q', T('「你們可以把它拿掉嗎？」', '"Can you take it down?"', '「取り下げられますか」'), { cost: { time: 1 } }),
-        ch('see', 'n.takedown-q', T('「你那邊的後臺，看得到是誰上的稿嗎？」', '"From your side, can you see who published it?"', '「そちらの管理画面で、誰が公開したか分かりますか」'), { cost: { time: 1 }, points: 2 }),
+        ch('see', 'n.takedown-q', T('「你那邊的後台，看得到是誰上的稿嗎？」', '"From your side, can you see who published it?"', '「そちらの管理画面で、誰が公開したか分かりますか」'), { cost: { time: 1 }, points: 2 }),
       ], { mood: 'tension', speaker: T('亨利克・阿爾托', 'Henrik Aalto', 'ヘンリク・アールト'), show: ['x.log'] }),
     'n.takedown-q': scene(
       T('「拿得掉。」阿爾托說。「但是你想一下拿掉之後的樣子。那個網址會變成一片空白，而截圖已經在外面了。大家會看到：有一則警報，然後它被刪了。」\n\n他停了一下。\n\n「留著加註也不好。那等於讓它繼續掛在我們的名字底下。而且老實說——現在那個網站上講的任何話，包括『本頁有誤』，都沒有人應該相信。」',
@@ -83,9 +83,9 @@ export default {
         ['b', T('中部沒有這樣的病人', 'There are no such patients in central Taiwan', '中部にそのような患者はいない')],
         ['c', T('有外部駭客入侵了兩個網站', 'Outside hackers broke into both websites', '外部のハッカーが両サイトに侵入した')],
         ['d', T('截圖已經在通訊群組裡流傳', 'Screenshots are already circulating in messaging groups', 'スクリーンショットがすでにメッセージグループで出回っている')],
-        ['e', T('這是針對臺灣的攻擊', 'This is an attack aimed at Taiwan', 'これは台湾を狙った攻撃である')]],
+        ['e', T('這是針對台灣的攻擊', 'This is an attack aimed at Taiwan', 'これは台湾を狙った攻撃である')]],
       ['a', 'd'],
-      T('你知道的只有兩件：兩位值班人員親口說「不是我們發的」；以及輿情系統顯示截圖正在擴散。其他三項都還不是事實。「沒有病人」沒有人去問過醫院；「外部入侵」資安報告寫的是途徑調查中、信心低；「針對臺灣」是推測。接下來幾個小時最危險的事，就是把第二類當成第一類說出口。',
+      T('你知道的只有兩件：兩位值班人員親口說「不是我們發的」；以及輿情系統顯示截圖正在擴散。其他三項都還不是事實。「沒有病人」沒有人去問過醫院；「外部入侵」資安報告寫的是途徑調查中、信心低；「針對台灣」是推測。接下來幾個小時最危險的事，就是把第二類當成第一類說出口。',
         'You know two things only: two duty officers have told you by voice "we did not issue it", and monitoring shows the screenshots spreading. The other three are not yet facts. Nobody has asked the hospitals whether there are patients; the cyber report says the route is under investigation, confidence low; "aimed at Taiwan" is conjecture. The most dangerous thing in the next few hours is to say aloud something of the second kind as though it were of the first.',
         '知っていることは二つだけだ。当直者2人が自分の声で「我々は出していない」と言ったこと。そして、モニタリング上でスクリーンショットが拡散していること。残りの三つは、まだ事実ではない。「患者はいない」については、誰も病院に尋ねていない。「外部からの侵入」について、サイバー報告は経路調査中・確度低としている。「台湾を狙った」は推測である。この先数時間で最も危険なのは、後者の類いを、前者の類いであるかのように口にすることだ。'),
       'n.screens'),
@@ -169,7 +169,7 @@ export default {
       [['cyb.trust', 3], ['cyb.cred', 1], ['say.deny', 0.95], ['nar.counter', 0.4], ['flag.first_word_deny', 1], ['flag.web_assumed', 1], ['sys.web.assume', 1]]),
     'n.e-silent': ending('e.ph1-silent', 'grim',
       T('三個小時', 'Three Hours', '3時間'),
-      T('你沒有說錯任何話。你什麼都沒有說。\n\n從四點十二分到七點三十分，關於這件事，全世界只有一個聲音在講，而那個聲音不是你的。等你八點站上講臺，你面對的已經不是「有一則假警報」，而是「政府沉默了三個小時之後終於出面」。\n\n第一句話會被記住。你的第一句話，是別人替你說的。',
+      T('你沒有說錯任何話。你什麼都沒有說。\n\n從四點十二分到七點三十分，關於這件事，全世界只有一個聲音在講，而那個聲音不是你的。等你八點站上講台，你面對的已經不是「有一則假警報」，而是「政府沉默了三個小時之後終於出面」。\n\n第一句話會被記住。你的第一句話，是別人替你說的。',
         'You said nothing untrue. You said nothing at all.\n\nFrom 04:12 to 07:30 one voice alone in the world was speaking about this, and it was not yours. When you stand at the lectern at eight, what faces you is no longer "there has been a false alert" but "after three hours of silence the government finally appears".\n\nThe first word is the one remembered. Yours was spoken for you by somebody else.',
         'あなたは一言も誤ったことを言わなかった。何も、言わなかった。\n\n4時12分から7時30分まで、この件について語っていた声は世界に一つしかなく、それはあなたの声ではなかった。8時に演台に立った時、あなたが向き合うのはもはや「偽警報が出た」ではない。「3時間の沈黙の末、政府がようやく姿を見せた」だ。\n\n覚えられるのは最初のひとことだ。あなたの最初のひとことは、他の誰かが代わりに語った。'),
       [['cyb.cred', -4], ['cyb.panic', 8], ['say.silent', 0.5], ['flag.slow_first_word', 1], ['flag.alert_stood_6h', 1]]),
@@ -177,7 +177,7 @@ export default {
   exhibits: {
     'x.page': doc(
       T('假警報頁面（04:14 擷取）', 'The false alert page (captured 04:14)', '偽警報のページ（午前4時14分取得）'),
-      T('【疫情公告】不明出血性肺炎——臺灣中部\n\n事件編號：2033-E-0417　發布：04:12\n\n該國衛生主管機關業已通報，中部某醫學中心自十月三十日起收治十二名不明原因出血性肺炎病例，其中五名死亡。患者自述高燒、咳血，並於四十八小時內出現「視野起白霧」之情形。初步檢驗排除已知病原。\n\n本機關感謝該國衛生主管機關之迅速通報，並將持續提供疫情情形之更新。\n\n值班官：H. Aalto\n\n（頁面網址、憑證與版型均與該機關正式公告相同。頁尾列有「媒體查詢」信箱與電話。）',
+      T('【疫情公告】不明出血性肺炎——台灣中部\n\n事件編號：2033-E-0417　發布：04:12\n\n該國衛生主管機關業已通報，中部某醫學中心自十月三十日起收治十二名不明原因出血性肺炎病例，其中五名死亡。患者自述高燒、咳血，並於四十八小時內出現「視野起白霧」之情形。初步檢驗排除已知病原。\n\n本機關感謝該國衛生主管機關之迅速通報，並將持續提供疫情情形之更新。\n\n值班官：H. Aalto\n\n（頁面網址、憑證與版型均與該機關正式公告相同。頁尾列有「媒體查詢」信箱與電話。）',
         '[Outbreak notice] Unexplained haemorrhagic pneumonia: central Taiwan\n\nEvent number 2033-E-0417. Published 04:12.\n\nThe national health authority has notified twelve cases of unexplained haemorrhagic pneumonia admitted to a medical centre in central Taiwan since 30 October, of whom five have died. Patients report high fever and coughing blood and, within forty-eight hours, "a white fog across the field of vision". Preliminary testing excludes known agents.\n\nThis agency thanks the national health authority for its prompt notification and will continue to provide updates on the situation.\n\nDuty officer: H. Aalto\n\n(The address, certificate and layout are identical to the agency\'s genuine notices. The footer gives a "media enquiries" mailbox and telephone number.)',
         '【流行情報】原因不明の出血性肺炎——台湾中部\n\n事象番号：2033-E-0417　公開：午前4時12分\n\n当該国保健当局からの通報によれば、中部のある医療センターで10月30日以降、原因不明の出血性肺炎12例が入院し、うち5例が死亡した。患者は高熱と喀血を訴え、48時間以内に「視界に白い霧がかかる」状態を呈する。初期検査で既知の病原体は否定された。\n\n当機関は当該国保健当局の迅速な通報に感謝し、引き続き状況の更新を提供する。\n\n当直官：H. Aalto\n\n（ページのURL、証明書、体裁は、同機関の正規の告知と同一。フッターに「報道関係問い合わせ」のメールアドレスと電話番号の記載あり。）')),
     'x.log': timeline(

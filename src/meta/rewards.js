@@ -53,7 +53,7 @@ export function createRewards(app, { live, setLive, isMeme = () => false }) {
     paint(); views.add(paint); return { el, update: paint, destroy() { views.delete(paint); } };
   }
   app.bus?.on('game:day', ({ view }) => day(view));
-  setInterval(() => { if (!app.session || !goals) return; flush(); if (auto && !isMeme() && calm() && goals.halfTimeDue(app.game?.stats?.().playSeconds ?? 0)) halfTime(); }, 3000);
+  setInterval(() => { if (!app.session || !goals) return; flush(); if (auto && !isMeme() && calm() && !app.game?.crowded?.() && goals.halfTimeDue(app.game?.stats?.().playSeconds ?? 0)) halfTime(); }, 3000);
   const api = {
     goals: { current: (view) => { if (view) day(view); return goals ? goals.current() : []; }, done: () => goals?.state.done ?? 0, widget },
     xp: { award: (o) => G().award(o), pending: () => goals?.state.queue.length ?? 0, bank: () => goals?.state.bank ?? 0, flush },

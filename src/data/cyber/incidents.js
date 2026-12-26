@@ -38,7 +38,7 @@ export const INCIDENTS = [
   I('account-post', 4, 4, ['social'], N('attack', 'organic', 'organic', 'organic', 'organic', 'organic', 'attack', 'organic'),
     ['lv.callback', 'lv.platform-channel', 'lv.auth', 'lv.hold'], 'cred+2 fog-3', 'cred-6 panic+8 flag:fake_confirmation_stood',
     T('一則「官方確認」貼文', 'A post of "official confirmation"', '「公式確認」の投稿'),
-    T('一則看起來出自官方帳號的貼文寫著：「已確認境內首例。」帳號名稱、頭像、藍勾勾都對。小編說她沒有發。平臺聯絡窗口：「正在確認這是帳號遭登入，還是相似帳號。四十分鐘內回覆。」',
+    T('一則看起來出自官方帳號的貼文寫著：「已確認境內首例。」帳號名稱、頭像、藍勾勾都對。小編說她沒有發。平台聯絡窗口：「正在確認這是帳號遭登入，還是相似帳號。四十分鐘內回覆。」',
       'A post that appears to come from the official account reads: "First domestic case confirmed." Name, avatar and verification mark are all correct. The social-media officer says she did not post it. Platform liaison: "We are establishing whether the account was entered or this is a lookalike. Reply within forty minutes."',
       '公式アカウントからと見える投稿がある。「国内初の症例を確認」。名称もアイコンも認証マークも正しい。SNS担当者は投稿していないと言う。プラットフォームの連絡窓口は「アカウントへの不正ログインか、類似アカウントかを確認中。40分以内に回答する」とする。'),
     T('四十分鐘，在這種時候是很長的時間。', 'Forty minutes is a long time on a night like this.', 'こういう夜の40分は、長い。')),

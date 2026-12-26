@@ -35,6 +35,10 @@ const S = {
   'pace.ui.closing': ['結案作業中', 'Closing the mission', '終結処理中'],
   'pace.ui.result': ['結果', 'Outcome', '結果'],
   'pace.ui.toResult': ['查看成績與能力積分', 'See your result and ability scores', '成績と能力スコアを見る'],
+  'pace.ui.incoming': ['有一件事要請你決定', 'Something needs your decision', '判断の必要な案件があります'],
+  'pace.ui.incomingWhy': ['你剛接連處理了兩件事，幕僚先擋在門口，讓你喘口氣。時間暫停，你可以先下別的指令。', 'You have just dealt with two things in a row, so staff are holding this one at the door for a moment. Time is held; you can give other orders meanwhile.', '続けて二件対応したので、スタッフが入口で少し止めています。時間は止まっています。その間に他の指示を出せます。'],
+  'pace.ui.incomingIn': ['{n} 秒後送進來', 'coming in {n} s', '{n} 秒後に届きます'],
+  'pace.ui.incomingNow': ['現在就看', 'Bring it in now', '今すぐ見る'],
   'pace.ui.slowed': ['決定來得太密，時間已回到 1×。', 'Decisions are coming thick and fast: time is back to 1×.', '判断が立て続けです。時間を 1× に戻しました。'],
   'pace.keys.now': ['現在可以做什麼', 'What can I do now?', '今できること'],
 };

@@ -42,26 +42,7 @@ test('the default commander name is shown in the current language, whatever an o
 
 test('Traditional Chinese text writes 台, not 臺', (ctx) => {
   // Files of other owners that still have it, with their counts. The numbers may only go down; remove a line at zero.
-  const PENDING = {
-    'src/data/cyber/cast.js': 2,
-    'src/data/cyber/chapters/ch1-four-twelve.js': 7,
-    'src/data/cyber/chapters/ch2-no-memory.js': 5,
-    'src/data/cyber/chapters/ch3-twelve-doors.js': 3,
-    'src/data/cyber/chapters/ch4-paper-night.js': 2,
-    'src/data/cyber/chapters/ch5-chain-of-custody.js': 2,
-    'src/data/cyber/chapters/ch6-chorus.js': 23,
-    'src/data/cyber/chapters/ch7-two-oclock.js': 16,
-    'src/data/cyber/events-early.js': 6,
-    'src/data/cyber/events-late.js': 1,
-    'src/data/cyber/events-taiwan.js': 8,
-    'src/data/cyber/evidence.js': 6,
-    'src/data/cyber/incidents.js': 1,
-    'src/data/cyber/levers.js': 2,
-    'src/data/cyber/text.js': 1,
-    'src/data/cyber/variants.js': 1,
-    'src/data/taiwan/factcheck.js': 1,
-    'src/i18n/locales/zh-TW/sim.js': 1,
-  };
+  const PENDING = {};
   const bad = []; const left = [];
   for (const f of [...files('src', /\.js$/), ...files('assets/geo', /\.json$/), 'index.html', 'manifest.webmanifest']) {
     const n = read(f).split('臺').length - 1; if (!n) continue;

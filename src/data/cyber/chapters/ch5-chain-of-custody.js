@@ -12,7 +12,7 @@ export default {
   id: 'cf.ph-05-chain-of-custody',
   kind: 'mystery',
   structure: 'gate',
-  era: { year: 2033, place: T('臺北昆陽', 'Kunyang, Taipei', '台北・昆陽'), lat: 25.05, lon: 121.59 },
+  era: { year: 2033, place: T('台北昆陽', 'Kunyang, Taipei', '台北・昆陽'), lat: 25.05, lon: 121.59 },
   title: T('監管鏈', 'Chain of Custody', '管理の連鎖'),
   subtitle: T('幽靈疫情・第三幕', 'PHANTOM OUTBREAK: Act III', '幻影のアウトブレイク・第三幕'),
   teaser: T('一份檢驗結果有三層：手寫的工作單、儀器自己吐出來的數字、系統裡的報告。平常沒有人分開看。今晚你得決定要不要分開看。',
@@ -97,7 +97,7 @@ export default {
         '今夜の12本は、3層とも一致した。陰性だ。\n\nだが、紙をすべて出したついでに、先週、彰化から通常の経路で届いた一群も照合してみた。\n\n紙の受領記録：検体12本、午後4時10分に署名のうえ受領。\nシステムの報告：陰性12件、発行時刻は午後3時48分。\n\n報告の方が、検体より22分早く届いている。\n\nあなたは検査技師に、その一群の保存検体を冷凍庫から出させ、今夜、システムにつながずに手作業でやり直させた。午前4時、結果がワークシートに書き込まれた。12本中9本で、汎コロナウイルスの反応にシグナルがある。'),
       'n.d-report', { mood: 'crisis', show: ['x.layers-d'] }),
     'n.l-c': scene(
-      T('三層一致。但結果不是你預期的。\n\n十二支裡，八支陰性。四支：A型流感陽性，亞型H5。\n\n你請醫檢師換一臺儀器、換一批試劑，重做那四支。一樣。\n\n你拿起市話，打給指揮中心的值班專線，把結果一個字一個字唸出來，請對方複誦兩次。然後你把洪郁婷叫醒。她在會客室的沙發上睡著了，外套都沒脫。\n\n「那四支是哪裡採的？」\n\n她看了一眼編號。「海邊那一戶。和電宰場的兩個同事。」',
+      T('三層一致。但結果不是你預期的。\n\n十二支裡，八支陰性。四支：A型流感陽性，亞型H5。\n\n你請醫檢師換一台儀器、換一批試劑，重做那四支。一樣。\n\n你拿起市話，打給指揮中心的值班專線，把結果一個字一個字唸出來，請對方複誦兩次。然後你把洪郁婷叫醒。她在會客室的沙發上睡著了，外套都沒脫。\n\n「那四支是哪裡採的？」\n\n她看了一眼編號。「海邊那一戶。和電宰場的兩個同事。」',
         'The three layers agree. But the result is not what you expected.\n\nOf the twelve, eight are negative. Four: influenza A positive, subtype H5.\n\nYou have the technologist repeat those four on another instrument with another lot of reagent. The same.\n\nYou take up the landline, ring the command centre\'s duty number, read the result out word by word and have it read back twice. Then you wake Hung Yu-ting. She has fallen asleep on the sofa in the visitors\' room with her coat still on.\n\n"Where were those four taken?"\n\nShe glances at the numbers. "The household on the coast. And two of his workmates from the poultry plant."',
         '3層は一致した。だが結果は、あなたの予想していたものではなかった。\n\n12本のうち、8本は陰性。4本は、A型インフルエンザ陽性、亜型はH5。\n\nあなたは検査技師に、機器を替え、試薬のロットを替えて、その4本をやり直させた。同じだった。\n\nあなたは固定電話を取り、指揮センターの当直回線にかけ、結果を一語ずつ読み上げ、相手に2度復唱させた。それから洪郁婷を起こした。彼女は応接室のソファで、上着も脱がずに眠り込んでいた。\n\n「この4本は、どこで採ったもの？」\n\n彼女は番号を一目見た。「海辺のあの家です。それと、食鳥処理場の同僚が二人」'),
       'n.d-report', { mood: 'crisis', show: ['x.layers-c'] }),

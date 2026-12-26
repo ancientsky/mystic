@@ -220,6 +220,7 @@ html.egg-cursor-megaphone .hud { cursor: url("data:image/svg+xml,%3Csvg xmlns='h
 
 /* ---- easter eggs (Taiwan): a card for the moment, then a place on the desk shelf. Optional, never in the way. */
 .egg-shelf { position: fixed; left: 1.1rem; bottom: 5.6rem; z-index: 40; display: flex; align-items: flex-end; gap: .35rem; pointer-events: none; }
+.egg-shelf[hidden] { display: none; }
 .egg-shelf .egg-item { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: .5rem; background: rgb(7 12 23 / .72); border: 1px solid rgb(255 255 255 / .12); animation: film-rise 600ms var(--film-ease) backwards; }
 .egg-led { pointer-events: auto; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
 .egg-led::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: #58c27a; box-shadow: 0 0 .5rem rgb(88 194 122 / .8); }

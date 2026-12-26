@@ -31,7 +31,8 @@ function chapterEnding(caseDef, vars, last) {
 /**
  * Play a campaign to its end (or to `stopDay`).
  *   o: { id, options, seed, world, profile, delegate (bool: decline optional chapters), careless (bool), stopDay, save (a
- *        save produced by an earlier call: continue from it), during(api) called once per day }
+ *        save produced by an earlier call: continue from it), during(api) called once per day,
+ *        meter (tests/pacing/story-meter.mjs: { bind, day, screen, scene } — a virtual clock for the pacing meter) }
  * → { finished, result, model, save(), record, plugin, host, days }
  */
 export async function playHeadless(o) {
@@ -53,19 +54,20 @@ export async function playHeadless(o) {
   const clock = { fraction: () => frac, pause() {}, resume() {}, setSpeed() {}, getSpeed: () => 1, setSecondsPerDay: (s) => { pace = s; return s; }, keepFraction() {}, secondsPerDay: () => pace };
   const hud = new Proxy({}, { get: (t, k) => (k === 'feed' ? (e) => record.logs.push(e) : () => undefined) });
   const present = {
-    beat: async (a, b) => { record.beats.push(b); }, titleCard: async (a, c) => { record.titles.push(c); },
-    card: async (a, c) => { record.cards.push(c); const acts = c.actions || []; return (acts.find((x) => x.primary) || acts[acts.length - 1] || { id: 'ok' }).id; },
+    beat: async (a, b) => { record.beats.push(b); o.meter?.scene('beat'); }, titleCard: async (a, c) => { record.titles.push(c); o.meter?.scene('title'); },
+    card: async (a, c) => { record.cards.push(c); o.meter?.screen('card'); const acts = c.actions || []; return (acts.find((x) => x.primary) || acts[acts.length - 1] || { id: 'ok' }).id; },
     takeOrDelegate: async (a, c) => { const pick = o.delegate ? 'delegate' : 'take'; if (o.delegate) record.cards.push({ skipNote: c.skipNote }); return pick; },
   };
-  const casefile = async () => ({ playCaseFile: async (a, caseDef, opts) => { record.chapters.push(caseDef.id); return chapterEnding(caseDef, opts.vars, o.careless); } });
+  const casefile = async () => ({ playCaseFile: async (a, caseDef, opts) => { record.chapters.push(caseDef.id); o.meter?.screen('case'); return chapterEnding(caseDef, opts.vars, o.careless); } });
   async function runDecisions() {
     for (let n = 0; n < 20 && view.pendingDecisions.length; n++) {
-      const d = view.pendingDecisions[0]; const open = d.choices.filter((c) => c.available); const pick = (o.careless ? open[open.length - 1] : open[0]) || d.choices[0];
+      const d = view.pendingDecisions[0]; o.meter?.screen('decision', d); const open = d.choices.filter((c) => c.available); const pick = (o.careless ? open[open.length - 1] : open[0]) || d.choices[0];
       const r = sim.resolveDecision(state, world, d.id, pick.id); record.decisions++; sync();
       if (r.ok) host.decision(d.eventId, pick.id, d); else break;
     }
   }
-  async function fastForward(toDay) { for (let n = 0; n < 400 && view.day < toDay && !view.pendingDecisions.length && !finished; n++) { const before = view.day; step(); if (view.day === before) break; if (view.ended) break; } return view.day; }
+  let ff = false;
+  async function fastForward(toDay) { ff = true; for (let n = 0; n < 400 && view.day < toDay && !view.pendingDecisions.length && !finished; n++) { const before = view.day; step(); if (view.day === before) break; if (view.ended) break; } ff = false; return view.day; }
   const host = createCampaignHost({
     app, plugin, desc: { id: o.id, options: block?.options || o.options || {}, marks: block?.marks || {}, hourOffset: block?.hourOffset || 0 }, sim, world, clock, hud, enqueue, config: cfg,
     render: { setOffset() {}, setInteractive() {} }, audio: {}, log: { add: (e) => e },
@@ -76,12 +78,14 @@ export async function playHeadless(o) {
   });
   function step() {
     if (view.ended) { host.hours(); host.day(carry.splice(0)); sync(); return; }
-    sim.step(state, world); sync();
+    const stepped = sim.step(state, world); sync();
+    if (stepped && !ff) o.meter?.day({ events: carry, secondsPerDay: pace });   // a fast-forward is not play
     frac = 0; host.hours();
     if (host.day(carry.splice(0))) sync();
   }
   // the plugin's debrief presenter is replaced: the model is what a test wants to see
   plugin.onEnd = async () => ({ handled: true, next: 'title' });
+  o.meter?.bind({ state, world, plugin, view: () => view });
   enqueue(async () => { host.start(!!o.save); sync(); });
   let guard = 0;
   while (!finished && guard++ < 5000) {

@@ -11,7 +11,7 @@ const N = 'national';
 export const EVENTS_TAIWAN = [
   TW('tw-three-am', 1, 'all', N, 'hung', { note: 'Day 0-1, 03:00-06:00. Whom to wake.', day: [0, 1] },
     T('凌晨三點的電話樹', 'The telephone tree at three in the morning', '午前3時の電話連絡網'),
-    T('假警報寫的是「中部某醫學中心」。中區管制中心的值班人員是洪郁婷。她手上有一張護貝的卡片：臺中、彰化、南投三個衛生局疾管科長的手機。「我現在打，他們會接。但是我只能說：有一則警報，我們不知道是不是真的。這樣叫人起床，可以嗎？」',
+    T('假警報寫的是「中部某醫學中心」。中區管制中心的值班人員是洪郁婷。她手上有一張護貝的卡片：台中、彰化、南投三個衛生局疾管科長的手機。「我現在打，他們會接。但是我只能說：有一則警報，我們不知道是不是真的。這樣叫人起床，可以嗎？」',
       'The false alert names "a medical centre in central Taiwan". On duty at the Central Regional Center is Hung Yu-ting. She holds a laminated card: the mobile numbers of the disease-control section chiefs of Taichung, Changhua and Nantou health bureaus. "If I ring now they will answer. All I can say is: there is an alert and we do not know whether it is real. May I wake people for that?"',
       '偽警報には「中部のある医療センター」とある。中区管制センターの当直は洪郁婷だ。手元にはラミネート加工のカードがある。台中、彰化、南投の3保健局の疾病管制課長の携帯番号だ。「今かければ、出てくれます。ただ、言えるのはこれだけです。警報が一件あり、本物かどうか分からない。それで人を起こしても、いいでしょうか」'),
     [
@@ -75,7 +75,7 @@ export const EVENTS_TAIWAN = [
       'The mayor of a special municipality says in a live stream: "This city has identified three suspected cases. The city is acting ahead of events and calls on the central government not to conceal." The city\'s health-bureau chief rings afterwards, voice low: "Those three are reports in the system. We have not been to see them yet. I could not stop it."',
       'ある直轄市の市長が、ライブ配信で述べた。「本市は疑い例3人を把握しました。市は先手を打って対応しています。中央には隠蔽しないよう求めます」。その後、市の保健局長が低い声で電話してきた。「あの3件はシステム上の届出です。まだ見に行っていません。止められませんでした」'),
     [
-      C('joint', T('今天就和市府聯合查訪那三名個案，結果由市長與你一起說明', 'Visit the three cases jointly with the city today; the mayor and you announce the findings together', '今日のうちに市と合同でその3例を訪問し、結果は市長とあなたが並んで説明する'), T('給他一個臺階，也把查證做完。', 'Gives him a way down and gets the verification done.', '市長に引き下がる足場を与え、確認もやり遂げる。'), 'ev:z.01 ev:r.01 fog-4 staff-4 hours+8 pc-2 trust+2 proof+1 flag:centre_local_joint', 'field'),
+      C('joint', T('今天就和市府聯合查訪那三名個案，結果由市長與你一起說明', 'Visit the three cases jointly with the city today; the mayor and you announce the findings together', '今日のうちに市と合同でその3例を訪問し、結果は市長とあなたが並んで説明する'), T('給他一個台階，也把查證做完。', 'Gives him a way down and gets the verification done.', '市長に引き下がる足場を与え、確認もやり遂げる。'), 'ev:z.01 ev:r.01 fog-4 staff-4 hours+8 pc-2 trust+2 proof+1 flag:centre_local_joint', 'field'),
       C('rebut', T('記者會上直接更正：「那三例尚未查證。」', 'Correct it flatly at the press conference: "Those three are unverified."', '記者会見で率直に訂正する。「その3例は未確認です」'), T('事實如此。隔天的新聞是「中央地方不同調」。', 'That is the fact. The next day\'s story is "centre and city at odds".', '事実そのとおりだ。翌日のニュースは「中央と自治体の足並み乱れる」になる。'), 'cred+1 trust-3 pc-4 panic+3 flag:centre_local_clash'),
       C('silent', T('不回應，私下請市衛生局盡快去看', 'Do not respond; ask the city bureau privately to visit soon', '反応はせず、内々に市の保健局へ早期の訪問を求める'), T('不吵架。那個「三」會在外面跑兩天。', 'No quarrel. The figure "three" runs loose for two days.', '争いにはならない。「3」という数字は2日間、独り歩きする。'), 'say:silent panic+5 fog-2 staff-2'),
     ]),
@@ -101,7 +101,7 @@ export const EVENTS_TAIWAN = [
     ]),
   TW('tw-pharmacy', 2, 'all', N, 'poison', { note: 'Day 4-6. Community pharmacies and the name-based rationing question.', day: [4, 6] },
     T('藥局門口的隊伍', 'The queue outside the pharmacy', '薬局の前の行列'),
-    T('社區藥局門口開始排隊。藥師公會全聯會理事長：「口罩實名制的系統還在，要不要重新啟動？技術上三天可以。但是指揮官，你一啟動，全臺灣都會想起上一次什麼時候排過這種隊。」',
+    T('社區藥局門口開始排隊。藥師公會全聯會理事長：「口罩實名制的系統還在，要不要重新啟動？技術上三天可以。但是指揮官，你一啟動，全台灣都會想起上一次什麼時候排過這種隊。」',
       'Queues are forming outside community pharmacies. The president of the pharmacists\' federation: "The name-based mask rationing system still exists. Shall we restart it? Technically three days. But Commander, the moment you do, all Taiwan will remember when it last stood in such a queue."',
       '地域の薬局の前に行列ができ始めた。薬剤師会全国連合会の理事長が言う。「マスク実名制のシステムは今も残っています。再稼働しますか。技術的には3日で可能です。ただ指揮官、稼働させた途端、台湾中が、最後にこういう行列に並んだのがいつだったかを思い出します」'),
     [
@@ -130,7 +130,7 @@ export const EVENTS_TAIWAN = [
       C('flu', T('流感季，工廠請病假很正常', 'It is the influenza season; sick leave at a plant is ordinary', 'インフルエンザの季節だ。工場の病欠は珍しくない'), T('是很正常。', 'It is ordinary.', '確かに、珍しくない。'), 'flag:poultry_dismissed'),
     ]),
   TW('tw-kunyang', 3, 'all', N, 'reflab', { note: 'Day 9-12. How the specimens travel to the reference laboratory in Kunyang.', day: [9, 12] },
-    T('檢體怎麼上臺北', 'How the specimens get to Taipei', '検体をどう台北へ運ぶか'),
+    T('檢體怎麼上台北', 'How the specimens get to Taipei', '検体をどう台北へ運ぶか'),
     T('中部採到的檢體要送昆陽。平常走冷鏈物流，系統派車、條碼追蹤、簽收上傳。檢驗中心主任：「物流的追蹤系統也是那家廠商維護的。我不是說它有問題。我是說，我現在沒辦法說它沒問題。」',
       'Specimens taken in the centre must go to the reference laboratory at Kunyang. Ordinarily they travel by cold-chain courier: dispatched by system, tracked by barcode, receipts uploaded. Head of the laboratory: "The courier\'s tracking system is maintained by that same vendor. I do not say there is anything wrong with it. I say that at present I cannot say there is not."',
       '中部で採取した検体は、昆陽の基準検査室へ送らねばならない。普段はコールドチェーン物流に載る。システムで配車し、バーコードで追跡し、受領記録をアップロードする。検査室長が言う。「物流の追跡システムも、あの業者が保守しています。問題があると言っているのではありません。今の私には、問題がないとは言えない、ということです」'),
@@ -186,7 +186,7 @@ export const EVENTS_TAIWAN = [
       '投稿によれば、蘭嶼で「確定患者」が隠されているという。島にあるのは衛生所が一つだけだ。東区管制センターが言う。「電話で確認しました。所長は、そういう患者はいないと言っています。ただ投稿には、この2日以内に撮られた衛生所の入口の写真が付いています。確かめる方法は一つ。人が行くことです。明日の便には席があります。明後日からは北東の季節風で、3日間欠航するかもしれません」'),
     [
       C('fly', T('派一人明天飛過去，可能被困三天', 'Send one officer tomorrow, at the risk of three days stranded', '明日、1人を派遣する。3日間足止めされる恐れがある'), T('三天少一個人。回來的時候帶著一個不會被質疑的答案。', 'One person fewer for three days. They return with an answer nobody can dispute.', '3日間、1人減る。戻る時には、誰にも疑えない答えを携えている。'), 'ev:z.01 staff-4 hours+12 fog-3 cred+3 trust+2 proof+1 flag:island_visited', 'field'),
-      C('voice', T('請衛生所主任與村長一起錄一段說明，由部落廣播與官方帳號同步播', 'Ask the station director and the village chief to record a statement together, broadcast in the community and on official accounts', '衛生所長と村長に連名で説明を録音してもらい、集落の放送と公式アカウントで同時に流す'), T('島上的人認得那兩個聲音。臺灣本島的人不認得。', 'People on the island know those two voices. People on the main island do not.', '島の人々は、その二人の声を知っている。本島の人々は知らない。'), 'nar:counter:0.2 trust+2 staff-1 fog-1 flag:callback_used', 'callback'),
+      C('voice', T('請衛生所主任與村長一起錄一段說明，由部落廣播與官方帳號同步播', 'Ask the station director and the village chief to record a statement together, broadcast in the community and on official accounts', '衛生所長と村長に連名で説明を録音してもらい、集落の放送と公式アカウントで同時に流す'), T('島上的人認得那兩個聲音。台灣本島的人不認得。', 'People on the island know those two voices. People on the main island do not.', '島の人々は、その二人の声を知っている。本島の人々は知らない。'), 'nar:counter:0.2 trust+2 staff-1 fog-1 flag:callback_used', 'callback'),
       C('phone', T('電話問過就夠了', 'The telephone call suffices', '電話での確認で足りる'), T('主任沒有理由說謊。', 'The director has no reason to lie.', '所長に、嘘をつく理由はない。'), 'fog+1 flag:island_phone_only'),
     ]),
   TW('tw-sentinel', 3, 'all', N, 'chang', { note: 'Day 8-11. The sentinel roll-call in one district: messaging group or telephone.', day: [8, 11] },
@@ -201,7 +201,7 @@ export const EVENTS_TAIWAN = [
     ]),
   TW('tw-foreign-wire', 3, 'all', N, 'ko', { note: 'Day 8-12. A foreign wire service is about to run "Taiwan outbreak".', day: [8, 12] },
     T('外電', 'The foreign wire', '外電'),
-    T('柯乃文轉來一則外電草稿：〈臺灣爆發不明出血性肺炎，官方網站一度證實〉。「他們六小時後發。他們引用的是你們網站上那一頁的存檔。我跟他們說那頁有問題，他們說：『那請官方給我們一個可以引用的更正。』」',
+    T('柯乃文轉來一則外電草稿：〈台灣爆發不明出血性肺炎，官方網站一度證實〉。「他們六小時後發。他們引用的是你們網站上那一頁的存檔。我跟他們說那頁有問題，他們說：『那請官方給我們一個可以引用的更正。』」',
       'Ko Nai-wen forwards the draft of a foreign wire story: "Taiwan hit by unexplained haemorrhagic pneumonia; official website briefly confirmed". "They run it in six hours. Their source is an archived copy of that page on your site. I told them the page was unsound. They said: \'Then let the authorities give us a correction we can quote.\'"',
       '柯乃文が、外国通信社の記事の草稿を転送してきた。見出しは「台湾で原因不明の出血性肺炎、公式サイトが一時確認」。「6時間後に配信されます。出典は、そちらのサイトのあのページのアーカイブです。あのページには問題があると伝えたら、こう言われました。『では、引用できる訂正を当局から出してください』」'),
     [
@@ -211,7 +211,7 @@ export const EVENTS_TAIWAN = [
     ]),
   TW('tw-ihr', 3, 'all', N, 'aalto', { note: 'Day 7-9, with inc.intl-message. National-mode counterpart of cev.neighbour: the IHR contact point receives a "confirmation".', day: [7, 9] },
     T('IHR窗口的一封信', 'A message to the IHR contact point', 'IHR窓口に届いた一通'),
-    T('我國IHR聯繫窗口收到一封信，署名是鄰國對口單位的熟人：「確認」一名自臺灣入境旅客檢出同一病原，附檢驗報告。值班同仁：「格式都對。只有一個地方我覺得怪：他平常寫信給我們，開頭不會這麼客氣。」',
+    T('我國IHR聯繫窗口收到一封信，署名是鄰國對口單位的熟人：「確認」一名自台灣入境旅客檢出同一病原，附檢驗報告。值班同仁：「格式都對。只有一個地方我覺得怪：他平常寫信給我們，開頭不會這麼客氣。」',
       'Taiwan\'s IHR contact point receives a message signed by a familiar name at the neighbouring counterpart: it "confirms" the same agent in a traveller arriving from Taiwan, laboratory report attached. The duty officer: "The format is all correct. One thing strikes me as odd. When he writes to us he is not usually so polite at the start."',
       '台湾のIHR連絡窓口に一通の連絡が届いた。署名は、隣国のカウンターパート機関の顔なじみだ。台湾から入国した旅行者に同じ病原体を「確認」したとあり、検査報告書が添付されている。当直の職員が言う。「書式はすべて正しいです。ただ一つだけ、引っかかります。彼は普段、私たちへの連絡をこんなに丁寧な書き出しでは始めません」'),
     [
@@ -231,7 +231,7 @@ export const EVENTS_TAIWAN = [
     ]),
   TW('tw-day56', 5, 'all', N, 'hung', { note: 'Day 56. National-mode framing of cev.day-56: the call comes through the regional centre.', day: [56, 56] },
     T('桃園的電話', 'The call from Taoyuan', '桃園からの電話'),
-    T('清晨六點四十分。北區管制中心值班人員：「機場檢疫站通報，同班機三名旅客發燒合併肺炎。檢疫官說，他覺得這次不一樣。」你聽過這種句子。洪郁婷剛好在臺北開會，她說：「我開車過去，四十分鐘。要我去看嗎？」',
+    T('清晨六點四十分。北區管制中心值班人員：「機場檢疫站通報，同班機三名旅客發燒合併肺炎。檢疫官說，他覺得這次不一樣。」你聽過這種句子。洪郁婷剛好在台北開會，她說：「我開車過去，四十分鐘。要我去看嗎？」',
       'Six-forty in the morning. The duty officer of the Northern Regional Center: "The airport quarantine station reports three travellers from one flight with fever and pneumonia. The quarantine officer says he thinks this one is different." You have heard sentences like that. Hung Yu-ting happens to be in Taipei for a meeting. "I can drive there in forty minutes. Shall I go and look?"',
       '午前6時40分。北区管制センターの当直が言う。「空港検疫所からの報告です。同じ便の旅行者3人に発熱と肺炎。検疫官は、今回は違う気がする、と言っています」。あなたは、この種の文を聞いたことがある。洪郁婷はちょうど会議で台北に来ている。「車で40分です。見に行きましょうか」'),
     [

@@ -4,7 +4,7 @@ import { T } from '../ui/kit/dom.js';
 import { cleanCampaign, plainJson } from './save.js';
 
 const sleep = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
-const CONTROLLER_KEYS = ['campaign', 'commander', 'daily'];
+const CONTROLLER_KEYS = ['campaign', 'commander', 'daily', 'seedTyped'];
 
 /** Config keys that belong to the controller, never to the sim. */
 export function simConfigOf(config) { const c = { ...(config || {}) }; for (const k of CONTROLLER_KEYS) delete c[k]; return c; }
@@ -41,6 +41,9 @@ export async function resolveCampaign(app, { given, desc, seed }) {
  */
 export function createCampaignHost(deps) {
   const { app, plugin, desc, sim, world, clock, hud, enqueue } = deps;
+  // every blocking screen of a story passes the controller's gate (docs/PACING.md); headless hosts may leave it out
+  const screen = (kind, fn) => (typeof deps.screen === 'function' ? deps.screen(kind, fn) : fn());
+  const loading = (p) => (typeof deps.loading === 'function' ? deps.loading(p) : p);
   let hookDepth = 0; let dirty = false; let destroyed = false;
   const marks = { ...(desc.marks || {}) };
   let hourOffset = Number.isFinite(desc.hourOffset) ? desc.hourOffset : 0;
@@ -75,7 +78,7 @@ export function createCampaignHost(deps) {
   }
 
   // ---- presentation helpers (all run through the serial queue)
-  const ui = () => deps.present();
+  const ui = () => loading(deps.present());
   async function restoreAfterPresentation() {
     if (destroyed) return;
     app.ui.letterbox(false); hud.setCine(false); hud.setQuiet(false);
@@ -123,7 +126,7 @@ export function createCampaignHost(deps) {
     },
     card(card) {
       let chosen = null;
-      return enqueue(async () => { hud.closePanel(); try { chosen = await (await ui()).card(app, card || {}); } catch (e) { warn('card', e); } }).then(() => chosen);
+      return enqueue(async () => { hud.closePanel(); try { chosen = await screen('card', async () => (await ui()).card(app, card || {})); } catch (e) { warn('card', e); } }).then(() => chosen);
     },
     decisions() { return enqueue(() => deps.runDecisions()); },
     /**
@@ -132,7 +135,8 @@ export function createCampaignHost(deps) {
      */
     caseFile(caseDef, opts = {}) {
       let result = null;
-      return enqueue(async () => {
+      // the offer and the file are one sitting at the gate
+      return enqueue(() => screen('case', async () => {
         if (!caseDef?.id) { result = { aborted: true, endingId: null, effects: [] }; return; }
         const key = `cf:${caseDef.id}`;
         hud.closePanel();
@@ -141,7 +145,7 @@ export function createCampaignHost(deps) {
           if (pick === 'delegate') { result = { delegated: true }; return; }
         }
         let mod;
-        try { mod = deps.casefile ? await deps.casefile() : await import('../casefile/index.js'); } catch (e) { warn('casefile module', e); result = { aborted: true, endingId: null, effects: [], unavailable: true }; return; }
+        try { mod = deps.casefile ? await deps.casefile() : await loading(import('../casefile/index.js').then(async (m) => { await import('../ui/casefile/player.js'); return m; })); } catch (e) { warn('casefile module', e); result = { aborted: true, endingId: null, effects: [], unavailable: true }; return; }
         hud.setCine(true); deps.audio.lock?.(true);
         const stageApp = scoredApp(opts.score);
         if (opts.score?.silent) { try { app.audio.setMusicState?.({ mood: 'none' }); } catch { /* optional */ } }
@@ -166,7 +170,7 @@ export function createCampaignHost(deps) {
         try { if (result && !result.aborted) app.meta?.caseResult?.(result, { embedded: true }); } catch (e) { console.warn('[campaign] meta.caseResult', e); }
         hook('onCaseResult', ctx, caseDef.id, result); flush();
         deps.autosave();
-      }).then(() => result);
+      })).then(() => result);
     },
   };
 

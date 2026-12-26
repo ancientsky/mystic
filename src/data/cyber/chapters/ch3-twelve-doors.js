@@ -71,7 +71,7 @@ export default {
         '「3人とも、実在する人だよ。八百屋さんの話だと、一人は今朝も市場で魚を買ってたって。薬局は、もう一人が何日か前にマスクを買いに来て、元気だったって。三人目は、区長さんの小学校の同級生で、あとで呼び鈴を押しに行ってくれるそうよ」\n\n彼女は携帯をしまった。「聞いた限りは、何ともなさそう。でも私、本人には会ってないからね。そこはちゃんと書いといてよ」'),
       'n.hub', { mood: 'calm', speaker: HSIA }),
     'n.phone-ghost': scene(
-      T('「怪怪的。」她說。「賣菜的說，那個門牌是市場的冷凍庫，沒有住人。藥房說對面那一戶去年就搬去臺中了。第三個名字，里長說他們里沒有這個人。」\n\n她看著你。「電話裡是這樣講。可是郁婷，這種事情我不敢只靠電話。要不要過去看？」',
+      T('「怪怪的。」她說。「賣菜的說，那個門牌是市場的冷凍庫，沒有住人。藥房說對面那一戶去年就搬去台中了。第三個名字，里長說他們里沒有這個人。」\n\n她看著你。「電話裡是這樣講。可是郁婷，這種事情我不敢只靠電話。要不要過去看？」',
         '"Something is off," she says. "The vegetable seller says that house number is the market\'s cold store. Nobody lives there. The chemist says the household opposite moved to Taichung last year. As for the third name, the ward chief says there is no such person in his ward."\n\nShe looks at you. "That is what they say on the telephone. But Yu-ting, this sort of thing I would not rest on a telephone call. Shall we go and look?"',
         '「なんか変よ」と彼女は言った。「八百屋さんの話だと、あの番地は市場の冷凍倉庫で、人は住んでないって。薬局は、向かいの家は去年、台中に引っ越したって。三つ目の名前は、区長さんが、うちの地区にそんな人はいないって」\n\n彼女はあなたを見た。「電話ではそういう話。でも郁婷、こういうことは電話だけじゃ怖いわ。行って見てみる？」'),
       'n.hub', { mood: 'crisis', speaker: HSIA }),
@@ -136,7 +136,7 @@ export default {
       [
         ch('ledger', 'n.e-counted', T('「一句話講不完。我唸三個數字給你。」', '"One sentence will not do it. I shall read you three figures."', '「一言では言えません。数字を三つ、読み上げます」'), { requires: [{ var: 'v3', op: '==', value: 1 }], points: 6 }),
         ch('ledger2', 'n.e-partial', T('「一句話講不完。我唸三個數字給你，其中一個是『還沒去』。」', '"One sentence will not do it. I shall read you three figures, and one of them is \'not yet visited\'."', '「一言では言えません。数字を三つ読み上げます。そのうち一つは『まだ行っていない』です」'), { requires: not('v3'), points: 4 }),
-        ch('stay', 'n.e-stayed', T('「有一戶不對勁。我今晚不回臺中。」', '"One household is not right. I am not going back to Taichung tonight."', '「一軒、様子のおかしい家があります。今夜は台中に戻りません」'), { requires: [{ var: 'v3', op: '==', value: 1 }, { var: 'tg.real', op: '==', value: 1 }], points: 8 }),
+        ch('stay', 'n.e-stayed', T('「有一戶不對勁。我今晚不回台中。」', '"One household is not right. I am not going back to Taichung tonight."', '「一軒、様子のおかしい家があります。今夜は台中に戻りません」'), { requires: [{ var: 'v3', op: '==', value: 1 }, { var: 'tg.real', op: '==', value: 1 }], points: 8 }),
         ch('none', 'n.e-desk', T('「沒有。都是假的。」', '"No. They are all false."', '「ありません。すべて偽物です」')),
       ], { mood: 'tension' }),
     'n.e-counted': ending('e.ph3-counted', 'triumphant',
@@ -153,7 +153,7 @@ export default {
       [['ev.r.01', 1], ['ev.c.01', 1], ['ev.z.01', 1], ['ev.q.01', 1], ['cyb.cred', 5], ['cyb.fog', -12], ['cyb.proof', 1], ['cyb.staff', -6], ['flag.doors_knocked', 1], ['flag.paper_ledger', 1], ['flag.stayed_the_night', 1], ['flag.hand_carried', 1]]),
     'n.e-partial': ending('e.ph3-partial', 'bittersweet',
       T('還沒去的那幾筆', 'The Ones Not Yet Visited', 'まだ行っていない数件'),
-      T('你唸了三個數字。第三個是：「海邊四筆，還沒去。」\n\n電話那頭說：「那四筆，可以先當作跟其他的一樣嗎？」\n\n「不可以。」你說。「我不知道。我明天一早去。」\n\n你聽得出來，那頭很想要一個比較整齊的答案。你沒有給。回臺中的路上，你一直在想海邊那四個地址。也許什麼都沒有。也許。',
+      T('你唸了三個數字。第三個是：「海邊四筆，還沒去。」\n\n電話那頭說：「那四筆，可以先當作跟其他的一樣嗎？」\n\n「不可以。」你說。「我不知道。我明天一早去。」\n\n你聽得出來，那頭很想要一個比較整齊的答案。你沒有給。回台中的路上，你一直在想海邊那四個地址。也許什麼都沒有。也許。',
         'You read three figures. The third is: "Four on the coast, not yet visited."\n\nThe voice says: "Those four: may we take them, for now, to be like the rest?"\n\n"No," you say. "I do not know. I go first thing tomorrow."\n\nYou can hear how much they want a tidier answer. You do not give one. On the road back to Taichung you keep thinking of those four addresses on the coast. Perhaps there is nothing there. Perhaps.',
         'あなたは三つの数字を読み上げた。三つ目は、「海辺の4件、まだ行っていません」。\n\n電話の向こうが言う。「その4件は、ひとまず他と同じと見なしていいですか」\n\n「いけません」とあなたは言った。「分かりません。明日、朝一番で行きます」\n\n向こうがもっと整った答えを欲しがっているのが、声で分かった。あなたは与えなかった。台中へ戻る道すがら、海辺のあの四つの住所のことを考え続けた。何もないのかもしれない。かもしれない、だ。'),
       [['ev.z.01', 1], ['ev.q.01', 1], ['cyb.cred', 3], ['cyb.fog', -5], ['cyb.staff', -3], ['flag.doors_partial', 1], ['flag.paper_ledger', 1]]),

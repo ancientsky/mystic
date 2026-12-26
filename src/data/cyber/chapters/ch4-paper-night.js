@@ -12,7 +12,7 @@ export default {
   id: 'cf.ph-04-paper-night',
   kind: 'mystery',
   structure: 'threshold',
-  era: { year: 2033, place: T('臺中', 'Taichung', '台中'), lat: 24.16, lon: 120.65 },
+  era: { year: 2033, place: T('台中', 'Taichung', '台中'), lat: 24.16, lon: 120.65 },
   title: T('紙本之夜', 'Paper Night', '紙の夜'),
   subtitle: T('幽靈疫情・第二幕', 'PHANTOM OUTBREAK: Act II', '幻影のアウトブレイク・第二幕'),
   teaser: T('晚上十一點四十分，醫學中心的螢幕停了。同一個小時，網路上說這家醫院「有病例」。九百張病床上的人是真的。',
@@ -86,7 +86,7 @@ export default {
         ch('restore', 'n.d-public', T('不付；直接用昨晚的備份還原', 'Do not pay; restore at once from last night\'s backup', '支払わない。昨夜のバックアップから直ちに復元する'), { add: { risk: 2 }, hint: T('最快。沒有人檢查過那份備份是否乾淨。', 'The quickest way. Nobody has checked whether that backup is clean.', '最も早い。そのバックアップが汚染されていないか、誰も確認していない。') }),
       ], { mood: 'crisis', show: ['x.note'] }),
     'n.gateway': scene(
-      T('魏以珊在第二聲就接了。她聽完，問了一個你沒想到的問題：「你們的健保申報閘道，現在是停的還是動的？」\n\n工程師去看了。它是動的。它是整個機房裡唯一還在正常運作的東西，而且比平常忙得多。\n\n「所有人都在看螢幕上那張勒索信。」魏以珊說。「我比較在意沒有人在看的那一臺。先不要動它，我的人四十分鐘到。還有，付不付是你們的決定，但我的建議是不付：付了，不保證拿得回來；而被拿走的東西，付了也不會還。信心：高。」',
+      T('魏以珊在第二聲就接了。她聽完，問了一個你沒想到的問題：「你們的健保申報閘道，現在是停的還是動的？」\n\n工程師去看了。它是動的。它是整個機房裡唯一還在正常運作的東西，而且比平常忙得多。\n\n「所有人都在看螢幕上那張勒索信。」魏以珊說。「我比較在意沒有人在看的那一台。先不要動它，我的人四十分鐘到。還有，付不付是你們的決定，但我的建議是不付：付了，不保證拿得回來；而被拿走的東西，付了也不會還。信心：高。」',
         'Wei Yi-shan answers on the second ring. She hears you out and asks a question you did not expect. "Your insurance-claims gateway: is it stopped or running?"\n\nAn engineer goes to look. It is running. It is the one thing in the machine room still working normally, and it is far busier than usual.\n\n"Everybody is looking at the ransom note on the screens," Wei says. "I am more interested in the machine nobody is looking at. Leave it as it is for now; my people will be with you in forty minutes. One more thing. Whether to pay is your decision, but my advice is not to: paying guarantees no recovery, and what has been taken is not returned by paying. Confidence: high."',
         '魏以珊は2コール目で出た。話を聞き終えると、あなたが予想していなかったことを尋ねた。「そちらの健保請求ゲートウェイは今、止まっていますか、動いていますか」\n\nエンジニアが見に行った。動いていた。機械室の中で唯一、正常に稼働を続けているもので、しかも普段よりはるかに忙しく動いている。\n\n「皆さん、画面の脅迫文を見ています」と魏以珊は言った。「私が気になるのは、誰も見ていない方の1台です。ひとまず触らないでください。うちの者が40分で着きます。それと、支払うかどうかはそちらの判断ですが、私の助言は、支払わないことです。支払っても復旧の保証はなく、持ち出されたものは、支払っても戻りません。確度：高」'),
       [

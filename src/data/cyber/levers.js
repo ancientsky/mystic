@@ -57,8 +57,8 @@ export const LEVERS = [
 
   // ---- the platforms and the law -----------------------------------------------------------------------------
   L('platform-channel', 'platform', 'platform', { hours: 2, staff: 1, pc: 1 }, 1, 'nar:lag:-1',
-    T('開啟平臺危機聯繫管道', 'Open the platform crisis channel', 'プラットフォームとの危機連絡チャネルを開く'),
-    T('平臺的信任與安全團隊有自己的流程、法務與證據門檻。給他們可以據以行動的東西：哪些帳號冒用了誰。', 'Trust-and-safety teams have their own process, lawyers and evidence thresholds. Give them what they can act on: which accounts impersonate whom.', 'トラスト＆セーフティ部門には独自の手続きと法務、証拠の基準がある。彼らが動ける材料を渡す。どのアカウントが誰になりすましているのか。')),
+    T('開啟平台危機聯繫管道', 'Open the platform crisis channel', 'プラットフォームとの危機連絡チャネルを開く'),
+    T('平台的信任與安全團隊有自己的流程、法務與證據門檻。給他們可以據以行動的東西：哪些帳號冒用了誰。', 'Trust-and-safety teams have their own process, lawyers and evidence thresholds. Give them what they can act on: which accounts impersonate whom.', 'トラスト＆セーフティ部門には独自の手続きと法務、証拠の基準がある。彼らが動ける材料を渡す。どのアカウントが誰になりすましているのか。')),
   L('takedown', 'takedown', 'platform', { hours: 3, staff: 2 }, 1, 'nar:takedown:0.5',
     T('提出下架請求', 'File removal requests', '削除要請を出す'),
     T('冒名、詐騙賣場、協同不實行為。生效要等；而且只對「有人在管」的帳號有效。', 'Impersonation, fraudulent shops, coordinated inauthentic behaviour. It takes time to bite, and only bites on accounts somebody controls.', 'なりすまし、詐欺的な販売サイト、組織的な不正行為。効くまでに時間がかかる。しかも、誰かが管理しているアカウントにしか効かない。')),

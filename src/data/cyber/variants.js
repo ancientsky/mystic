@@ -46,7 +46,7 @@ export const TRUTH_VARIANTS = [
       curve: T('「病例」曲線緊跟貼文量，領先零天；平息貼文，隔日病例就少。', '"Cases" track posting volume with zero lag; quieten the posts and the next day brings fewer cases.', '「症例」曲線は投稿量にラグなしで追随する。投稿が静まれば、翌日には症例も減る。'),
       linelist: T('通報全是善意的「疑似」：無共同暴露、無續發、無序列間隔；症狀照抄貼文用語。', 'Every report is a good-faith "suspected": no shared exposure, no secondaries, no serial interval; symptoms copied from the posts word for word.', '届出はすべて善意の「疑い」。共通曝露なし、二次感染なし、発症間隔なし。症状は投稿の文言の引き写し。'),
       cyber: T('只有對外網站與社群帳號被動過。通報、檢驗系統查核完整。', 'Only the public website and social accounts were touched. Reporting and laboratory systems audit clean.', '改変されたのは公開サイトとSNSアカウントのみ。届出・検査システムは監査で異常なし。'),
-      platform: T('帳號群在四個平臺同分鐘發文，作息沒有睡眠。', 'The account cluster posts in the same minute across four platforms and keeps no sleeping hours.', 'アカウント群は4つのプラットフォームで同じ分に投稿し、睡眠時間帯を持たない。'),
+      platform: T('帳號群在四個平台同分鐘發文，作息沒有睡眠。', 'The account cluster posts in the same minute across four platforms and keeps no sleeping hours.', 'アカウント群は4つのプラットフォームで同じ分に投稿し、睡眠時間帯を持たない。'),
     },
     tools: { oob_verify: 2, sentinel: 2, counter: 2, prebunk: 1, auth_msgs: 2, platform: 1, takedown: 1, protect: 2, poison_control: 1, cert: 1, holding: 1, deny_fast: 0, lab_coc: 0, lockdown: -1, confirm_fast: -1, attribution_public: -1, pause_alerts: 0 },
     stances: { right: ['onodera', 'hung'], wrong: ['chien'], lying: [], compromised: [] },

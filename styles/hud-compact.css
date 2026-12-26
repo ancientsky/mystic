@@ -28,7 +28,7 @@
 @media (max-height: 520px) and (orientation: landscape), (max-width: 640px) {
   .hud { --pad: .4rem; --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px); --sa-b: env(safe-area-inset-bottom, 0px); --sa-t: env(safe-area-inset-top, 0px);
     --dock-h: 48px; --tick-h: 1.6rem; --top-h: calc(46px + var(--sa-t)); --bottom-h: calc(var(--dock-h) + var(--tick-h) + var(--sa-b));
-    --drawer-w: min(21rem, 46vw); --safe-l: calc(var(--pad) + var(--sa-l)); --safe-r: calc(var(--pad) + var(--sa-r)); --free-top: calc(var(--top-h) + 3.4rem); }
+    --drawer-w: min(21rem, 46vw); --safe-l: calc(var(--pad) + var(--sa-l)); --safe-r: calc(var(--pad) + var(--sa-r)); --free-top: calc(var(--top-h) + 4.6rem); }
   /* --tab-l / --tab-r: the room the drawer tabs take at the head of the free column */
   .hud { --tab-l: 7.4rem; --tab-r: 7.4rem; }
   .hud[data-drawer='left'] { --safe-l: calc(var(--drawer-w) + var(--pad) * 2 + var(--sa-l)); --tab-l: 3.6rem; --tab-r: 0rem; }
@@ -80,6 +80,17 @@
   .hud-leftcol > .hud-left { position: static; width: auto; display: flex; overflow: visible; }
   .hud-right > .hud-obj, .hud-right > .hud-ctx, .hud-left > *, .hud-right > * { flex: none; max-height: none; }
   .hud-left .sit-pane, .hud-right .ctx-body, .hud-right .obj-list { overflow: visible; max-height: none; }
+  /* a drawer is a solid sheet here: what lies behind it must not read through */
+  .hud > .hud-left.panel, .hud-leftcol > *, .hud > .hud-right > * { background: rgb(6 11 21 / .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .hud > .hud-left, .hud > .hud-leftcol, .hud > .hud-right { transition: none; }
+  /* the caption keeps to the free column while a drawer is open */
+  html.in-game:not([data-cine]):has(.hud[data-drawer='left']) .subtitle-root { left: calc(min(21rem, 46vw) + .8rem + env(safe-area-inset-left, 0px)); }
+  html.in-game:not([data-cine]):has(.hud[data-drawer='right']) .subtitle-root { right: calc(min(21rem, 46vw) + .8rem + env(safe-area-inset-right, 0px)); }
+  html.in-game:not([data-cine]):has(.hud[data-drawer]) #ui-root .subtitle { max-width: 100%; }
+  /* ...and to the left of the coach card; with a drawer open as well there is no room left, and the line is in the log */
+  html.in-game:not([data-cine]):has(.coach-card:not([hidden])) .subtitle-root { left: calc(.4rem + env(safe-area-inset-left, 0px)); right: calc(min(20rem, 46vw) + .9rem + env(safe-area-inset-right, 0px)); }
+  html.in-game:not([data-cine]):has(.coach-card:not([hidden])) #ui-root .subtitle { max-width: 100%; }
+  html.in-game:not([data-cine]):has(.coach-card:not([hidden])):has(.hud[data-drawer]) .subtitle-root { display: none; }
   .sit-title { font-size: 1.05rem; } .sit-plot { height: 5.5rem; }
   /* a place is selected: its panel leads, the objectives follow */
   .hud[data-sel] .hud-right > .hud-ctx { order: -1; }
@@ -101,9 +112,20 @@
   /* small surprises show under the bar, out of the way of the cards */
   .egg-card, .egg-card.is-front { left: 50%; right: auto; top: calc(46px + env(safe-area-inset-top, 0px) + .4rem); bottom: auto; transform: translateX(-50%); max-width: min(22rem, 52vw); padding: .4rem .7rem .4rem .5rem; gap: .5rem; } .egg-card.is-leaving { transform: translate(-50%, -.4rem); } .egg-card p { font-size: .82rem; line-height: 1.4; }
   html:has(.hud-sheet:not([hidden])) .egg-card { display: none; }
+  /* the first-mission coach card (career module, outside the HUD root): under the bar, above the dock, clear of the drawers */
+  html.in-game .coach-card { top: auto; left: auto; right: calc(.4rem + env(safe-area-inset-right, 0px)); bottom: calc(48px + 1.6rem + env(safe-area-inset-bottom, 0px) + .4rem); width: min(20rem, 46vw); max-height: calc(100% - 46px - env(safe-area-inset-top, 0px) - 48px - 1.6rem - env(safe-area-inset-bottom, 0px) - 4.4rem); overflow-y: auto; overscroll-behavior: contain; padding: .5rem .7rem .4rem; font-size: .84rem; }
+  html.in-game:has(.hud[data-drawer='right']) .coach-card { right: calc(min(21rem, 46vw) + .8rem + env(safe-area-inset-right, 0px)); }
+  html.in-game:has(.coach-card:not([hidden])) .hud-pace:not(:has(.pace-wait:not([hidden]))) { display: none; }
+  html.in-game:has(.pace-wait:not([hidden])) .coach-card { display: none; }
+  html.in-game:has(.coach-card:not([hidden])):has(.hud[data-drawer]) .hud-counsel { display: none; }
+  html.in-game:has(.hud-sheet:not([hidden])) .coach-card { display: none; }
   /* shell toasts keep to the right-hand edge under the bar, small */
-  html.in-game .toast-root { top: calc(46px + env(safe-area-inset-top, 0px) + 3.6rem); right: calc(.4rem + env(safe-area-inset-right, 0px)); width: min(19rem, 46vw); gap: .3rem; }
-  html.in-game .toast { padding: .35rem .4rem .35rem .6rem; font-size: .8rem; }
+  html.in-game .toast-root { top: calc(46px + env(safe-area-inset-top, 0px) + .4rem); left: calc(env(safe-area-inset-left, 0px) + 8.2rem); right: calc(env(safe-area-inset-right, 0px) + 8.2rem); width: auto; gap: 0; justify-items: center; }
+  /* (the shell shows one toast at a time on compact screens.) None while a drawer or a sheet holds the screen: they are all in the log */
+  html.in-game:has(.hud[data-drawer]) .toast-root, html.in-game:has(.hud-sheet:not([hidden])) .toast-root { display: none; }
+  html.in-game:has(.toast-root > .toast) .hud-coach { display: none; }
+  html.in-game:has(.toast-root > .toast) .hud-receipt { top: calc(var(--top-h) + var(--pad) * 2 + 44px); }
+  html.in-game .toast { max-width: 100%; }
 
   /* ---- action sheet and the layer list: the whole free width, never under the dock */
   .hud-sheet { left: calc(var(--pad) + var(--sa-l)); right: calc(var(--pad) + var(--sa-r)); bottom: calc(var(--bottom-h) + var(--pad)); top: calc(var(--top-h) + var(--pad)); max-height: none; z-index: 6; display: flex; flex-direction: column; }
@@ -123,6 +145,14 @@
   .dec-speaker .insignia, .dec-speaker > svg, .dec-speaker > .icon { width: 2rem; height: 2rem; }
   .dec-choice { min-height: 44px; padding-block: .4rem; } .dec-c-main b { font-size: .95rem; } .dec-hint { font-size: .8rem; }
   .log-list { max-height: none; }
+
+  /* ---- campaign debrief and cards: the whole screen, less air */
+  .debrief { grid-template-rows: minmax(0, 1fr); }   /* the frame is the screen's height, not its content's: the buttons stay in view */
+  .db-frame { width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - .8rem); height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - .6rem); }
+  .db-body { padding: .5rem .4rem .4rem; } .db-page { gap: .5rem; } .db-page h2 { font-size: 1.2rem; } .db-ending { padding-top: 0; } .db-title { font-size: clamp(1.5rem, 4vw, 2.2rem); }
+  .debrief .db-body > .db-page { max-height: none; overflow: visible; }   /* the body scrolls: one scroller, down to the buttons */
+  html:has(.debrief, [data-hud='result']) .egg-shelf { display: none; }
+  .db-foot { padding: .3rem .4rem 0; min-height: 48px; } .db-foot .btn, .db-replay { min-height: 44px; }
 }
 
 /* ================================================================== landscape only: choices side by side */
@@ -133,7 +163,7 @@
 
 /* ================================================================== upright phones */
 @media (max-width: 640px) {
-  .hud { --drawer-w: calc(100vw - var(--pad) * 2); --top-h: calc(138px + var(--sa-t)); --free-top: calc(var(--top-h) + 3.4rem); }
+  .hud { --drawer-w: calc(100vw - var(--pad) * 2); --top-h: calc(138px + var(--sa-t)); --free-top: calc(var(--top-h) + 4.6rem); }
   .hud[data-drawer='left'], .hud[data-drawer='right'] { --safe-l: var(--pad); --safe-r: var(--pad); }
   .hud > .hud-left, .hud > .hud-leftcol, .hud > .hud-right { top: calc(var(--top-h) + var(--pad) * 2 + 44px); }
   .hud[data-drawer='left'] .hud-drawer-tab.is-left { left: calc(var(--pad) + var(--sa-l)); } .hud[data-drawer='right'] .hud-drawer-tab.is-right { right: calc(var(--pad) + var(--sa-r)); }
@@ -142,6 +172,7 @@
   .top-brand { flex: 1 1 auto; order: 1; } .top-speed { order: 2; border: 0; } .top-menu { order: 3; } .top-res { order: 4; flex: 1 1 auto; border-right: 0; justify-content: space-around; } .top-threat { order: 5; border: 0; } .top-meters { flex: 1 1 100%; order: 9; justify-content: space-around; }
   .hud-top .res-label { display: none; }
   .hud[data-drawer] > .hud-counsel, .hud[data-drawer] > .hud-pace { display: none; }
+  html.in-game:not([data-cine]):has(.hud[data-drawer]) .subtitle-root { display: none; }
   .hud-counsel { width: calc(100% - var(--pad) * 2); } html.hud-counsel-on .hud-pace { bottom: calc(var(--bottom-h) + 7.5rem); }
   .hud-pace, html:not(.hud-counsel-on) .hud-pace { width: calc(100% - var(--pad) * 2); }
   .hud[data-drawer='left'] { --tab-l: 7.4rem; --tab-r: 0rem; } .hud[data-drawer='right'] { --tab-l: 0rem; --tab-r: 7.4rem; }
@@ -149,6 +180,9 @@
   .hud-dock { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; justify-content: flex-start; } .hud-dock::-webkit-scrollbar { display: none; }
   .dock-desks { justify-content: flex-start; flex: none; } .dock-btn { flex: 0 0 58px; } .dock-util { flex: 0 0 54px; } .dock-badge { top: .1rem; }
   html.in-game.hud-counsel-on:not([data-cine]) .subtitle-root, html.in-game:not([data-cine]):has(.pace-card, .pace-wait:not([hidden])) .subtitle-root { top: calc(138px + env(safe-area-inset-top, 0px) + 3.7rem); }
+  html.in-game:not([data-cine]):has(.coach-card:not([hidden])) .subtitle-root { left: 0; right: 0; bottom: auto; top: calc(138px + env(safe-area-inset-top, 0px) + 3.7rem); }
   .egg-card, .egg-card.is-front { top: calc(138px + env(safe-area-inset-top, 0px) + 3.7rem); max-width: 86vw; }
-  html.in-game .toast-root { top: calc(138px + env(safe-area-inset-top, 0px) + 3.6rem); width: min(19rem, 80vw); }
+  html.in-game .coach-card, html.in-game:has(.hud[data-drawer='right']) .coach-card { left: .4rem; right: .4rem; width: auto; max-height: 40%; }
+  html.in-game:has(.coach-card:not([hidden])) .hud-counsel, html.in-game:has(.coach-card:not([hidden])):has(.hud[data-drawer]) .coach-card { display: none; }
+  html.in-game .toast-root { top: calc(138px + env(safe-area-inset-top, 0px) + .8rem + 44px); left: .4rem; right: .4rem; }
 }

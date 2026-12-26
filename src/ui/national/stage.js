@@ -94,7 +94,7 @@ export function createStage(app, { national = true, aliases = null } = {}) {
       offs.push(r.on('pick', (p) => {
         if (destroyed || !r.isTheater?.()) return;
         const id = p?.alias || null;
-        if (app.game?.busy?.()) return;
+        if (app.game?.inFlow ? app.game.inFlow() : app.game?.busy?.()) return;
         if (id && world.byId[id] !== undefined) app.game?.select?.(id); else if (!p?.countyId) app.game?.select?.(null);
       }));
     }

@@ -1,7 +1,7 @@
 // Pacing director (docs/PACING.md): the guarantees, on a virtual clock.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDirector, beatOfEvent, phaseOf, QUIET_LIMIT, MODAL_BUDGET } from '../../src/game/director.js';
+import { createDirector, beatOfEvent, phaseOf, QUIET_LIMIT, MODAL_BUDGET, paceModeOf, paceProfile } from '../../src/game/director.js';
 import { MICRO_TASKS, pickMicroTask, microTaskStrings, tailOf, stageOf, microTarget } from '../../src/game/microtasks.js';
 import { nextSteps } from '../../src/game/pacing.js';
 import { PACING_STRINGS } from '../../src/game/pacing-strings.js';
@@ -89,4 +89,27 @@ test('pacing: "what now" gives one to three concrete steps, and the tail of a ru
   const quiet = { ...v, day: 400, sevenOneSeven: { detected: 20 }, global: { ...v.global, detected: true, newCases7: 0, rt: { est: 0.5, lo: 0.3, hi: 0.8 } }, history: { repCases: [10, 5000, 900, 0], width: [1, 1, 1, 1] } };
   assert.deepEqual(tailOf(quiet), { tail: true, decided: true, reason: 'zero' });
   assert.equal(tailOf({ ...quiet, global: { ...quiet.global, newCases7: 7 * 4000 } }).decided, false, 'a live epidemic is never offered for closing');
+});
+
+test('pacing: the gate keeps the budget whatever the days throw at it, in both modes, and drops nothing', () => {
+  for (const mode of ['standard', 'relaxed']) for (let seed = 1; seed <= 40; seed++) {
+    let t = 0; let s = seed * 7919; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    const d = createDirector({ now: () => t, mode }); let shown = 0; let asked = 0;
+    for (let day = 0; day < 300; day++) {
+      t += 0.4; d.tick({ speed: 4, held: false }); d.play();
+      const stack = rnd() < 0.5 ? 1 + Math.floor(rnd() * 3) : 0; asked += stack;
+      for (let i = 0; i < stack; i++) { const g = d.gate(); assert.ok(g.wait <= MODAL_BUDGET.window + MODAL_BUDGET.margin, `never waits longer than the window (${g.wait})`); if (i) assert.equal(g.wait, 0, 'a stack is one sitting'); t += g.wait; d.tick({ speed: 4, held: true }); d.modal(true); t += 0.5 + rnd() * 4; d.modal(false); shown++; }
+    }
+    assert.equal(shown, asked); assert.ok(d.stats().modalsWorst30s <= MODAL_BUDGET.max, `${mode} seed ${seed}: ${d.stats().modalsWorst30s}`);
+  }
+});
+
+test('pacing: the relaxed mode waits longer, offers less and never touches the speed', () => {
+  const count = (mode) => { let t = 0; const n = { suggest: 0, micro: 0, accelerate: 0 }; const tool = (k, ok) => () => { if (ok) { n[k]++; d.beat(k === 'micro' ? 'micro' : 'prompt'); } return ok; };
+    const d = createDirector({ now: () => t, mode, tools: { suggest: tool('suggest', true), micro: tool('micro', true) } }); for (let i = 0; i < 1800; i++) { t++; d.tick({ speed: 1, held: false }); } return n.suggest + n.micro; };
+  assert.ok(count('relaxed') < count('standard') * 0.75, `${count('relaxed')} against ${count('standard')}`);
+  let t = 0; let sped = 0; const d = createDirector({ now: () => t, mode: 'relaxed', tools: { accelerate: () => { sped++; return true; } } }); for (let i = 0; i < 600; i++) { t++; d.tick({ speed: 1, held: false }); } assert.equal(sped, 0);
+  assert.equal(paceModeOf(false), 'off'); assert.equal(paceModeOf('relaxed'), 'relaxed'); assert.equal(paceModeOf(undefined), 'standard');
+  assert.deepEqual(paceProfile('global'), { micro: 'office', pull: true, accelerate: true, closing: true }); assert.deepEqual(paceProfile('unknown', { hourPaced: true }), { micro: 'unknown', pull: false, accelerate: false, closing: false });
+  assert.equal(paceProfile('history').closing, true); assert.equal(paceProfile('abroad').micro, null);
 });

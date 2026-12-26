@@ -151,7 +151,7 @@ export default {
   "sim.doctrine.tokyo.name": "東京準則",
   "sim.doctrine.tokyo.desc": "以科學為核心。實驗室、臨床與現場流行病學整合於同一機構之下。",
   "sim.doctrine.tokyo.bonus": "開局即具備基因體監測與檢驗網絡；額外一個研發欄位；研發更快；臨床試驗成功率更高。",
-  "sim.doctrine.taipei.name": "臺北準則",
+  "sim.doctrine.taipei.name": "台北準則",
   "sim.doctrine.taipei.desc": "料敵從寬、超前部署。邊境檢疫、滴水不漏的疫調匡列，以及每天對民眾說明的指揮中心。",
   "sim.doctrine.taipei.bonus": "開局即具備邊境檢疫與數位接觸者追蹤；邊境措施與疫調匡列的效果顯著提升。",
   // --- sim.diff

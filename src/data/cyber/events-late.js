@@ -149,7 +149,7 @@ export const EVENTS_LATE = [
     ]),
   EV('perfect-debunk', 4, 'all', 'both', 'pai', { note: 'Day 15-18. The flawless debunk package is ready.', day: [15, 18] },
     T('完美的闢謠包', 'The perfect debunk', '完璧な打ち消しパッケージ'),
-    T('白宗翰：「全部準備好了。小野寺的分析、平臺的帳號數據、事實查核組織的背書、三位院士的影片。一發出去，四十八小時內聲量會掉七成。」他頓了一下。「只有一個條件：裡面那句『沒有任何病例』，不能有例外。一個都不能有。」',
+    T('白宗翰：「全部準備好了。小野寺的分析、平台的帳號數據、事實查核組織的背書、三位院士的影片。一發出去，四十八小時內聲量會掉七成。」他頓了一下。「只有一個條件：裡面那句『沒有任何病例』，不能有例外。一個都不能有。」',
       'Pai: "It is all ready. Onodera\'s analysis, the platform\'s account data, the fact-checkers\' endorsement, three academicians on video. Release it and the volume falls seventy per cent in forty-eight hours." He pauses. "On one condition: the sentence \'there is not a single case\' admits no exception. Not one."',
       '白宗翰が言う。「すべて準備できました。小野寺さんの分析、プラットフォームのアカウントデータ、ファクトチェック団体のお墨付き、学士院会員3人の動画。出せば48時間で声量は7割落ちます」。彼は少し間を置いた。「条件は一つだけ。中にある『症例は一例もない』という一文に、例外があってはなりません。一例もです」'),
     [
