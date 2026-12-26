@@ -7,7 +7,7 @@ import { T } from '../../ui/kit/dom.js';
 import { createTaiwanPlugin } from '../taiwan/plugin.js';
 import { clone, clamp, paragraphsOf } from '../taiwan/common.js';
 import { AB_COUNTRY, REGION_NOUN, storyDate, seasonOf } from '../../data/abroad/index.js';
-import { ACT_FLAG, KEY_MAP, actOn, makeCarry, metersOf } from './engine.js';
+import { ACT_FLAG, KEY_MAP, actOn, makeCarry, metersOf, openOnKnownCases } from './engine.js';
 
 const TONES = new Set(['triumphant', 'bittersweet', 'pyrrhic', 'grim', 'catastrophic']);
 const LIGHT_MAX = 3;                               // light scenes in one phase abroad: a breath, not a genre
@@ -152,6 +152,7 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities =
         if (st.cf.open && caseById.has(st.cf.open)) offerCase(st.cf.open, true);
         return;
       }
+      try { openOnKnownCases(c.sim.state, c.sim.world, sc); } catch (e) { console.warn('[abroad] opening cases', e); }
       c.queue.titleCard({ kicker: T('abroad.open.kicker', { country: country.name, year: sc.year }), title: sc.title, sub: sc.tagline, seconds: 5 });
       const lines = [...paragraphsOf(sc.cine.opening), ...paragraphsOf(sc.synopsis)].slice(0, 4);
       if (lines.length) c.queue.beat({ id: 'abroad-open', lines, shots: [{ lat: sc.place.lat, lon: sc.place.lon, distance: 1.7, seconds: 7 }, { lat: country.lat, lon: country.lon, distance: 2.6, seconds: 6 }], music: { mood: 'briefing', intensity: 0.4 } });

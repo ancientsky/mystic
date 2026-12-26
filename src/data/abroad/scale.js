@@ -4,6 +4,8 @@
 //          calibration keeps a passive player under. `wave`: endings whose text describes spread, never shown in S.
 //          `d`: ceiling for reported deaths under any policy.
 //          `need`: endings whose text names a count: shown only when the reported cases are in that range.
+//          `open`: the patients the story opens on: that many cases are already on the official count on day 0
+//          (the calibration keeps a dozen or so infections behind them).
 //          `era`: the story opens on patients somebody has already noticed, so the outbreak counts as recognised
 //          from day 0 and case finding is as good as the story says (engine EraDef: detectDay, info.asc).
 //   TUNE   pathogen overrides on top of the pack's def so that a passive, a typical and a strong player land in the
@@ -26,10 +28,12 @@ export const SIZE = Object.freeze({
   'ab.sc.us_blue_ribbon': { s: 150, m: 400, l: 1500, d: 10 },                             // county-fair exhibitors and households
   'ab.sc.us_transfer_orders': { s: 30, m: 100, l: 400, d: 15, era: { detectDay: 0, info: { asc: 3 } } },                           // patients in the transfer network
   'ab.sc.uk_winter_pressures': { s: 250, m: 1000, l: 5000, d: 40 },                       // recognised pneumonias in a winter of many
-  'ab.sc.uk_hedgerow': { s: 15, m: 40, l: 150, d: 10, era: { detectDay: 0, info: { asc: 3 } } },                                   // customers of one farm gate
+  'ab.sc.uk_hedgerow': { s: 15, m: 40, l: 150, d: 10, open: 4, era: { detectDay: 0, info: { asc: 3 } } },                                   // customers of one farm gate
   'ab.sc.uk_freshers': { s: 60, m: 150, l: 500, d: 10, era: { detectDay: 0, info: { asc: 3 } } },                                  // cases and carriers found in one university
 });
 export const TUNE = Object.freeze({
+  // four known patients and about a dozen infections behind them on day 0 (the pack's 400-step vehicle gave 76)
+  'ab.sc.uk_hedgerow': { seedInf: 2, preDays: 30, processes: [{ kind: 'spillover', rate: 0.01, amp: 1, growth: 0 }, { kind: 'vehicle', exposed: 3000, attack: 0.004, start: -30, end: 60 }] },
   'ab.jp.hakucho': { spill: 0.6 },
   'ab.kr.ward': { seedInf: 6 },
   'ab.jp.onsen': { r0: 1.4, seedInf: 5, preDays: 8 },

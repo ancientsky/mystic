@@ -87,6 +87,19 @@ export function buildPhase1(sc, { desk = null } = {}) {
   };
   return { config, content, strings, built, story, light };
 }
+/**
+ * The story opens on patients who are already known (scale.js `open`): put them on the official count of the origin
+ * region on day 0. Called once, on a fresh start, before the first step. Returns the number added.
+ */
+export function openOnKnownCases(state, world, sc) {
+  const n = SIZE[sc.id]?.open | 0; const m = state?.main; if (!n || !m || state.day > 0 || !Array.isArray(world?.countries)) return 0;
+  const i = world.countries.findIndex((c) => c.id === sc.originRegion); if (i < 0 || !m.rc || m.rc[i] === undefined) return 0;
+  const add = Math.max(0, n - m.rc[i]); if (!add) return 0;
+  m.rc[i] += add; m.tot.rep += add; if (m.cum[i] < m.rc[i]) { m.tot.cum += m.rc[i] - m.cum[i]; m.cum[i] = m.rc[i]; }
+  if (m.det && m.det[i] < 0) m.det[i] = 0;
+  if (state.nat?.agg && Number.isFinite(state.nat.agg.rep)) state.nat.agg.rep += add;       // the national aggregate is rebuilt every step; this is for day 0
+  return add;
+}
 /** The fictional pathogen's wording keys (set on the scenario def by the catalogue; needed in both phases). */
 export function pathogenStrings(sc) {
   const p = sc.pathogen;

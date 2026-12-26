@@ -73,9 +73,9 @@ E('e07', 1, 'doh', { tags: 'misinformation remedies' },
 // ---- Act 2: Bakuna / The vaccine -----------------------------------------------------------------------------------
 E('e08', 2, 'doh', { tags: 'vaccine policy science', urgent: 1, major: 1 },
   ['桌上的疫苗', 'The vaccine on the table', '机の上のワクチン'],
-  ['一支新的四價登革熱疫苗 DV-4N 取得食品藥物管理機關核准。臨床試驗結果良好，世界衛生組織建議用於高流行地區的兒童。衛生部要決定是否納入公費接種。幾年前，另一項校園接種計畫中途喊停，那之後，全國的兒童常規疫苗接種率掉了三成。',
-    'A new tetravalent dengue vaccine, DV-4N, has been approved by the food and drug regulator. The trial results are good, and WHO recommends its use in children where dengue is heavily endemic. The DOH must decide whether to offer it publicly. Some years ago another school-based vaccination programme was halted part-way through, and afterwards routine childhood immunisation fell by nearly a third nationwide.',
-    '新しい四価デング熱ワクチン「DV-4N」が、食品医薬品の規制当局に承認されました。臨床試験の結果は良好で、WHOは流行の激しい地域の子どもへの使用を勧めています。保健省は、公費接種に加えるかどうかを決めなければなりません。数年前、別の学校での接種計画が途中で中止になり、そのあと全国の子どもの定期接種率は三割近く下がりました。'],
+  ['一支新的四價登革熱疫苗 DV-4N 取得食品藥物管理機關核准。臨床試驗結果良好，國際專家小組建議用於高流行地區的兒童。衛生部要決定是否納入公費接種。幾年前，另一項校園接種計畫中途喊停，那之後的調查裡，「非常同意疫苗很重要」的人從九成多掉到三成出頭。',
+    'A new tetravalent dengue vaccine, DV-4N, has been approved by the food and drug regulator. The trial results are good, and an international expert group recommends its use in children where dengue is heavily endemic. The DOH must decide whether to offer it publicly. Some years ago another school-based vaccination programme was halted part-way through, and in surveys afterwards the share of people who strongly agreed that vaccines are important fell from more than nine in ten to about three in ten.',
+    '新しい四価デング熱ワクチン「DV-4N」が、食品医薬品の規制当局に承認されました。臨床試験の結果は良好で、国際的な専門家グループは流行の激しい地域の子どもへの使用を勧めています。保健省は、公費接種に加えるかどうかを決めなければなりません。数年前、別の学校での接種計画が途中で中止になり、その後の調査では、「ワクチンは重要だ」と強く同意する人が九割強から三割ほどに下がりました。'],
   [C('careful', ['分階段：先在維拉雷亞爾試辦，設獨立安全監測委員會，資料每週公開', 'Go in stages: a pilot in Villareal first, an independent safety monitoring board, and data published weekly', '段階的に進める。まずビジャレアルで試行し、独立した安全性監視委員会を置き、データを毎週公開する'], ['慢。慢就是重點', 'Slow. Slow is the point', '遅い。遅いことに意味がある'], 'cred+.04 trust+.03 m.coord+3 ho.intel+1 f.vax_pilot', { cost: [10, 2] }),
     C('national', ['全國高風險區同步開打', 'Launch at once in every high-risk area', '全国の高リスク地域で一斉に始める'], ['最快。一個不良事件就會決定全部', 'Fastest. One adverse event will decide everything', '最も早い。有害事象一つで、すべてが決まる'], 'cred-.01 p(.5){trust-.08 info+.08}{trust+.02} f.vax_rushed', { cost: [30, 3] }),
     C('no', ['暫不採用', 'Do not adopt it for now', '当面は採用しない'], ['安全的決定。病房裡還是一床三個', 'The safe decision. In the ward there are still three to a bed', '安全な判断だ。病棟では今も、一つのベッドに三人'], 'trust+.01 cred-.02 f.vax_declined')]);
@@ -95,7 +95,7 @@ E('e10', 2, 'doh', { tags: 'vaccine screening science' },
     'The expert panel points out that the benefits and risks of a dengue vaccine may differ according to whether a child has been infected before. The most cautious course is an antibody test before vaccination. A test costs half as much as the vaccine, and the result takes time.',
     '専門家の委員会が指摘します。デング熱ワクチンの利益とリスクは、その子が過去に感染したことがあるかどうかで変わる可能性があります。最も慎重なやり方は、接種の前に抗体を調べること。ただし検査一回の費用はワクチンの半分で、結果が出るまでに時間もかかります。'],
   [C('screen', ['接種前篩檢，結果與意義當面向家長說明', 'Screen before vaccination, and explain the result and what it means to parents face to face', '接種前に検査し、結果とその意味を保護者に直接説明する'], ['每位家長十五分鐘。這十五分鐘比疫苗貴', 'Fifteen minutes a parent. Those fifteen minutes cost more than the vaccine', '保護者一人に十五分。その十五分は、ワクチンより高くつく'], 'cred+.04 trust+.04 m.front+5 f.vax_screened', { cost: [10, 1] }),
-    C('age', ['以年齡與地區流行率代替個別檢驗', 'Use age and local prevalence in place of individual tests', '個別の検査の代わりに、年齢と地域の流行状況で判断する'], ['世界衛生組織允許的替代方案；較難解釋', 'An alternative WHO allows, and harder to explain', 'WHOが認める代替案だが、説明は難しい'], 'cred+.01 trust+.01', { cost: [2, 0] }),
+    C('age', ['以年齡與地區流行率代替個別檢驗', 'Use age and local prevalence in place of individual tests', '個別の検査の代わりに、年齢と地域の流行状況で判断する'], ['專家小組也接受的替代方案；較難解釋', 'An alternative the expert group also accepts, and harder to explain', '専門家グループも認める代替案だが、説明は難しい'], 'cred+.01 trust+.01', { cost: [2, 0] }),
     C('skip', ['不篩檢', 'No screening', '検査しない'], ['省下來的錢可以多打一倍的人', 'The money saved vaccinates twice as many', '浮いた費用で、倍の人数に接種できる'], 'cred-.04 p(.4){trust-.08 info+.06}{}')]);
 
 E('e11', 2, 'brgy', { tags: 'workforce stigma bhw' },

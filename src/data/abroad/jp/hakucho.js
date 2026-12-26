@@ -1,6 +1,6 @@
 // Japan 2 — 渡りの空 / The Sky Road.
 // Highly pathogenic avian influenza on a layer farm in southern Kyushu: culling within 24 hours, a disaster-relief request
-// to the Self-Defense Forces, three ministries with three maps, and wild birds that keep flying south.
+// to the Self-Defense Forces, three ministries with three maps, and wild birds that a January cold wave pushes further south (act 4 ends in January, before the northward return).
 // Fictional: Kirio city, its farms and lake, and influenza A(H5N4) "Kirio clade". No detail of adaptation is given anywhere.
 import { author, C, L, scenario, caseFile, xTable, xTimeline } from '../shared-a.js';
 
@@ -201,9 +201,9 @@ E('e21', 3, 'city', { tags: 'misinformation wildlife' },
 // ---- Act 4: 南へ / Southbound -----------------------------------------------------------------------------------------
 E('e22', 4, 'pref', { tags: 'flyway data-sharing', major: 1 },
   ['發報器上的四十個點', 'Forty dots from the transmitters', '発信機の四十の点'],
-  ['大學的研究室三年來在霧生湖的雁鴨身上裝了衛星發報器。這一週，四十個點裡有二十六個開始往南移動，方向是沖繩、然後是台灣西海岸。教授說資料屬於一項國際合作計畫，公開要先問共同研究者。',
-    'For three years a university laboratory has fitted satellite transmitters to ducks on Lake Kirio. This week twenty-six of forty dots have begun moving south, towards Okinawa and then the west coast of Taiwan. The professor says the data belong to an international project and its partners must be asked before release.',
-    '大学の研究室は三年前から、霧生湖のカモに衛星発信機を付けてきました。今週、四十の点のうち二十六が南へ動き始めました。向かう先は沖縄、そして台湾の西海岸です。教授によれば、データは国際共同研究のもので、公開には共同研究者の了解が要ります。'],
+  ['大學的研究室三年來在霧生湖的雁鴨身上裝了衛星發報器。一月的強烈寒流讓湖面結了冰。這一週，四十個點裡有二十六個開始往南移動，方向是沖繩、然後是台灣西海岸。教授說資料屬於一項國際合作計畫，公開要先問共同研究者。',
+    'For three years a university laboratory has fitted satellite transmitters to ducks on Lake Kirio. A hard January cold wave has frozen the lake. This week twenty-six of forty dots have begun moving south, towards Okinawa and then the west coast of Taiwan. The professor says the data belong to an international project and its partners must be asked before release.',
+    '大学の研究室は三年前から、霧生湖のカモに衛星発信機を付けてきました。一月の強い寒波で、湖が凍りました。今週、四十の点のうち二十六が南へ動き始めました。向かう先は沖縄、そして台湾の西海岸です。教授によれば、データは国際共同研究のもので、公開には共同研究者の了解が要ります。'],
   [C('share', ['當天取得同意，把即時軌跡與序列一併提供台灣的動物防疫機關', 'Get consent today and send live tracks and sequences to Taiwan\'s animal health authority', '今日中に了解を取り、リアルタイムの軌跡と配列を台湾の動物防疫当局に提供する'], ['雲林與彰化的養禽場會提早兩週收到通知', 'Poultry farms in Yunlin and Changhua hear two weeks early', '雲林と彰化の養鶏場に、二週間早く知らせが届く'], 'm.share+14 ho.intel+4 ho.delay+2 ho.seed-1 sol+.03 f.tracks_shared', { cost: [0, 2] }),
     C('woah', ['循世界動物衛生組織的正式通報', 'Notify formally through the World Organisation for Animal Health', '国際獣疫事務局への公式通報で伝える'], ['內容正確，沒有軌跡', 'Accurate, and without the tracks', '内容は正確。軌跡は含まれない'], 'm.share+5 ho.intel+1'),
     C('study', ['尊重研究倫理，等計畫發表', 'Respect the research agreement and wait for publication', '研究上の取り決めを尊重し、成果の発表を待つ'], ['雁鴨飛到台灣需要四天', 'A duck needs four days to reach Taiwan', 'カモが台湾に着くまで四日'], 'ho.intel-2 ho.delay-1 cred-.01')]);
@@ -361,8 +361,8 @@ export default scenario({
   acts: [
     { id: 1, days: [0, 4], title: L(['初動', 'The first seventy-two hours', '初動']), brief: L(['家畜保健衛生所與縣對策本部。', 'The livestock hygiene service centre and the prefectural headquarters.', '家畜保健衛生所と県対策本部。']) },
     { id: 2, days: [4, 20], title: L(['災害派遣', 'Dispatch', '災害派遣']), brief: L(['更多農場，第一位人類病例。', 'More farms, and the first human case.', '増える農場、最初のヒト患者。']) },
-    { id: 3, days: [20, 45], title: L(['健康一體', 'One Health', '一つの健康']), brief: L(['三個省廳、野鳥、一隻貓。', 'Three ministries, wild birds and a cat.', '三つの省、野鳥、一匹の猫。']) },
-    { id: 4, days: [45, 70], title: L(['往南', 'Southbound', '南へ']), brief: L(['候鳥、出口與交接。', 'Flyways, exports and handovers.', '渡りのルート、輸出、引き継ぎ。']) },
+    { id: 3, days: [18, 32], title: L(['健康一體', 'One Health', '一つの健康']), brief: L(['三個省廳、野鳥、一隻貓。', 'Three ministries, wild birds and a cat.', '三つの省、野鳥、一匹の猫。']) },
+    { id: 4, days: [32, 52], title: L(['往南', 'Southbound', '南へ']), brief: L(['候鳥、出口與交接。', 'Flyways, exports and handovers.', '渡りのルート、輸出、引き継ぎ。']) },
   ],
   cine: {
     opening: L(['天還沒亮，雞舍的燈一排一排亮起來。今天的蛋比昨天少了兩千顆。場主蹲下來，撿起第一隻。', 'Before dawn the shed lights come on row by row. There are two thousand fewer eggs than yesterday. The owner crouches and picks up the first bird.', '夜明け前、鶏舎の明かりが一列ずつついていきます。今日の卵は昨日より二千個少ない。農場主がしゃがみ、最初の一羽を拾い上げます。']),
@@ -371,7 +371,7 @@ export default scenario({
   events, scenes: SCENES, endings: ENDINGS,
   handoff: {
     route: { kind: 'migratory-birds', title: L(['東亞—澳大拉西亞遷飛路線上的雁鴨', 'Ducks on the East Asian–Australasian Flyway', '東アジア・オーストラリア地域フライウェイのカモ']),
-      text: L(['帶毒雁鴨經沖繩南下，落在雲林、彰化沿海的魚塭與休耕田，旁邊就是蛋雞場。另有一位在疫區工作過的台籍技師返台過年。', 'Infected ducks fly south by way of Okinawa and settle on fish ponds and fallow fields along the Yunlin and Changhua coast, next to layer farms. Separately, a Taiwanese technician who worked in the affected area flies home for the New Year.', 'ウイルスを持つカモが沖縄経由で南下し、雲林・彰化沿岸の養魚池や休耕田に降ります。すぐ隣は採卵鶏農場です。これとは別に、発生地で働いた台湾人技術者が正月に帰国します。']) },
+      text: L(['一月的寒流把帶毒雁鴨推向更南方，經沖繩南下，落在雲林、彰化沿海的魚塭與休耕田，旁邊就是蛋雞場。另有一位在疫區工作過的台籍技師返台過年。', 'A January cold wave pushes infected ducks further south by way of Okinawa, and they settle on fish ponds and fallow fields along the Yunlin and Changhua coast, next to layer farms. Separately, a Taiwanese technician who worked in the affected area flies home for the New Year.', '一月の寒波に押されて、ウイルスを持つカモが沖縄経由でさらに南下し、雲林・彰化沿岸の養魚池や休耕田に降ります。すぐ隣は採卵鶏農場です。これとは別に、発生地で働いた台湾人技術者が正月に帰国します。']) },
     entry: { port: L(['雲林沿海濕地（無口岸）', 'Yunlin coastal wetlands (no port of entry)', '雲林沿岸の湿地（入国地点なし）']), county: 'TW-YUN', second: { county: 'TW-CHA', share: 0.35, minSeed: 4 } },
     taiwan: { scenario: 'tw.sc.silent_sheds', simScenario: 'fluh5', overrides: { r0: 0.9, spill: 1.5 },
       note: L(['接續「安靜的雞舍」：台灣從禽場疫情與第一位發燒的撲殺人員開局。玩家在日本學到的三張地圖問題，會原封不動再來一次。', 'Continues as "The Silent Sheds": Taiwan opens with farm outbreaks and its first febrile culler. The problem of three maps that the player met in Japan comes round again unchanged.', '「静かな鶏舎」に接続します。台湾は養鶏場での発生と、発熱した最初の作業従事者から始まります。日本で出会った「三枚の地図」の問題が、そのままもう一度やって来ます。']) },

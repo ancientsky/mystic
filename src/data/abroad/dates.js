@@ -26,7 +26,8 @@ export const DATES = Object.freeze({
   },
   'ab.jp.hakucho': {
     fest: [F('shogatsu', 1, 1, 10, 6, L('新年', 'New Year', '正月'))],
-    handoff: ['02-01', '02-13'], season: L('農曆春節前一週', 'the week before Lunar New Year', '旧正月の前の週'),
+    // pack A's season fix: four acts in 52 days; a January cold wave freezes the lake and moves the ducks south
+    handoff: ['01-15', '01-31'], season: L('一月下旬、寒流過後', 'late January, after the cold wave', '一月下旬、寒波のあと'),
   },
   'ab.jp.obon': {
     fest: [F('obon', 8, 15, 4, 1, L('盂蘭盆節', 'Obon', 'お盆'))],

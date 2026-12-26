@@ -27,9 +27,9 @@ E('e02', 1, 'brgy', { tags: 'evacuation-centre crowding', major: 1 },
 
 E('e03', 1, 'lgu', { tags: 'devolution budget' },
   ['百分之五', 'Five per cent', '五パーセント'],
-  ['地方政府依法提撥至少百分之五的收入作為災害基金，其中三成是快速應變基金，要宣布災難狀態後才能動用。鎮衛生官想先買多西環素、淨水錠與檢驗試劑；會計說，宣布之前，一披索都不能動。',
-    'By law a local government sets aside at least five per cent of revenue as its disaster fund, thirty per cent of it a quick response fund that may be used only once a state of calamity is declared. The municipal health officer wants doxycycline, water purification tablets and test kits now. The accountant says not one peso moves before the declaration.',
-    '地方政府は法律により、歳入の五％以上を災害基金に積み立てます。その三割が即応基金で、災害状態の宣言後でなければ使えません。町の保健官は、ドキシサイクリン、浄水剤、検査キットを先に買っておきたい考えです。会計係は、宣言の前には一ペソも動かせないと言います。'],
+  ['地方政府每年提撥一部分收入作為災害基金，其中一塊是快速應變基金；照鎮上會計的理解，要宣布災難狀態後才能動用。鎮衛生官想先買多西環素、淨水錠與檢驗試劑；會計說，宣布之前，一披索都不能動。',
+    'A local government sets aside part of its revenue each year as a disaster fund, and part of that is a quick response fund which, as the municipal accountant reads the rules, may be used only once a state of calamity is declared. The municipal health officer wants doxycycline, water purification tablets and test kits now. The accountant says not one peso moves before the declaration.',
+    '地方政府は毎年、歳入の一部を災害基金に積み立てます。その一部が即応基金で、町の会計係の理解では、災害状態の宣言後でなければ使えません。町の保健官は、ドキシサイクリン、浄水剤、検査キットを先に買っておきたい考えです。会計係は、宣言の前には一ペソも動かせないと言います。'],
   [C('pre', ['用七成的防災整備額度預先採購', 'Buy ahead from the seventy per cent set aside for preparedness', '事前の備えに充てられる七割の枠から、先に調達する'], ['審計委員會的規則允許，只是很少人這樣用', 'The audit rules allow it. Few people use them this way', '会計検査の規則では認められている。そう使う人が少ないだけだ'], 'sim.care+1 m.reach+3 cred+.02 f.prepositioned', { cost: [5, 0] }),
     C('wait', ['等宣布災難狀態', 'Wait for the declaration', '災害状態の宣言を待つ'], ['宣布要鎮議會開會，議員有三位被困在離島', 'The declaration needs a council session, and three councillors are stuck on the islands', '宣言には町議会の開会が要る。議員三人が離島で足止めされている'], 'seed+8 m.front+3'),
     C('doh', ['向衛生部區域辦公室請求支援', 'Ask the DOH regional office for supplies', '保健省の地方事務所に支援を求める'], ['物資在區域倉庫，颱風後的路斷了', 'The supplies are in the regional warehouse and the road is cut', '物資は地方の倉庫にある。台風で道が切れている'], 'm.coord+3 seed+4')]);

@@ -7,7 +7,7 @@ import barko from './barko.js';
 import LIGHT from './light.js';
 
 export const COUNTRY = { cc: 'ph', iso3: 'PHL', name: L(['菲律賓', 'Philippines', 'フィリピン']), home: 'PHL',
-  note: L(['衛生事務自一九九一年起下放給地方政府。七千多座島，颱風季每年都來；第一線是村衛生員。', 'Health services have been devolved to local governments since 1991. More than seven thousand islands, a typhoon season every year, and barangay health workers on the front line.', '保健サービスは一九九一年から地方政府に移されています。七千を超える島、毎年の台風の季節。第一線にいるのは、村のヘルスワーカーです。']) };
+  note: L(['衛生服務的提供，長年以來下放給地方政府。七千多座島，颱風季每年都來；第一線是村衛生員。', 'Delivery of health services has long been devolved to local governments. More than seven thousand islands, a typhoon season every year, and barangay health workers on the front line.', '保健サービスの提供は、長く地方政府に委ねられています。七千を超える島、毎年の台風の季節。第一線にいるのは、村のヘルスワーカーです。']) };
 
 const D = (id, level, name, institution, role) => ({ id: `ph.${id}`, level, name: L(name), institution: L(institution), role: L(role) });
 export const DESKS = [

@@ -236,6 +236,20 @@ test('abroad: scale table — scenario × policy lands in the band its story des
   console.log(`[abroad] scale table (reported cases/deaths, band, ending):\n${rows.join('\n')}`);
 });
 
+test('abroad: uk_hedgerow opens on its four known patients, with about a dozen infections behind them', async () => {
+  const { base } = await worlds(); const sc = await loadScenario('ab.sc.uk_hedgerow'); const world = E.focusWorld(sim, base, sc.cc);
+  assert.equal(SIZE[sc.id].open, 4);
+  const plugin = createAbroadPlugin({ sc, desk: sc.desks[0].id, p1: E.buildPhase1(sc, {}), seed: 'a', world });
+  const s = createSession(plugin, world, { seed: 'a' }); await s.start();
+  assert.equal(s.state.main.tot.rep, 4, 'four cases on the official count on day 0');
+  const behind = s.state.main.tot.cum - 4; assert.ok(behind >= 8 && behind <= 22, `infections behind them: ${behind}`);
+  await s.step(POLICY.passive());
+  assert.equal(s.log.error, undefined, s.log.error?.stack);
+  const v = sim.getView(s.state, world); assert.ok(v.national.totals.repCases >= 4, `the HUD counts them from the first week (${v.national.totals.repCases})`);
+  assert.equal(E.openOnKnownCases(s.state, world, sc), 0, 'only once, only on day 0');
+  const text = sim.serialize(s.state); assert.ok(text.length > 100);
+});
+
 test('abroad: calendar — start dates, festival windows by date, handoff windows, weekly clocks', async () => {
   const { base } = await worlds();
   for (const sc0 of all) {

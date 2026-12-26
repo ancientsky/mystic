@@ -132,7 +132,9 @@ Effects use the sim DSL only. Scenario bookkeeping lives in flags: `ab.act` (cur
 
 ## Verification status
 
-`factcheck-a.js` lists 37 claims. Six disease facts were read on WHO fact sheets. Every claim about Japanese, Korean
-and Philippine institutions and law is marked `unverified`, because the official hosts could not be reached from the
-authoring environment; each has a `check` field naming the page to open. Founding dates (JIHS 2025, CAICM 2023, KDCA
-2020, DMW 2021 law) and article numbers should be confirmed by a reader from each country before release.
+`factcheck-a.js` lists 39 claims: 14 `verified-original`, 8 `secondary`, 17 `unverified`. An independent checking
+pass (see `docs/FACTCHECK_ABROAD.md`) read www.who.int, www.mhlw.go.jp, www.jihs.go.jp and www.kdca.go.kr in full
+text and papers on PubMed Central. No Philippine institution could be read on an official page (doh.gov.ph answered
+with a bot challenge; the gazette and agency hosts are outside the network policy), so the Philippine story text avoids
+statutory figures and article numbers. Each unverified row names the page that would settle it. The corrections that
+pass asked for (C1, C4, C5, the season of the duck movement in `ab.jp.hakucho`) are applied in the story files.
