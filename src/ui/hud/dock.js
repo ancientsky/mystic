@@ -104,7 +104,10 @@ export function Dock(ctx) {
     if (desk.custom) { setKids(sheetExtra); setKids(sheetScope); scopeSig = ''; try { customPart?.update?.(view); } catch (e) { console.error('[hud] desk', e); } return; }
     setKids(sheetExtra, ...(desk.id === 'research' ? [h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); game.hud.openPanel('tech'); } } }, icon('flask'), h('span', null, T('hud.tech.openHint')), key('T'))]
       : desk.id === 'field' ? [h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); game.hud.openPanel('teams'); } } }, icon('users'), h('span', null, T('hud.teams.openHint')), key('F'))] : []));
-    drawScope(); list.update();
+    // research is ordered for the whole world: no scope row there (its hint about picking a country misled), and the
+    // sheet says how much more the tree holds than the two standing orders listed below
+    if (desk.id === 'research') { setKids(sheetScope, h('span', { class: 'scope-hint', dataset: { hud: 'research-count' } }, T('hud.tech.count', { n: Object.keys(view?.tech || {}).length, done: Object.values(view?.tech || {}).filter((x) => x?.done || x?.status === 'done').length }))); scopeSig = ''; } else drawScope();
+    list.update();
   }
   function openSheet(id) {
     const desk = deskById(id);

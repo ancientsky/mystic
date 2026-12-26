@@ -60,8 +60,26 @@ export function addStrings(locale, map, opts = {}) {
   return { added, refused };
 }
 
+/**
+ * Wording overrides of the running game (docs/SIM_API.md §17.1, `view.keyMap`): { engineKey: packKey }. Only `sim.*`
+ * source keys, string targets, at most 300; null clears. Applied by t() to the key it is asked for, once.
+ */
+let keyMap = null;
+export function setKeyMap(map) {
+  let next = null;
+  if (map && typeof map === 'object' && !Array.isArray(map)) {
+    let n = 0;
+    for (const k of Object.keys(map)) { const v = map[k]; if (n >= 300) break; if (!k.startsWith('sim.') || typeof v !== 'string' || !v || v.length > 160 || v === '__proto__') continue; (next ??= new Map()).set(k, v); n++; }
+  }
+  const changed = (keyMap?.size || 0) !== (next?.size || 0) || (!!next && [...next].some(([k, v]) => keyMap?.get(k) !== v));
+  keyMap = next;
+  if (changed) for (const fn of [...listeners]) { try { fn(lang); } catch (e) { console.error(e); } }
+  return next ? next.size : 0;
+}
+
 /** Translate. Params may themselves be i18n keys when prefixed with "@" (e.g. {country: '@sim.x'}) or {zh,en,ja} objects. */
 export function t(key, params) {
+  if (keyMap !== null) { const alias = keyMap.get(key); if (alias !== undefined && (DICTS[lang][alias] !== undefined || DICTS.en[alias] !== undefined)) key = alias; }
   let s = DICTS[lang][key];
   if (s === undefined) s = DICTS.en[key];
   if (s === undefined) return String(key);

@@ -42,9 +42,10 @@ const CALLOUTS = {
 };
 /** Radio call-out for a SimEvent: { key, params, prio, every } or null. Params are sim data only, never player text. */
 const WORD = /^[\p{L}\p{N} .,'’()\-·]{1,48}$/u;
+const KEYREF = /^@(sim|events|hud)\.[A-Za-z0-9_.]{1,90}$/;
 function speakable(v) {
   if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
-  if (typeof v === 'string') return WORD.test(v) ? v : undefined;
+  if (typeof v === 'string') return WORD.test(v) || KEYREF.test(v) ? v : undefined;   // '@sim.…' is a dictionary key of the engine's own, resolved by t()
   if (v && typeof v === 'object' && !Array.isArray(v)) { const o = {}; for (const l of ['zh', 'en', 'ja']) { if (typeof v[l] !== 'string' || !WORD.test(v[l])) return undefined; o[l] = v[l]; } return o; }
   return undefined;
 }
@@ -53,7 +54,8 @@ export function calloutFor(ev) {
   const params = {};
   // spoken lines never carry free text from a (possibly imported) save: numbers pass, a name must be one of the
   // engine's own trilingual name objects or a short plain word, everything else is dropped
-  for (const k of c.pick) { const v = ev.params?.[k]; const ok = speakable(v); if (ok !== undefined) params[k] = ok; }
+  // a line with a hole in it is never spoken or shown: without its name the call-out is dropped
+  for (const k of c.pick) { const v = ev.params?.[k]; const ok = speakable(v); if (ok === undefined || ok === '') return null; params[k] = ok; }
   return { key: c.key, params, prio: c.prio, every: c.every || 0 };
 }
 

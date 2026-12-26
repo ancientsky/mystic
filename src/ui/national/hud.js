@@ -38,6 +38,8 @@ export function nationalHud({ model, stage }) {
     situation: false, objectives: false, context: false, saved: false, hiddenDesks: BUILT_IN_DESKS,
     dockDesks: DESK_DEFS.map((d) => createDesk(d, { model, stage })),
     topbarMeters: [meter('trust', 'heart', 'national.meter.trust', (v) => (v.national?.totals?.trust ?? 0) * 100), ...packMeters.slice(0, 4)],
+    // a weekly scenario: season and week in place of the day calendar (core top bar, ext.clock)
+    clock: typeof model.weekClock === 'function' ? (v) => { const c = model.weekClock(v.day); return { main: t('abroad.clock.season', { year: c.dateISO.slice(0, 4), season: t(`abroad.season.${c.season}`) }), sub: t('abroad.clock.week', { n: c.week }) }; } : undefined,
     widgets: [
       { id: 'nat-status', slot: 'left-top', create: (ctx) => StatusWidget(ctx, { model, stage }) },
       { id: 'nat-hot', slot: 'left-bottom', create: (ctx) => HotList(ctx, { model, stage }) },
@@ -92,7 +94,7 @@ function StatusWidget(ctx, { model, stage }) {
     const open = (desk) => () => { uiSound('ui.click'); ctx.hud.openPanel(`dock:${desk}`); };
     setKids(el,
       h('header', { class: 'nat-head' }, h('div', { class: 'kicker' }, head.kicker), h('h3', { class: 'nat-title' }, head.title), h('div', { class: 'nat-sub' }, icon('flag'), h('span', null, head.sub))),
-      h('div', { class: 'nat-phase' }, h('span', { class: 'tag' }, phaseName), h('span', { class: 'nat-day num' }, t('national.status.day', { n: view.day, total: model.span || view.day }))),
+      h('div', { class: 'nat-phase' }, h('span', { class: 'tag' }, phaseName), h('span', { class: 'nat-day num' }, t(model.weekClock ? 'abroad.clock.weekOf' : 'national.status.day', { n: view.day, total: model.span || view.day }))),
       h('div', { class: 'nat-row' },
         h('button', { type: 'button', class: ['nat-alert', `is-${alertTone}`], dataset: { level: String(n.alert.level), hud: 'nat-alert' }, on: { click: open('nat-command') }, title: t('national.status.alertTip') },
           h('span', { class: 'nat-alert-k' }, t('national.status.alert')), h('b', null, keyOr(`sim.nat.alert.${n.alert.level}`, String(n.alert.level))),

@@ -2,7 +2,7 @@
 //   Phase 1  the outbreak inside the other country, on the focus-country engine (SIM_API §17.1)
 //   handoff  resolve (pack) → exportHandoff (engine) → a plain JSON "carry" that travels in the campaign options
 //   Phase 2  Taiwan Command started from that handoff (SIM_API §17.3), with the ruleset the pack names
-import { focusDef, regionsOf, engineRoute, EXTRA_COUNTRIES, AB_COUNTRY, countryOfScenario, dayPlus } from '../../data/abroad/index.js';
+import { focusDef, regionsOf, engineRoute, EXTRA_COUNTRIES, AB_COUNTRY, countryOfScenario, sizeBand, storyDate, SIZE } from '../../data/abroad/index.js';
 
 export const FLAG_PREFIX = 'ab';
 export const ACT_FLAG = 'ab.act';
@@ -79,6 +79,7 @@ export function buildPhase1(sc, { desk = null } = {}) {
   const config = {
     focus: sc.iso3, scenario: built.scenarioDef, startISO: sc.startISO, flagPrefix: FLAG_PREFIX, keyMap: { ...KEY_MAP },
     meters, calendar: built.calendar, nationalCore: false, coreEvents: false,
+    ...(SIZE[sc.id]?.era ? { era: { year: sc.year, ...clone(SIZE[sc.id].era) } } : {}),   // the story opens on recognised patients (scale.js)
     maxDays: sc.span + 40,                                   // the campaign ends the phase at `span`; this is only a guard
     start: { funds: sc.start.funds, pc: clamp(Math.round(Number(sc.start.pc) || 50), 0, 100), flags: { ...sc.start.flags }, ...(Object.keys(sc.start.surv || {}).length ? { surv: { ...sc.start.surv } } : {}) },
     pacing: pacingFor(sc, story.size),
@@ -109,17 +110,31 @@ export const metersOf = (view) => Object.fromEntries((view?.national?.meters || 
 export function makeCarry(sim, state, world, sc, { desk = null, cases = [], choices = 0, endingId = null } = {}) {
   const view = sim.getView(state, world);
   const evalCond = (c) => { try { return !!sim.evalCondition(state, world, c); } catch { return false; } };
-  const ending = endingId ? sc.endings.find((e) => e.id === endingId) || sc.pickEnding({ flags: state.flags, evalCond, engineEndingId: state.ended?.endingId }) : sc.pickEnding({ flags: state.flags, evalCond, engineEndingId: state.ended?.endingId });
+  // the ending must fit the size of the outbreak the player saw (reported cases): scale.js
+  const reported = Math.round(view.national?.totals?.repCases ?? 0);
+  const band = sizeBand(sc.id, reported);
+  const pick = () => sc.pickEnding({ flags: state.flags, evalCond, engineEndingId: state.ended?.endingId, band, reported });
+  const ending = endingId ? sc.endings.find((e) => e.id === endingId) || pick() : pick();
   const resolved = sc.resolve({ flags: state.flags, meters: metersOf(view), endingId: ending.id });
   const last = resolved.arrivalDay + 6;
   const handoff = sim.exportHandoff(state, world, {
     target: 'TWN', route: sc.route.engineKind, quality: clamp(resolved.intel / 100, 0, 1),
     seeds: { fixed: resolved.seeds.map((s) => ({ county: s.county, n: s.n, day: resolved.arrivalDay })), jitter: 2, window: [Math.max(0, resolved.arrivalDay - 2), last] },
   });
+  // the calendar the player saw: a weekly scenario moved seven days a step
+  // an outbreak that died out early still leaves by the route of the story, at the time of the story
+  const dateISO = storyDate(sc.startISO, Math.max(state.day, sc.span), !!sc.weekly);
+  handoff.dateISO = dateISO;
+  // what was established abroad. The story names its agent once the outbreak is recognised, and a published sequence
+  // is a working test: the list of unknowns must not contradict the notes on the same card.
+  const kn = handoff.pathogen.known, drop = new Set();
+  if (handoff.info?.detected || state.detect?.detectDay >= 0) { kn.identified = true; drop.add('agent'); }
+  if (resolved.flags.includes('tw.f.ab_test_ready')) { kn.identified = true; kn.dx = true; drop.add('agent'); drop.add('diagnostic'); }
+  handoff.pathogen.unknown = handoff.pathogen.unknown.filter((u) => !drop.has(u));
   let summary = null; try { summary = sim.summarize(state, world); } catch { /* a summary is a nicety here */ }
   const n = view.national || {}; const nat = summary?.national || {};
   const record = {
-    days: state.day, dateISO: dayPlus(sc.startISO, state.day), endedEarly: !!state.ended && state.day < sc.span, trigger: state.ended?.trigger || null,
+    days: state.day, dateISO, endedEarly: !!state.ended && state.day < sc.span, trigger: state.ended?.trigger || null,
     reportedCases: Math.round(n.totals?.repCases ?? 0), reportedDeaths: Math.round(n.totals?.repDeaths ?? 0),
     infections: Math.round(nat.infections ?? 0), deaths: Math.round(nat.deaths ?? summary?.deaths?.actual ?? 0),
     counterfactualDeaths: Number.isFinite(nat.counterfactualDeaths ?? summary?.deaths?.counterfactual) ? Math.round(nat.counterfactualDeaths ?? summary.deaths.counterfactual) : null,
@@ -128,7 +143,7 @@ export function makeCarry(sim, state, world, sc, { desk = null, cases = [], choi
     objectives: sc.objectives.map((o) => ({ id: o.id, done: evalCond({ all: o.rule }) })),
     governance: view.national?.governance?.id || null,
   };
-  return { v: 1, scenarioId: sc.id, desk: desk || null, endingId: ending.id, endingTone: ending.tone, resolved, handoff, record };
+  return { v: 1, scenarioId: sc.id, desk: desk || null, endingId: ending.id, endingTone: ending.tone, size: { band, reported, regions: Math.round(n.totals?.countiesAffected ?? 0), of: (n.counties || []).length }, resolved, handoff, record };
 }
 
 const ID = /^[A-Za-z0-9_.\-]{1,64}$/;
@@ -146,6 +161,7 @@ export function cleanCarry(sim, c) {
   return {
     v: 1, scenarioId: c.scenarioId, desk: typeof c.desk === 'string' && ID.test(c.desk) ? c.desk : null,
     endingId: typeof c.endingId === 'string' && ID.test(c.endingId) ? c.endingId : null, endingTone: TONES.has(c.endingTone) ? c.endingTone : 'bittersweet',
+    size: { band: ['S', 'M', 'L'].includes(c.size?.band) ? c.size.band : 'S', reported: num(c.size?.reported, 0, 1e10, 0), regions: num(c.size?.regions, 0, 99, 0), of: num(c.size?.of, 0, 99, 0) },
     resolved: {
       twScenario: r.twScenario, arrivalDay: num(r.arrivalDay, 0, 120, 10), seeds, intel: num(r.intel, 0, 100, 50), meters: kv(r.meters, -40, 40), surv: kv(r.surv, 0, 3),
       flags: (Array.isArray(r.flags) ? r.flags : []).filter((f) => typeof f === 'string' && /^tw\.f\.[a-z0-9_]{1,48}$/.test(f)).slice(0, 24),
@@ -155,6 +171,7 @@ export function cleanCarry(sim, c) {
       base: { arrivalDay: num(r.base?.arrivalDay, 0, 120, 10), seed: num(r.base?.seed, 0, 400, 1), intel: num(r.base?.intel, 0, 100, 50) },
     },
     handoff: h.handoff,
+    ...(isObj(c.p1) ? { p1: { days: num(c.p1.days, 0, 5000, 0), ab: isObj(c.p1.ab) ? Object.fromEntries(Object.entries(c.p1.ab).filter(([k]) => /^[a-z]{2,12}$/.test(k)).slice(0, 12).map(([k, v]) => [k, Number.isFinite(v) ? clamp(Math.round(v), 0, 100) : null])) : null } } : {}),
     record: {
       days: num(rec.days, 0, 5000, 0), dateISO: typeof rec.dateISO === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rec.dateISO) ? rec.dateISO : null, endedEarly: !!rec.endedEarly, trigger: typeof rec.trigger === 'string' && ID.test(rec.trigger) ? rec.trigger : null,
       reportedCases: num(rec.reportedCases, 0, 1e10, 0), reportedDeaths: num(rec.reportedDeaths, 0, 1e10, 0), infections: num(rec.infections, 0, 1e10, 0), deaths: num(rec.deaths, 0, 1e10, 0),

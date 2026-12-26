@@ -9,6 +9,8 @@ import { hasKey } from '../../i18n/index.js';
 
 const t = (key, params) => t0(word(key), params);            // wording overrides of a non-Taiwan game (words.js)
 /** Three desks; each tab lists the sim action categories it shows. */
+/** First year in which a national action makes sense in a history replay (quarantine hotels and testing on arrival are 2020 practice). */
+const NOT_BEFORE = { 'nat.border.hotels': 2020, 'nat.border.testing': 2020 };
 export const DESK_DEFS = [
   { id: 'nat-command', icon: 'flag', tabs: [
     { id: 'command', cats: ['command'], ids: ['nat.brief', 'nat.brief.default'] }, { id: 'legal', cats: ['legal', 'governance'] }, { id: 'local', cats: ['local'] },
@@ -146,7 +148,9 @@ function DeskSheet(def, ctx, { model }) {
   }
 
   function listFor(tabDef) {
-    const all = sim.listActions(ctx.sim.state, world, { kind: 'home' });
+    // a replay of the record does not offer tools its year did not have (the engine gates effects, not the menu)
+    const year = Number(ctx.sim.state?.era?.year); const tooEarly = (d) => Number.isFinite(year) && year < (NOT_BEFORE[d.id] || 0);
+    const all = sim.listActions(ctx.sim.state, world, { kind: 'home' }).filter((d) => !tooEarly(d));
     const last = def === DESK_DEFS[0] && tabDef.id === 'legal';
     const pick = all.filter((d) => (tabDef.ids?.includes(d.id) || tabDef.cats.includes(d.cat) || (last && !KNOWN.has(d.cat))) && !tabDef.not?.includes(d.id));
     return tabDef.ids ? pick.sort((a, b) => (tabDef.ids.includes(b.id) ? 1 : 0) - (tabDef.ids.includes(a.id) ? 1 : 0) || 0) : pick;

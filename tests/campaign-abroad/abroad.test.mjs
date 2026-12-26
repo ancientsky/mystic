@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { worlds, sim, createSession, nationalBot, checkTables } from '../campaign-tw/harness.mjs';
 import { composeTaiwan } from '../../src/campaign/taiwan/world.js';
-import { AB_COUNTRIES, AB_SCENARIO_COUNT, loadAll, loadScenario, focusDef, countryOfScenario } from '../../src/data/abroad/index.js';
+import { AB_COUNTRIES, AB_SCENARIO_COUNT, loadAll, loadScenario, focusDef, countryOfScenario, SIZE, POLICY_BAND, DATES, sizeBand, endingFits, inWindow, storyDate } from '../../src/data/abroad/index.js';
+import { POLICY } from './policies.mjs';
 import * as E from '../../src/campaign/abroad/engine.js';
 import { createAbroadPlugin, createArrivalPlugin, handoffView, WORDS } from '../../src/campaign/abroad/plugin.js';
 import { ABROAD_STRINGS } from '../../src/campaign/abroad/strings.js';
@@ -34,7 +35,8 @@ async function phase1(sc, base, policy, seed) {
   const world = E.focusWorld(sim, base, sc.cc);
   const desk = sc.desks[seed.length % sc.desks.length].id;
   let carry = null;
-  const mk = (state) => createAbroadPlugin({ sc, desk, p1: E.buildPhase1(sc, { desk }), seed, state, world, cleanCarry: (c) => E.cleanCarry(sim, c), onHandoff: (c) => { carry = c; } });
+  const scoreAbilities = () => ({ detect: { score: 61.2 }, comms: { score: null } });
+  const mk = (state) => createAbroadPlugin({ sc, desk, p1: E.buildPhase1(sc, { desk }), seed, state, world, scoreAbilities, cleanCarry: (c) => E.cleanCarry(sim, c), onHandoff: (c) => { carry = c; } });
   let plugin = mk(null);
   let s = createSession(plugin, world, { seed });
   await s.start();
@@ -58,7 +60,12 @@ async function phase1(sc, base, policy, seed) {
   const { out } = await s.end();
   assert.equal(out.handled, true); assert.equal(out.endingId, carry.endingId);
   assert.equal(out.next.campaign.id, 'abroad'); assert.equal(out.next.campaign.options.phase, 2);
-  assert.deepEqual(out.next.campaign.options.carry, JSON.parse(JSON.stringify(carry)), `${sc.id}: the carry travels in the next session's options`);
+  // one mission: the phase abroad is not recorded on its own, and its ability scores travel with the carry
+  assert.equal(out.record, false, `${sc.id}: Phase 1 is not a career entry`);
+  const { p1: phaseOne, ...rest } = out.next.campaign.options.carry;
+  assert.deepEqual(rest, JSON.parse(JSON.stringify(carry)), `${sc.id}: the carry travels in the next session's options`);
+  assert.equal(phaseOne.days, carry.record.days); assert.deepEqual(phaseOne.ab, { detect: 61, comms: null }, `${sc.id}: Phase-1 scores are packed as numbers`);
+  carry = out.next.campaign.options.carry;
   return { carry, session: s, plugin, world };
 }
 
@@ -140,6 +147,16 @@ for (const [i, sc0] of all.entries()) {
       assert.ok(sc.endings.some((e) => e.id === c.endingId), `${sc.id}/${policy}: ends on one of its own endings (${c.endingId})`);
       if (!reached.has(sc.id)) reached.set(sc.id, new Set()); reached.get(sc.id).add(c.endingId);
       assert.equal(c.handoff.origin, sc.iso3, `${sc.id}: the outbreak started in ${sc.iso3}`);
+      // story and numbers: the ending fits the size the player saw; the calendar is the story's; knowledge is consistent
+      assert.equal(c.size.band, sizeBand(sc.id, c.record.reportedCases)); assert.equal(c.size.reported, c.record.reportedCases);
+      assert.ok(endingFits(sc.id, sc.endings.find((e) => e.id === c.endingId), c.size.band, c.size.reported), `${sc.id}/${policy}: ${c.endingId} fits band ${c.size.band} (${c.size.reported} cases)`);
+      assert.ok(inWindow(c.record.dateISO, DATES[sc.id].handoff), `${sc.id}: leaves on ${c.record.dateISO}, inside ${DATES[sc.id].handoff}`);
+      assert.equal(c.handoff.dateISO, c.record.dateISO, `${sc.id}: Taiwan's calendar starts on the day it left`);
+      const hv0 = handoffView(sc, c);
+      assert.equal(hv0.known.filter((k) => hv0.unknown.includes(k)).length, 0, `${sc.id}: nothing is both known and unknown`);
+      assert.ok(!hv0.unknown.includes('agent'), `${sc.id}: a recognised outbreak has a named agent`);
+      if (c.resolved.flags.includes('tw.f.ab_test_ready')) assert.ok(hv0.known.includes('diagnostic') && c.handoff.pathogen.known.dx === true, `${sc.id}: a published sequence is a working test`);
+      assert.ok(isTri(hv0.season) && hv0.dateISO === c.record.dateISO);
       assert.ok(r.session.log.titleCards.some((t) => t.cine?.id === 'act:abroad-handoff'), `${sc.id}: the handoff beat was presented`);
       assert.ok(r.plugin.state.acts.length >= 2, `${sc.id}: acts advanced (${r.plugin.state.acts.map((a) => a.n)})`);
       assert.ok(r.plugin.state.decisions >= 6, `${sc.id}: decisions were asked (${r.plugin.state.decisions})`);
@@ -189,8 +206,60 @@ for (const [i, sc0] of all.entries()) {
     assert.ok(Number.isFinite(model.abroad.arrivalDay) && Number.isFinite(model.abroad.base.arrivalDay) && model.abroad.record.days > 0);
     const out = await plugin.onEnd(s2.ctx, { ...sim.summarize(s2.state, tw), campaign: null });
     assert.equal(out.handled, true); assert.equal(out.endingId, carry.endingId); assert.ok(out.model.twEndingId);
+    assert.notEqual(out.record, false, `${sc.id}: the Taiwan phase closes the mission with the one record`);
+    assert.deepEqual(out.phases, [{ days: carry.record.days, ab: { detect: 61, comms: null } }], `${sc.id}: the single result covers both phases`);
   });
 }
+
+// ---- story and numbers (round 2) ---------------------------------------------------------------------------------
+test('abroad: scale table — scenario × policy lands in the band its story describes, and the ending follows the numbers', async () => {
+  const { base } = await worlds(); const rows = [];
+  for (const sc0 of all) {
+    const sc = await loadScenario(sc0.id); const z = SIZE[sc.id]; assert.ok(z && z.s < z.m && z.m < z.l && z.d > 0, `${sc.id}: bands are defined`);
+    const world = E.focusWorld(sim, base, sc.cc); const cells = [];
+    for (const [name, mk] of Object.entries(POLICY)) {
+      let carry = null;
+      const plugin = createAbroadPlugin({ sc, desk: sc.desks[0].id, p1: E.buildPhase1(sc, {}), seed: 'a', world, onHandoff: (c) => { carry = c; } });
+      const s = createSession(plugin, world, { seed: `a-${name}` }); await s.start(); const bot = mk();
+      for (let i = 0; i < sc.span + 60 && !carry; i++) await s.step(bot);
+      assert.equal(s.log.error, undefined, `${sc.id}/${name}: ${s.log.error?.stack}`); assert.ok(carry, `${sc.id}/${name}: reaches the handoff`);
+      const r = carry.record; const cap = z[POLICY_BAND[name]]; const e = sc.endings.find((x) => x.id === carry.endingId);
+      assert.ok(r.reportedCases <= cap, `${sc.id}/${name}: ${r.reportedCases} reported cases, at most ${cap}`);
+      assert.ok(r.reportedDeaths <= z.d, `${sc.id}/${name}: ${r.reportedDeaths} reported deaths, at most ${z.d}`);
+      assert.ok(endingFits(sc.id, e, carry.size.band, r.reportedCases), `${sc.id}/${name}: ${e.id} (${e.tone}) for band ${carry.size.band}`);
+      if (e.tone === 'triumphant') assert.equal(carry.size.band, 'S', `${sc.id}/${name}: a triumph is a contained outbreak`);
+      if (carry.size.band === 'L') assert.ok(e.tone === 'grim' || e.tone === 'catastrophic', `${sc.id}/${name}: a wide outbreak ends grimly`);
+      cells.push(`${name} ${r.reportedCases}/${r.reportedDeaths} ${carry.size.band} ${e.id.split('.').pop()}`);
+    }
+    rows.push(`  ${sc.id.padEnd(26)} S≤${z.s} M≤${z.m} L≤${z.l} | ${cells.join(' | ')}`);
+  }
+  console.log(`[abroad] scale table (reported cases/deaths, band, ending):\n${rows.join('\n')}`);
+});
+
+test('abroad: calendar — start dates, festival windows by date, handoff windows, weekly clocks', async () => {
+  const { base } = await worlds();
+  for (const sc0 of all) {
+    const sc = await loadScenario(sc0.id); const D = DATES[sc.id]; assert.ok(D && isTri(D.season), `${sc.id}: a handoff season`);
+    assert.ok(inWindow(storyDate(sc.startISO, sc.span, sc.weekly), D.handoff), `${sc.id}: the phase abroad ends inside its window`);
+    assert.equal(!!sc.weekly, !!D.weeks, `${sc.id}: weekly scenarios are marked`);
+    for (const t of [sc.route.title, sc.route.text]) assert.ok(isTri(t));
+    // every festival an event waits for is in the calendar, and its flag fires on the day the story names
+    const p1 = E.buildPhase1(sc, {}); const cal = p1.config.calendar || [];
+    const wanted = new Set(JSON.stringify(p1.config.extraEvents).match(/ab\.fest\.[a-z_]+/g) || []);
+    for (const f of wanted) assert.ok(cal.some((c) => `ab.fest.${c.id}` === f), `${sc.id}: ${f} has a calendar entry`);
+    if (!cal.length) continue;
+    const world = E.focusWorld(sim, base, sc.cc); const g = sim.createGame(world, { ...p1.config, seed: 'cal' }); const on = new Map();
+    for (let d = 0; d < sc.span; d++) { for (const c of cal) if (g.flags[`ab.fest.${c.id}`]) on.set(c.id, [...(on.get(c.id) || []), d]); for (const p of sim.getView(g, world).pendingDecisions) sim.resolveDecision(g, world, p.id, (p.choices.find((x) => x.available !== false) || p.choices[0]).id); sim.step(g, world); sim.drainOutbox(g); }
+    for (const c of cal) {
+      const days = on.get(c.id) || []; assert.ok(days.length, `${sc.id}: festival ${c.id} happens during the phase`);
+      const mid = `${String(c.solar[0]).padStart(2, '0')}-${String(c.solar[1]).padStart(2, '0')}`;
+      assert.ok(days.some((d) => storyDate(sc.startISO, d).slice(5) === mid), `${sc.id}: ${c.id} is on ${mid}`);
+    }
+  }
+  // the onsen charter no longer claims a date the clock cannot reach
+  const onsen = await loadScenario('ab.jp.onsen');
+  assert.ok(!/New Year's Eve|除夕/.test(`${onsen.route.text.en}${onsen.route.text.zh}`) && storyDate(onsen.startISO, onsen.span).startsWith('2028-04'));
+});
 
 test('abroad: a damaged carry is refused; flags the Taiwan pack does not read yet are listed', () => {
   assert.equal(E.cleanCarry(sim, null), null);

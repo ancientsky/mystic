@@ -11,7 +11,7 @@ import { hasKey } from '../../i18n/index.js';
 
 const TONE_GRADE = { triumphant: 'hope', hopeful: 'hope', bittersweet: 'neutral', pyrrhic: 'cold', grim: 'elegy', catastrophic: 'elegy' };
 /** True when the run cannot be told apart from the world where nobody acted: no orders given, or a difference inside the noise. */
-const levelWith = (s) => (s?.stats && !s.stats.actions) || s?.counterfactual?.verdict === 'identical' || s?.counterfactual?.verdict === 'noise';
+const levelWith = (s) => (s?.stats && !s.stats.actions) || s?.counterfactual?.significant === false || s?.counterfactual?.verdict === 'identical' || s?.counterfactual?.verdict === 'noise';
 
 export const toneGrade = (tone) => TONE_GRADE[tone] || 'neutral';
 

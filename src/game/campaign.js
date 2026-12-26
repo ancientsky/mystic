@@ -162,6 +162,8 @@ export function createCampaignHost(deps) {
         finally { deps.audio.lock?.(false); await restoreAfterPresentation(); }
         if (result && !result.aborted) delete marks[key];
         if (result?.left) { deps.autosave(); setTimeout(() => app.quitToTitle(), 0); return; }
+        // a file opened inside an operation counts towards that run's reasoning (docs/META_API.md)
+        try { if (result && !result.aborted) app.meta?.caseResult?.(result, { embedded: true }); } catch (e) { console.warn('[campaign] meta.caseResult', e); }
         hook('onCaseResult', ctx, caseDef.id, result); flush();
         deps.autosave();
       }).then(() => result);

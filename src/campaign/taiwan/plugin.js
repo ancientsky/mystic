@@ -161,7 +161,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       kind: 'taiwan', campaignId: 'taiwan', scenarioId: scenario.id, scenarioTitle: scenario.title, posting: built.posting, postingName: profile?.name || null,
       endingId: String(summary.endingId || 'tw.end.quiet_endemic'), tone: TONES.has(summary.tone) ? summary.tone : 'bittersweet', trigger: summary.trigger || null,
       title: pack?.title || summary.title || summary.titleKey || 'taiwan.end.fallback.title', text: pack?.text || summary.epilogue || summary.epilogueKey || 'taiwan.end.fallback.text',
-      days: view.day, grade: summary.grade || null, score: Number.isFinite(summary.score) ? Math.round(summary.score) : null,
+      days: view.day, span: plugin.config.start.maxDays || null, grade: summary.grade || null, score: Number.isFinite(summary.score) ? Math.round(summary.score) : null,
       stats: {
         deaths: nat.deaths ?? summary.deaths?.actual ?? 0, reportedDeaths: nat.reportedDeaths ?? 0, infections: nat.infections ?? 0, reportedCases: nat.reportedCases ?? 0,
         counterfactualDeaths: nat.counterfactualDeaths ?? summary.deaths?.counterfactual ?? null, deathsPerMillion: nat.deathsPerMillion ?? 0, hospOverloadDays: nat.hospOverloadDays ?? 0,
@@ -219,7 +219,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
       for (const ev of events || []) if (ev?.type === 'decision' && /typhoon/.test(`${ev.eventId ?? ''} ${ev.id ?? ''} ${ev.key ?? ''}`)) { c.queue.beat({ id: 'set:typhoon' }); break; }
       trackObjectives(view, events);
       paceLight(view);
-      eggs?.onDay(view);
+      eggs?.onDay(view); eggs?.onEvents?.(events);   // the cell broadcast: phones go off as the card or the line arrives
       if (n.phase !== st.act && st.opened) {
         // phases only move forward in the story, except that a second peak is its own act
         if (n.phase > st.act || (n.phase === 4 && st.act === 3)) enterAct(n.phase, view, true); else st.act = n.phase;

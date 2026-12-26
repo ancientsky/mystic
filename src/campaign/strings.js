@@ -21,7 +21,7 @@ const S = {
   'campaign.select.progress': ['已見過的真相：{n} / {total}', 'Truths met: {n} of {total}', '出会った真相：{n} / {total}'],
   'campaign.opt.mode': ['視角', 'Vantage point', '視点'],
   'campaign.opt.mode.global': ['全球指揮', 'Global command', 'グローバル指揮'],
-  'campaign.opt.mode.national': ['臺灣指揮中心', 'Taiwan command centre', '台湾指揮センター'],
+  'campaign.opt.mode.national': ['台灣指揮中心', 'Taiwan command centre', '台湾指揮センター'],
   'campaign.global.title': ['全球應變', 'Global Response', 'グローバル・レスポンス'],
   'campaign.global.tagline': ['自由行動', 'OPEN OPERATION', 'フリー作戦'],
   'campaign.global.desc': ['選一種病原、一套準則、一個難度，指揮全球應變到最後一天。每一局都不一樣。', 'Pick a pathogen, a doctrine and a difficulty, and command the global response to its last day. No two runs are alike.', '病原体、ドクトリン、難易度を選び、世界規模の対応を最後の日まで指揮する。同じ展開は二度とない。'],
@@ -40,7 +40,7 @@ const S = {
   'campaign.taiwan.meta': ['製作中', 'In production', '制作中'],
   'campaign.history.title': ['歷史疫情', 'History', '歴史の疫病'],
   'campaign.history.tagline': ['真實案例', 'TRUE CASES', '実際の事例'],
-  'campaign.history.desc': ['臺灣與世界的經典疫情，以當年的資訊、當年的工具重新指揮一次。', 'The classic outbreaks of Taiwan and the world, commanded again with the information and the tools of their day.', '台湾と世界の歴史的な流行を、当時の情報と当時の道具でもう一度指揮する。'],
+  'campaign.history.desc': ['台灣與世界的經典疫情，以當年的資訊、當年的工具重新指揮一次。', 'The classic outbreaks of Taiwan and the world, commanded again with the information and the tools of their day.', '台湾と世界の歴史的な流行を、当時の情報と当時の道具でもう一度指揮する。'],
   'campaign.history.meta': ['製作中', 'In production', '制作中'],
 
   // ---- presentation
@@ -119,6 +119,15 @@ const S = {
 
   // ---- evidence board
   'campaign.board.title': ['證據板', 'Evidence Board', 'エビデンス・ボード'],
+  'campaign.guide.kicker': ['第一份證據到了', 'The first evidence is in', '最初の証拠が届きました'],
+  'campaign.guide.title': ['證據板怎麼用', 'How the Evidence Board works', 'エビデンス・ボードの使い方'],
+  'campaign.guide.1': ['每一條軸線是一個問題（從哪裡來、怎麼傳、是誰做的）。把十枚籌碼分配在你認為可能的答案上：放得越多，代表你越有把握。', 'Each axis is a question (where from, how it spreads, who did it). Share ten chips among the answers you think possible: more chips means more confidence.', 'それぞれの軸は一つの問い（どこから、どう広がる、誰が）です。十枚のチップを、あり得ると思う答えに配ります。多く置くほど、自信があるという意味です。'],
+  'campaign.guide.2': ['每一幕結束時會有一次檢核：依你當時的分配計分。答對且押得重，得分高；完全不表態，會扣可信度。', 'At the end of each act there is a checkpoint, scored on how the chips lie at that moment. Right and heavily backed scores well; saying nothing costs credibility.', '各幕の終わりにチェックポイントがあり、その時点の配分で採点されます。正しく、厚く置けば高得点。何も示さなければ信頼を失います。'],
+  'campaign.guide.3': ['新證據進來時，證據板的按鈕會出現數字。隨時按 B 打開，改變想法不扣分——檢核之前都來得及。', 'When new evidence arrives the board button shows a number. Press B at any time. Changing your mind costs nothing until the checkpoint.', '新しい証拠が届くと、ボードのボタンに数字が出ます。B キーでいつでも開けます。チェックポイントまでは、考えを変えても減点されません。'],
+  'campaign.guide.open': ['打開證據板', 'Open the board', 'ボードを開く'],
+  'campaign.guide.later': ['等一下再看', 'Later', 'あとで'],
+  'campaign.guide.step.unread': ['有 {n} 份新證據還沒看。打開證據板，重新分配籌碼。', '{n} new pieces of evidence are unread. Open the board and move your chips.', '未読の証拠が {n} 件あります。ボードを開いて、チップを置き直しましょう。'],
+  'campaign.guide.step.board': ['下一次檢核前，確認證據板上每一條軸線都已表態。', 'Before the next checkpoint, make sure every axis on the board has your chips on it.', '次のチェックポイントまでに、ボードのすべての軸にチップを置いておきましょう。'],
   'campaign.board.view': ['檢視', 'View', '表示'],
   'campaign.board.tab.board': ['假說', 'Hypotheses', '仮説'],
   'campaign.board.tab.reports': ['檢核報告（{n}）', 'Checkpoint reports ({n})', 'チェックポイント報告（{n}）'],

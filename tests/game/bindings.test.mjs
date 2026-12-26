@@ -109,6 +109,19 @@ test('effects and radio call-outs carry sim data only', () => {
   assert.equal(calloutFor({ key: 'sim.news.something_else' }), null);
 });
 
+test('radio call-outs never leave a placeholder: a whole game of events, three languages', async () => {
+  const i18n = await import('../../src/i18n/index.js'); const simApi = await import('../../src/sim/index.js'); const { bestWorld } = await import('../sim/fixture.mjs'); const { sensibleBot } = await import('../sim/bot.mjs');
+  assert.equal(calloutFor({ key: 'sim.news.tech_failed', params: {} }), null, 'no name, no line');
+  assert.equal(calloutFor({ key: 'sim.news.tech_failed', params: { tech: '<b>x</b>' } }), null);
+  assert.deepEqual(calloutFor({ key: 'sim.news.tech_failed', params: { tech: '@sim.tech.ops.protocol.name' } }).params, { tech: '@sim.tech.ops.protocol.name' });
+  const w = await bestWorld(); const st = simApi.createGame(w, { scenarioId: 'sarsx', seed: 'radio' }); const bot = sensibleBot(); const lines = new Map();
+  for (let i = 0; i < 700 && !st.ended; i++) { bot(st, w); simApi.step(st, w); for (const e of simApi.drainOutbox(st)) { const c = calloutFor(e); if (c) lines.set(c.key, c); } }
+  assert.ok(lines.has('hud.radio.novel') || lines.has('hud.radio.identified'), 'the game named its pathogen');
+  const before = i18n.getLang();
+  for (const l of ['zh-TW', 'en', 'ja']) { i18n.setLang(l); for (const c of lines.values()) { const text = i18n.t(c.key, c.params); assert.doesNotMatch(text, /[{}@]|sim\./, `${l} ${c.key}: ${text}`); } }
+  i18n.setLang(before);
+});
+
 test('audio binding: prioritised effects, rate-limited radio, toggle respected', () => {
   const played = []; const said = []; const states = []; const resets = []; const holds = []; let radio = true; let clockMs = 0;
   const app = { audio: { sfx: (name, o) => played.push([name, o]), setMusicState: (s) => { if (s.mood) states.push(s); else resets.push(s); }, setAmbience() {}, holdMusic: (v) => holds.push(v) }, say: (line, opts) => { said.push([line.key, line.params, opts]); return Promise.resolve(); } };
@@ -120,8 +133,8 @@ test('audio binding: prioritised effects, rate-limited radio, toggle respected',
   assert.equal(said.length, 1); assert.equal(said[0][0], 'hud.radio.detected'); assert.equal(said[0][2].role, 'ops');
   clockMs = 1000; a.onEvent({ type: 'news', key: 'sim.news.hospital_overload', params: { country: world.countries[1].name }, ci: 1 }, 2);
   assert.equal(said.length, 1, 'low-priority call-outs wait their turn');
-  clockMs = 9000; a.onEvent({ type: 'news', key: 'sim.news.hospital_overload', params: {}, ci: 1 }, 3); assert.equal(said.length, 2);
-  clockMs = 20000; a.onEvent({ type: 'news', key: 'sim.news.hospital_overload', params: {}, ci: 1 }, 10); assert.equal(said.length, 2, 'the same call-out is not repeated for weeks');
+  clockMs = 9000; a.onEvent({ type: 'news', key: 'sim.news.hospital_overload', params: { country: world.countries[1].name }, ci: 1 }, 3); assert.equal(said.length, 2);
+  clockMs = 20000; a.onEvent({ type: 'news', key: 'sim.news.hospital_overload', params: { country: world.countries[1].name }, ci: 1 }, 10); assert.equal(said.length, 2, 'the same call-out is not repeated for weeks');
   radio = false; clockMs = 90000; a.onEvent({ type: 'milestone', key: 'sim.news.pheic_declared' }, 80); assert.equal(said.length, 2, 'radio off → silent');
   const v = mkView(); a.syncDay(v, 0.75, { ticking: true, speed: 1 }); a.syncDay(v, 0.75, { ticking: false });
   assert.equal(states.length, 1, 'music state is only sent when it changes'); assert.equal(states[0].mood, 'crisis');

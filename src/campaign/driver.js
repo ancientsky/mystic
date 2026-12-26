@@ -33,6 +33,7 @@ export function createRunnerCampaign(app, o) {
   // driver-side memory: what the panels need that the runner does not keep
   const mem = {
     history: Array.isArray(saved.history) ? saved.history.slice(-MAX_HISTORY) : [],     // [{ d, … }] one row per day
+    guided: saved.guided === true,
     reports: Array.isArray(saved.reports) ? saved.reports.slice(-12) : [],             // checkpoint commands, as received
     seenEvidence: Array.isArray(saved.seenEvidence) ? saved.seenEvidence.slice(-400) : [],
     unread: Number.isFinite(saved.unread) ? saved.unread : 0,
@@ -125,6 +126,14 @@ export function createRunnerCampaign(app, o) {
     for (const e of fresh) mem.seenEvidence.push(e.id);
     mem.unread = Math.min(99, mem.unread + fresh.length);
     if (!ctx || runner.phase !== 'running') return;
+    // first evidence of a run: the board is taught once, before the first checkpoint scores it (never again in this run)
+    if (!mem.guided && api.hud?.panels?.some((p) => p.id === 'board')) {
+      mem.guided = true;
+      ctx.queue.card({ kicker: loc('campaign.guide.kicker'), title: loc('campaign.guide.title'), size: 'sm', tone: 'info',
+        body: [loc('campaign.guide.1'), loc('campaign.guide.2'), loc('campaign.guide.3')],
+        actions: [{ id: 'open', labelKey: 'campaign.guide.open', primary: true, icon: 'search' }, { id: 'later', labelKey: 'campaign.guide.later' }] })
+        .then((pick) => { if (pick === 'open') { try { ctx.hud.openPanel('board'); } catch { /* optional */ } } });
+    }
     const first = fresh[0];
     ctx.audio?.sfx(o.evidenceSfx || 'paper', { gain: 0.7 });
     ctx.hud.log({ key: fresh.length > 1 ? 'campaign.log.evidenceN' : 'campaign.log.evidence', params: { title: locNow(first.title), n: fresh.length }, sev: 'info', type: 'intel' });
@@ -162,6 +171,12 @@ export function createRunnerCampaign(app, o) {
       run, perform,
       hour: () => ctx?.clock.hour() ?? 0,
       ctx: () => ctx,
+    },
+
+    /** Steps for the pacing director's suggestions and the H card (docs/PACING.md): the board comes first in a story. */
+    nextSteps() {
+      if (!api.hud?.panels?.some((p) => p.id === 'board') || runner.phase !== 'running') return [];
+      return mem.unread > 0 ? [{ key: 'campaign.guide.step.unread', params: { n: mem.unread }, panel: 'board' }] : [{ key: 'campaign.guide.step.board', params: {}, panel: 'board' }];
     },
 
     onStart(c, { restored }) {
@@ -215,7 +230,7 @@ export function createRunnerCampaign(app, o) {
       return { endingId: model.endingId, tone: model.tone, handled: true, next: next || 'title' };
     },
 
-    serialize() { return { v: 1, runner: JSON.parse(JSON.stringify(runner.state)), history: mem.history, reports: mem.reports, seenEvidence: mem.seenEvidence, unread: mem.unread }; },
+    serialize() { return { v: 1, runner: JSON.parse(JSON.stringify(runner.state)), history: mem.history, reports: mem.reports, seenEvidence: mem.seenEvidence, unread: mem.unread, guided: !!mem.guided }; },
     destroy() { destroyed = true; listeners.clear(); },
   };
   return api;

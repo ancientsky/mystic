@@ -18,11 +18,26 @@ export function award(m, args) {
   for (let i = 0; i < 3; i++) { const ids = evaluate({ ...args, m: cur }); if (!ids.length) break; const ach = { ...cur.ach }; let add = 0; for (const id of ids) { ach[id] = args.now ?? 1; add += TIER_XP[ACHIEVEMENTS.find((a) => a.id === id).tier]; got.push(id); } xp += add; cur = { ...cur, ach, xp: cur.xp + add }; }
   return { m: cur, ids: got, xp };
 }
+/**
+ * A mission played in phases (a campaign whose earlier sessions ended with `record: false`) is scored over all of them:
+ * `override.phases` = [{ days, ab: { [ability]: 0–100 | null } }]. Each ability becomes the mean over the phases that
+ * tested it, weighted by their length; the parts and the loss stay those of the last phase.
+ */
+function withPhases(scores, phases, days) {
+  const list = (Array.isArray(phases) ? phases : []).filter((p) => p && typeof p === 'object' && p.ab && typeof p.ab === 'object').slice(0, 4); if (!list.length) return scores;
+  const out = {}; const w0 = Math.max(1, Number(days) || 0);
+  for (const [id, x] of Object.entries(scores)) {
+    let sum = Number.isFinite(x.score) ? x.score * w0 : 0; let w = Number.isFinite(x.score) ? w0 : 0;
+    for (const p of list) { const v = p.ab[id]; if (Number.isFinite(v)) { const pw = Math.max(1, Number(p.days) || 0); sum += Math.min(100, Math.max(0, v)) * pw; w += pw; } }
+    out[id] = w ? { ...x, score: Math.round(sum / w), last: x.score } : x;
+  }
+  return out;
+}
 export function applyRun(m0, s, { live = null, now = Date.now(), catalogs, today = isoOf(now), hour = new Date(now).getHours(), memeOn = false, cases = [], bonus = 0, goals = null } = {}) {
   const c = s.config ?? {}; const iso = catalogs ? dailyDateOf(c, catalogs) : null; const oath = iso ? challengeFor(iso, catalogs).oath : null; const kept = !!oath && !!s.ended && oathKept(oath, s);
   const meme = isMemeSeed(c.seed) && !!memeOn; if (meme) return applyMeme(m0, s, { live, now, iso, today });
   const firstEnding = !Object.hasOwn(m0.endings, s.endingId); const gain = xpForRun(s, { firstEnding, daily: !!iso && !m0.daily[iso], oathKept: kept && !m0.daily[iso]?.oath });
-  const abilities = scoreAbilities(s, { cases }); const camp = modeOf(s);
+  const abilities = withPhases(scoreAbilities(s, { cases }), s.override?.phases, s.days); const camp = modeOf(s);
   if (bonus > 0) { const b = Math.min(MAX_FIELD_XP, Math.round(bonus)); gain.items.push({ id: 'field', xp: b }); gain.total += b; }
   const before = m0.runs.filter((r) => !r.meme && r.seed === c.seed && r.sc === c.scenarioId && r.diff === c.difficulty); const improvedBy = before.length ? s.score - Math.max(...before.map((r) => r.score)) : 0;
   const run = cleanRun({ t: now, seed: c.seed, sc: c.scenarioId ?? 'unknown', diff: c.difficulty, doc: c.doctrine, mode: c.mode, end: s.endingId, tone: s.tone, won: s.won, grade: s.grade, score: s.score, days: s.days, dead: s.deaths.actual, saved: s.livesSaved, det: s.sevenOneSeven?.detectDays ?? null, xp: gain.total, daily: !!iso, camp, ab: packScores(abilities) });

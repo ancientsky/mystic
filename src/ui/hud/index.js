@@ -1,6 +1,7 @@
 // HUD root: builds the in-game interface inside app.ui.hudRoot and keeps it in step with the sim view.
 // Components are plain { el, update(view) } objects; everything is written through cached setters so a day tick
 // touches only what changed.
+import { PacingLayer } from './pacing.js';
 import { h, T, t, icon, cls, data, costChips, setKids, addKids } from './util.js';
 import { TopBar } from './topbar.js';
 import { Situation } from './situation.js';
@@ -28,6 +29,7 @@ export function createHud(ctx) {
   const target = TargetBanner({ onCancel: () => game.cancelTarget() });
   const stateChip = h('div', { class: 'hud-state', hidden: true, role: 'status' });
   const hint = h('div', { class: 'hud-coach', hidden: true, role: 'status' });
+  const pacing = PacingLayer();
   const rightCol = h('div', { class: 'hud-right' }, objectives, right);
   // ---- campaign contributions (docs/CAMPAIGN_API.md §3): widgets in fixed slots, panels as modals
   const ext = ctx.ext || {};
@@ -40,7 +42,7 @@ export function createHud(ctx) {
   if (ext.objectives === false) objectives.el.hidden = true;
   if (ext.context === false) right.el.hidden = true;
   if (ctx.ext) rightCol.prepend(slots['right-top']);
-  const el = h('div', { class: 'hud', dataset: { hud: 'root', campaign: ctx.ext ? '1' : null } }, top, top.saved, leftCol, ctx.ext ? slots['center-top'] : null, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, h('div', { class: 'hud-bottom' }, dock, ticker), hover, FilmGrain());
+  const el = h('div', { class: 'hud', dataset: { hud: 'root', campaign: ctx.ext ? '1' : null } }, top, top.saved, leftCol, ctx.ext ? slots['center-top'] : null, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, pacing.el, h('div', { class: 'hud-bottom' }, dock, ticker), hover, FilmGrain());
   // the sheets arrive one after another when the map first comes up (styles/hud-film.css)
   el.classList.add('is-entering'); const enterTimer = setTimeout(() => el.classList.remove('is-entering'), 1800);
   if (ext.saved === false) top.saved.hidden = true;
@@ -182,6 +184,8 @@ export function createHud(ctx) {
       const plate = h('div', { class: 'hud-noncanon is-fresh', dataset: { hud: 'noncanon' }, role: 'note', tabindex: '0' }, h('b', null, label), desc ? h('span', { class: 'hud-noncanon-desc' }, desc) : null);
       el.append(plate); setTimeout(() => plate.classList.remove('is-fresh'), 20000);   // the description shows for the first seconds, then on hover or focus
     },
+    /** The pacing director's cards and plates (docs/PACING.md). */
+    pacing,
     /** A brief loss of signal across the instruments (Phantom skin; no effect elsewhere or in reduced motion). */
     flicker() { if (destroyed || el.classList.contains('is-signal-lost')) return; el.classList.add('is-signal-lost'); setTimeout(() => el.classList.remove('is-signal-lost'), 700); },
     destroy() {

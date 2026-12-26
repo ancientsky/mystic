@@ -29,7 +29,7 @@ function ContinueCard(app, save) {
   if (m.campaign) import('../../campaign/index.js').then((c) => c.loadCampaigns()).then(() => setText(name, saveTitle(app.catalogs, m))).catch(() => {});
   const facts = [T(() => t('ui.dayN', { n: fmtNum(m.day ?? 0) })), /^\d{4}-\d{2}-\d{2}$/.test(m.dateISO ?? '') && T(() => fmtDate(0, m.dateISO)), m.commander];
   return [m.thumbnail ? h('img', { class: 'continue-pic', src: m.thumbnail, alt: '' }) : artCanvas(artKindFor(m.scenarioId ?? m.scenario), 'continue-pic'),
-    h('span', { class: 'continue-text' }, h('span', { class: 'kicker' }, T('ui.menu.continue')), name,
+    h('span', { class: 'continue-text' }, h('span', { class: 'kicker' }, T(m.outcome ? 'hud.title.ended' : 'ui.menu.continue')), name,   // a finished run is reviewed, not continued
       h('span', { class: 'menu-note continue-facts' }, facts.filter(Boolean).map((x) => h('span', null, x))),
       h('span', { class: 'menu-note' }, T(() => t('ui.title.savedAt', { when: when(save.savedAt) })))), icon('play', { class: 'continue-go' })];
 }

@@ -1,20 +1,24 @@
 // Easter-egg runner for the Taiwan campaign (contract: top of src/data/taiwan/events-light/eggs.js).
 // Everything here is optional and never blocks: a toast or a ticker line, a cursor, at most an engine effect for eggs
-// on the campaign's own calendar. Player text is compared, never shown back and never spoken. Melodies would have to
-// be synthesised by the audio engine from notes; it offers no such cue yet, so the truck eggs stay silent.
+// on the campaign's own calendar. Player text is compared, never shown back and never spoken. The refuse truck's tune
+// is synthesised by the audio engine from notes (only Für Elise ships; the other truck stays silent), far off and
+// faded out at the first input. The cell broadcast (cell-alert.js) is the one egg sound that is not quiet, and the
+// audio engine rations it; haunted eggs have no sound at all.
 // Honours the settings toggle `eggs` (彩蛋與梗) when the shell has one, and reduced motion (text only either way).
-import { eggSvg, hasEggArt, EGG_CAPTIONS } from './egg-props.js';
+import { eggSvg, artKeyOf, EGG_CAPTIONS, ROOM_VISUALS } from './egg-props.js';
+import { cellAlert, trembleSoft, alertEventId, clearCellAlert } from './cell-alert.js';
 
 const pickLang = (app) => { const l = app.settings?.get?.('lang') || document.documentElement.lang || 'en'; return l.startsWith('zh') ? 'zh' : l.startsWith('ja') ? 'ja' : 'en'; };
 const ID = /^tw\.egg\.[a-z0-9_]{1,40}$/;
 
 /**
- * createEggRunner(app, ctx, { state, evalCond, eggs, scope }) → { onDay(view), destroy() }
+ * createEggRunner(app, ctx, { state, evalCond, eggs, scope, cues }) → { onDay(view), onEvents(events), destroy() }
+ * cues: the pack's ALERT_CUES (event id → { sfx: 'alert.cbs', opts }), for the cell broadcast.
  * scope 'campaign' (default; ctx is the campaign context) or 'front' (title, campaign list and setup; ctx is null).
  * state.eggs: ids already shown in this run (kept in the campaign save); career-wide ones live in the profile.
  */
 const LABELS = { shelf: ['桌上的小東西', 'Things on the desk', '机の上の小物'], led: ['資料品質燈號', 'Data-quality light', 'データ品質ランプ'] };
-export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, eggs, scope = 'campaign' } = {}) {
+export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, eggs, scope = 'campaign', cues = null } = {}) {
   const front = scope === 'front';
   const list = (Array.isArray(eggs) ? eggs : []).filter((e) => e && ID.test(e.id) && e.where?.some((w) => (front ? w === 'title' || w === 'briefing' || w === 'any' : w === 'campaign' || w === 'any')));
   if (!Array.isArray(state.eggs)) state.eggs = [];
@@ -31,9 +35,17 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
   root().append(shelf);
   const onShelf = new Set();
   function place(e) {
-    if (!hasEggArt(e.id) || onShelf.has(e.id)) return; onShelf.add(e.id);
-    const it = document.createElement('span'); it.className = 'egg-item'; it.dataset.egg = e.id.slice(7); it.append(eggSvg(e.id, 30)); shelf.append(it);
+    const art = artKeyOf(e); if (!art || onShelf.has(e.id)) return; onShelf.add(e.id);
+    const it = document.createElement('span'); it.className = 'egg-item'; it.dataset.egg = e.id.slice(7); it.append(eggSvg(art, 30)); shelf.append(it);
     while (shelf.querySelectorAll('.egg-item').length > 7) shelf.querySelector('.egg-item').remove();
+  }
+  // a whole-room visual: a very slow wash of light or shade over the screen, silent, gone by itself or at the first input
+  const SLOW_ONLY = new Set(['call_light_once', 'door_line_of_light']);
+  let roomEl = null; let roomTimer = 0;
+  function unroom() { clearTimeout(roomTimer); const r0 = roomEl; roomEl = null; if (!r0) return; try { r0.style.opacity = getComputedStyle(r0).opacity; r0.classList.add('is-leaving'); void r0.offsetWidth; r0.style.opacity = '0'; } catch { /* gone */ } setTimeout(() => r0.remove(), 2600); }
+  function room(vis) {
+    unroom(); roomEl = document.createElement('i'); roomEl.className = 'egg-room'; roomEl.dataset.vis = vis; roomEl.setAttribute('aria-hidden', 'true'); root().append(roomEl);
+    if (ROOM_VISUALS[vis] > 0) roomTimer = setTimeout(unroom, ROOM_VISUALS[vis]);
   }
   let card = null; let cardTimer = 0; let cardEgg = null;
   function vignette(e, caption) {
@@ -41,8 +53,14 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
     cardEgg = e;
     card = document.createElement('div'); card.className = front ? 'egg-card is-front' : 'egg-card'; card.dataset.egg = e.id.slice(7); card.setAttribute('role', 'status');
     const txt = document.createElement('p'); txt.textContent = caption || '';
-    card.append(eggSvg(e.id, 72), txt);
-    if (typeof e.payload?.visual === 'string' && !still()) { const fx = document.createElement('i'); fx.className = 'egg-vis'; fx.dataset.vis = e.payload.visual; fx.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) fx.append(document.createElement('b')); card.append(fx); }
+    card.append(eggSvg(artKeyOf(e) || e.id, 72), txt);
+    const vis = typeof e.payload?.visual === 'string' && /^[a-z_]{1,40}$/.test(e.payload.visual) ? e.payload.visual : null;
+    if (vis && !still()) {
+      card.dataset.vis = vis;                              // the drawing's own light: one slow rise and fall, no flash
+      if (Object.prototype.hasOwnProperty.call(ROOM_VISUALS, vis)) room(vis);
+      else if (SLOW_ONLY.has(vis)) { /* nothing falls for these */ }
+      else { const fx = document.createElement('i'); fx.className = 'egg-vis'; fx.dataset.vis = vis; fx.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) fx.append(document.createElement('b')); card.append(fx); }
+    }
     root().append(card);
     cardTimer = setTimeout(() => { try { card?.classList.add('is-leaving'); const c0 = card; setTimeout(() => c0?.remove(), 600); } catch { /* gone */ } place(e); }, 9000);
   }
@@ -66,11 +84,16 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
     if (spent(e) || quiet() || (e.kind !== 'input' && Date.now() - lastShown < 20000)) return false;
     const p = e.payload || {}; let any = false;
     const toast = typeof p.toast === 'string' ? textOf(e, p.toast) : ''; const tick = typeof p.ticker === 'string' ? textOf(e, p.ticker) : '';
-    const art = hasEggArt(e.id) && (p.prop || p.visual);
+    const art = !!artKeyOf(e) && (p.prop || p.visual);
     const caption = toast || tick || (() => { const c = EGG_CAPTIONS[e.id.slice(7)]; return c ? c[{ zh: 0, en: 1, ja: 2 }[pickLang(app)]] : ''; })();
     if (art) { try { vignette(e, caption); any = true; } catch { /* optional */ } }
     else if (toast) { try { (ctx?.hud?.toast || app.ui.toasts.show)({ tone: 'info', message: toast, icon: 'star' }); any = true; } catch { /* optional */ } }
     if (tick && tick !== toast && !art) { try { app.ui?.toasts?.show?.({ tone: 'info', message: tick }); any = true; } catch { /* optional */ } }
+    // the phones: a banner of our own, a soft tremble, and the engine's own (rationed) sound
+    if (p.sfx === 'alert.cbs') { try { cellAlert(app, p.sfxOpts, { points: points() }); any = true; } catch { /* optional */ } }
+    else if (p.visual === 'ui_tremble_soft') trembleSoft(app);
+    // the refuse truck, two lanes away
+    if (p.music && typeof p.music === 'object' && /^Für Elise/.test(String(p.music.piece || ''))) { try { if (app.audio?.playMelody?.('furElise', { voice: 'chime', distance: 0.8, gain: 0.5 }) > 0) tune = true; } catch { /* silent */ } }
     if (p.cursor === 'megaphone') { document.documentElement.classList.add('egg-cursor-megaphone'); any = true; }
     // only eggs on the campaign's own calendar may touch the engine, and only through it
     if (!front && e.clock === 'game' && Array.isArray(p.effects) && p.effects.length) { try { ctx.sim.applyEffects(p.effects, { source: e.id }); any = true; } catch { /* optional */ } }
@@ -78,23 +101,32 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
     return any;
   }
 
+  let tune = false;
+  const points = () => { try { const w = ctx?.sim?.world; return (w?.countries || []).filter((c) => /^TW-/.test(String(c.id))).map((c) => ({ lat: c.lat, lon: c.lon })); } catch { return []; } };
+  /** The day's SimEvents: a card or a ticker line listed in the pack's ALERT_CUES sets the phones off. */
+  function onEvents(events) {
+    if (gone || front || !cues || !Array.isArray(events)) return;
+    for (const ev of events) { const id = alertEventId(ev); if (id && Object.prototype.hasOwnProperty.call(cues, id) && cues[id]?.sfx === 'alert.cbs') { try { cellAlert(app, cues[id].opts, { points: points() }); } catch { /* optional */ } break; } }
+  }
   const gameHit = (e) => { const t = e.trigger || {}; try { if (t.festival) return evalCond({ flag: `tw.fest.${t.festival}` }); if (t.when) return evalCond(t.when); } catch { /* unreadable */ } return false; };
   function onDay() { if (gone || !enabled() || front) return; for (const e of list) if (e.clock === 'game' && !spent(e) && gameHit(e) && show(e)) break; }
 
   // ---- the player's own clock and hands
   function realTick() {
     if (gone || !enabled()) return;
-    const d = new Date(); const md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const idle = (Date.now() - lastInput) / 1000;
+    const d = new Date(); const md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const idle = (Date.now() - lastInput) / 1000; const ymd = `${d.getFullYear()}-${md}`;   // the player's own calendar day
     for (const e of list) {
       if (e.clock !== 'real' || spent(e)) continue; const t = e.trigger || {};
-      const hit = (e.kind === 'time' && d.getHours() === t.hour && d.getMinutes() === t.minute) || (e.kind === 'date' && Array.isArray(t.monthDay) && t.monthDay.includes(md)) || (e.kind === 'idle' && idle >= t.idleSeconds);
+      const hit = (e.kind === 'time' && d.getHours() === t.hour && d.getMinutes() === t.minute) || (e.kind === 'date' && Array.isArray(t.monthDay) && t.monthDay.includes(md)) || (e.kind === 'idle' && idle >= t.idleSeconds)
+        || (e.kind === 'night' && d.getHours() === t.hour && Array.isArray(t.ranges) && t.ranges.some((x) => Array.isArray(x) && ymd >= String(x[0]) && ymd <= String(x[1])));
       if (hit && show(e)) break;
     }
   }
   const timer = setInterval(realTick, 20000);
   if (front) offs.push(((id) => () => clearTimeout(id))(setTimeout(realTick, 2500)));   // the title checks the date as it opens
   const key = (ev) => {
-    lastInput = Date.now(); if (gone || !enabled() || ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.length !== 1) return;
+    lastInput = Date.now(); if (roomEl?.dataset.vis === 'edge_dim_slow') unroom(); if (tune) { tune = false; try { app.audio?.stopMelody?.(); } catch { /* gone */ } }
+    if (gone || !enabled() || ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.length !== 1) return;
     if (ev.target?.closest?.('input, textarea, [contenteditable]')) return;
     typed = (typed + ev.key.toLowerCase()).slice(-12);
     for (const e of list) if (e.kind === 'input' && Array.isArray(e.trigger?.typed) && e.trigger.typed.some((w) => typed.endsWith(String(w).toLowerCase())) && show(e)) { typed = ''; break; }
@@ -127,8 +159,8 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
   }, 45000);
   offs.push(() => clearTimeout(nameTimer));
 
-  offs.push(() => { clearTimeout(cardTimer); card?.remove(); shelf.remove(); });
-  return { onDay, destroy() { gone = true; for (const off of offs.splice(0)) { try { off(); } catch { /* ignore */ } } document.documentElement.classList.remove('egg-cursor-megaphone'); } };
+  offs.push(() => { clearTimeout(cardTimer); clearTimeout(roomTimer); roomEl?.remove(); card?.remove(); shelf.remove(); });
+  return { onDay, onEvents, destroy() { gone = true; if (tune) { try { app.audio?.stopMelody?.(); } catch { /* gone */ } } if (!front) clearCellAlert(app); for (const off of offs.splice(0)) { try { off(); } catch { /* ignore */ } } document.documentElement.classList.remove('egg-cursor-megaphone'); } };
 }
 
 /**

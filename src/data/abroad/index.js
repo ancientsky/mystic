@@ -3,6 +3,8 @@
 //   field names. This module loads one country at a time and returns every scenario in ONE adapter shape, so that the
 //   campaign plugin (src/campaign/abroad/**) never looks at a pack directly. Ids are the packs' own and stay stable.
 // Pure data and pure functions: no DOM, no engine import (the engine module is passed in where it is needed).
+import { SIZE, TUNE, POLICY_BAND, sizeBand, endingFits } from './scale.js';
+import { DATES, storyDate, inWindow, seasonOf } from './dates.js';
 
 const L = (zh, en, ja) => ({ zh, en, ja });
 const LOCALES = { zh: 'zh-TW', en: 'en', ja: 'ja' };
@@ -89,17 +91,26 @@ const FOCUS = {
 const RESERVOIR_NODES = { USA: [{ id: 'US-UMW', w: 3 }, { id: 'US-GRL', w: 1.2 }, { id: 'US-PLN', w: 1.2 }, { id: 'US-MTN', w: 0.8 }, { id: 'US-SOU', w: 0.5 }, { id: 'US-NEA', w: 0.3 }] };
 const NO_ENGINE_CATASTROPHE = 1e7;        // Phase 1 is judged by the pack's endings, not by the engine's death ceiling
 /** Fit a pack scenario def to the focus world: origin region, reservoir nodes, wording keys. */
-function fitDef(def, { iso3, originRegion, key, partial }) {
+/**
+ * The ending of the phase abroad: the highest-priority ending whose condition holds **and** whose text fits the size
+ * of the outbreak (scale.js). When none does, the pack's fallback if it fits, else the mildest-priority ending that fits.
+ */
+function pickFitting(endings, fits, holds, fallback) {
+  const byPriority = [...endings].sort((a, b) => b.priority - a.priority);
+  return byPriority.find((e) => fits(e) && holds(e)) || (fallback && fits(fallback) ? fallback : null) || byPriority.reverse().find(fits) || fallback || endings.at(-1);
+}
+function fitDef(def, { iso3, originRegion, key, partial, tune = null }) {
   const out = JSON.parse(JSON.stringify(def));
   const body = partial ? (out.over ||= {}) : out;
   body.origins = [[originRegion, null]];
+  if (tune) Object.assign(body, tune);                    // story-scale calibration (scale.js)
   body.catDeaths = NO_ENGINE_CATASTROPHE; if (!partial || body.deathRef === undefined) body.deathRef = body.deathRef ?? 50;
   if (Array.isArray(body.processes)) body.processes = body.processes.map((p) => (p.kind === 'reservoir' && Array.isArray(p.nodes) ? { ...p, nodes: p.nodes.flatMap((n) => { const id = typeof n === 'string' ? n : n.id; const w = typeof n === 'string' ? 1 : n.w ?? 1; return id === iso3 && RESERVOIR_NODES[iso3] ? RESERVOIR_NODES[iso3].map((r) => ({ id: r.id, w: r.w * w / 3 })) : [n]; }) } : p));
   Object.assign(body, { nameKey: `abroad.sc.${key}.name`, agentKey: `abroad.sc.${key}.agent`, syndromeKey: `abroad.sc.${key}.syndrome`, descKey: `abroad.sc.${key}.desc` });
   for (const k of ['name', 'agentName', 'syndrome', 'desc']) delete body[k];           // trilingual objects: the keys above carry them
   return out;
 }
-const REGION_NOUN = {
+export const REGION_NOUN = {
   jp: L('都道府縣', 'prefectures', '都道府県'), kr: L('市道', 'cities and provinces', '市道'), ph: L('地方政府', 'local government units', '地方自治体'),
   sg: L('全島', 'the island', '全島'), us: L('各州', 'states', '各州'), uk: L('四個構成國', 'the four nations', '四つの構成国'),
 };
@@ -153,6 +164,7 @@ function adaptA(sc, mod, SA) {
   const cc = sc.cc; const country = AB_COUNTRY[cc];
   const deskRow = (id) => { const d = mod.DESKS.find((x) => x.id === id); return d ? { id: d.id, raw: d.id, level: d.level, name: d.name, institution: d.institution, role: d.role } : { id, raw: id, level: 'national', name: L(id, id, id), institution: null, role: null }; };
   const span = sc.acts.at(-1).days[1];
+  const when = DATES[sc.id] || {};
   const originRegion = regionFor(cc, sc.setting.focus?.[0]);
   const meters = mod.METERS.map((m) => ({ id: m.id, init: clamp(m.init + (sc.start.meters?.[m.id] || 0), 0, 100), good: m.good, name: m.name, note: m.note || null }));
   const endings = sc.endings.map((e) => ({ id: e.id, tone: e.tone, outcome: e.outcome, priority: e.priority, when: e.when, title: e.title, text: e.epilogue, taiwan: e.taiwan || null }));
@@ -160,12 +172,12 @@ function adaptA(sc, mod, SA) {
   const festivals = [...new Set(sc.events.map((e) => e.festival).filter(Boolean))];
   return {
     id: sc.id, key: `${cc}_${sc.key}`, cc, iso3: country.iso3, pack: 'a', difficulty: sc.difficulty, mandatory: false, weekly: false,
-    title: sc.title, tagline: sc.tagline, synopsis: sc.synopsis, pov: null, year: sc.era.year, startISO: sc.era.startISO,
+    title: sc.title, tagline: sc.tagline, synopsis: sc.synopsis, pov: null, year: sc.era.year, startISO: when.start || sc.era.startISO, weekly: false, dates: when,
     place: { name: sc.setting.place, lat: sc.setting.lat, lon: sc.setting.lon }, originRegion,
     desks: sc.desks.map(deskRow), acts: sc.acts.map((a) => ({ n: a.id, from: a.days[0], to: a.days[1], title: a.title, brief: a.brief || null })), span,
-    meters, objectives: [], endings, cine: { opening: sc.cine?.opening || null, handoff: sc.cine?.handoff || null },
+    meters, objectives: [], endings, cine: { opening: sc.cine?.opening || null, handoff: when.cine || sc.cine?.handoff || null },
     pathogen: { id: sc.pathogen.id, name: sc.pathogen.name, agentName: sc.pathogen.agentName, syndrome: sc.pathogen.syndrome, desc: sc.pathogen.desc, note: null },
-    route: { kind: sc.handoff.route.kind, engineKind: engineRoute(sc.handoff.route.kind), title: sc.handoff.route.title, text: sc.handoff.route.text, why: null, port: sc.handoff.entry.port || null },
+    route: { kind: sc.handoff.route.kind, engineKind: engineRoute(sc.handoff.route.kind), title: when.route?.title || sc.handoff.route.title, text: when.route?.text || sc.handoff.route.text, why: null, port: sc.handoff.entry.port || null },
     taiwan: { scenario: sc.handoff.taiwan.scenario, note: sc.handoff.taiwan.note || null, events: [] },
     start: { funds: sc.start.funds, pc: sc.start.pc, surv: {}, flags: { [SA.ACT_FLAG]: 1, ...Object.fromEntries((sc.start.flags || []).map((f) => [f, 1])) } },
     /** Engine blocks. Built on demand (25 events of trilingual text each). */
@@ -173,8 +185,9 @@ function adaptA(sc, mod, SA) {
       const story = SA.toEventDefs(sc.events); const light = SA.toEventDefs(mod.LIGHT || []);
       // light scenes are spaced by the campaign (flag ab.lt.rest) and drawn at low weight
       for (const d of light.defs) { d.weight = (d.weight ?? 0.6) * 0.5; d.when = { all: [{ not: { flag: 'ab.lt.rest' } }, { v: 'detected', op: '==', x: 1 }, ...(d.when?.all || (Array.isArray(d.when) ? d.when : d.when ? [d.when] : []))] }; }
-      const scenarioDef = fitDef(SA.toScenarioDef(sc), { iso3: country.iso3, originRegion, key: `${cc}_${sc.key}`, partial: true });
-      const calendar = (mod.CALENDAR || []).filter((f) => festivals.includes(f.id)).map((f) => ({ id: f.id, solar: [f.month, 15], before: 14, after: 15, name: f.name }));
+      const scenarioDef = fitDef(SA.toScenarioDef(sc), { iso3: country.iso3, originRegion, key: `${cc}_${sc.key}`, partial: true, tune: TUNE[sc.id] });
+      // festival windows by date (dates.js); a festival the table does not know keeps the pack's month
+      const calendar = [...(when.fest || []).map((f) => ({ ...f })), ...(mod.CALENDAR || []).filter((f) => festivals.includes(f.id) && !(when.fest || []).some((x) => x.id === f.id)).map((f) => ({ id: f.id, solar: [f.month, 15], before: 14, after: 15, name: f.name }))];
       return { scenarioDef, events: [...story.defs, ...light.defs], locales: mergeLocales(story.locales, light.locales), calendar, extraEndings: [], lightIds: light.defs.map((d) => d.id) };
     },
     cases: sc.scenes.map((s) => ({ def: s, act: s.act || 1 })),
@@ -189,9 +202,10 @@ function adaptA(sc, mod, SA) {
       return out;
     },
     /** The ending the run earned. `evalCond` evaluates an engine condition against the live game. */
-    pickEnding({ evalCond, engineEndingId }) {
-      const own = endings.find((e) => e.id === engineEndingId); if (own) return own;
-      return [...endings].sort((a, b) => b.priority - a.priority).find((e) => { try { return evalCond(e.when); } catch { return false; } }) || fallback;
+    pickEnding({ evalCond, engineEndingId, band = null, reported = null }) {
+      const fits = (e) => !band || endingFits(sc.id, e, band, reported);
+      const own = endings.find((e) => e.id === engineEndingId); if (own && fits(own)) return own;
+      return pickFitting(endings, fits, (e) => { try { return evalCond(e.when); } catch { return false; } }, fallback);
     },
     /** What Taiwan inherits, in the unified shape. */
     resolve({ flags, meters: m, endingId }) {
@@ -221,7 +235,8 @@ function adaptB(sc, mod, SB, cc) {
   const desks = sc.desks.map((d) => { const i = institutions.find((x) => x.id === d.institution); return { id: deskId(d.id), raw: d.id, level: LEVEL[i?.level] || 'national', name: d.name, institution: i?.name || null, role: d.mandate }; });
   const deskIds = new Set(sc.desks.map((d) => d.id));
   const speakerOf = (s) => (deskIds.has(s) ? deskId(s) : s === 'desk' ? desks[0].id : s === 'narrator' ? 'command' : s);
-  const span = sc.start.maxDays;
+  const when = DATES[sc.id] || {};
+  const span = when.span || sc.start.maxDays;
   const acts = sc.acts.map((a, i) => ({ n: a.n, from: a.day, to: sc.acts[i + 1]?.day ?? span, title: a.title, brief: null }));
   const originRegion = regionFor(cc, sc.origin.unit);
   const meters = SB.AB_METERS.map((m) => ({ id: m.id, init: clamp(m.init + (sc.start.meters?.[m.id] || 0), 0, 100), good: m.good, name: m.name, note: null }));
@@ -231,7 +246,7 @@ function adaptB(sc, mod, SB, cc) {
   const d0 = sc.pathogen.def;
   return {
     id: sc.id, key: sc.key, cc, iso3: country.iso3, pack: 'b', difficulty: sc.difficulty, mandatory: !!sc.mandatory, weekly: sc.timescale?.unit === 'week',
-    title: sc.title, tagline: sc.tagline, synopsis: sc.synopsis, pov: sc.pov, year: Number(String(sc.start.iso).slice(0, 4)), startISO: sc.start.iso,
+    title: sc.title, tagline: sc.tagline, synopsis: sc.synopsis, pov: sc.pov, year: Number(String(when.start || sc.start.iso).slice(0, 4)), startISO: when.start || sc.start.iso, dates: when,
     place: { name: sc.origin.place, lat: sc.origin.lat, lon: sc.origin.lon }, originRegion,
     desks, acts, span, meters,
     objectives: sc.objectives.map((o) => ({ id: o.id, text: o.text, rule: o.rule })),
@@ -246,8 +261,8 @@ function adaptB(sc, mod, SB, cc) {
       const story = SB.toAbroadEventDefs(remap(sc.events), { focus: country.iso3, national });
       const light = SB.toAbroadEventDefs(remap(lightEvents), { focus: country.iso3, national });
       // the pack names the country as the origin; in the focus world the country is its regions
-      const scenarioDef = fitDef(d0, { iso3: country.iso3, originRegion, key: sc.key, partial: !!d0.base && !!d0.over });
-      return { scenarioDef, events: [...story.defs, ...light.defs], locales: mergeLocales(story.locales, light.locales), calendar: [], extraEndings: [], lightIds: light.defs.map((d) => d.id) };
+      const scenarioDef = fitDef(d0, { iso3: country.iso3, originRegion, key: sc.key, partial: !!d0.base && !!d0.over, tune: TUNE[sc.id] });
+      return { scenarioDef, events: [...story.defs, ...light.defs], locales: mergeLocales(story.locales, light.locales), calendar: (when.fest || []).map((f) => ({ ...f })), extraEndings: [], lightIds: light.defs.map((d) => d.id) };
     },
     cases: (sc.casefiles || []).map((id) => casefiles.find((c) => c.id === id)).filter(Boolean).map((def) => ({ def, act: def.act || 1 })),
     /** Keys: 'ab.m.<meter>', 'ab.h.<lever>', 'ab.f.<flag>' (flag arithmetic; story flags are set to the value). */
@@ -259,7 +274,10 @@ function adaptB(sc, mod, SB, cc) {
       }
       return out;
     },
-    pickEnding({ flags }) { const e = SB.pickEnding(sc, flags || {}); return endings.find((x) => x.id === e.id) || endings.at(-1); },
+    pickEnding({ flags, band = null, reported = null }) {
+      const fits = (e) => !band || endingFits(sc.id, e, band, reported);
+      return pickFitting(endings, fits, (e) => SB.holds(e.when, flags || {}), endings.at(-1));
+    },
     resolve({ flags, endingId }) {
       const r = SB.resolveHandoff(sc, flags || {}, endingId);
       const over = { ...(r.pathogen?.over || {}) };
@@ -310,3 +328,4 @@ export async function loadFactcheck() {
   return { a, b };
 }
 export { putTri, mergeLocales, dayPlus, LOCALES };
+export { SIZE, TUNE, POLICY_BAND, sizeBand, endingFits, DATES, storyDate, inWindow, seasonOf };

@@ -6,7 +6,7 @@
 import { T } from '../../ui/kit/dom.js';
 import { createTaiwanPlugin } from '../taiwan/plugin.js';
 import { clone, clamp, paragraphsOf } from '../taiwan/common.js';
-import { AB_COUNTRY } from '../../data/abroad/index.js';
+import { AB_COUNTRY, REGION_NOUN, storyDate, seasonOf } from '../../data/abroad/index.js';
 import { ACT_FLAG, KEY_MAP, actOn, makeCarry, metersOf } from './engine.js';
 
 const TONES = new Set(['triumphant', 'bittersweet', 'pyrrhic', 'grim', 'catastrophic']);
@@ -47,7 +47,7 @@ function restoreState(s, sc, desk, seed) {
  *   ui         browser presenters or null                    world  the focus world
  *   cleanCarry (carry) → validated carry | null (restore)    onHandoff(carry)  optional observer (tests)
  */
-export function createAbroadPlugin({ sc, desk = null, p1, seed, state: saved, ui = null, world = null, cleanCarry = (c) => c, onHandoff = null }) {
+export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities = null, state: saved, ui = null, world = null, cleanCarry = (c) => c, onHandoff = null }) {
   const deskDef = sc.desks.find((d) => d.id === desk) || sc.desks[0];
   const st = restoreState(saved, sc, deskDef.id, seed);
   if (st.carry) st.carry = cleanCarry(st.carry);
@@ -123,14 +123,14 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, state: saved, ui
     }
     const carry = st.carry; const model = handoffModel(carry);
     const grim = model.ending.tone === 'grim' || model.ending.tone === 'catastrophic';
-    ctx.queue.titleCard({ kicker: T('abroad.end.kicker', { day: carry.record.days }), title: model.ending.title, sub: carry.record.endedEarly ? T('abroad.end.early') : sc.place.name, seconds: 4.6 });
+    ctx.queue.titleCard({ kicker: T(sc.weekly ? 'abroad.end.kickerW' : 'abroad.end.kicker', { day: carry.record.days }), title: model.ending.title, sub: carry.record.endedEarly ? T('abroad.end.early') : sc.place.name, seconds: 4.6 });
     if (ui?.ending) ctx.queue.enqueue(() => ui.ending(ctx, model));
     // "it is on its way": the cutscene when cine has one, else the title card, then the route in the packs' own words
     ctx.queue.titleCard({ kicker: T('abroad.handoff.kicker'), title: sc.route.title, sub: T('abroad.handoff.sub'), seconds: 5, cine: { id: 'act:abroad-handoff', ctx: { n: 4, title: sc.route.title, country: country.name } } });
     const lines = [...paragraphsOf(sc.cine.handoff), ...paragraphsOf(sc.route.text)].slice(0, 4);
     if (lines.length) ctx.queue.beat({ id: 'abroad-handoff', lines, shots: [{ lat: sc.place.lat, lon: sc.place.lon, distance: 2.2, seconds: 6 }, { lat: 24.2, lon: 121.2, distance: 2.0, seconds: 7 }], music: { mood: grim ? 'crisis' : 'tension', intensity: 0.45 } });
     if (ui?.handoff) ctx.queue.enqueue(() => ui.handoff(ctx, model));
-    // the controller's end flow takes it from here: autosave, the career's result page for this phase, then Phase 2 (onEnd → next)
+    // the controller's end flow takes it from here: autosave, then Phase 2 (onEnd → record: false, next). No result page yet.
     ctx.queue.enqueue(() => { if (destroyed) return; st.handed = true; onHandoff?.(clone(carry), ctx); ctx.finish({ kind: 'abroad', phase: 1, scenario: sc.id, endingId: carry.endingId }); });
   }
 
@@ -187,10 +187,15 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, state: saved, ui
     },
 
     /** End of Phase 1: the ending abroad is this session's result; `next` starts Phase 2 with the carry. */
-    async onEnd() {
+    async onEnd(c, summary) {
       const carry = st.carry;
       if (!carry) return { handled: true, next: 'title' };
-      return { handled: true, endingId: carry.endingId, tone: carry.endingTone, phase: 1, next: { campaign: { id: 'abroad', options: { phase: 2, scenario: sc.id, desk: st.desk, carry: clone(carry) } } } };
+      // One mission, two sessions: this one is not recorded (`record: false`). Its ability scores travel in the carry
+      // and are folded into the single result at the end of the Taiwan phase. The controller carries the commander.
+      let ab = null;
+      try { const sc0 = scoreAbilities?.(summary, { cases: st.cf.done.filter((x) => !x.delegated).map((x) => ({ id: x.id })) }); if (sc0) ab = Object.fromEntries(Object.entries(sc0).map(([k, v]) => [k, Number.isFinite(v?.score) ? Math.round(v.score) : null])); } catch (e) { console.warn('[abroad] phase scores', e); }
+      const out = clone(carry); out.p1 = { days: carry.record.days, ab };
+      return { handled: true, record: false, endingId: carry.endingId, tone: carry.endingTone, phase: 1, next: { campaign: { id: 'abroad', options: { phase: 2, scenario: sc.id, desk: st.desk, carry: out } } } };
     },
 
     serialize() { return clone(st); },
@@ -205,23 +210,32 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, state: saved, ui
     objectives: () => objectiveList(),
     topbar: sc.meters.map((m) => ({ id: m.id, labelKey: `abroad.meter.${sc.key}.${m.id}`, good: m.good })),
     unitDays, actionName: () => 'hud.act.order', actionDesc: () => undefined,
+    /** A weekly scenario shows the season and the week, not a day calendar: one step is seven days of story time. */
+    weekClock: sc.weekly ? (day) => ({ week: day, dateISO: storyDate(sc.startISO, day, true), season: seasonOf(storyDate(sc.startISO, day, true)) }) : null,
   };
   if (ui?.hud) plugin.hud = ui.hud(plugin.model);
   return plugin;
 }
 
+/** What can be known about an agent, in the order the cards list it. */
+const KNOWLEDGE = ['agent', 'routes', 'incubation', 'r0', 'cfr', 'diagnostic', 'treatment', 'vaccine', 'reservoir', 'iatrogenic'];
 /** The numbers and texts of a handoff, for the beat, the arrival card and the combined debrief. */
 export function handoffView(sc, carry, ending = null) {
   const e = ending || sc.endings.find((x) => x.id === carry.endingId) || sc.endings.at(-1);
   const r = carry.resolved; const seeds = r.seeds.reduce((a, s) => a + s.n, 0);
+  const unknown = Array.isArray(carry.handoff?.pathogen?.unknown) ? carry.handoff.pathogen.unknown.filter((u) => KNOWLEDGE.includes(u)).slice(0, 10) : [];
+  const hasReservoir = (carry.handoff?.pathogen?.def?.processes || []).some((p) => p.kind === 'reservoir');
   return {
     scenarioId: sc.id, scenarioTitle: sc.title, cc: sc.cc, country: AB_COUNTRY[sc.cc].name, weekly: !!sc.weekly,
     ending: { id: e.id, tone: TONES.has(e.tone) ? e.tone : 'bittersweet', title: e.title, text: e.text, taiwan: e.taiwan || r.endingText || null },
     route: { kind: sc.route.kind, engineKind: sc.route.engineKind, title: sc.route.title, text: sc.route.text, why: sc.route.why || null, port: sc.route.port || null },
     arrivalDay: r.arrivalDay, seeds, entries: r.seeds.map((s) => ({ county: s.county, n: s.n })), intel: Math.round(r.intel), base: { ...r.base },
     delta: { arrivalDay: r.arrivalDay - r.base.arrivalDay, seeds: seeds - r.base.seed, intel: Math.round(r.intel - r.base.intel) },
-    notes: r.notes || [], variantName: r.variantName || null, twScenario: r.twScenario, twNote: sc.taiwan.note || null,
-    unknown: Array.isArray(carry.handoff?.pathogen?.unknown) ? carry.handoff.pathogen.unknown.slice(0, 10) : [],
+    notes: r.notes || [], variantName: r.variantName || null, twScenario: r.twScenario, twNote: sc.pack === 'a' ? null : sc.taiwan.note || null,       // pack A's note is its author's design note (rulesets, parameters), not player text
+   
+    unknown, known: KNOWLEDGE.filter((k) => !unknown.includes(k) && (!['reservoir', 'iatrogenic'].includes(k) || hasReservoir)),
+    size: { ...(carry.size || { band: 'S', reported: carry.record.reportedCases, regions: 0, of: 0 }) }, regionNoun: REGION_NOUN[sc.cc] || null,
+    dateISO: carry.record.dateISO || null, season: sc.dates?.season || null, startISO: sc.startISO, span: sc.span,
     flags: r.flags.slice(), record: { ...carry.record }, meters: carry.record.meters.map((m) => ({ ...m, name: sc.meters.find((x) => x.id === m.id)?.name || null })),
     objectives: carry.record.objectives.map((o) => ({ ...o, text: sc.objectives.find((x) => x.id === o.id)?.text || null })),
     desk: sc.desks.find((d) => d.id === carry.desk)?.name || null,
@@ -267,7 +281,8 @@ export function createArrivalPlugin({ sc, carry, built, seed, state: saved, ui =
     if (!out || !out.model) return out;
     const model = shown || combine(out.model, c);
     // the career records the ending abroad (the collection of this mode); the Taiwan ending travels in the model
-    return { ...out, endingId: carry.endingId || out.endingId, tone: out.tone, model, abroad: { endingId: carry.endingId, twEndingId: out.model.endingId } };
+    // the single record of the mission: abilities over both phases (`phases`, read by the career with the Taiwan scores)
+    return { ...out, endingId: carry.endingId || out.endingId, tone: out.tone, model, phases: carry.p1?.ab ? [{ days: carry.p1.days, ab: { ...carry.p1.ab } }] : [], abroad: { endingId: carry.endingId, twEndingId: out.model.endingId } };
   };
   tw.serialize = () => ({ v: 1, phase: 2, arrived, tw: twSerialize.call(tw) });
   return tw;

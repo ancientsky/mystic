@@ -18,6 +18,7 @@ export function STORY_FILTER(ev) {
   if (!ev) return true;
   if (ev.type === 'evidence') return false;
   if (ev.type === 'board') return false;
+  if (ev.type === 'objective') return false;   // the engine's stock objectives ("name the culprit") are not this story's: it keeps its own
   if (typeof ev.key === 'string' && ev.key.startsWith('sim.board.news.')) return false;
   return true;
 }

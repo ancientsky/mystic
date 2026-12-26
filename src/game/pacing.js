@@ -50,3 +50,46 @@ export function nextStep(view) {
   if (view.resources.researchActive < view.resources.researchSlots) return { key: 'hud.next.research', panel: 'tech' };
   return { key: 'hud.next.hold', panel: 'log' };
 }
+
+/**
+ * "What should I do now?": one to three concrete next steps for this exact situation, most urgent first.
+ * → [{ key, params?, panel, why }] — `panel` is a HUD panel or desk id the step jumps to. Works for the global game
+ * and for national campaigns (view.national); a campaign may put its own steps in front (plugin.nextSteps(view)).
+ */
+export function nextSteps(view, { name = (c) => c?.id || '' } = {}) {
+  const out = []; const g = view.global || {}; const r = view.resources || {}; const n = view.national;
+  const add = (key, panel, params) => { if (out.length < 3 && !out.some((x) => x.key === key)) out.push({ key, panel, params: params || {} }); };
+  if (n) {
+    const a = n.alert || {}; const t = n.totals || {};
+    if ((a.suggested ?? 0) > (a.level ?? 0)) add('pace.next.alert', 'nat-command', { n: a.suggested });
+    if ((n.tracing?.load ?? 0) > 0.8) add('pace.next.tracing', 'nat-border', { pct: Math.round(n.tracing.load * 100) });
+    const ward = (n.isolation?.wards || []).slice().sort((x, y) => (y.load || 0) - (x.load || 0))[0];
+    if (ward && ward.load > 0.75) add('pace.next.ward', 'nat-care', { region: ward.name, pct: Math.round(ward.load * 100) });
+    if ((n.supplies?.gauge ?? 100) < 35) add('pace.next.supplies', 'nat-care', { n: Math.round(n.supplies.gauge) });
+    if ((t.trust ?? 1) < 0.45) add('pace.next.trust', 'nat-command', { pct: Math.round(t.trust * 100) });
+    if ((a.level ?? 0) > (a.suggested ?? 0) && (t.zeroDays ?? 0) > 10) add('pace.next.ease', 'nat-command', { n: t.zeroDays });
+    if (!g.detected) add('pace.next.border', 'nat-border');
+    if (r.researchActive < r.researchSlots) add('hud.next.research', 'tech');
+    if (!out.length) add('pace.next.brief', 'nat-command');
+    return out;
+  }
+  if (!g.detected) {
+    if ((view.signals || []).some((s) => s.status === 'new')) add('hud.next.verify', 'intel');
+    let lv = 0; for (const k of Object.keys(view.surveillance || {})) lv += view.surveillance[k].level + (view.surveillance[k].building ? 1 : 0);
+    if (lv < 4) add('hud.next.surveil', 'surveillance');
+    if (r.researchActive < r.researchSlots) add('hud.next.research', 'tech');
+    if (!out.length) add('hud.next.watch', 'intel');
+    return out;
+  }
+  if (!view.pathogen?.identified) add('hud.next.identify', 'tech');
+  const hot = (view.countries || []).filter((c) => c.newCases7 > 0).sort((x, y) => y.newCases7 - x.newCases7)[0];
+  if (r.teamsIdle > 0 && hot) add('pace.next.deploy', 'teams', { n: r.teamsIdle, country: name(hot), cases: hot.newCases7 });
+  if ((g.hospitalsOverloaded || 0) > 0) add('pace.next.hospitals', 'health', { n: g.hospitalsOverloaded });
+  if ((view.meters?.trust ?? 1) < 0.45) add('pace.next.trustGlobal', 'comms', { pct: Math.round(view.meters.trust * 100) });
+  if ((view.meters?.infodemic ?? 0) > 0.5) add('pace.next.infodemic', 'comms', { pct: Math.round(view.meters.infodemic * 100) });
+  if (g.vaccine?.ready && (g.vaccine.coverage ?? 0) < 0.4) add('pace.next.vaccine', 'research', { pct: Math.round((g.vaccine.coverage || 0) * 100) });
+  if (r.researchActive < r.researchSlots) add('hud.next.research', 'tech');
+  if (g.pheic && g.pheic.declaredDay < 0 && (g.countriesAffected || 0) >= 3) add('pace.next.pheic', 'governance', { n: g.countriesAffected });
+  if (!out.length) add('hud.next.hold', 'log');
+  return out;
+}

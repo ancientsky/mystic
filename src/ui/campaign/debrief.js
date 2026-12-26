@@ -8,7 +8,7 @@ import { icon } from '../kit/icons.js';
 import { uiSound } from '../kit/sound.js';
 import { FilmGrain, rollNumber } from '../hud/film.js';
 import { CounterfactualBlock } from './counterfactual.js';
-import { t, fmtNum } from '../../i18n/index.js';
+import { t, fmtNum, hasKey } from '../../i18n/index.js';
 import { loc, locNow } from '../../campaign/loc.js';
 import { paragraphs } from './present.js';
 import { gradeChip } from './board.js';
@@ -124,7 +124,9 @@ export function showDebrief(app, model, { seen = [], replay = [] } = {}) {
         h('div', { class: 'db-replays' },
           fresh ? h('button', { type: 'button', class: 'db-replay is-fresh', dataset: { campaignAction: 'replay-fresh' }, on: { click: () => { uiSound('ui.click'); finish({ campaign: { id: model.campaignId, options: { ...(model.replayOptions || {}) } } }); } } }, icon('help'), h('b', null, T('campaign.debrief.replayFresh')), h('span', null, T('campaign.debrief.replayFreshSub'))) : null,
           known.map((r) => h('button', { type: 'button', class: 'db-replay', dataset: { campaignAction: `replay-${r.id}` }, on: { click: () => { uiSound('ui.click'); finish({ campaign: { id: model.campaignId, options: { ...(model.replayOptions || {}), [model.kind === 'cyber' ? 'variant' : 'pkg']: r.id } } }); } } }, icon('refresh'), h('b', null, String(r.code || '')), h('span', null, T(() => { const n = locNow(r.name); return n.toLowerCase() === String(r.code || '').toLowerCase() ? '' : n; }))))),
-        h('div', { class: 'db-end' }, Button({ label: T('campaign.debrief.toTitle'), variant: 'secondary', icon: 'home', onClick: () => finish('title'), attrs: { 'data-campaign-action': 'debrief-title' } })));
+        h('div', { class: 'db-end' }, (typeof app.meta?.showResult === 'function' && hasKey('pace.ui.toResult')
+        ? Button({ label: T('pace.ui.toResult'), variant: 'primary', iconEnd: 'chevronRight', onClick: () => finish('title'), attrs: { 'data-campaign-action': 'debrief-title', 'data-autofocus': '' } })
+        : Button({ label: T('campaign.debrief.toTitle'), variant: 'secondary', icon: 'home', onClick: () => finish('title'), attrs: { 'data-campaign-action': 'debrief-title' } }))));
     }
     function go(n) {
       if (n >= order.length) { finish('title'); return; }

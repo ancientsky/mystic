@@ -373,3 +373,23 @@ The controller does this for every story campaign (`ownsEnding`), so a plugin ne
   itself) and plays `postcredits:<plugin.id>` once per career, then leaves.
 - **Meme Mode**: a run with `state.flags.meme` gets the standing 非正史 plate (`plugin.nonCanon = { desc: {zh,en,ja} }`
   supplies the description), and its summary goes to meta with `meme: true, ranked: false` and a `MEME-` seed.
+
+## Pacing, eggs round 9–10 and the cell broadcast (phase 3e)
+
+- **Pacing director**: see `docs/PACING.md`. A plugin may put its own steps in front of the H card and the suggestions
+  with `plugin.nextSteps(view) → [{ key, params, panel }]`. Micro-tasks and pulled events run only in the global game and
+  in `taiwan`; scripted stories are measured and get suggestions only.
+- **Egg runner** (`src/ui/campaign/eggs.js`): trigger kind `night` (`{ hour, ranges: [[from, to]] }`, the player's local
+  hour and calendar day); drawings are looked up by egg id, then `payload.prop`, then `payload.visual`
+  (`artKeyOf`); the slow visuals `one_slow_gold_bloom`, `morning_grade`, `edge_dim_slow` wash the whole room
+  (`.egg-room`), `call_light_once` and `door_line_of_light` light the drawing once. All are silent and absent under
+  reduced motion. `payload.music` plays `audio.playMelody('furElise', …)` far off for the Für Elise truck only, and stops
+  at the first input.
+- **Cell broadcast** (`src/ui/campaign/cell-alert.js`): `cellAlert(app, { phones, straggler }, { points })` shows our
+  own banner, one soft tremble (`ui_tremble_soft`), handset lights through `renderer.setHandsets` and asks for
+  `audio.sfx('alert.cbs', opts)`, which may refuse. The Taiwan plugin passes each day's SimEvents to
+  `eggs.onEvents(events)`; an event id listed in `ALERT_CUES` (decision card or ticker line) fires it. Eggs fire it with
+  `payload.sfx: 'alert.cbs'`.
+- **Wording overrides**: the controller hands `view.keyMap` to `setKeyMap()` of `src/i18n/index.js`; `t()` then swaps
+  `sim.*` keys for the pack's (static keys: action names, gauges, endings). Cleared when the game is left.
+- **Embedded case files** report to `app.meta.caseResult(result, { embedded: true })` from the campaign host.

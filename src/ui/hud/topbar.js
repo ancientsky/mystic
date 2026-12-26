@@ -99,8 +99,10 @@ export function TopBar(ctx) {
 
   function update(v, meta) {
     view = v;
-    txt(dateMain, dateOf(v));
-    txt(dateSub, `${t('hud.dayN', { n: fmtNum(v.day) })} · ${t(typeof v.phaseKey === 'string' ? v.phaseKey : typeof v.national?.phaseKey === 'string' ? v.national.phaseKey : `sim.phase.${v.phase}`)}`);   // a national or period game may name its own phases
+    // a campaign whose step is not a day (ext.clock) names its own date and step: { main, sub }
+    const own = typeof ctx.ext?.clock === 'function' ? ctx.ext.clock(v) : null;
+    txt(dateMain, own?.main ?? dateOf(v));
+    txt(dateSub, `${own?.sub ?? t('hud.dayN', { n: fmtNum(v.day) })} · ${t(typeof v.phaseKey === 'string' ? v.phaseKey : typeof v.national?.phaseKey === 'string' ? v.national.phaseKey : `sim.phase.${v.phase}`)}`);   // a national or period game may name its own phases
     // resources
     const r = v.resources;
     // a purchase or a grant rolls the figure to its new value; the daily trickle just updates it
@@ -145,7 +147,9 @@ export function TopBar(ctx) {
     // its own error; otherwise the plate says the run is level with the world where nobody acted. Never a minus sign.
     const ls = v.global.livesSaved; const acted = meta.acted ?? 1;
     const floor = ls ? Math.max(20, 0.02 * ((v.global.repDeaths || 0) + Math.abs(ls.est))) : 0;
-    const sign = !ls ? null : acted > 0 && ls.lo > 0 && ls.est >= floor ? 1 : acted > 0 && ls.hi < 0 && -ls.est >= floor ? -1 : 0;
+    // the engine's own verdict decides when it gives one (view.counterfactual.significant, SIM_API §17.4); the floor is the fallback
+    const level = v.counterfactual ? v.counterfactual.significant === false : false;
+    const sign = !ls ? null : level ? 0 : acted > 0 && ls.lo > 0 && ls.est >= floor ? 1 : acted > 0 && ls.hi < 0 && -ls.est >= floor ? -1 : 0;
     cls(saved, 'is-pending', !ls); cls(saved, 'is-negative', sign === -1); cls(saved, 'is-level', sign === 0);
     if (sign) {
       const n = Math.abs(ls.est);

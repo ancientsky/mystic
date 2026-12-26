@@ -133,7 +133,7 @@ export function ActionList(ctx, { scope, filter = () => true, empty = T('hud.act
       addKids(body, h('div', { class: 'act-step' }, pickLabel(step.type)),
         opts.length ? h('div', { class: ['act-opts', (step.type === 'level' || step.type === 'advisory') && 'act-opts-row'] }, opts.map((o) => optionButton(d, sc, step, o, chosen, last)))
           : h('p', { class: 'act-why' }, reasonText(d.reason || 'sim.reason.no_options')),
-        hidden > 0 ? h('p', { class: 'act-more' }, T('hud.act.more', { n: hidden })) : '');
+        hidden > 0 ? h('p', { class: 'act-more' }, T(step.type === 'tech' ? 'hud.act.moreTech' : 'hud.act.more', { n: hidden })) : '');   // research is not narrowed by a country: the rest is locked, and the tree says why
     } else {
       const target = !!step;
       const pv = target ? { ok: d.available !== false || !!picked.length, reason: d.reason, cost: d.cost } : sim.previewAction(game.state, game.world, baseAction(d, sc, chosen));

@@ -35,9 +35,16 @@ function chart(series, label) {
 const caseRows = (cases) => (cases.length ? h('ul', { class: 'nd-rows' }, cases.map((c) => h('li', { dataset: { tone: c.tone || '' } }, icon('book'), h('span', null, txt(c.title) || c.id), h('span', { class: 'nd-rows-s' }, c.delegated ? t('national.debrief.case.delegated') : t('national.debrief.case.done', { grade: c.grade || '–', day: c.day }))))) : h('p', { class: 'hud-empty' }, T('national.debrief.case.none')));
 
 // ------------------------------------------------------------------ Taiwan Command
+/** Why the run stopped, in one plain line: the engine's trigger, and whether it came before the posting's term. */
+const WHY = new Set(['timeout', 'catastrophe', 'collapse', 'ruin', 'fractured', 'split', 'mandate', 'eliminated', 'endemic', 'resigned', 'closed']);
+function whyEnded(m) {
+  if (!m.trigger) return null;
+  const k = WHY.has(m.trigger) ? m.trigger : 'other'; const early = k !== 'timeout' && Number.isFinite(m.span) && m.days < m.span;
+  return h('p', { class: 'nd-why', dataset: { debrief: 'why', trigger: k } }, icon('info'), h('span', null, early ? T('taiwan.why.early', { day: m.days, span: m.span }) : null, T(`taiwan.why.${k}`, { day: m.days, span: m.span })));
+}
 const TAIWAN = {
   abroad: (m) => AbroadPage(m.abroad, m),
-  ending: (m) => h('div', { class: 'db-page db-ending' }, h('div', { class: 'db-kicker' }, T('taiwan.debrief.kicker', { day: m.days })), m.meme ? h('div', { class: 'db-noncanon', dataset: { debrief: 'noncanon' } }, h('b', null, T('taiwan.meme.badge')), m.memeDesc ? h('span', null, txt(m.memeDesc)) : null) : null, h('h1', { class: 'db-title' }, txt(m.title)), h('div', { class: 'db-rule', 'aria-hidden': 'true' }), prose(m.text), eggShelf(m),
+  ending: (m) => h('div', { class: 'db-page db-ending' }, h('div', { class: 'db-kicker' }, T('taiwan.debrief.kicker', { day: m.days })), m.meme ? h('div', { class: 'db-noncanon', dataset: { debrief: 'noncanon' } }, h('b', null, T('taiwan.meme.badge')), m.memeDesc ? h('span', null, txt(m.memeDesc)) : null) : null, h('h1', { class: 'db-title' }, txt(m.title)), h('div', { class: 'db-rule', 'aria-hidden': 'true' }), whyEnded(m), prose(m.text), eggShelf(m),
     h('p', { class: 'nd-sub' }, `${txt(m.scenarioTitle)} · ${m.postingName ? txt(m.postingName) : t('taiwan.posting.central')}`)),
   record: (m) => {
     const s = m.stats;
@@ -132,7 +139,9 @@ export function showNationalDebrief(app, model, { replay } = {}) {
       h('div', { class: 'db-replays' },
         replay ? h('button', { type: 'button', class: 'db-replay is-fresh', dataset: { campaignAction: 'replay-same' }, on: { click: () => { uiSound('ui.click'); finish({ campaign: replay }); } } }, icon('refresh'), h('b', null, T('national.debrief.again')), h('span', null, T(`${nk}.debrief.again`))) : null,
         h('button', { type: 'button', class: 'db-replay', dataset: { campaignAction: 'replay-other' }, on: { click: () => { uiSound('ui.click'); finish({ campaign: { id: model.campaignId, options: {} } }); } } }, icon(model.kind === 'history' ? 'book' : 'shield'), h('b', null, T('national.debrief.other')), h('span', null, T(`${nk}.debrief.other`)))),
-      h('div', { class: 'db-end' }, Button({ label: T('campaign.debrief.toTitle'), variant: 'secondary', icon: 'home', onClick: () => finish('title'), attrs: { 'data-campaign-action': 'debrief-title' } })));
+      h('div', { class: 'db-end' }, (typeof app.meta?.showResult === 'function' && hasKey('pace.ui.toResult')
+        ? Button({ label: T('pace.ui.toResult'), variant: 'primary', iconEnd: 'chevronRight', onClick: () => finish('title'), attrs: { 'data-campaign-action': 'debrief-title', 'data-autofocus': '' } })
+        : Button({ label: T('campaign.debrief.toTitle'), variant: 'secondary', icon: 'home', onClick: () => finish('title'), attrs: { 'data-campaign-action': 'debrief-title' } }))));
     function go(n) {
       if (n >= pages.length) { finish('title'); return; }
       i = Math.max(0, n);

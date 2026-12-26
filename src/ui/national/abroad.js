@@ -8,7 +8,7 @@ import { uiSound } from '../kit/sound.js';
 import { tl, t, hasKey, onLangChange } from '../../i18n/index.js';
 import { card, paragraphs } from '../campaign/present.js';
 import { Layer } from './setup.js';
-import { HandoffNumbers, HandoffNotes } from './abroad-page.js';
+import { HandoffNumbers, HandoffNotes, Knowledge, ScaleLine, DateLine } from './abroad-page.js';
 
 const stars = (n) => h('span', { class: 'ns-stars', 'aria-label': t('abroad.setup.difficulty', { n }) }, Array.from({ length: 5 }, (_, i) => h('i', { class: i < n ? 'is-on' : null, 'aria-hidden': 'true' })));
 const fact = (ic, node) => h('span', null, icon(ic), h('span', null, node));
@@ -115,7 +115,8 @@ export function showEndingAbroad(app, hv) {
   return card(app, { kicker: T('abroad.debrief.abroadEnding'), title: hv.ending.title, size: 'lg', class: 'ab-card', tone: hv.ending.tone === 'grim' || hv.ending.tone === 'catastrophic' ? 'bad' : undefined,
     actions: [{ id: 'ok', labelKey: 'abroad.end.continue', primary: true, icon: 'chevronRight' }], body: [
       paragraphs(hv.ending.text),
-      h('p', { class: 'ns-note' }, icon('clock'), h('span', null, T('abroad.debrief.record', { days: r.days, cases: r.reportedCases, deaths: r.deaths, decisions: r.decisions }))),
+      ScaleLine(hv),
+      h('p', { class: 'ns-note' }, icon('clock'), h('span', null, T(hv.weekly ? 'abroad.debrief.recordW' : 'abroad.debrief.record', { days: r.days, cases: r.reportedCases, deaths: r.deaths, decisions: r.decisions }))),
       hv.meters.length ? h('div', { class: 'nd-meters' }, hv.meters.map((x) => h('span', { class: 'chip' }, h('i', null, x.name ? tl(x.name) : x.id), h('b', { class: 'num' }, String(x.value))))) : null,
     ] });
 }
@@ -129,10 +130,9 @@ export function countyNamer(app) {
 
 /** "It is on its way": the route, why Taiwan, what Taiwan knows and why — the player's own decisions, with numbers. */
 export function showHandoff(app, hv, { countyName = (id) => id } = {}) {
-  const unknown = hv.unknown.filter((u) => hasKey(`abroad.unknown.${u}`)).map((u) => t(`abroad.unknown.${u}`));
   return card(app, { kicker: T('abroad.handoff.kicker'), title: hv.route.title, size: 'lg', class: 'ab-card ab-handoff', actions: [{ id: 'go', labelKey: 'abroad.handoff.go', primary: true, icon: 'plane' }], body: [
     h('div', { dataset: { abroad: 'handoff' } },
-      h('h3', { class: 'kicker' }, T('abroad.handoff.route')), paragraphs(hv.route.text),
+      h('h3', { class: 'kicker' }, T('abroad.handoff.route')), paragraphs(hv.route.text), DateLine(hv),
       hv.route.why ? h('div', null, h('h3', { class: 'kicker' }, T('abroad.handoff.why')), paragraphs(hv.route.why)) : null,
       h('h3', { class: 'kicker' }, T('abroad.handoff.knows')),
       hv.ending.taiwan ? paragraphs(hv.ending.taiwan) : null,
@@ -140,8 +140,9 @@ export function showHandoff(app, hv, { countyName = (id) => id } = {}) {
       h('dl', { class: 'ab-facts' },
         h('dt', null, T('abroad.handoff.entry')), h('dd', null, [hv.route.port ? tl(hv.route.port) : null, ...hv.entries.map((e) => `${countyName(e.county)} × ${e.n}`)].filter(Boolean).join(' · ')),
         hv.variantName ? h('dt', null, T('abroad.handoff.variant')) : null, hv.variantName ? h('dd', null, tl(hv.variantName)) : null),
-      unknown.length ? h('p', { class: 'ns-note' }, icon('search'), h('span', null, T('abroad.handoff.unknown', { list: unknown.join(t('ui.listSep')) }))) : null,
-      h('h3', { class: 'kicker' }, T('abroad.handoff.because')), HandoffNotes(hv)),
+      h('h3', { class: 'kicker' }, T('abroad.handoff.because')), HandoffNotes(hv),
+      Knowledge(hv),
+      h('p', { class: 'nd-sub', dataset: { abroad: 'phase-done' } }, T('abroad.phase.done'))),
   ] });
 }
 

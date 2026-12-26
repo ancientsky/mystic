@@ -5,12 +5,15 @@ import { T } from '../ui/kit/dom.js';
 import { Modal } from '../ui/kit/overlay.js';
 import { Button } from '../ui/kit/controls.js';
 import { h, icon } from '../ui/hud/util.js';
-import { getLang, t, tl, fmtDate, hasKey } from '../i18n/index.js';
+import { getLang, t, tl, fmtDate, hasKey, setKeyMap } from '../i18n/index.js';
+import { createDirector, beatOfEvent } from './director.js';
+import { pickMicroTask, tailOf, microTarget } from './microtasks.js';
+import { registerPacingStrings } from './pacing-strings.js';
 import { createClock, SPEEDS } from './clock.js';
 import { tensionOf, threatLevel, isReceding } from './threat.js';
 import { createLog } from './log.js';
 import { restoreSim, buildSaveMeta, packSave, unpackSave, createAutosaver, cleanCommander } from './save.js';
-import { sitrepDue, sitrepData, snapshot, nextStep } from './pacing.js';
+import { sitrepDue, sitrepData, snapshot, nextStep, nextSteps } from './pacing.js';
 import { createRenderBinding } from './bindings/render.js';
 import { setSkin, watchGrain } from '../ui/hud/film.js';
 import { createAudioBinding } from './bindings/audio.js';
@@ -109,7 +112,9 @@ export async function startGame(app, { config, save, campaign } = {}) {
     pref, setPref,
     onPanel: (id, open) => {
       // a campaign's own panels are reading and thinking surfaces: the clock waits while one is open (pause: false opts out)
-      if (plugin?.hud?.panels?.some?.((p) => p.id === id && p.pause !== false)) { if (open) clock.pause('panel'); else clock.resume('panel'); }
+      // every panel is a reading and thinking surface: the clock waits while one is open (a campaign panel may opt out with pause: false)
+      if (!plugin?.hud?.panels?.some?.((p) => p.id === id && p.pause === false)) { if (open) clock.pause('panel'); else clock.resume('panel'); }
+      if (open) safe(() => director.beat('action', { cat: `panel:${id}` }));
       app.bus.emit('game:panel', { id, open });
     },
     hud: null,
@@ -139,11 +144,146 @@ export async function startGame(app, { config, save, campaign } = {}) {
   function writeSave(slot) { const d = getSaveData(); app.storage.writeSave(slot, d); return d; }
   const safe = (fn) => { try { return fn(); } catch (e) { console.warn('[game]', e); return null; } };
 
+  setKeyMap(view.keyMap || null);   // a focus-country pack's wording for the engine's static keys (SIM_API §17.1)
+  // ------------------------------------------------------------------ pacing director (docs/PACING.md)
+  registerPacingStrings();
+  if (!ui.pace || typeof ui.pace !== 'object') ui.pace = { done: [], noAccel: false };
+  const pace = { lastRegister: null, lastSuggest: '', n: 0, accelFrom: 1, stops: 0, closing: false, closeShown: false, skipped: new Map(), microBusy: false };
+  const paceKind = () => (plugin ? String(plugin.id || plugin.kind || 'story') : 'global');
+  // scripted stories keep their own rhythm: no micro-tasks or pulled events there; history has no modern office either
+  const paceFree = () => !plugin || paceKind() === 'taiwan';
+  const paceRand = () => (((view.day + 1) * 2654435761 + (++pace.n) * 40503) >>> 0) / 4294967296;
+  const stepsNow = () => {
+    let own = []; try { own = plugin?.nextSteps?.(view) || []; } catch { own = []; }
+    // in the two investigations the research tree and the field teams are not where the story is decided: its own steps lead
+    const side = /unknown|phantom/.test(paceKind()) ? (x) => x.panel !== 'tech' && x.panel !== 'teams' && x.panel !== 'research' && x.panel !== 'field' : () => true;
+    return [...own, ...nextSteps(view, { name: (c) => tl(world.countries[world.byId[c.id]]?.name) || c.id }).filter(side)].slice(0, 3);
+  };
+  const stepText = (s) => T(s.key, Object.fromEntries(Object.entries(s.params || {}).map(([k, v]) => [k, v && typeof v === 'object' ? tl(v) : v])));
+  function jumpTo(step) {
+    if (!step || destroyed || flowDepth) return;
+    const p = step.panel; const desk = hud.dock.desks().some((d) => (d.desk?.id || d.def?.id || d.id) === p);
+    if (desk) { if (hud.dock.isOpen() !== p) hud.dock.toggle(p); } else if (p) hud.openPanel(p);
+    director.beat('action', { cat: `jump:${p}` });
+  }
+  const MICRO_ABILITY = { lab: 'detect', epi: 'reason', communication: 'comms', infodemic: 'comms', logistics: 'care', human: 'care', governance: 'govern', diplomacy: 'govern', closing: 'govern', economy: 'equity', office: 'crisis' };
+  const tutOn = () => tutorialRunning && (safe(() => meta?.tutorial?.isRunning?.()) ?? true);
+  const paceTools = {
+    suggest() {
+      if (hud.pacing.busy() || hud.openPanelId() || hud.dock.isOpen()) return false;
+      const step = stepsNow().find((x) => x.key !== pace.lastSuggest && !/\.(hold|watch|brief)$/.test(x.key));
+      if (!step) return false;
+      pace.lastSuggest = step.key; director.beat('prompt', { cat: `suggest:${step.panel}` });
+      hud.pacing.prompt({ text: stepText(step) }).then((r) => { if (r === 'go') jumpTo(step); });
+      return true;
+    },
+    micro() {
+      if (!paceFree() || hud.pacing.busy() || pace.microBusy) return false;
+      const avoid = [...ui.pace.done, ...[...pace.skipped].filter(([, day]) => view.day - day < 60).map(([id]) => id)];
+      const task = pickMicroTask(view, { done: avoid, lastCat: director.lastCategory(), lastRegister: pace.lastRegister, rand: paceRand() });
+      if (!task) return false;
+      pace.lastRegister = task.register; pace.microBusy = true; director.beat('micro', { cat: task.cat });
+      audio.sfx('notify'); metaCall('onMicroTask', { id: task.id, offered: true });
+      hud.pacing.micro(task).then((choice) => {
+        pace.microBusy = false; if (destroyed) return;
+        if (!choice) { pace.skipped.set(task.id, view.day); return; }
+        const opt = task.options.find((o) => o.id === choice); if (!opt || ended) return;
+        ui.pace.done = [...ui.pace.done, task.id].slice(-64);
+        if (opt.effects.length) { const r = safe(() => sim.applyEffects(state, world, opt.effects, { source: `pace.${task.id}`, target: microTarget(view, world) ?? undefined })); if (r?.ok) afterChange(false); }
+        director.beat('action', { cat: `micro:${task.cat}` }); audio.sfx('decision.choose');
+        metaCall('onMicroTask', { id: task.id, choice }); app.bus.emit('game:micro', { id: task.id, choice });
+        safe(() => app.meta?.xp?.award?.({ id: `pace.${task.id}`, ability: MICRO_ABILITY[task.cat] || 'crisis', amount: 4 }));
+        hud.pacing.result(task, choice);
+      });
+      return true;
+    },
+    /** Bring the engine's next optional event forward. The engine still draws and filters it by the pack's own rules. */
+    pull() {
+      const ev = state.events; if (!paceFree() || !ev || !Number.isFinite(ev.nextAt) || view.pendingDecisions.length) return false;
+      if (ev.nextAt - view.day < 3 || !director.canInterrupt()) return false;
+      ev.nextAt = view.day + 1; return true;
+    },
+    /** The budget is spent: push the next optional event back a little (never a queued or story event). */
+    defer(c) {
+      // every mode: this only ever delays an optional draw by seconds, it never brings one forward or touches a scripted event
+      const ev = state.events; if (!ev || !Number.isFinite(ev.nextAt)) return false;
+      const days = Math.ceil(((c?.seconds ?? 14) * clock.getSpeed()) / clock.secondsPerDay());
+      if (ev.nextAt - view.day >= days) return false;
+      ev.nextAt = view.day + Math.min(days, 40); return true;
+    },
+    accelerate() {
+      if (ui.pace.noAccel || clock.getSpeed() >= 4 || clock.secondsPerDay() > 6 || tutOn()) return false;
+      pace.accelFrom = clock.getSpeed(); clock.setSpeed(4);
+      hud.pacing.accel(true, { speed: 4, back: pace.accelFrom, onStop: () => { director.released(); settleSpeed(false); if (++pace.stops >= 2) ui.pace.noAccel = true; } });
+      return true;
+    },
+    settle() { settleSpeed(true); },
+  };
+  function settleSpeed(say) {
+    hud.pacing.accel(false);
+    if (clock.getSpeed() === 4 && pace.accelFrom < 4) { clock.setSpeed(pace.accelFrom); if (say) app.ui.toasts.show({ tone: 'info', icon: 'info', message: T('pace.ui.accelDone', { n: pace.accelFrom }), timeout: 3200 }); }
+  }
+  const director = createDirector({ now: () => performance.now() / 1000, tools: paceTools, enabled: cfg.pacing !== 'off' && app.settings.get('pacing') !== false });
+  let pacePhase = 'calm'; let paceTicks = 0;
+  // the meta layer's rewards are beats too: a weekly goal met, field experience credited
+  offs.push(app.bus.on('meta:goal', () => director.beat('goal', { cat: 'weekly' })), app.bus.on('meta:xp', () => director.beat('callout', { cat: 'xp' })));
+  const paceTimer = setInterval(() => {
+    if (destroyed) return;
+    const held = clock.isPaused() || ended || failed || ff || document.hidden;
+    const detected = !!view.global?.detected;
+    // before the first case the wait is the dull part: the director moves sooner there
+    safe(() => director.tick({ speed: clock.getSpeed(), held, tension, detected, ended: !!view.ended, scale: detected ? 1 : 0.5 }));
+    const ph = director.phase(); if (ph !== pacePhase) { pacePhase = ph; document.documentElement.dataset.phase = ph; app.bus.emit('game:phase', { phase: ph }); if (ph === 'release') safe(() => app.audio.stinger?.('resolve')); }   // the curve turns down: the score is allowed a breath
+    // a screen opened beside the game (the meta layer's half-time card) is a blocking screen and a beat like any other
+    // (panels and menus the player opens are their own doing and are not counted)
+    const out = flowDepth === 0 && !!safe(() => document.querySelector('.m-half'));
+    if (out !== pace.outside) { pace.outside = out; director.modal(out); if (out) director.beat('report', { cat: 'halftime' }); }
+    if (++paceTicks % 4 === 0 && !held) safe(offerClosing);
+    // the first minutes: a real choice before the first case, not a wait (preparedness that pays off later)
+    if (!pace.opened && !held && !detected && view.day >= 2 && director.enabled() && !tutOn()) { if (safe(() => paceTools.micro())) pace.opened = true; }
+    // overloaded: advisors hold their remarks (they stay in the log) until the player has had room to breathe
+    const crowded = !director.canInterrupt(); if (crowded !== pace.crowded) { pace.crowded = crowded; safe(() => hud.advisor.setMuted(crowded || !pref('advisors'))); }
+  }, 1000);
+  /** The long tail: once the outcome is settled the player may close the mission (not in scripted stories). */
+  function offerClosing() {
+    if (pace.closing || !(paceFree() || paceKind() === 'history') || !director.enabled()) return;
+    const tl0 = tailOf(view);
+    if (tl0.decided === pace.closeShown) return;
+    pace.closeShown = tl0.decided;
+    hud.pacing.closing(tl0.decided, { reason: tl0.reason, onAsk: requestClose });
+    if (tl0.decided) director.beat('prompt', { cat: 'closing' });
+  }
+  async function requestClose() {
+    if (pace.closing || destroyed || ended || flowDepth) return;
+    const ok = await app.ui.confirm({ title: T('pace.ui.close'), message: T('pace.ui.closeConfirm'), confirmLabel: T('pace.ui.close') });
+    if (!ok || destroyed || ended) return;
+    pace.closing = true; hud.pacing.closing(false); hud.pacing.dismiss(); director.beat('action', { cat: 'close' });
+    closePass(0, 0);
+  }
+  /** One stretch of the closing fast-forward. Anything the days queue (a cutscene, a card) plays before the next stretch. */
+  function closePass(stalls, passes) {
+    if (destroyed || ended || failed || view.ended || passes > 600) return;
+    enqueue(async () => {
+      const last = (view.limits?.maxDays ?? 3000) + 5; const before = view.day; let settled = 0;
+      await fastForward(Math.min(last, view.day + 60));
+      // decisions on the way are settled by staff under the standing policy: the first course that is open
+      while (!destroyed && !view.ended && view.pendingDecisions.length && settled < 8) {
+        const d = view.pendingDecisions[0]; const c = d.choices.find((x) => x.available !== false) || d.choices[0];
+        let r = null; try { r = sim.resolveDecision(state, world, d.id, c.id); } catch (e) { simFailure(e); return; }
+        if (!r?.ok) break;
+        settled++; afterChange(false); host?.decision(d.eventId, c.id, d);
+      }
+      const moved = view.day !== before || settled > 0;
+      if (!moved && stalls >= 3) { pace.closing = false; pace.closeShown = false; return; }   // something else holds the clock: hand the desk back
+      closePass(moved ? 0 : stalls + 1, passes + 1);
+    });
+  }
+
   // ------------------------------------------------------------------ flow queue (cutscenes, decisions, reports)
   /** Run `fn` after everything already queued; the clock holds while anything is in the queue. */
   function enqueue(fn) {
     flowDepth++; clock.pause('flow');
-    const job = chain.then(() => (destroyed ? undefined : fn())).catch((e) => { console.error('[game] flow', e); app.ui.letterbox(false); hud.setCine(false); })
+    const job = chain.then(() => { if (destroyed) return undefined; const t0 = performance.now(); const n0 = director.stats().beats; return Promise.resolve(fn()).finally(() => { if (performance.now() - t0 > 1500 && director.stats().beats === n0) director.beat('scene', { cat: 'scene' }); }); }).catch((e) => { console.error('[game] flow', e); app.ui.letterbox(false); hud.setCine(false); })
       .then(() => { flowDepth--; if (flowDepth === 0 && !destroyed) { clock.resume('flow'); refresh(); } });
     chain = job; return job;
   }
@@ -209,7 +349,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (view.ended && !endStarted && !plugin?.ownsEnding) { ended = true; endStarted = true; clock.pause('ended'); enqueue(() => endFlow(false)); return; }
     if (dayPassed) {
       const cue = storyCue(safe(() => cine?.cueForDay?.(view.day, view))); if (cue) enqueue(() => playCine(cue.id, cue.ctx));
-      if (!story && !ff && sitrepDue(view, ui.lastSitrep)) enqueue(runSitrep);
+      if (!story && !ff && !pace.closing && sitrepDue(view, ui.lastSitrep) && director.canInterrupt()) enqueue(runSitrep);   // the report waits when the player has just been interrupted twice
       if (!story) coach();
       autosaver.onDay(view.day);
     } else autosaver.touch();
@@ -218,10 +358,13 @@ export async function startGame(app, { config, save, campaign } = {}) {
   function handleEvent(ev) {
     if (host && !host.filter(ev)) { app.bus.emit('game:sim', { ev, hidden: true }); return; }
     if (story && ev.type === 'end') return;
+    // in a national game the engine's units are counties: one of them does not notify under the IHR (sim: reported)
+    if (ev.key === 'sim.news.ihr_notified' && view.mode === 'national' && /-/.test(String(world.countries[ev.ci]?.id || ''))) return;
     const entry = log.add(ev);
     if (collect && entry) collect.push(entry);
     app.bus.emit('game:sim', { ev });
     metaCall('onSimEvent', ev, view);
+    { const b = beatOfEvent(ev); if (b && b.kind !== 'decision' && !ff) director.beat(b.kind, { cat: b.cat }); }
     render.onEvent(ev, view); audio.onEvent(ev, view.day);
     if (entry) hud.feed(entry);
     if (ev.type === 'decision' || ev.type === 'end') return;
@@ -249,7 +392,13 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (!cue || !story) return cue || null;
     const id = String(cue.id || '');
     if (/^(ending|act|opening|postcredits):/.test(id) || id === 'briefing' || id === 'recap') return null;
-    if ((plugin.kind === 'mystery' || plugin.kind === 'cyber') && /identified|variant/.test(id)) return null;
+    const kind = `${plugin.id || ''} ${plugin.kind || ''}`;
+    // The stock scenes speak of a confirmed test, a named pathogen and named countries. A mystery has none of these
+    // yet; a replay of the record may only show what cannot contradict it; and in a national game the "countries"
+    // of the engine are counties, which no scene about borders should name.
+    if (/unknown|mystery|phantom|cyber/.test(kind) && !/^(set:(first-death|peak|turn|lockdown-night)|milestone:(health-collapse|million-deaths))$/.test(id)) return null;
+    if (/history/.test(kind) && !/^set:(first-death|peak|turn)$/.test(id)) return null;
+    if (view.mode === 'national' && /^(spread-intl|milestone:contained|milestone:pheic-ended)$/.test(id)) return null;
     return typeof plugin.cineFilter === 'function' ? (safe(() => plugin.cineFilter(cue)) === false ? null : cue) : cue;
   }
   /** A campaign's own musical colour and place for the day (plugin.score), or null. */
@@ -258,7 +407,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
   // ------------------------------------------------------------------ cutscenes and built-in beats
   async function playCine(id, ctx) {
     if (!cine?.has?.(id) || destroyed) return;
-    hud.closePanel(); cancelTarget(); hud.setCine(true); audio.lock(true); render.setQuiet(true);
+    hud.closePanel(); cancelTarget(); hud.setCine(true); audio.lock(true); render.setQuiet(true); director.beat('cine', { cat: String(id).split(':')[0] });
     try { await cine.play(id, { ...ctx, view }); } finally { render.setQuiet(false); audio.lock(false); hud.setCine(false); if (!destroyed && !ended) render.setInteractive(true); }
   }
   /** Without the cinematics module the big moments still get a beat: letterbox, camera move, one narrated line. */
@@ -289,8 +438,10 @@ export async function startGame(app, { config, save, campaign } = {}) {
         hud.closePanel(); cancelTarget(); app.ui.letterbox(true); hud.setQuiet(true);
         render.frameFor({ right: 0.46, top: 0.11, bottom: 0.11 });   // the decision card and the letterbox bars
         if (Number.isInteger(d.ci) && world.countries[d.ci]) render.focus(d.ci, { distance: 2.7, seconds: 1.8, dof: 0.55 });   // pull focus onto the place
-        audio.sfx(d.urgent ? 'alert.critical' : 'decision.open'); if (d.urgent) safe(() => app.audio.holdMusic?.(true));   // the score holds its breath either way
+        const hush = d.category === 'light';   // light and haunted scenes arrive quietly: never an alarm, never a held chord
+        audio.sfx(d.urgent && !hush ? 'alert.critical' : 'decision.open'); if (d.urgent && !hush) safe(() => app.audio.holdMusic?.(true));   // the score holds its breath either way
         app.bus.emit('game:decision', { decision: d });
+        director.beat('decision', { cat: String(d.category || d.cat || d.speaker || 'event') }); director.modal(true); hud.pacing.dismiss();
         await hud.decision(d, { index: n, total, resolve: (choiceId) => {
           collect = [];
           let r;
@@ -300,6 +451,9 @@ export async function startGame(app, { config, save, campaign } = {}) {
           for (const e of events) if (e.t === 'decisionResult' && typeof d.titleKey === 'string') { e.tk = d.titleKey; if (d.params) e.tp = d.params; }
           return { ...r, events };
         } });
+        director.modal(false);
+        // decisions are arriving faster than they can be read at this speed: time goes back to 1x (the player may raise it again)
+        if (clock.getSpeed() > 1 && !director.canInterrupt() && director.enabled()) { hud.pacing.accel(false); clock.setSpeed(1); app.ui.toasts.show({ tone: 'info', icon: 'info', message: T('pace.ui.slowed'), timeout: 4200 }); }
         if (failed) break;
       }
     } finally {
@@ -315,8 +469,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (destroyed || ended || view.blocked) return;
     const data = sitrepData(view, ui.sitrepBase);
     ui.lastSitrep = view.day; ui.sitrepBase = snapshot(view);
-    hud.closePanel(); audio.sfx('radio');
-    await hud.sitrep(data, safe(() => sim.summarize(state, world)));
+    hud.closePanel(); audio.sfx('radio'); director.beat('report', { cat: 'sitrep' }); director.modal(true);
+    try { await hud.sitrep(data, safe(() => sim.summarize(state, world))); } finally { director.modal(false); }
     autosaver.flush('sitrep', view.day);
   }
 
@@ -326,7 +480,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (meta?.tutorial && tutorialRunning) return;
     if (view.day > 240 || app.profile.get('hud.coachRuns', 0) > 2) return;
     const step = nextStep(view);
-    if (step.key === coachKey || seen.has(`coach:${step.key}`) || hud.openPanelId()) return;
+    if (step.key === coachKey || seen.has(`coach:${step.key}`) || hud.openPanelId() || hud.pacing.busy()) return;
     coachKey = step.key; seen.add(`coach:${step.key}`);
     const targetId = COACH_TARGET[step.panel] || (DESKS.some((d) => d.id === step.panel) ? `dock-${step.panel}` : null);
     if (targetId) hud.highlight(targetId, { text: T(step.key, step.params), seconds: 12 });
@@ -354,6 +508,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (!r.ok) { audio.sfx('ui.error'); hud.actionReceipt({ ok: false, descriptor, reason: r.reason }); return r; }
     audio.sfx(descriptor.cat === 'field' ? 'deploy' : 'decision.choose');
     hud.actionReceipt({ ok: true, descriptor, cost });
+    director.beat('action', { cat: String(descriptor.cat || action.type) }); metaCall('onBeat', { kind: 'action', type: action.type });
     const ci = action.country != null ? world.byId[action.country] : undefined;
     if (ci !== undefined) render.pulse(ci, 'response', 0.9);
     afterChange(false);
@@ -463,7 +618,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
       if (over && typeof over === 'object') {
         if (over.endingId) summary = { ...summary, endingId: String(over.endingId), tone: over.tone || summary.tone, override: over };
         if (over.handled) {
-          if (!replay) {
+          if (!replay && over.record !== false) {   // record: false = a phase of a longer mission: no career entry, no result page; `next` continues it
             app.bus.emit('game:end', { summary }); await Promise.resolve(metaCall('onRunEnd', summary)).catch(() => {});
             await campaignCoda(summary);
           }
@@ -500,7 +655,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
   }
 
   // ------------------------------------------------------------------ wiring
-  offs.push(clock.onChange((snap) => { hud.setClock(snap); app.bus.emit('game:speed', { speed: snap.speed, paused: snap.paused }); }));
+  offs.push(clock.onChange((snap) => { if (director.accelerated() && snap.speed !== 4) { director.released(); hud.pacing.accel(false); } hud.setClock(snap); app.bus.emit('game:speed', { speed: snap.speed, paused: snap.paused }); }));
   offs.push(app.onFrame((dt) => {
     if (destroyed) return;
     playSeconds += dt;
@@ -527,10 +682,19 @@ export async function startGame(app, { config, save, campaign } = {}) {
   sc('F', 'hud.panel.teams', () => hud.openPanel('teams'));
   sc('I', 'hud.panel.intel', () => hud.openPanel('intel'));
   sc('G', 'hud.panel.log', () => hud.openPanel('log'));
-  sc('H', 'hud.keys.home', () => { if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 2.4 }); });
+  sc('Home', 'hud.keys.home', () => { if (view.hq) render.focus({ lat: view.hq.lat, lon: view.hq.lon }, { distance: 2.4 }); });
+  // H: "what can I do now?" — one to three steps for this exact situation, each with a jump
+  sc('H', 'pace.keys.now', whatNow);
+  function whatNow() {
+    if (destroyed || flowDepth) return;
+    // the meta layer's current goals sit under the steps when it offers them (what is being earned, and for which ability)
+    const goals = safe(() => (app.meta?.goals?.current?.(view)?.length ? app.meta.goals.widget?.() : null));
+    director.beat('prompt', { cat: 'whatnow' });
+    hud.pacing.whatNow(stepsNow(), stepText, { extra: goals?.el || null }).then((st) => { safe(() => goals?.destroy?.()); if (st) jumpTo(st); });
+  }
   sc('C', 'hud.keys.center', () => { if (selected) render.focus(selected); }, { enabled: () => live() && !!selected });
-  sc('Escape', 'hud.keys.close', () => { if (targeting) cancelTarget(); else if (hud.openPanelId()) hud.closePanel(); else if (hud.clearHighlight() || selected) select(null); },
-    { enabled: () => !destroyed && (!!targeting || !!hud.openPanelId() || (!!selected && live())) });
+  sc('Escape', 'hud.keys.close', () => { if (targeting) cancelTarget(); else if (hud.pacing.busy()) hud.pacing.dismiss(); else if (hud.openPanelId()) hud.closePanel(); else if (hud.clearHighlight() || selected) select(null); },
+    { enabled: () => !destroyed && (!!targeting || hud.pacing.busy() || !!hud.openPanelId() || (!!selected && live())) });
 
   // ------------------------------------------------------------------ public surface
   const session = {
@@ -543,6 +707,8 @@ export async function startGame(app, { config, save, campaign } = {}) {
     get state() { return state; }, world, view: () => view, session, hud: game.hud,
     act: (action, descriptor) => perform(action, descriptor),
     setSpeed: (n) => clock.setSpeed(n), getSpeed: () => clock.getSpeed(), speeds: SPEEDS,
+    /** The pacing director (docs/PACING.md): stats() for the boredom meter, setEnabled(false) for a baseline run. */
+    pacing: { stats: () => director.stats(), setEnabled: (v) => { director.setEnabled(v); if (!v) { settleSpeed(false); hud.pacing.dismiss(); hud.pacing.closing(false); } }, reset: () => director.reset(), phase: () => director.phase(), steps: () => stepsNow(), requestClose, whatNow, tail: () => tailOf(view), ui: hud.pacing },
     pause: (reason = 'api') => clock.pause(reason), resume: (reason = 'api') => clock.resume(reason), isPaused: () => clock.isPaused(),
     select, selected: () => selected, focus: (id, o) => render.focus(id, o), setLayer: game.setLayer, layer: game.layer,
     pickTarget, deployTeam: (teamId, country) => deployTeam({ app, sim, world, game }, teamId, country),
@@ -554,6 +720,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
   app.game = api;
 
   function destroy() {
+    clearInterval(paceTimer); delete document.documentElement.dataset.phase; setKeyMap(null);
     if (destroyed) return;
     safe(() => { if (!ended) autosaver.flush('quit', view.day); });
     destroyed = true;

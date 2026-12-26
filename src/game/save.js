@@ -50,6 +50,7 @@ export function cleanUi(ui, nodeCount = 100000) {
     originCi: Number.isInteger(u.originCi) && u.originCi >= 0 && u.originCi < nodeCount ? u.originCi : -1,
     lastSitrep: num(u.lastSitrep, -1, 1e6, -1) | 0,
     seenCine: strList(u.seenCine, 64), beats: strList(u.beats, 64),
+    pace: { done: strList(u.pace?.done, 64), noAccel: u.pace?.noAccel === true },
     sitrepBase: isObj(u.sitrepBase) ? { day: num(u.sitrepBase.day, 0, 1e6, 0) | 0, cases: num(u.sitrepBase.cases, 0, 1e13, 0), deaths: num(u.sitrepBase.deaths, 0, 1e13, 0), countries: num(u.sitrepBase.countries, 0, 1e5, 0) | 0, saved: num(u.sitrepBase.saved, -1e13, 1e13, 0), done: num(u.sitrepBase.done, 0, 1e5, 0) | 0, failed: num(u.sitrepBase.failed, 0, 1e5, 0) | 0, trust: num(u.sitrepBase.trust, 0, 1, 0), conf: num(u.sitrepBase.conf, 0, 1, 0) } : null,
     camera: isObj(u.camera) ? { lat: num(u.camera.lat, -89, 89, 20), lon: num(u.camera.lon, -180, 180, 0), distance: num(u.camera.distance, 1.16, 7.5, 3.5) } : null,
   };
