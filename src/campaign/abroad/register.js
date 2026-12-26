@@ -72,7 +72,7 @@ async function create(app, { seed, options = {}, state }) {
   };
   // the career's own scoring, handed in so that the single result at the end covers this phase too
   const scoreAbilities = (summary, o) => app.meta?.abilities?.score?.(summary, o) ?? null;
-  return P.createAbroadPlugin({ sc, desk, p1, seed, state, ui, world, scoreAbilities, cleanCarry: (c) => E.cleanCarry(sim, c) });
+  return P.createAbroadPlugin({ sc, desk, p1, seed, state, ui, world, scoreAbilities, cineFits: (cue) => app.cine?.fits?.('abroad', cue) ?? false, cleanCarry: (c) => E.cleanCarry(sim, c) });
 }
 
 /** Pre-start step (CAMPAIGN_API §1 `setup`): country → scenario → desk. null = backed out. */

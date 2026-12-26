@@ -66,6 +66,10 @@ export async function buildHistoryContent(campaignId) {
   const content = { extraEvents: [...(sim.extraEvents || []), ...light.filter((e) => !own.has(e.id))] };
   delete sim.extraEvents;
   // the pack's own decision events only: the engine's built-in dilemmas are written for the present day
+  // the record's band as the pack defines it (SIM_API §18.5): the engine's result-page verdict then uses the same
+  // limits and the same kind of count as the debrief (plugin.js conclude), so the two always agree
+  const tb = c.targetBand?.deaths;
+  if (sim.era?.historicalOutcome && tb && Number.isFinite(tb.low) && Number.isFinite(tb.high)) sim.era.historicalOutcome = { ...sim.era.historicalOutcome, band: { low: tb.low, high: tb.high, count: tb.count === 'reported' ? 'reported' : 'actual' } };
   const config = { ...sim, coreEvents: false, maxDays: Math.max(60, span + 45), ...content };
   const text = pack.buildHistoryText([c]);
   const strings = { 'zh-TW': {}, en: {}, ja: {} };

@@ -47,7 +47,7 @@ function restoreState(s, sc, desk, seed) {
  *   ui         browser presenters or null                    world  the focus world
  *   cleanCarry (carry) → validated carry | null (restore)    onHandoff(carry)  optional observer (tests)
  */
-export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities = null, state: saved, ui = null, world = null, cleanCarry = (c) => c, onHandoff = null }) {
+export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities = null, cineFits = null, state: saved, ui = null, world = null, cleanCarry = (c) => c, onHandoff = null }) {
   const deskDef = sc.desks.find((d) => d.id === desk) || sc.desks[0];
   const st = restoreState(saved, sc, deskDef.id, seed);
   if (st.carry) st.carry = cleanCarry(st.carry);
@@ -71,7 +71,7 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities =
   function enterAct(a, view, announce) {
     st.act = a.n; st.acts.push({ n: a.n, day: view.day });
     if (!announce) return;
-    ctx.queue.titleCard({ kicker: T('abroad.hud.act', { n: a.n }), title: a.title, sub: a.brief || sc.place.name, seconds: 4.2, cine: a.n > 1 ? { id: `act:abroad-${a.n}`, ctx: { n: Math.min(4, a.n), title: a.title } } : null });
+    ctx.queue.titleCard({ kicker: T('abroad.hud.act', { n: a.n }), title: a.title, sub: a.brief || sc.place.name, seconds: 4.2, cine: a.n > 1 ? { id: `act:abroad-${a.n}`, ctx: { n: Math.min(4, a.n), title: a.title, cc: sc.cc, lat: sc.place.lat, lon: sc.place.lon } } : null });
     ctx.hud.log({ key: 'abroad.log.act', params: { n: a.n, name: a.title }, sev: 'info', type: 'milestone' });
     ctx.save.autosave();
   }
@@ -126,7 +126,9 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities =
     ctx.queue.titleCard({ kicker: T(sc.weekly ? 'abroad.end.kickerW' : 'abroad.end.kicker', { day: carry.record.days }), title: model.ending.title, sub: carry.record.endedEarly ? T('abroad.end.early') : sc.place.name, seconds: 4.6 });
     if (ui?.ending) ctx.queue.enqueue(() => ui.ending(ctx, model));
     // "it is on its way": the cutscene when cine has one, else the title card, then the route in the packs' own words
-    ctx.queue.titleCard({ kicker: T('abroad.handoff.kicker'), title: sc.route.title, sub: T('abroad.handoff.sub'), seconds: 5, cine: { id: 'act:abroad-handoff', ctx: { n: 4, title: sc.route.title, country: country.name } } });
+    ctx.queue.titleCard({ kicker: T('abroad.handoff.kicker'), title: sc.route.title, sub: T('abroad.handoff.sub'), seconds: 5, cine: { id: 'act:abroad-handoff', ctx: {
+      n: 4, title: sc.route.title, country: country.name, cc: sc.cc, from: { lat: sc.place.lat, lon: sc.place.lon, name: sc.place.name },
+      kind: sc.route.kind, engineKind: sc.route.engineKind, port: sc.route.port || null, dateISO: carry.record.dateISO || null, season: sc.dates?.season || null } } });
     const lines = [...paragraphsOf(sc.cine.handoff), ...paragraphsOf(sc.route.text)].slice(0, 4);
     if (lines.length) ctx.queue.beat({ id: 'abroad-handoff', lines, shots: [{ lat: sc.place.lat, lon: sc.place.lon, distance: 2.2, seconds: 6 }, { lat: 24.2, lon: 121.2, distance: 2.0, seconds: 7 }], music: { mood: grim ? 'crisis' : 'tension', intensity: 0.45 } });
     if (ui?.handoff) ctx.queue.enqueue(() => ui.handoff(ctx, model));
@@ -139,7 +141,8 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities =
     config: p1.config, content: p1.content,
     world: world ? () => world : undefined,
     opening: () => ({ id: 'opening:abroad', ctx: { year: sc.year, lat: sc.place.lat, lon: sc.place.lon, title: sc.title, country: country.name } }),
-    cineFilter: () => false,                         // the director's stock scenes name Taiwan-era staples; the packs carry their own beats
+    // stock scenes only where cine says they claim nothing this campaign hides or lacks (CINE_API: first death, peak, turn)
+    cineFilter: (cue) => { try { return !!cineFits?.(cue); } catch { return false; } },
     model: null,
 
     onStart(c, { restored }) {
@@ -156,6 +159,9 @@ export function createAbroadPlugin({ sc, desk = null, p1, seed, scoreAbilities =
       c.queue.titleCard({ kicker: T('abroad.open.kicker', { country: country.name, year: sc.year }), title: sc.title, sub: sc.tagline, seconds: 5 });
       const lines = [...paragraphsOf(sc.cine.opening), ...paragraphsOf(sc.synopsis)].slice(0, 4);
       if (lines.length) c.queue.beat({ id: 'abroad-open', lines, shots: [{ lat: sc.place.lat, lon: sc.place.lon, distance: 1.7, seconds: 7 }, { lat: country.lat, lon: country.lon, distance: 2.6, seconds: 6 }], music: { mood: 'briefing', intensity: 0.4 } });
+      // the country's own light and room tone (8–10 s), on a fresh start. A beat with no lines: when cine has no such
+      // scene, or the player's cutscene frequency leaves it out, nothing is shown in its place.
+      c.queue.beat({ id: `set:abroad-${sc.cc}`, ctx: { lat: sc.place.lat, lon: sc.place.lon, title: sc.place.name, sub: country.name } });
       if (ui?.orders) c.queue.enqueue(() => ui.orders(c, plugin.model));
       c.queue.enqueue(() => { st.opened = true; enterAct(actNow(c.sim.view()), c.sim.view(), false); c.hud.refresh(); c.save.autosave(); });
     },
