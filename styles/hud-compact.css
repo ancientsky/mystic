@@ -1,0 +1,154 @@
+/* Compact HUD: a phone held sideways (short and wide) or upright (narrow). Loaded last.
+   The rules of this sheet, all of them asserted by tests/game/layout-compact.mjs in a real browser:
+   - the dock is one row that owns its space; nothing else enters it (panels and cards end above it)
+   - one side panel at a time, as a drawer opened from a tab under the top bar (src/ui/hud/index.js setDrawer)
+   - cards (advisor, pacing, receipts) sit in the free column between the drawers, never over the dock
+   - every control is at least 44 px; the safe areas of the screen (cut-out, gesture bar) stay clear
+   The two conditions are the ones in COMPACT_QUERY (src/ui/hud/index.js). */
+
+/* ------------------------------------------------------------------ touch: no hover, no keyboard */
+.only-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .only-touch { display: inline-grid; } .only-keys { display: none !important; }
+  /* key caps and "press H" hints mean nothing here: the tap targets beside them do the work */
+  .hud kbd, .hud .hud-key, .modal-hud kbd, .modal-hud .hud-key, .tooltip kbd, .pace-card kbd, .ns-root kbd, .camp-root kbd { display: none !important; }
+  /* what the film skin reveals on hover is simply there */
+  .hud.is-calm .hud-left, .hud.is-calm .hud-right { opacity: 1 !important; filter: none !important; transform: none !important; }
+  .hud-noncanon .hud-noncanon-desc { display: inline; }
+  .hud .icon-btn, .modal-hud .icon-btn, .pace-btn, .mini-tab, .crumb, .scope-btn, .cl-row, .obj-row, .hud .seg, .link-btn, .ctx-intel, .act-opt, .hud .btn, .modal-hud .btn, .sheet-link, .scope-select, .nd-tab, .nd-select, .chip-btn, .ev-head { min-height: 44px; min-width: 44px; }
+}
+
+/* never a card without words (the scripts refuse to make one; this is the belt to those braces) */
+.counsel-card:has(.counsel-text p:empty), .hud-coach:empty, .pace-card:has(> p:empty) { display: none; }
+
+/* the drawer tabs exist only on compact screens */
+.hud-drawer-tab { display: none; }
+
+/* ================================================================== compact: both orientations */
+@media (max-height: 520px) and (orientation: landscape), (max-width: 640px) {
+  .hud { --pad: .4rem; --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px); --sa-b: env(safe-area-inset-bottom, 0px); --sa-t: env(safe-area-inset-top, 0px);
+    --dock-h: 48px; --tick-h: 1.6rem; --top-h: calc(46px + var(--sa-t)); --bottom-h: calc(var(--dock-h) + var(--tick-h) + var(--sa-b));
+    --drawer-w: min(21rem, 46vw); --safe-l: calc(var(--pad) + var(--sa-l)); --safe-r: calc(var(--pad) + var(--sa-r)); --free-top: calc(var(--top-h) + 3.4rem); }
+  /* --tab-l / --tab-r: the room the drawer tabs take at the head of the free column */
+  .hud { --tab-l: 7.4rem; --tab-r: 7.4rem; }
+  .hud[data-drawer='left'] { --safe-l: calc(var(--drawer-w) + var(--pad) * 2 + var(--sa-l)); --tab-l: 3.6rem; --tab-r: 0rem; }
+  .hud[data-drawer='right'] { --safe-r: calc(var(--drawer-w) + var(--pad) * 2 + var(--sa-r)); --tab-l: 0rem; --tab-r: 3.6rem; }
+
+  /* ---- top bar: one row of figures, each with its name */
+  .hud-top { height: var(--top-h); padding: var(--sa-t) calc(.3rem + var(--sa-r)) 0 calc(.3rem + var(--sa-l)); gap: 0; background: rgb(3 5 10 / .94); }
+  .top-brand { min-width: 0; padding-right: .4rem; gap: .35rem; } .top-emblem { display: none; }
+  .top-date-main { font-size: .82rem; } .top-date-sub { font-size: .64rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
+  .top-speed { padding: 0 .1rem; gap: 0; } .spd { min-width: 44px; height: 44px; padding: 0; }
+  .top-res { padding: 0; } .hud-top .res, .hud-top .meter { padding: 0 .3rem; gap: .2rem; min-width: 44px; }
+  .hud-top .res > .icon, .hud-top .meter > .icon { display: none; } .res-sub, .res-delta { display: none; }
+  .hud-top .res-label, .hud-top .meter-label { display: block; font-size: .56rem; letter-spacing: 0; line-height: 1.15; white-space: nowrap; color: var(--ink-3); max-width: 4.2rem; overflow: hidden; text-overflow: ellipsis; }
+  .hud-top .res-value, .hud-top .meter-value { font-size: .92rem; }
+  .top-meters { display: flex; flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .top-threat { min-width: 0; padding: 0 .4rem; margin-left: 0; } .threat-label { font-size: .56rem; letter-spacing: 0; }
+  .top-menu { padding-left: .1rem; } .top-menu .icon-btn { width: 44px; height: 44px; }
+
+  /* ---- the dock: one row, its own ground */
+  .hud > .hud-bottom { height: var(--bottom-h); padding: 0 var(--sa-r) var(--sa-b) var(--sa-l); background: rgb(3 5 10 / .97); pointer-events: auto; }
+  .hud-dock { height: var(--dock-h); display: flex; align-items: stretch; gap: 0; padding: 0 .2rem; background: none; }
+  .dock-desks { display: flex; flex: 1 1 auto; justify-content: center; gap: 0; min-width: 0; }
+  .dock-utils { display: flex; flex: none; gap: 0; }
+  .dock-btn { min-width: 44px; width: auto; flex: 1 1 44px; max-width: 5.4rem; height: var(--dock-h); padding: 2px 2px 0; gap: 0; }
+  .dock-btn .dock-ico .icon { width: 1.25rem; height: 1.25rem; }
+  .dock-btn .dock-label { display: block; font-size: .6rem; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.2; }
+  .dock-util { display: grid; justify-items: center; align-content: center; min-width: 44px; width: auto; flex: 0 1 3.4rem; height: var(--dock-h); padding: 2px 2px 0; gap: 0; }
+  .dock-util .dock-util-label { display: block; font-size: .6rem; font-weight: 700; letter-spacing: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--ink-2); }
+  .dock-badge { top: -.15rem; left: auto; right: -.85rem; min-width: .95rem; height: .95rem; font-size: .6rem; }
+  .dock-legend { display: none; }   /* the layer list is the last button of the row */
+  .hud-ticker { height: var(--tick-h); font-size: .74rem; padding: 0 .5rem; gap: .4rem; }
+  .hud.is-quiet > .hud-bottom, .hud.is-quiet > .hud-top, .hud.is-quiet > .hud-drawer-tab, .hud.is-quiet > .hud-left, .hud.is-quiet > .hud-leftcol, .hud.is-quiet > .hud-right { opacity: 0 !important; pointer-events: none; }
+
+  /* ---- drawers */
+  .hud-drawer-tab { position: absolute; top: calc(var(--top-h) + var(--pad)); display: inline-flex; align-items: center; gap: .35rem; height: 44px; min-width: 44px; padding: 0 .7rem; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: rgb(6 11 21 / .9); color: var(--ink-1); font-size: .76rem; font-weight: 700; letter-spacing: .04em; z-index: 5; }
+  .hud-drawer-tab.is-left { left: calc(var(--pad) + var(--sa-l)); } .hud-drawer-tab.is-right { right: calc(var(--pad) + var(--sa-r)); }
+  /* an open drawer keeps its tab on its outer edge (the way to put it away again) */
+  .hud[data-drawer='left'] .hud-drawer-tab.is-left { left: calc(var(--drawer-w) + var(--pad) * 2 + var(--sa-l)); } .hud[data-drawer='right'] .hud-drawer-tab.is-right { right: calc(var(--drawer-w) + var(--pad) * 2 + var(--sa-r)); }
+  .hud-drawer-tab[aria-expanded='true'] span { display: none; }
+  .hud-drawer-tab[aria-expanded='true'] { border-color: var(--cyan); color: var(--cyan); background: rgb(10 24 40 / .96); }
+  .hud-drawer-tab .icon { width: 1.1rem; height: 1.1rem; }
+  .hud[data-drawer='left'] .hud-drawer-tab.is-right, .hud[data-drawer='right'] .hud-drawer-tab.is-left { display: none; }
+  .hud.is-cine > .hud-drawer-tab, .hud.is-targeting > .hud-drawer-tab { display: none; }
+
+  .hud > .hud-left, .hud > .hud-leftcol, .hud > .hud-right { display: none; top: calc(var(--top-h) + var(--pad)); bottom: calc(var(--bottom-h) + var(--pad)); width: var(--drawer-w); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto; opacity: 1 !important; filter: none !important; transform: none !important; animation: none !important; z-index: 4; }
+  .hud > .hud-left, .hud > .hud-leftcol { left: calc(var(--pad) + var(--sa-l)); } .hud > .hud-right { right: calc(var(--pad) + var(--sa-r)); }
+  .hud[data-drawer='left'] > .hud-left:not([hidden]), .hud[data-drawer='left'] > .hud-leftcol { display: flex; }
+  .hud[data-drawer='right'] > .hud-right { display: flex; }
+  .hud-leftcol > .hud-left { position: static; width: auto; display: flex; overflow: visible; }
+  .hud-right > .hud-obj, .hud-right > .hud-ctx, .hud-left > *, .hud-right > * { flex: none; max-height: none; }
+  .hud-left .sit-pane, .hud-right .ctx-body, .hud-right .obj-list { overflow: visible; max-height: none; }
+  .sit-title { font-size: 1.05rem; } .sit-plot { height: 5.5rem; }
+  /* a place is selected: its panel leads, the objectives follow */
+  .hud[data-sel] .hud-right > .hud-ctx { order: -1; }
+
+  /* ---- the free column: cards between the drawers, above the dock */
+  .hud-saved { display: none; }
+  .hud-counsel { left: var(--safe-l); bottom: calc(var(--bottom-h) + var(--pad)); width: min(23rem, calc((100% - var(--safe-l) - var(--safe-r) - var(--pad)) * .56)); z-index: 3; }
+  .counsel-card { padding: .35rem .3rem .4rem .5rem; gap: .45rem; max-height: calc(100vh - var(--free-top) - var(--bottom-h) - var(--pad)); overflow-y: auto; } .counsel-card .insignia { width: 1.9rem; height: 1.9rem; } .counsel-text p { font-size: .84rem; line-height: 1.4; }
+  .hud-pace { left: auto; right: var(--safe-r); transform: none; bottom: calc(var(--bottom-h) + var(--pad)); width: min(22rem, calc((100% - var(--safe-l) - var(--safe-r) - var(--pad)) * .44)); max-height: calc(100% - var(--free-top) - var(--bottom-h) - var(--pad)); overflow-y: auto; overscroll-behavior: contain; z-index: 3; }
+  html:not(.hud-counsel-on) .hud-pace { width: min(26rem, calc(100% - var(--safe-l) - var(--safe-r))); }
+  .pace-card { padding: .5rem .6rem; } .pace-card h3 { font-size: .95rem; } .pace-card p { font-size: .82rem; line-height: 1.4; } .pace-btn { min-height: 44px; }
+  .pace-wait { flex-wrap: wrap; }
+  .hud-receipt, .hud-coach, html.hud-counsel-on .hud .hud-receipt, html.hud-counsel-on .hud .hud-coach { top: calc(var(--top-h) + var(--pad)); bottom: auto; left: calc(var(--safe-l) + var(--tab-l)); right: calc(var(--safe-r) + var(--tab-r)); transform: none; min-height: 44px; max-width: none; width: auto; white-space: normal; font-size: .8rem; z-index: 6; }
+  .hud-state, .hud-target, .hud-noncanon { top: calc(var(--top-h) + var(--pad)); max-width: calc(100% - 18rem); font-size: .74rem; } .hud-noncanon { top: calc(var(--top-h) + var(--pad) + 2.2rem); }
+  html.in-game:not([data-cine]) .subtitle-root, html.in-game.hud-counsel-on:not([data-cine]) .subtitle-root { bottom: calc(48px + 1.6rem + env(safe-area-inset-bottom, 0px) + .4rem); }
+  html.in-game #ui-root .subtitle { font-size: .9rem; max-width: 70vw; }
+  /* a card is up at the foot of the screen: the caption moves to the head of the free column */
+  html.in-game.hud-counsel-on:not([data-cine]) .subtitle-root, html.in-game:not([data-cine]):has(.pace-card, .pace-wait:not([hidden])) .subtitle-root { bottom: auto; top: calc(46px + env(safe-area-inset-top, 0px) + 3.7rem); }
+  /* small surprises show under the bar, out of the way of the cards */
+  .egg-card, .egg-card.is-front { left: 50%; right: auto; top: calc(46px + env(safe-area-inset-top, 0px) + .4rem); bottom: auto; transform: translateX(-50%); max-width: min(22rem, 52vw); padding: .4rem .7rem .4rem .5rem; gap: .5rem; } .egg-card.is-leaving { transform: translate(-50%, -.4rem); } .egg-card p { font-size: .82rem; line-height: 1.4; }
+  html:has(.hud-sheet:not([hidden])) .egg-card { display: none; }
+  /* shell toasts keep to the right-hand edge under the bar, small */
+  html.in-game .toast-root { top: calc(46px + env(safe-area-inset-top, 0px) + 3.6rem); right: calc(.4rem + env(safe-area-inset-right, 0px)); width: min(19rem, 46vw); gap: .3rem; }
+  html.in-game .toast { padding: .35rem .4rem .35rem .6rem; font-size: .8rem; }
+
+  /* ---- action sheet and the layer list: the whole free width, never under the dock */
+  .hud-sheet { left: calc(var(--pad) + var(--sa-l)); right: calc(var(--pad) + var(--sa-r)); bottom: calc(var(--bottom-h) + var(--pad)); top: calc(var(--top-h) + var(--pad)); max-height: none; z-index: 6; display: flex; flex-direction: column; }
+  .hud-sheet .sheet-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+  .hud:has(> .hud-sheet:not([hidden])) > .hud-drawer-tab, .hud:has(> .hud-sheet:not([hidden])) > .hud-counsel, .hud:has(> .hud-sheet:not([hidden])) > .hud-pace, .hud:has(> .hud-sheet:not([hidden])) > .hud-coach { display: none; }
+  .hud-receipt { z-index: 8; }
+  .layer-pop { bottom: calc(var(--bottom-h) + var(--pad)); max-height: calc(100% - var(--top-h) - var(--bottom-h) - var(--pad) * 2); overflow-y: auto; left: calc(var(--pad) + var(--sa-l)); z-index: 6; }
+
+  /* ---- modals: the whole screen, scrolling inside, buttons a thumb can hit */
+  .modal-backdrop { padding: max(.4rem, env(safe-area-inset-top, 0px)) max(.4rem, env(safe-area-inset-right, 0px)) max(.4rem, env(safe-area-inset-bottom, 0px)) max(.4rem, env(safe-area-inset-left, 0px)); }
+  .modal-backdrop { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow: hidden; } .modal { min-height: 0; max-height: 100%; align-self: center; justify-self: center; } .modal-head { padding: .6rem .8rem .2rem; } .modal-body { padding: .3rem .8rem .5rem; } .modal-foot { padding: .4rem .8rem .6rem; }
+  .modal-title { font-size: 1.1rem; } .modal .btn { min-height: 44px; } .modal .icon-btn { min-width: 44px; min-height: 44px; }
+  .modal-backdrop.backdrop-decision { place-items: center; padding: max(.4rem, env(safe-area-inset-top, 0px)) max(.6rem, env(safe-area-inset-right, 0px)) max(.4rem, env(safe-area-inset-bottom, 0px)) max(.6rem, env(safe-area-inset-left, 0px)); background: rgb(2 4 9 / .82); }
+  .modal-hud.modal-decision { max-width: 60rem; max-height: 100%; background: none; }
+  .modal-decision .modal-title { font-size: 1.15rem; } .modal-decision .modal-body { overflow-y: auto; }
+  .dec { gap: .45rem; } .dec-body { font-size: .92rem; line-height: 1.5; min-height: 0; }
+  .dec-speaker .insignia, .dec-speaker > svg, .dec-speaker > .icon { width: 2rem; height: 2rem; }
+  .dec-choice { min-height: 44px; padding-block: .4rem; } .dec-c-main b { font-size: .95rem; } .dec-hint { font-size: .8rem; }
+  .log-list { max-height: none; }
+}
+
+/* ================================================================== landscape only: choices side by side */
+@media (max-height: 520px) and (orientation: landscape) {
+  .dec-choices { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .8rem; }
+  .pace-opts { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; } .pace-opts > :only-child { grid-column: 1 / -1; }
+}
+
+/* ================================================================== upright phones */
+@media (max-width: 640px) {
+  .hud { --drawer-w: calc(100vw - var(--pad) * 2); --top-h: calc(138px + var(--sa-t)); --free-top: calc(var(--top-h) + 3.4rem); }
+  .hud[data-drawer='left'], .hud[data-drawer='right'] { --safe-l: var(--pad); --safe-r: var(--pad); }
+  .hud > .hud-left, .hud > .hud-leftcol, .hud > .hud-right { top: calc(var(--top-h) + var(--pad) * 2 + 44px); }
+  .hud[data-drawer='left'] .hud-drawer-tab.is-left { left: calc(var(--pad) + var(--sa-l)); } .hud[data-drawer='right'] .hud-drawer-tab.is-right { right: calc(var(--pad) + var(--sa-r)); }
+  .hud-drawer-tab[aria-expanded='true'] span { display: inline; }
+  .hud-top { flex-wrap: wrap; align-content: flex-start; } .hud-top > * { height: 46px; }
+  .top-brand { flex: 1 1 auto; order: 1; } .top-speed { order: 2; border: 0; } .top-menu { order: 3; } .top-res { order: 4; flex: 1 1 auto; border-right: 0; justify-content: space-around; } .top-threat { order: 5; border: 0; } .top-meters { flex: 1 1 100%; order: 9; justify-content: space-around; }
+  .hud-top .res-label { display: none; }
+  .hud[data-drawer] > .hud-counsel, .hud[data-drawer] > .hud-pace { display: none; }
+  .hud-counsel { width: calc(100% - var(--pad) * 2); } html.hud-counsel-on .hud-pace { bottom: calc(var(--bottom-h) + 7.5rem); }
+  .hud-pace, html:not(.hud-counsel-on) .hud-pace { width: calc(100% - var(--pad) * 2); }
+  .hud[data-drawer='left'] { --tab-l: 7.4rem; --tab-r: 0rem; } .hud[data-drawer='right'] { --tab-l: 0rem; --tab-r: 7.4rem; }
+  .hud-receipt, .hud-coach { font-size: .74rem; padding: .3rem .5rem; }
+  .hud-dock { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; justify-content: flex-start; } .hud-dock::-webkit-scrollbar { display: none; }
+  .dock-desks { justify-content: flex-start; flex: none; } .dock-btn { flex: 0 0 58px; } .dock-util { flex: 0 0 54px; } .dock-badge { top: .1rem; }
+  html.in-game.hud-counsel-on:not([data-cine]) .subtitle-root, html.in-game:not([data-cine]):has(.pace-card, .pace-wait:not([hidden])) .subtitle-root { top: calc(138px + env(safe-area-inset-top, 0px) + 3.7rem); }
+  .egg-card, .egg-card.is-front { top: calc(138px + env(safe-area-inset-top, 0px) + 3.7rem); max-width: 86vw; }
+  html.in-game .toast-root { top: calc(138px + env(safe-area-inset-top, 0px) + 3.6rem); width: min(19rem, 80vw); }
+}

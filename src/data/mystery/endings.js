@@ -95,7 +95,7 @@ export const ENDINGS = [
     id: 'e.hold-the-line', tone: 'bittersweet', packages: ['g'], when: [V('board.route.correct', '==', 1), V('flag.referred_ivm', '>=', 1)],
     title: T('不歸因', 'No Name Given', '名指しせず'),
     text: T(
-      '你找到了三個場館，找到了所有在場的人，把藥送到他們手上。然後你站上講臺，說了一句全世界都不想聽的話：「這不是我能回答的問題。」\n\n證據移交給獨立查證機制。十四個月後，他們的結論是：行為者無法確認。\n\n沒有人被指認。沒有戰爭。有人想寄一封信，而你拒絕替他投遞。',
+      '你找到了三個場館，找到了所有在場的人，把藥送到他們手上。然後你站上講台，說了一句全世界都不想聽的話：「這不是我能回答的問題。」\n\n證據移交給獨立查證機制。十四個月後，他們的結論是：行為者無法確認。\n\n沒有人被指認。沒有戰爭。有人想寄一封信，而你拒絕替他投遞。',
       'You found the three venues, found everyone who had been inside them, and put the medicine in their hands. Then you stood at a lectern and said the one thing the world did not want to hear: "That is not a question I can answer."\n\nThe evidence went to the Independent Verification Mechanism. Fourteen months later it concluded that the actor could not be established.\n\nNobody was named. There was no war. Someone had wanted a letter delivered, and you declined to carry it.',
       'あなたは三つの会場を突き止め、そこにいた全員を見つけ出し、薬を手渡した。そして演壇に立ち、世界が最も聞きたくない一言を述べた。「それは、私が答えられる問いではありません」\n\n証拠は独立検証メカニズムに引き渡された。14か月後の結論は「行為者は特定できない」。\n\n誰も名指しされなかった。戦争は起きなかった。誰かが手紙を届けさせようとし、あなたは配達を断った。'),
   },

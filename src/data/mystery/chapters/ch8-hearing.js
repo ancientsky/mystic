@@ -209,7 +209,7 @@ export default {
         '出所：匿名。3つの報道機関が同時に掲載。\n内容：1ページの書式。ある国の国立研究所の内部コードと菌株名が記載されている。\n\n評価：\n一、コードの書式は同機関が2029年以前に使用していたもので、現行の書式とは異なる。\n二、書体が、同機関の本物と確認されている文書と一致しない。\n三、記載の菌株は、世界の40余りの菌株保存機関が保有する一般的な標準株であり、特定の保有者を指し示さない。\n\n結論：本文書は、いかなる帰属も支持しない。いずれの当事者も除外しない。\n文書が現れた時期と方法そのものが、調査に値する。')),
     'x.cuttings': doc(
       T('剪報（七國，同一週）', 'Press cuttings (seven countries, one week)', '新聞の切り抜き（7か国、同じ週）'),
-      T('「港口放行的那一天：誰簽的字？」\n「專家早就警告過——為什麼沒有人聽？」\n「他們把病帶進來」（配圖：某一群人的市場）\n「藥廠知情？內部文件曝光」\n「MYSTIC錯了四個月」\n「農民：我們是代罪羔羊」\n「部長該下臺嗎？本報民調」\n\n（七則標題指向七個不同的對象。）',
+      T('「港口放行的那一天：誰簽的字？」\n「專家早就警告過——為什麼沒有人聽？」\n「他們把病帶進來」（配圖：某一群人的市場）\n「藥廠知情？內部文件曝光」\n「MYSTIC錯了四個月」\n「農民：我們是代罪羔羊」\n「部長該下台嗎？本報民調」\n\n（七則標題指向七個不同的對象。）',
         '"The day the port let her go: who signed?"\n"Experts warned long ago. Why did nobody listen?"\n"They brought the disease in" (pictured: one community\'s market)\n"Did the drug firm know? Internal papers revealed"\n"MYSTIC was wrong for four months"\n"Farmers: we are the scapegoats"\n"Should the minister go? Our poll"\n\n(Seven headlines point at seven different targets.)',
         '「港が船を通した日：署名したのは誰か」\n「専門家は以前から警告していた——なぜ誰も聞かなかったのか」\n「病気を持ち込んだのは彼らだ」（写真：ある集団の市場）\n「製薬会社は知っていた？　内部文書が明るみに」\n「MYSTICは4か月間、誤っていた」\n「農家：我々はスケープゴートだ」\n「大臣は辞任すべきか　本紙世論調査」\n\n（7本の見出しが、7つの異なる相手を指している。）')),
     'x.annex17': doc(
@@ -220,7 +220,7 @@ export default {
   },
   debrief: {
     history: T(
-      '本章為虛構，所描繪的壓力則是真實的。二〇〇三年SARS之後，臺灣、香港、加拿大都進行了公開檢討；加拿大的坎貝爾委員會報告以「預警原則」為核心結論。二〇一五年西非伊波拉之後的多份獨立檢討，直指通報延遲與政治顧慮。二〇〇一年美國炭疽信件事件的調查歷時七年，其間一位科學家被公開指為「關係人」，後來獲得政府賠償——過早指名的代價是真實的。疫情中把疾病與特定族群、地方掛勾所造成的傷害，也促使世界衛生組織於二〇一五年訂出新疾病的命名原則。',
+      '本章為虛構，所描繪的壓力則是真實的。二〇〇三年SARS之後，台灣、香港、加拿大都進行了公開檢討；加拿大的坎貝爾委員會報告以「預警原則」為核心結論。二〇一五年西非伊波拉之後的多份獨立檢討，直指通報延遲與政治顧慮。二〇〇一年美國炭疽信件事件的調查歷時七年，其間一位科學家被公開指為「關係人」，後來獲得政府賠償——過早指名的代價是真實的。疫情中把疾病與特定族群、地方掛勾所造成的傷害，也促使世界衛生組織於二〇一五年訂出新疾病的命名原則。',
       'This chapter is fiction; the pressures in it are real. After SARS in 2003, Taiwan, Hong Kong and Canada each held public reviews; Canada\'s Campbell Commission took the precautionary principle as its central conclusion. Several independent reviews after the West African Ebola epidemic pointed plainly at delayed notification and political hesitation. The inquiry into the 2001 anthrax letters in the United States lasted seven years, in the course of which one scientist was publicly called a "person of interest" and later received a settlement from the government: the price of naming too soon is real. The harm done when a disease is tied to a particular people or place also led the World Health Organization in 2015 to set principles for naming new diseases.',
       '本章はフィクションだが、描かれた圧力は現実のものだ。2003年のSARSの後、台湾、香港、カナダはそれぞれ公開の検証を行った。カナダのキャンベル委員会報告は「予防原則」を中心的な結論とした。西アフリカのエボラ流行後の複数の独立検証は、通報の遅れと政治的な躊躇を率直に指摘した。2001年の米国炭疽菌事件の捜査は7年に及び、その間に一人の科学者が公に「重要参考人」と名指しされ、後に政府から和解金を受け取った。早すぎる名指しの代価は現実のものだ。病気を特定の人々や土地と結びつけることの害は、2015年に世界保健機関が新しい疾患の命名原則を定める契機にもなった。'),
     lessons: [

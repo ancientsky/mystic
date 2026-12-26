@@ -31,9 +31,10 @@ import { STINGS } from './endings.js';
 import { START_ISO, ACTS, BEATS } from './beats.js';
 import { EVENTS_EARLY } from './events-early.js';
 import { EVENTS_LATE } from './events-late.js';
+import { EVENTS_FILL } from './events-fill.js';
 import * as L from './logic.js';
 
-const EVENTS = [...EVENTS_EARLY, ...EVENTS_LATE];
+const EVENTS = [...EVENTS_EARLY, ...EVENTS_LATE, ...EVENTS_FILL];
 const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -132,7 +133,15 @@ const BEAT_IDS = new Set(BEATS.map((b) => b.id));
 
 export const RUNNER_VERSION = 1;
 /** Minimum days between two story decisions. */
-export const EVENT_GAP = 2;
+export const EVENT_GAP = 3;          // the usual least wait between two decisions, in days
+export const EVENT_GAP_MIN = 2;      // only when a decision's window is about to close
+export const EVENT_GAP_MAX = 8;      // never wait longer than this while a decision is open
+/**
+ * Decisions an overfull act may leave out, by seed (at least a quarter of an act's are always kept). None of them carries
+ * evidence, and every flag they set has a reading for "never came up" elsewhere in the story.
+ */
+export const LIGHT_EVENTS = ['mev.naming', 'mev.hcw-fear', 'mev.qureshi-first', 'mev.whitlock-offer', 'mev.commit-pressure', 'mev.quarantine-length', 'mev.dockers-strike',
+  'mev.ship-crew', 'mev.whitlock-brief', 'mev.miracle'];
 
 /**
  * Create a runner. opts: { seed, pkg?, exclude?, state? }.
@@ -151,7 +160,7 @@ export function createMysteryRunner(opts = {}) {
     const plan = PLAN_BY_ID[id];
     if (id === 'cf.wm-07-one-shot') beat(out, 'beat.one-shot');
     if (id === 'cf.wm-08-hearing') beat(out, 'beat.hearing');
-    st.blocked = id;
+    st.blocked = id; st.lastEventDay = st.day;         // a chapter is a decision too: the next event keeps its distance
     out.push({ type: 'chapter', id, vars: L.packageVars(C.pkg), embedded: true, optional: plan.optional, ...(plan.optional ? { skipNote: plan.skipNote } : {}) });
   }
 
@@ -175,13 +184,55 @@ export function createMysteryRunner(opts = {}) {
     return null;
   }
 
+  /**
+   * Pacing. Decisions are spread over the act instead of fired as soon as their windows open: the wait before the
+   * next one is the days left in the act divided by the decisions still to come (between EVENT_GAP and EVENT_GAP_MAX
+   * days). A decision whose window is about to close goes first and may come after EVENT_GAP_MIN days, so that
+   * nothing authored is lost to the calendar. Among the open ones the earliest deadline wins, then the id.
+   */
   function nextEvent() {
-    const open = EVENTS.filter((ev) => L.eventEligible(ev, C, { day: st.day, fired: st.fired }));
+    const slots = st.fired.map((id) => EVENT_BY_ID[id]?.trigger?.slot).filter(Boolean);
+    const [start, end] = actDef(C.act).days;
+    // An act with more decisions than it has room for (one every EVENT_GAP days, chapters included) leaves some of
+    // its lighter ones out. Which ones depends on the seed, so two runs of the same act do not ask the same questions.
+    st.thinned = st.thinned ?? {};
+    if (!st.thinned[C.act]) {
+      const cand = new Set(); const light = [];
+      for (const ev of EVENTS) {
+        if (!L.eventEligible(ev, C, { fired: st.fired, slots })) continue;
+        cand.add(ev.trigger?.slot ?? ev.id); if (LIGHT_EVENTS.includes(ev.id)) light.push(ev.id);
+      }
+      const room = Math.floor((end - start + 1) / EVENT_GAP) - CHAPTER_PLAN.filter((c) => c.act === C.act).length;
+      const n = Math.max(0, Math.min(cand.size - room, light.length - Math.ceil(light.length / 4)));
+      const rank = (id) => L.hashSeed(`${C.seed}:${id}`);
+      st.thinned[C.act] = light.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1)).slice(0, n);
+    }
+    const out = st.thinned[C.act];
+    const EVENTS_IN = EVENTS.filter((ev) => !out.includes(ev.id));
+    const deadline = (ev) => (ev.trigger?.day ? Math.min(ev.trigger.day[1], end) : end);
+    const order = (a, b) => deadline(a) - deadline(b) || (a.id < b.id ? -1 : 1);
+    const open = EVENTS_IN.filter((ev) => L.eventEligible(ev, C, { day: st.day, fired: st.fired, slots })).sort(order);
     if (!open.length) return null;
-    const end = actDef(C.act).days[1];
-    const deadline = (ev) => (ev.trigger?.day ? ev.trigger.day[1] : end);
-    open.sort((a, b) => deadline(a) - deadline(b) || (a.id < b.id ? -1 : 1));
-    return open[0];
+    const since = st.day - st.lastEventDay;
+    // still to come in this act: open now or later, one per slot
+    const coming = new Set();
+    for (const ev of EVENTS_IN) {
+      if (deadline(ev) < st.day) continue;
+      if (L.eventEligible(ev, C, { fired: st.fired, slots })) coming.add(ev.trigger?.slot ?? ev.id);
+    }
+    // would anything be lost if the open decisions came EVENT_GAP days apart from here on?
+    const first = Math.max(st.day, st.lastEventDay + EVENT_GAP);
+    const urgent = open.some((ev, i) => first + EVENT_GAP * i > deadline(ev));
+    // leave room before a chapter that is about to open, and never ask anything the day before one
+    const ch = CHAPTER_PLAN.find((c) => !has(C.chapters, c.id));
+    if (ch && ch.day - st.day === 1) return null;
+    if (urgent) return since >= EVENT_GAP_MIN ? open[0] : null;
+    if (ch && ch.day > st.day && ch.day - st.day < EVENT_GAP) {
+      const after = ch.day + EVENT_GAP;                // unless waiting until after it would lose something
+      return since >= EVENT_GAP_MIN && ch.day - st.day >= EVENT_GAP_MIN && open.some((ev, i) => after + EVENT_GAP * i > deadline(ev)) ? open[0] : null;
+    }
+    const gap = Math.max(EVENT_GAP, Math.min(EVENT_GAP_MAX, Math.floor((end - st.day + 1) / (coming.size + 1))));
+    return since >= gap ? open[0] : null;
   }
 
   function finish(out) {
@@ -232,7 +283,7 @@ export function createMysteryRunner(opts = {}) {
       const ch = dueChapter();
       if (ch) { offerChapter(out, ch); return out; }
       if (st.early || st.day >= LAST_DAY) return finish(out);
-      if (!(obs.pending > 0) && st.day - st.lastEventDay >= EVENT_GAP) {
+      if (!(obs.pending > 0)) {
         const ev = nextEvent();
         if (ev) { st.fired.push(ev.id); st.lastEventDay = st.day; out.push({ type: 'triggerEvent', id: ev.id, delay: 0 }); }
       }

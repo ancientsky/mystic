@@ -27,7 +27,7 @@ export default {
         '苫小牧西港、午前5時、氷点下2度。ボレアル・ターン号は3月9日からここに留め置かれている。思っていたより小さい。1万2千トン、船体には北海の塩の跡が残っている。\n\n立入検査命令が認めた時間は6時間。船主の弁護士は、すでに執行停止を申し立てている。検疫官が積荷目録を差し出す。41ページ。「何をお探しですか」\n\n良い質問だ。'),
       'n.master', { mood: 'calm', show: ['x.manifest'] }),
     'n.master': scene(
-      T('船長是挪威人，六十出頭，在駕駛臺等你，咖啡已經倒好了。\n\n「我的船員二十三人。生病的只有奧拉夫一個，輪機員，三月五號開始發燒。其他人你們量了四個星期的體溫，都正常。如果我的船上有瘟疫，副指揮官，我會是第一個知道的人。」\n\n他把航海日誌和醫務紀錄推過來。兩本都很整齊。',
+      T('船長是挪威人，六十出頭，在駕駛台等你，咖啡已經倒好了。\n\n「我的船員二十三人。生病的只有奧拉夫一個，輪機員，三月五號開始發燒。其他人你們量了四個星期的體溫，都正常。如果我的船上有瘟疫，副指揮官，我會是第一個知道的人。」\n\n他把航海日誌和醫務紀錄推過來。兩本都很整齊。',
         'The master is Norwegian, a little over sixty. He is waiting on the bridge and the coffee is already poured.\n\n"I have twenty-three in my crew. One is ill: Olav, an engineer, feverish from the fifth of March. You have taken the others\' temperatures for four weeks and all are normal. If there were plague in my ship, Deputy Commander, I should be the first to know."\n\nHe pushes the deck log and the medical log across. Both are very tidy.',
         '船長はノルウェー人、60を少し過ぎた男だった。船橋で待っており、コーヒーはもう注がれていた。\n\n「乗組員は23人。病人はオラフ一人だけ。機関士で、3月5日から熱を出した。ほかの者は、あなた方が4週間体温を測って全員正常だ。この船に疫病があるなら、副指揮官、最初に知るのは私のはずです」\n\n彼は航海日誌と医務記録を押してよこした。どちらも、実に整っている。'),
       'n.d-crew', { mood: 'calm', speaker: T('船長', 'The master', '船長'), show: ['x.sicklog'] }),
@@ -73,7 +73,7 @@ export default {
         ['b', T('第十四號箱殘留的內襯', 'The remnant liner of crate 14', '14番箱の内張りの残片')],
         ['c', T('二號艙殘留的鋼捲墊料', 'Leftover coil dunnage in Hold 2', '第2船倉に残る鋼板コイルの敷板')],
         ['d', T('一、二號艙集水井的水，作為對照', 'Water from the sumps of Holds 1 and 2, as controls', '第1・第2船倉のビルジの水（対照として）')],
-        ['e', T('駕駛臺的咖啡機', 'The coffee machine on the bridge', '船橋のコーヒーメーカー')]],
+        ['e', T('駕駛台的咖啡機', 'The coffee machine on the bridge', '船橋のコーヒーメーカー')]],
       ['a', 'b', 'd'],
       T('環境採樣不是「到處擦一擦」。採的是假設會指向的地方（集水井、破損的內襯），再加上假設不會指向、但條件相同的地方（另外兩個艙的集水井）。沒有對照，陽性結果就無法解讀：是這一箱有問題，還是整艘船的艙底水裡本來就有？墊料和咖啡機，沒有任何假設指向它們。',
         'Environmental sampling is not wiping everything in sight. Sample where a hypothesis points (the sump, the torn liner), and somewhere it does not point but which is otherwise alike (the sumps of the other two holds). Without a control a positive cannot be read: is this crate the problem, or is the thing in the bilge water of the whole ship? No hypothesis points at dunnage or a coffee machine.',

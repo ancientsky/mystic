@@ -102,8 +102,9 @@ aboard). Any two of the three leads fit the budget; all three do not, and runnin
 
 ### Decision events
 
-54 drafts (`events-early.js`, `events-late.js`): 10 in Act I, 15 in II, 16 in III, 9 in IV, 4 in V. Forty-eight fire in
-every truth; six belong to particular packages. Each has a speaker from the cast, a day window or a flag trigger,
+78 drafts (`events-early.js`, `events-late.js`, `events-fill.js`): 9 in Act I, 16 in II, 16 in III, 21 in IV, 16 in V.
+Forty-eight of the first two files fire in every truth; six belong to particular packages. The 24 in `events-fill.js`
+are twelve beats for the long middle of Act IV and the run-out of Act V, each written twice (see below). Each has a speaker from the cast, a day window or a flag trigger,
 two to four choices, and effects in a small vocabulary (`helpers.fx`): campaign meters, story flags, evidence
 grants, cast states, and named simulation hooks. The same event with the same choice is right in one world and wrong
 in another: *How many days of quarantine?* is trivial in F and lethal in B; *Clinical guidance: steroids* helps
@@ -491,7 +492,7 @@ How fairness is built:
    changes. A player on a second run cannot recognise the package from which cards exist.
 3. **Negatives are evidence.** Batbayar's all-negative animal sampling (F, D), the 212 household contacts with no
    secondary case (C), the specimens "negative for everything" (H) are clues presented as disappointments.
-4. **The wrong voice is wrong for a reason the player was told.** Haddad says in Act I that the model "needs a number"
+4. **The wrong voice is wrong for a reason the player was told.** Haddad says early in Act II that the model "needs a number"
    for incubation and asks the commander to choose one (`mev.model-assumption`).
 5. **Nothing depends on withheld information.** After the reveal the game can list, with day numbers, every card that
    pointed the right way and when it arrived. The after-action review does exactly this.
@@ -557,7 +558,7 @@ Round 2 bound the pack to the engine described in `docs/SIM_API.md` §14. Everyt
 |---|---|
 | `scenario` | hidden ScenarioDef: `{ id: 'mys-<pkg>', ...package.sim, hidden: true, publicId: 'diseasex', truth, tools }`. The package's `process` shorthand selects the engine process (spillover, environmental, vehicle, point, propagated with overlay) |
 | `board` | `{ axes: HYPOTHESIS_AXES, rules: { ...BOARD_RULES, actDays: [0, 22, 61, 111, 171] }, evidence: EVIDENCE, targeted: TARGETED_ACTIONS, role: <pkg> }` |
-| `extraEvents` | the 54 story events through `logic.toSimEventDef`: weight 0, fired only by the runner. Their effects use engine ops (`add`, `meter`, `flag`, `evidence`, `cast`, `sim`) |
+| `extraEvents` | the 78 story events through `logic.toSimEventDef`: weight 0, fired only by the runner. Their effects use engine ops (`add`, `meter`, `flag`, `evidence`, `cast`, `sim`) |
 | `meters` | `heat`, `morale` (custom engine meters, flags `mys.m.*`); `flagPrefix: 'mys'` |
 | `startISO`, `maxDays` | `2031-03-12`, 240 |
 | `coreEvents` | `false`: the story supplies every decision; the engine's built-in events stay off |
@@ -599,8 +600,36 @@ Scheduling rules:
 - **Chapters** are offered on days 0, 9, 24, 33, 66, 82, 118, 171 (`CHAPTER_PLAN`), in order, one at a time; the runner
   blocks until the result arrives. **Chapters 4 and 6 are optional** (`optional: true`): if delegated, the evidence still
   reaches the Board, a middling outcome is recorded, and nothing that needed the commander's own hands is gained.
-- **Events**: at most one every two days, never on top of a pending decision; among those eligible (package, act, day
-  window, flags) the one whose window closes first. A run schedules about 40 to 48 of them.
+- **Events**: never on top of a pending decision; among those eligible (package, act, day window, flags, `when`, slot)
+  the one whose window closes first. They are paced across the act: the wait before the next is the days left in the
+  act divided by the decisions still to come, between `EVENT_GAP` (3) and `EVENT_GAP_MAX` (8) days. Only when waiting
+  would lose a decision to its window does one come after `EVENT_GAP_MIN` (2) days. A chapter counts as a decision:
+  nothing is asked the day before one, and events keep their distance after it. A run has 59 to 66 decisions, chapters
+  included; the longest silence is 10 days (the last one, before day 240); about 6% of neighbouring decisions are two
+  days apart, nearly all of them in Acts I and II; none in Acts IV and V.
+- **Thinning**: an act with more decisions than it has room for (one per `EVENT_GAP` days) leaves out some of its
+  `LIGHT_EVENTS`, chosen by the seed (`runner.state.thinned`), keeping at least a quarter of them. Light events carry
+  no evidence and no fate, and every flag they set has a reading for "never came up". Act I usually leaves out three
+  of `naming`, `hcw-fear`, `qureshi-first`, `whitlock-offer`; Act II two of `commit-pressure`, `quarantine-length`,
+  `dockers-strike`, `ship-crew`.
+- **Paired beats** (`events-fill.js`): `trigger.slot` names a beat that is used once; `trigger.when` is a list of
+  conditions on the campaign so far (`flag.<name>`, `commits`, `commit.<axis>`; see `logic.eventContext`), never on the
+  hidden truth. The two versions of a slot have complementary conditions, so exactly one applies:
+
+  | Days | Slot | Reads | If so | If not |
+  |---|---|---|---|---|
+  | 124-133 | freezer | `banked_broad` (chapter 1) | forty-one unopened tubes can answer today's question | only the expected answer was kept |
+  | 130-141 | towers | route committed | Hsu's confident cooling-tower theory against your public position | the same theory into an empty column the minister wants filled |
+  | 137-148 | families | `honest_brief` | forty-three families ask the one who never changed the story | they send back your first sentence, highlighted |
+  | 143-154 | retract | any commitment | the cheap week to change it before the interim report prints | the blank page somebody else offers to fill |
+  | 149-160 | human-4 | `team_stayed` | the boots by the door and a chain-of-custody tag | the box from Tomakomai that customs held |
+  | 159-169 | bill | `lockdown_major` | ward chiefs with ledgers ask whether sealing worked | ward chiefs with a petition ask to be sealed |
+  | 187-197 | daughter | `decisive_hit` | you know, and the report is three weeks away | you do not know, and have a list of what it was not |
+  | 196-207 | notebook | `notebook_trusted` | the line at the foot of each page nobody asked about | the notebook arrives by post, five months late |
+  | 205-216 | rival | `gbac_access` | Whitlock asks you to co-sign "high confidence" | GBAC publishes its own final assessment first |
+  | 213-224 | errata | `revised_publicly` | publish the table of your own errors | a student finds the silent edit in the version history |
+  | 221-231 | human-5 | `laughed` (slot human-4) | an eighth sticky note nobody admits to | the cleaner and the whiteboard nobody may wipe |
+  | 229-238 | snapshot | three or more commitments | write what evidence would change each answer | write why the columns stayed open |
 - **Hooks**: event hooks run inside the engine (the `sim` op). Chapter endings carry `sim.<hook>` effects, which the
   runner turns into `applyHook` commands. Targeted actions go through `board.act`, where the engine reads
   `scenario.tools[tool]`: the right tool bends the curve, the wrong one is paid for and does nothing, or harms.
@@ -674,8 +703,8 @@ command structure, the harbour districts, the ferry, the foothill townships) are
 ## 11. Inventory and open questions
 
 **Inventory.** 8 truth packages · 4 axes, 26 options · 19 targeted actions · 105 evidence items (13 surface, 92 package)
-· 13 cast and 3 minor NPCs · 54 decision events · 8 Case File chapters, 174 nodes, 70 exhibits, 6 with variants · 15 beats ·
-4 reversals · 17 endings and 9 stings · 77 tests, 8 of them full runs through the engine.
+· 13 cast and 3 minor NPCs · 78 decision events · 8 Case File chapters, 174 nodes, 70 exhibits, 6 with variants · 15 beats ·
+4 reversals · 17 endings and 9 stings · 84 tests, 8 of them full runs through the engine.
 
 **Open questions for the director.**
 

@@ -33,8 +33,8 @@ test('HUD feed parts destroy cleanly and leave no flags on the page', async () =
       assert.doesNotThrow(() => part.destroy?.(), `${name}.destroy()`);
       assert.doesNotThrow(() => part.destroy?.(), `${name}.destroy() twice`);
     }
-    doc.documentElement.classList.add('hud-adv');
+    doc.documentElement.classList.add('hud-counsel-on');
     const adv = feed.AdvisorStrip(ctx); adv.destroy();
-    assert.equal(doc.documentElement.classList.contains('hud-adv'), false, 'the advisor flag is cleared on teardown');
+    assert.equal(doc.documentElement.classList.contains('hud-counsel-on'), false, 'the advisor flag is cleared on teardown');
   } finally { for (const [k, v] of Object.entries(had)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; } }
 });

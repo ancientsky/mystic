@@ -6,7 +6,7 @@ const V = (v, op, value) => ({ var: v, op, value });
 export default {
   id: 'cf.wm-01-bed-seven',
   kind: 'mystery',
-  era: { year: 2031, place: T('臺灣高雄', 'Kaohsiung, Taiwan', '台湾・高雄'), lat: 22.63, lon: 120.3 },
+  era: { year: 2031, place: T('台灣高雄', 'Kaohsiung, Taiwan', '台湾・高雄'), lat: 22.63, lon: 120.3 },
   title: T('第七床', 'Bed Seven', '7番ベッド'),
   subtitle: T('未明・序章', 'UNKNOWN: Prologue', '未明・序章'),
   teaser: T('凌晨兩點四十分，一通電話。七個人，同一種病，沒有一項檢驗是陽性的。天亮之前，你得決定這算不算一件事。',
@@ -127,7 +127,7 @@ export default {
         '検査法がなければ、検査確定は要件にできない。曝露が分からないうちは、曝露を定義に入れてはならない。入れれば、すでに信じている症例しか見つからなくなる。初期の定義は感度を重視し、各例が満たした基準を記録しておく。そうすれば後でデータを切り直せる。この「後で」は、思っている以上に重要になる。'),
       'n.close'),
     'n.close': scene(
-      T('你把定義寫在一張檢驗單的背面，拍照傳出去。護理站的窗戶外面，港口的起重機一臺一臺亮起來。\n\n第七床的太太還坐在走廊上。她問你：「醫師，這是什麼病？」',
+      T('你把定義寫在一張檢驗單的背面，拍照傳出去。護理站的窗戶外面，港口的起重機一台一台亮起來。\n\n第七床的太太還坐在走廊上。她問你：「醫師，這是什麼病？」',
         'You write the definition on the back of a laboratory request form, photograph it and send it. Outside the station window the harbour cranes light up one after another.\n\nThe wife of the man in bed seven is still in the corridor. She asks: "Doctor, what is this illness?"',
         '検査依頼票の裏に定義を書き、写真に撮って送信する。ナースステーションの窓の外で、港のクレーンが一基ずつ灯っていく。\n\n7番ベッドの患者の妻は、まだ廊下に座っていた。彼女が訊く。「先生、これは何の病気なんですか」'),
       [
@@ -201,7 +201,7 @@ export default {
   },
   debrief: {
     history: T(
-      '本章為虛構。但許多真實疫情的起點，正是一位臨床人員的「不太對」：一九九九年紐約的西尼羅病毒，始於一位感染科醫師通報兩例不尋常的腦炎；一九九三年美國西南部的漢他病毒肺症候群，始於一位醫師注意到一對年輕伴侶相繼猝死；二〇一二年的中東呼吸症候群，始於一位病毒學家堅持追查一份查不出原因的痰。臺灣在二〇〇三年SARS之後建立了不明原因與群聚事件的通報管道，目的就是讓「還說不出是什麼」的事件也能進入系統。',
+      '本章為虛構。但許多真實疫情的起點，正是一位臨床人員的「不太對」：一九九九年紐約的西尼羅病毒，始於一位感染科醫師通報兩例不尋常的腦炎；一九九三年美國西南部的漢他病毒肺症候群，始於一位醫師注意到一對年輕伴侶相繼猝死；二〇一二年的中東呼吸症候群，始於一位病毒學家堅持追查一份查不出原因的痰。台灣在二〇〇三年SARS之後建立了不明原因與群聚事件的通報管道，目的就是讓「還說不出是什麼」的事件也能進入系統。',
       'This chapter is fiction. But many real outbreaks began with a clinician thinking that something was not right: West Nile virus in New York in 1999 began with an infectious-disease physician reporting two unusual cases of encephalitis; hantavirus pulmonary syndrome in the American Southwest in 1993 began with a doctor noticing the sudden deaths of a young couple; MERS in 2012 began with a virologist who would not let go of a sputum sample that yielded no cause. After SARS in 2003 Taiwan built notification channels for unexplained illness and clusters, precisely so that events for which there is not yet a name can still enter the system.',
       '本章はフィクションである。しかし現実の流行の多くは、臨床家の「何かおかしい」から始まった。1999年のニューヨークのウエストナイルウイルスは、感染症医が2例の異常な脳炎を届け出たことに始まる。1993年の米国南西部のハンタウイルス肺症候群は、若いカップルの相次ぐ急死に医師が気づいたことに始まる。2012年のMERSは、原因の出ない喀痰を諦めなかったウイルス学者に始まる。台湾は2003年のSARSの後、原因不明疾患とクラスターの届出経路を整えた。「まだ名前のない」事象を仕組みに乗せるためである。'),
     lessons: [

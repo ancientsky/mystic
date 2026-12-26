@@ -7,7 +7,9 @@ import { uiSound } from '../kit/sound.js';
 export function PacingLayer() {
   const slot = h('div', { class: 'pace-slot' }); const plate = h('div', { class: 'pace-plate', hidden: true, role: 'status', dataset: { hud: 'pace-accel' } });
   const closer = h('div', { class: 'pace-close', hidden: true, dataset: { hud: 'pace-close' } });
-  const el = h('div', { class: 'hud-pace', dataset: { hud: 'pace' } }, plate, closer, slot);
+  const waiter = h('div', { class: 'pace-wait', hidden: true, role: 'status', dataset: { hud: 'pace-wait' } }); let waitTimer = 0; let waitDone = null;
+  const el = h('div', { class: 'hud-pace', dataset: { hud: 'pace' } }, plate, closer, waiter, slot);
+  const endWait = (value) => { clearInterval(waitTimer); waitTimer = 0; waiter.hidden = true; waiter.replaceChildren(); const d = waitDone; waitDone = null; if (d) d(value); };
   let card = null; let timer = 0; let settle = null;
   const clear = (value) => { clearTimeout(timer); timer = 0; const s = settle; settle = null; if (card) { card.remove(); card = null; } if (s) s(value ?? null); };
   const mount = (node, seconds) => new Promise((ok) => { clear(null); card = node; settle = ok; slot.append(node); if (seconds) timer = setTimeout(() => clear(null), seconds * 1000); });
@@ -54,6 +56,21 @@ export function PacingLayer() {
       closer.hidden = !on; closer.replaceChildren();
       if (on) closer.append(h('span', null, T(`pace.ui.closeWhy.${reason === 'zero' ? 'zero' : 'faded'}`)), btn([icon('flag'), T('pace.ui.close')], () => onAsk?.(), 'is-go', { 'data-pace': 'close' }));
     },
-    destroy() { clear(null); el.remove(); },
+    /**
+     * The gate (docs/PACING.md): a matter that must be seen is held at the door for `seconds` because two have just
+     * been dealt with. Time is held; the player may bring it in at once. Resolves 'time' | 'now'.
+     */
+    incoming({ seconds = 5 } = {}) {
+      endWait('time');
+      return new Promise((ok) => {
+        waitDone = ok; let left = Math.max(1, Math.ceil(seconds)); const count = h('span', { class: 'num pace-wait-n', 'aria-hidden': 'true' }, T('pace.ui.incomingIn', { n: left }));
+        waiter.replaceChildren(icon('mail'), h('div', null, h('b', null, T('pace.ui.incoming')), h('span', null, T('pace.ui.incomingWhy'))), count, btn(T('pace.ui.incomingNow'), () => endWait('now'), 'is-go', { 'data-pace': 'incoming-now' }));
+        waiter.hidden = false;
+        const until = performance.now() + seconds * 1000;
+        waitTimer = setInterval(() => { const ms = until - performance.now(); if (ms <= 0) { endWait('time'); return; } const n = Math.ceil(ms / 1000); if (n !== left) { left = n; count.replaceChildren(T('pace.ui.incomingIn', { n })); } }, 200);
+      });
+    },
+    waiting: () => !!waitDone,
+    destroy() { clear(null); endWait('time'); el.remove(); },
   };
 }

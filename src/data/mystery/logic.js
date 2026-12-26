@@ -288,14 +288,27 @@ export function calibrationIndex(state) {
 // ---- events -----------------------------------------------------------------------------------------------------
 
 /** Is an event draft eligible? (package scope, act, trigger flags and day window; `fired` = ids already used). */
-export function eventEligible(ev, state, { day, fired = [] } = {}) {
+export function eventEligible(ev, state, { day, fired = [], slots = [] } = {}) {
   if (fired.includes(ev.id)) return false;
   if (ev.packages !== 'all' && !(ev.packages ?? []).includes(state.pkg)) return false;
   if (ev.act !== actNo(state.act)) return false;
   const t = ev.trigger ?? {};
   if (t.flags && !t.flags.every((f) => (state.flags[flagName(f)] ?? 0) > 0)) return false;
   if (t.day && day != null && (day < t.day[0] || day > t.day[1])) return false;
+  if (t.slot && slots.includes(t.slot)) return false;
+  if (t.when && !t.when.every((c) => evalCond(c, eventContext(state)))) return false;
   return true;
+}
+/**
+ * What an event's `trigger.when` may read: the campaign so far, never the hidden truth.
+ * `flag.<name>` (counter), `commits` (axes committed), `commit.<axis>` (0 | 1), `meter.<name>`, `evidence` (items held).
+ */
+export function eventContext(state) {
+  const ctx = { commits: Object.keys(state.commits ?? {}).length, evidence: (state.evidence ?? []).length };
+  for (const [k, v] of Object.entries(state.flags ?? {})) ctx[`flag.${k.replace(/^mys\./, '')}`] = v;
+  for (const k of Object.keys(state.commits ?? {})) ctx[`commit.${k}`] = 1;
+  for (const [k, v] of Object.entries(state.meters ?? {})) ctx[`meter.${k}`] = v;
+  return ctx;
 }
 
 // ---- endings and fates ------------------------------------------------------------------------------------------

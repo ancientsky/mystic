@@ -84,7 +84,9 @@ export function TopBar(ctx) {
   scope.add(tooltip(threat, tipLines('hud.threat.tip'), { placement: 'bottom' }));
 
   const menu = h('div', { class: 'top-menu' },
-    h('button', { type: 'button', class: 'icon-btn btn-ghost', 'aria-label': T('ui.help.title'), title: T('ui.help.title'), on: { click: () => { uiSound('ui.click'); ctx.app.ui.showHelp(); } } }, icon('keyboard')),
+    // a touch screen has no H key: the same list ("what can I do now?") sits behind a button there, in place of the key map
+    h('button', { type: 'button', class: 'icon-btn btn-ghost only-touch', dataset: { hud: 'btn-now' }, 'aria-label': T('pace.ui.now'), on: { click: () => { uiSound('ui.click'); ctx.app.game?.pacing?.whatNow?.(); } } }, icon('help')),
+    h('button', { type: 'button', class: 'icon-btn btn-ghost only-keys', 'aria-label': T('ui.help.title'), title: T('ui.help.title'), on: { click: () => { uiSound('ui.click'); ctx.app.ui.showHelp(); } } }, icon('keyboard')),
     h('button', { type: 'button', class: 'icon-btn btn-ghost', dataset: { hud: 'btn-menu' }, 'aria-label': T('ui.pause.title'), title: T('ui.pause.title'), on: { click: () => { uiSound('ui.click'); ctx.app.ui.showPauseMenu(); } } }, icon('menu')));
 
   const el = h('header', { class: 'hud-top', dataset: { hud: 'topbar' } },

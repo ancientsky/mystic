@@ -19,7 +19,7 @@ const SCOLS = [T('項目', 'Item', '項目'), T('今年', 'This year', '今年')
 export default {
   id: 'cf.wm-05-notebook',
   kind: 'mystery',
-  era: { year: 2031, place: T('臺灣屏東縣山地鄉', 'A mountain township, Pingtung County, Taiwan', '台湾・屏東県の山地郷'), lat: 22.53, lon: 120.64 },
+  era: { year: 2031, place: T('台灣屏東縣山地鄉', 'A mountain township, Pingtung County, Taiwan', '台湾・屏東県の山地郷'), lat: 22.53, lon: 120.64 },
   title: T('筆記本', 'The Notebook', 'ノート'),
   subtitle: T('未明・第三幕', 'UNKNOWN: Act III', '未明・第三幕'),
   teaser: T('通報系統從病人走進醫院那天開始算。山上有一本筆記本，從他們不去田裡那天開始算。',
@@ -236,7 +236,7 @@ export default {
   },
   debrief: {
     history: T(
-      '本章為虛構，但社區裡的非正式觀察一再比正式系統更早看見疫情。一九九三年美國四角地區的漢他病毒肺症候群，納瓦荷族長者的口述傳統指出：松子豐收的年份，老鼠變多，接著就有人死——這個線索後來被生態學研究證實。一九八七年加拿大愛德華王子島的貽貝中毒事件，則是「吃了之後失憶」的食物中毒，與感染無關。臺灣二〇〇九年莫拉克風災（八八風災）後，災區部落確實歷經大量外來調查；研究結果是否回到社區，至今仍是研究倫理的核心問題。',
+      '本章為虛構，但社區裡的非正式觀察一再比正式系統更早看見疫情。一九九三年美國四角地區的漢他病毒肺症候群，納瓦荷族長者的口述傳統指出：松子豐收的年份，老鼠變多，接著就有人死——這個線索後來被生態學研究證實。一九八七年加拿大愛德華王子島的貽貝中毒事件，則是「吃了之後失憶」的食物中毒，與感染無關。台灣二〇〇九年莫拉克風災（八八風災）後，災區部落確實歷經大量外來調查；研究結果是否回到社區，至今仍是研究倫理的核心問題。',
       'This chapter is fiction, but informal observation in a community has repeatedly seen an outbreak before the formal system. In the 1993 hantavirus pulmonary syndrome outbreak in the Four Corners region of the United States, Navajo elders\' oral tradition held that in years of heavy pine-nut harvest the mice multiply and deaths follow; ecological studies later bore that out. The 1987 mussel poisoning on Prince Edward Island in Canada was a food intoxication that took away memory, and no infection at all. After Typhoon Morakot in Taiwan in 2009, indigenous villages in the disaster area did receive a great many outside investigators; whether findings go back to the community remains a central question of research ethics.',
       '本章はフィクションだが、地域の非公式な観察が、公式のシステムより先に流行を捉えた例は繰り返しある。1993年、米国フォーコーナーズ地域のハンタウイルス肺症候群では、ナバホの長老の口承が、松の実が豊作の年にはネズミが増え、続いて死者が出ると伝えていた。この手がかりは後に生態学研究で裏付けられた。1987年のカナダ・プリンスエドワード島のムール貝中毒は、「食べた後に記憶を失う」食中毒であり、感染症ではなかった。台湾では2009年のモーラコット台風（八八水害）の後、被災地の先住民集落に実際に多くの外部調査が入った。結果が地域に還元されるかどうかは、今も研究倫理の中心的な問いである。'),
     lessons: [

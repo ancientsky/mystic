@@ -72,7 +72,7 @@ export default {
         '「うちの極地ステーションは毎年、凍土コアを送り出します。中身は数千年間、一度も融けていないものです。だから規則では、外装が破損したら生物学的漏出として扱う。封鎖、届出、接触者全員の名簿化です。\n\n「3月1日、高雄港から電話がありました。14番の箱が割れて、液体が出ていると。私は事故報告書を起こし、『生物学的放出の可能性』に分類しました。\n\n「3月2日、物流部がそれを『外装に湿り、結露』に書き換えました。私の版はシステムから取り下げられました。残りの23箱は、予定通り送り出されました」'),
       'n.d-relevance', { mood: 'crisis', speaker: teo, show: ['x.ir-e'] }),
     'n.doc-x': scene(
-      T('「二月十九日，三樓一臺超低溫冷凍櫃在週末故障。星期一早上發現的時候，裡面是室溫。\n\n「依規定要盤點、要寫事故報告、要記錄銷毀。我寫了。隔天報告回到我桌上，日期被改成二月五日——那樣就落在上一次查核之前，不必列入年度申報。銷毀紀錄那一欄是空的。\n\n「我問過裡面是什麼。他們說是細胞株和試劑。也許是。但日期被改了，而你們的病是三月開始的。我睡不著。」',
+      T('「二月十九日，三樓一台超低溫冷凍櫃在週末故障。星期一早上發現的時候，裡面是室溫。\n\n「依規定要盤點、要寫事故報告、要記錄銷毀。我寫了。隔天報告回到我桌上，日期被改成二月五日——那樣就落在上一次查核之前，不必列入年度申報。銷毀紀錄那一欄是空的。\n\n「我問過裡面是什麼。他們說是細胞株和試劑。也許是。但日期被改了，而你們的病是三月開始的。我睡不著。」',
         '"On the nineteenth of February an ultra-low freezer on the third floor failed over the weekend. When it was found on the Monday it was at room temperature.\n\n"The rule is an inventory, an incident report and a record of destruction. I wrote the report. Next day it was back on my desk with the date changed to the fifth of February, which puts it before the last inspection and out of the annual return. The space for the destruction record is blank.\n\n"I asked what was in it. Cell lines and reagents, they said. Perhaps so. But the date was changed, and your disease began in March. I cannot sleep."',
         '「2月19日、3階の超低温フリーザーが週末に故障しました。月曜の朝に見つかった時、中は室温でした。\n\n「規則では、在庫の確認、事故報告、廃棄の記録が必要です。私は報告書を書きました。翌日、それは日付を2月5日に書き換えられて私の机に戻ってきました。そうすれば前回の査察より前になり、年次報告に載せずに済みます。廃棄記録の欄は空白です。\n\n「中身は何かと訊きました。細胞株と試薬だと言われました。そうかもしれません。でも日付は書き換えられ、あなた方の病気は3月に始まった。眠れないんです」'),
       'n.d-relevance', { mood: 'tension', speaker: teo, show: ['x.ir-x'] }),
@@ -110,13 +110,13 @@ export default {
         '時：14番の箱が破損したのは3月1日。第3船倉の作業員は3月3日・4日に発症。税関検査官の妻は7日。海洋研究所は4日に開梱し、ボランティアの案内係が8日に発症した。どの日付も、何かが「開けられた」2〜5日後にある。\n\n場所：住所は三つ。冷蔵船倉、検査上屋、コア保管庫。\n\n人：この3か所の外には、二次症例が一例もない。\n\n残る23箱のうち、11箱は高雄にある。12箱はすでに苫小牧に着いている。'),
       'n.holmqvist', { mood: 'crisis', show: ['x.chk-e'] }),
     'n.chk-x': scene(
-      T('時間：冷凍櫃在二月十五到十七日之間故障。這個日期早於你的病例——到這裡為止都還說得通。\n\n然後就說不通了。\n\n庫存：衛福部的臨時查核調出了盤點表。四百一十二項，逐項對過，一項不少；清單上沒有任何感染性材料。\n人：處理那臺冷凍櫃的六名員工，無人請病假，血清全部陰性。\n地點：最早病例的住址，和園區沒有任何重疊。\n\n有人竄改了一份事故報告。這是真的，也是違法的。但你找不到任何一條線，從那臺冷凍櫃通到任何一張病床。',
+      T('時間：冷凍櫃在二月十五到十七日之間故障。這個日期早於你的病例——到這裡為止都還說得通。\n\n然後就說不通了。\n\n庫存：衛福部的臨時查核調出了盤點表。四百一十二項，逐項對過，一項不少；清單上沒有任何感染性材料。\n人：處理那台冷凍櫃的六名員工，無人請病假，血清全部陰性。\n地點：最早病例的住址，和園區沒有任何重疊。\n\n有人竄改了一份事故報告。這是真的，也是違法的。但你找不到任何一條線，從那台冷凍櫃通到任何一張病床。',
         'Time: the freezer failed between 15 and 17 February. That is before your cases. So far it holds.\n\nThen it stops holding.\n\nInventory: a snap inspection by the ministry produced the stock list. Four hundred and twelve items, checked one by one, none missing; and nothing infectious on the list.\nPerson: the six staff who dealt with the freezer took no sick leave, and their sera are all negative.\nPlace: the addresses of the earliest cases nowhere overlap the science park.\n\nSomebody falsified an incident report. That is true, and it is against the law. But you can find no line running from that freezer to any hospital bed.',
         '時：フリーザーの故障は2月15日から17日の間。症例より前だ。ここまでは筋が通る。\n\nそこから先が、通らない。\n\n在庫：衛生福利部の抜き打ち査察で在庫表が出た。412品目を一つずつ照合し、欠品はゼロ。リストに感染性の材料は一つもない。\n人：そのフリーザーを処理した社員6人に病欠はなく、血清は全員陰性。\n場所：最初の症例の住所は、サイエンスパークとどこも重ならない。\n\n誰かが事故報告書を改ざんした。それは事実で、違法だ。だが、あのフリーザーからどの病床へも、線は一本も引けない。'),
       'n.holmqvist', { mood: 'calm', show: ['x.chk-x'] }),
 
     'n.holmqvist': scene(
-      T('第四天晚上，霍姆奎斯特從日內瓦打來。他的語氣和平常一樣愉快。\n\n「阿黛澤，我聽說妳最近對星槎很有興趣。只是提醒一下：我們定序平臺三分之一的經費是他們的基金會出的。我不是說這會影響任何事。我是說，寫成文字之前，也許先讓我看一眼。」\n\n你沒有告訴過任何人你在查星槎。',
+      T('第四天晚上，霍姆奎斯特從日內瓦打來。他的語氣和平常一樣愉快。\n\n「阿黛澤，我聽說妳最近對星槎很有興趣。只是提醒一下：我們定序平台三分之一的經費是他們的基金會出的。我不是說這會影響任何事。我是說，寫成文字之前，也許先讓我看一眼。」\n\n你沒有告訴過任何人你在查星槎。',
         'On the fourth evening Holmqvist rings from Geneva, as agreeable as ever.\n\n"Adaeze, I hear you have taken an interest in Asterion. Only a reminder: their foundation pays for a third of our sequencing platform. I am not saying that affects anything. I am saying that before anything goes into writing, you might let me have a look."\n\nYou have told nobody that you were looking into Asterion.',
         '4日目の夜、ホルムクヴィストがジュネーブから電話をかけてきた。いつもと同じ、愛想のいい声だ。\n\n「アダエゼ、最近アステリオンに関心をお持ちだと聞きました。念のためですが、うちのシーケンス基盤の予算の3分の1は、あちらの財団が出しています。それが何かに影響すると言うのではありません。文書にする前に、私に一度見せていただければ、という話です」\n\nアステリオンを調べていることは、誰にも話していない。'),
       [
@@ -237,7 +237,7 @@ export default {
   },
   debrief: {
     history: T(
-      '本章為虛構。真實世界裡，實驗室事故確實發生過，也確實曾被延遲通報：二〇〇三至二〇〇四年，新加坡、臺北、北京先後發生研究人員感染SARS病毒的實驗室事件，其中北京事件造成社區續發病例與一人死亡；二〇一九年蘭州的布氏桿菌事件，是廠房消毒不全導致上萬居民血清陽性。產品端的例子則有二〇一二年美國真菌性腦膜炎疫情，源頭是一家調劑藥廠的汙染製劑。然而同樣真實的是：多數被揭發的違規，與正在調查的疫情並無因果關係。吹哨者保護之所以重要，正因為在查清楚之前，沒有人知道哪一份文件是關鍵的那一份。',
+      '本章為虛構。真實世界裡，實驗室事故確實發生過，也確實曾被延遲通報：二〇〇三至二〇〇四年，新加坡、台北、北京先後發生研究人員感染SARS病毒的實驗室事件，其中北京事件造成社區續發病例與一人死亡；二〇一九年蘭州的布氏桿菌事件，是廠房消毒不全導致上萬居民血清陽性。產品端的例子則有二〇一二年美國真菌性腦膜炎疫情，源頭是一家調劑藥廠的汙染製劑。然而同樣真實的是：多數被揭發的違規，與正在調查的疫情並無因果關係。吹哨者保護之所以重要，正因為在查清楚之前，沒有人知道哪一份文件是關鍵的那一份。',
       'This chapter is fiction. In the real world laboratory incidents have happened, and notification has been delayed. In 2003 and 2004 laboratory workers were infected with the SARS virus in Singapore, Taipei and Beijing in turn; the Beijing incident led to community cases and one death. In Lanzhou in 2019 inadequate disinfection at a factory left more than ten thousand residents seropositive for Brucella. On the product side there is the 2012 fungal meningitis outbreak in the United States, traced to contaminated preparations from a compounding pharmacy. It is equally true that most breaches brought to light have no causal connection with the outbreak under investigation. Protection for those who report matters for exactly this reason: until the checking is done, nobody knows which document is the one that counts.',
       '本章はフィクションである。現実の世界でも、実験室事故は起きており、届出が遅れたこともある。2003〜2004年には、シンガポール、台北、北京で相次いで研究者がSARSウイルスに感染した。北京の事例では市中に続発例が出て、1人が死亡した。2019年の蘭州では、工場の消毒不備により1万人を超える住民がブルセラの抗体陽性となった。製品の側では、2012年の米国の真菌性髄膜炎があり、原因は調剤薬局の汚染製剤だった。しかし同じく事実なのは、告発された違反の大半が、調査中の流行と因果関係を持たないことだ。通報者の保護が重要なのは、まさにそのためである。調べ尽くすまで、どの文書が決定的な一枚なのかは誰にも分からない。'),
     lessons: [

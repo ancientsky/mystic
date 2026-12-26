@@ -193,7 +193,7 @@ export default {
 
     'n.end-proof': ending('e.one-shot-proof', 'triumphant',
       T('形狀', 'The shape', '形'),
-      T('沈部長下午兩點站上講臺。他的第一句話是：「過去四個月，我們有一部分做錯了。今天我要告訴各位，是哪一部分，以及我們怎麼知道的。」\n\n有些措施在當天解除。有些新的措施在當天開始。那些被錯的措施耽誤、傷害的人，不會因為今天的記者會而復原。\n\n但從今天起，曲線開始回應你們做的事。\n\n十天後，第二個實驗室的報告送到。一樣。',
+      T('沈部長下午兩點站上講台。他的第一句話是：「過去四個月，我們有一部分做錯了。今天我要告訴各位，是哪一部分，以及我們怎麼知道的。」\n\n有些措施在當天解除。有些新的措施在當天開始。那些被錯的措施耽誤、傷害的人，不會因為今天的記者會而復原。\n\n但從今天起，曲線開始回應你們做的事。\n\n十天後，第二個實驗室的報告送到。一樣。',
         'At two o\'clock Minister Shen goes to the podium. His first sentence is: "For the past four months we have been wrong in part. Today I shall tell you in which part, and how we know."\n\nSome measures are lifted that day. Some new ones begin that day. Those who were delayed or harmed by the wrong measures are not made whole by a press conference.\n\nBut from today the curve begins to answer to what you do.\n\nTen days later the second laboratory reports. The same.',
         '午後2時、沈部長が演壇に立った。最初の一文はこうだった。「この4か月、私たちは一部で誤っていました。今日は、どの部分が誤りだったか、そしてなぜそれが分かったかを、お話しします」\n\nその日のうちに解除された措置があり、その日のうちに始まった措置がある。誤った措置で待たされ、傷ついた人々が、今日の会見で元に戻るわけではない。\n\nだが今日から、曲線はあなた方のすることに応え始める。\n\n10日後、第二の検査機関の報告が届いた。同じだった。'),
       [['flag.decisive_hit', 1], ['flag.decisive_published', 1], ['mys.proof', 2], ['mys.cred', 8], ['mys.believed', 6], ['sim.source', 1]]),
@@ -253,7 +253,7 @@ export default {
       [
         [T('高雄，一月', 'Kaohsiung, January', '高雄、1月'), 3000, 57, '1.9%', 0],
         [T('高雄，三月', 'Kaohsiung, March', '高雄、3月'), 3000, 192, '6.4%', 41],
-        [T('臺北，三月', 'Taipei, March', '台北、3月'), 3000, 33, '1.1%', 0],
+        [T('台北，三月', 'Taipei, March', '台北、3月'), 3000, 33, '1.1%', 0],
         [T('札幌，三月', 'Sapporo, March', '札幌、3月'), 3000, 24, '0.8%', 7],
       ],
       T('檢驗法特異度 99.7%（以二〇二九年血清 2,000 件驗證，偽陽性 6 件）。', 'Assay specificity 99.7% (validated on 2,000 sera from 2029; 6 false positives).', '検査法の特異度99.7%（2029年の血清2,000件で検証、偽陽性6件）。')),

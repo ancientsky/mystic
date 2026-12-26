@@ -17,9 +17,13 @@ import { presentDecision } from './decision.js';
 import { EndingCard, AfterAction } from './ending.js';
 import { onLangChange } from '../../i18n/index.js';
 import { Modal } from '../kit/overlay.js';
+import { uiSound } from '../kit/sound.js';
 
 export { DESKS };
 export const PANEL_IDS = Object.freeze(['tech', 'teams', 'intel', 'log', 'layers', ...DESKS.map((d) => d.id)]);
+
+/** The screens on which the HUD folds its side panels into drawers (styles/hud-compact.css uses the same two conditions). */
+export const COMPACT_QUERY = '(max-height: 520px) and (orientation: landscape), (max-width: 640px)';
 
 export function createHud(ctx) {
   const { app, game } = ctx;
@@ -42,7 +46,19 @@ export function createHud(ctx) {
   if (ext.objectives === false) objectives.el.hidden = true;
   if (ext.context === false) right.el.hidden = true;
   if (ctx.ext) rightCol.prepend(slots['right-top']);
-  const el = h('div', { class: 'hud', dataset: { hud: 'root', campaign: ctx.ext ? '1' : null } }, top, top.saved, leftCol, ctx.ext ? slots['center-top'] : null, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, pacing.el, h('div', { class: 'hud-bottom' }, dock, ticker), hover, FilmGrain());
+  // ---- compact screens (a phone held sideways, or upright): the side panels are drawers, one at a time, opened from
+  // two tabs under the top bar; nothing overlaps the dock (styles/hud-compact.css)
+  const compact = typeof matchMedia === 'function' ? matchMedia(COMPACT_QUERY) : { matches: false };
+  const drawerTab = (side, ic, labelKey) => h('button', { type: 'button', class: ['hud-drawer-tab', `is-${side}`], 'aria-expanded': 'false', dataset: { hud: `drawer-${side}` }, on: { click: () => { uiSound('ui.click'); setDrawer(el.dataset.drawer === side ? null : side); } } }, icon(ic), h('span', null, T(labelKey)));
+  const tabL = drawerTab('left', 'chart', 'hud.sit.kicker'); const tabR = drawerTab('right', 'target', 'hud.obj.title');
+  if (ext.situation === false && !ctx.ext) tabL.hidden = true;
+  function setDrawer(side) {
+    if (destroyed) return;
+    data(el, 'drawer', side || null); tabL.setAttribute('aria-expanded', String(side === 'left')); tabR.setAttribute('aria-expanded', String(side === 'right'));
+    if (side && compact.matches) { dock.closeSheet(); dock.toggleLayers(false); }
+    if (side === 'left' && ext.situation !== false) requestAnimationFrame(() => { if (!destroyed) left.redraw(); });   // the chart was laid out while hidden
+  }
+  const el = h('div', { class: 'hud', dataset: { hud: 'root', campaign: ctx.ext ? '1' : null } }, top, top.saved, tabL, tabR, leftCol, ctx.ext ? slots['center-top'] : null, rightCol, dock.sheet, dock.layerPop, advisor, receipt, target, stateChip, hint, pacing.el, h('div', { class: 'hud-bottom' }, dock, ticker), hover, FilmGrain());
   // the sheets arrive one after another when the map first comes up (styles/hud-film.css)
   el.classList.add('is-entering'); const enterTimer = setTimeout(() => el.classList.remove('is-entering'), 1800);
   if (ext.saved === false) top.saved.hidden = true;
@@ -55,6 +71,10 @@ export function createHud(ctx) {
   }
 
   let view = null; let meta = { threat: 0 }; let modalPanel = null; let modalId = null; let destroyed = false; let unread = 0;
+  // an action sheet and a drawer never share a small screen: opening the sheet puts the drawer away
+  const sheetWatch = typeof MutationObserver === 'function' ? new MutationObserver(() => { if (!dock.sheet.hidden && compact.matches && el.dataset.drawer) setDrawer(null); }) : null;
+  sheetWatch?.observe(dock.sheet, { attributes: true, attributeFilter: ['hidden'] });
+  let lastSel = null;
   let hinted = null; let hintTimer = 0;
   let wasCalm = null; let lastEra = '';
 
@@ -169,7 +189,12 @@ export function createHud(ctx) {
       receipt.show({ ok, title: T(descriptor?.nameKey || 'hud.act.order'), detail: ok ? detail || T('hud.act.done') : T(reason || 'hud.reason.unavailable'), chips: ok ? costChips(cost, { showFree: false }) : [] });
     },
     target, hover, advisor, ticker, dock, left, right,
-    setSelection() { if (view) { right.update(view); left.update(view); dock.refreshScope(); } },
+    setSelection() {
+      if (view) { right.update(view); left.update(view); dock.refreshScope(); }
+      // on a small screen picking a place brings its panel in; putting the selection down puts it away again
+      const sel = game.selected?.() ?? null; if (sel !== lastSel) { lastSel = sel; data(el, 'sel', sel ? '1' : null); if (compact.matches) { if (sel) setDrawer('right'); else if (el.dataset.drawer === 'right') setDrawer(null); } }
+    },
+    setDrawer, drawer: () => el.dataset.drawer || null, isCompact: () => !!compact.matches,
     setTargetMode(on, label) { cls(el, 'is-targeting', on); if (on) { closePanel(); target.show(label); } else target.hide(); },
     setCine(on) { cls(el, 'is-cine', on); cls(document.documentElement, 'hud-cine', on); if (on) hover.set(null); },
     setQuiet(on) { cls(el, 'is-quiet', on); cls(document.documentElement, 'hud-quiet', on); },
@@ -193,7 +218,7 @@ export function createHud(ctx) {
       delete document.documentElement.dataset.era;
       document.documentElement.classList.remove('hud-cine', 'hud-quiet');
       if (destroyed) return; destroyed = true;
-      clearHighlight(); offLang(); offResize(); closeModalPanel();
+      clearHighlight(); offLang(); offResize(); closeModalPanel(); sheetWatch?.disconnect();
       for (const w of widgets) { try { w.destroy?.(); } catch (e) { console.error(e); } }
       for (const c of [top, left, right, objectives, dock, ticker, advisor, receipt, hover]) c.destroy?.();
       setKids(root);

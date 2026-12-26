@@ -36,27 +36,40 @@ export function Ticker(ctx) {
   };
 }
 
+/** The words of an advisor entry in the current language, or '' when there are none to show (the card is then not made). */
+export function advisorLine(e) {
+  if (!e || typeof e.k !== 'string' || !e.k) return '';
+  let s = ''; try { s = t(e.k, e.p); } catch { return ''; }
+  s = typeof s === 'string' ? s.trim() : '';
+  return !s || s === e.k ? '' : s;
+}
+
 /** Advisor hints: one calm card at a time, dismissible, auto-expiring, never stacking up. */
 export function AdvisorStrip(ctx) {
   const { game, world } = ctx;
-  const el = h('aside', { class: 'hud-advisor', hidden: true, dataset: { hud: 'advisor' }, 'aria-live': 'polite' });
+  const el = h('aside', { class: 'hud-counsel', hidden: true, dataset: { hud: 'advisor' }, 'aria-live': 'polite' });
   const queue = []; let timer = 0; let alive = true; let muted = false; let shown = null;
-  const flag = (on) => document.documentElement.classList.toggle('hud-adv', on);
+  const flag = (on) => document.documentElement.classList.toggle('hud-counsel-on', on);
   function hide() { clearTimeout(timer); timer = 0; shown = null; el.hidden = true; setKids(el); flag(false); if (queue.length && alive) setTimeout(next, 600); }
   function next() {
     if (!alive || shown || !queue.length || muted) return;
-    const e = queue.shift(); shown = e; const who = e.w || 'epi';
-    setKids(el, h('div', { class: 'adv-card', dataset: { who } }, insignia(who),
-      h('div', { class: 'adv-text' }, h('div', { class: 'adv-who' }, T(`sim.advisor.${who}`)), h('p', null, T(e.k, e.p))),
-      h('div', { class: 'adv-btns' },
+    const e = queue.shift(); const who = typeof e.w === 'string' && e.w ? e.w : 'epi';
+    // never a card without words: a line that cannot be resolved (no key, a missing string, a failed parameter) is
+    // left to the log and the next one is tried
+    if (!advisorLine(e)) { if (queue.length) setTimeout(next, 0); return; }
+    shown = e; const body = h('p', null, T(e.k, e.p));
+    setKids(el, h('div', { class: 'counsel-card', dataset: { who } }, insignia(who),
+      h('div', { class: 'counsel-text' }, h('div', { class: 'counsel-who' }, T(`sim.advisor.${who}`)), body),
+      h('div', { class: 'counsel-btns' },
         Number.isInteger(e.ci) && h('button', { type: 'button', class: 'icon-btn icon-btn-sm btn-ghost', 'aria-label': T('hud.jump'), title: T('hud.jump'), on: { click: () => { uiSound('ui.click'); game.select(world.countries[e.ci].id, { fly: true }); } } }, icon('target')),
         h('button', { type: 'button', class: 'icon-btn icon-btn-sm btn-ghost', 'aria-label': T('ui.dismiss'), title: T('ui.dismiss'), on: { click: () => { uiSound('ui.close'); hide(); } } }, icon('close')))));
+    if (!body.textContent.trim()) { shown = null; setKids(el); return; }
     el.hidden = false; flag(true);
     timer = setTimeout(hide, 16000);
   }
   return {
     el,
-    push(e) { if (!alive || muted || !e) return; if (queue.some((x) => x.k === e.k) || shown?.k === e.k) return; if (queue.length >= 2) queue.shift(); queue.push(e); next(); },
+    push(e) { if (!alive || muted || !e || !advisorLine(e)) return; if (queue.some((x) => x.k === e.k) || shown?.k === e.k) return; if (queue.length >= 2) queue.shift(); queue.push(e); next(); },
     setMuted(v) { muted = !!v; if (muted) { queue.length = 0; hide(); } },
     dismiss: hide,
     destroy() { alive = false; clearTimeout(timer); queue.length = 0; flag(false); },

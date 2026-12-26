@@ -27,7 +27,7 @@ const CONTACT_TITLE = T('接觸者追蹤（截至第十天）', 'Contact follow-
 export default {
   id: 'cf.wm-02-seven-histories',
   kind: 'mystery',
-  era: { year: 2031, place: T('臺灣高雄', 'Kaohsiung, Taiwan', '台湾・高雄'), lat: 22.63, lon: 120.3 },
+  era: { year: 2031, place: T('台灣高雄', 'Kaohsiung, Taiwan', '台湾・高雄'), lat: 22.63, lon: 120.3 },
   title: T('七個人的來歷', 'Seven Histories', '七人の来歴'),
   subtitle: T('未明・第一幕', 'UNKNOWN: Act I', '未明・第一幕'),
   teaser: T('同樣的七個人。這一次，你問得更深。病人不會說謊，但他們只回答你問的問題。',
@@ -105,7 +105,7 @@ export default {
         '誰もが、彼女は病棟で感染したと思い込んでいた。勤務表を取り寄せる。K-05は整形外科病棟の所属で、発症前にどの症例とも接していない。\n\n過去14日間の行動を三度組み立て直す。職場、自宅、スーパー、家族との食事が一度。港もない。船もない。既知の症例もない。\n\n調査票に「感染源不明」と書く。今年初めて書く言葉だ。これが最後にはならない、という予感がする。'),
       'n.hub', { mood: 'tension' }),
     'n.nur-c': scene(
-      T('所有人都假設她是在病房被感染的。你調了排班表：K-05在兒科病房，發病前從未接觸過任何一名病例。\n\n你去了她家。小港，老公寓五樓。她先生帶你到陽臺：晾衣架、三盆九層塔，欄杆外面，正對著六十二號碼頭的卸料機。\n\n「二月中那幾天，衣服收進來都要再洗一次，」他說，「上面一層灰。」',
+      T('所有人都假設她是在病房被感染的。你調了排班表：K-05在兒科病房，發病前從未接觸過任何一名病例。\n\n你去了她家。小港，老公寓五樓。她先生帶你到陽台：晾衣架、三盆九層塔，欄杆外面，正對著六十二號碼頭的卸料機。\n\n「二月中那幾天，衣服收進來都要再洗一次，」他說，「上面一層灰。」',
         'Everyone has assumed she caught it on the ward. You pull the rota: K-05 works in paediatrics and had no contact with any case before her own illness.\n\nYou go to her flat. Siaogang, fifth floor of an old block. Her husband shows you the balcony: a drying rack, three pots of basil, and beyond the railing, straight ahead, the unloader at Berth 62.\n\n"Those days in mid-February," he says, "we had to wash the laundry again when we brought it in. It had a film of dust on it."',
         '誰もが、彼女は病棟で感染したと思い込んでいた。勤務表を取り寄せる。K-05は小児科病棟の所属で、発症前にどの症例とも接していない。\n\n彼女の自宅を訪ねる。小港、古い集合住宅の5階。夫がベランダに案内してくれた。物干し、バジルの鉢が三つ。手すりの向こう、真正面に62番埠頭のアンローダーが見える。\n\n「2月の中頃は、取り込んだ洗濯物をもう一度洗っていました」と夫は言う。「うっすら粉が積もっていて」'),
       'n.hub', { mood: 'tension' }),

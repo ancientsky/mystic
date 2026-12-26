@@ -10,6 +10,7 @@ import { ENDINGS, ENDING_BY_ID, STINGS } from './endings.js';
 import { START_ISO, ACTS, BEATS, REVERSALS } from './beats.js';
 import { EVENTS_EARLY } from './events-early.js';
 import { EVENTS_LATE } from './events-late.js';
+import { EVENTS_FILL } from './events-fill.js';
 import { buildMysteryConfig, createMysteryRunner, CHAPTER_PLAN, OPTIONAL_CHAPTER_IDS, scenarioFor, boardDefFor, ACT_DAYS, LAST_DAY, LOSS_TRIGGERS } from './runner.js';
 import { MYSTERY_TEXT, mysteryStrings } from './text.js';
 import ch1 from './chapters/ch1-bed-seven.js';
@@ -27,7 +28,7 @@ export const CHAPTER_BY_ID = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
 /** Chapters whose content depends on the hidden truth (they declare the pkg.* variables). */
 export const VARIANT_CHAPTER_IDS = CHAPTERS.filter((c) => Object.keys(c.vars ?? {}).some((k) => k.startsWith('pkg.'))).map((c) => c.id);
 
-export const EVENTS = [...EVENTS_EARLY, ...EVENTS_LATE];
+export const EVENTS = [...EVENTS_EARLY, ...EVENTS_LATE, ...EVENTS_FILL];
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
 
 export const MYSTERY_CAMPAIGN = {

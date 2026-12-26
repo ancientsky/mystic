@@ -26,6 +26,7 @@ import { ENDINGS, STINGS } from './endings.js';
 import { ACTS, BEATS, REVERSALS } from './beats.js';
 import { EVENTS_EARLY } from './events-early.js';
 import { EVENTS_LATE } from './events-late.js';
+import { EVENTS_FILL } from './events-fill.js';
 import { CHAPTER_PLAN } from './runner.js';
 
 export const LOCALES = { 'zh-TW': 'zh', en: 'en', ja: 'ja' };
@@ -50,7 +51,7 @@ export function mysteryEntries() {
   const out = [];
   const put = (key, t) => { if (t && typeof t === 'object' && 'zh' in t) out.push([`mystery.${key}`, t]); };
   for (const [k, t] of Object.entries(HEAD)) put(k, t);
-  for (const ev of [...EVENTS_EARLY, ...EVENTS_LATE]) {
+  for (const ev of [...EVENTS_EARLY, ...EVENTS_LATE, ...EVENTS_FILL]) {
     put(`ev.${ev.id}.title`, ev.title); put(`ev.${ev.id}.body`, ev.body);
     for (const c of ev.choices) { put(`ev.${ev.id}.c.${c.id}.label`, c.label); put(`ev.${ev.id}.c.${c.id}.hint`, c.hint); }
   }
