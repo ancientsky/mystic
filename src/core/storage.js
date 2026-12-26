@@ -54,7 +54,14 @@ function validatePayload(payload) {
 const sumOf = (meta, body) => checksum(`${JSON.stringify(meta)}\n${body}`);
 const isQuota = (e) => e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
 
-export function createStorage({ backend = defaultBackend(), now = () => Date.now() } = {}) {
+/** Reads fall through to `base`; writes and deletions stay in this layer and vanish with it. */
+function layerOver(base) {
+  const own = new Map();
+  return { getItem: (k) => (own.has(k) ? own.get(k) : base.getItem(k)), setItem: (k, v) => { own.set(k, String(v)); }, removeItem: (k) => { own.set(k, null); } };
+}
+
+export function createStorage({ backend: store = defaultBackend(), now = () => Date.now() } = {}) {
+  let backend = store;
   const listeners = new Set();
   const changed = (slotId) => { for (const fn of [...listeners]) { try { fn(slotId); } catch (e) { console.error(e); } } };
   const keyOf = (slotId) => {
@@ -182,7 +189,9 @@ export function createStorage({ backend = defaultBackend(), now = () => Date.now
     listSaves, writeSave, readSave, deleteSave, exportSave, exportName, importSave, hasSave, firstFreeSlot, clearAll,
     latest: () => listSaves().find((s) => !s.corrupt) ?? null,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    volatile: backend.volatile === true,
+    /** Demo mode: until the returned function is called, saving and deleting touch only a layer in memory. */
+    hold() { const under = backend; const mine = layerOver(under); backend = mine; return () => { if (backend === mine) { backend = under; changed(null); } }; },
+    volatile: store.volatile === true,
     AUTOSAVE_SLOT, MANUAL_SLOTS,
   };
 }

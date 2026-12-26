@@ -10,7 +10,7 @@
 六個入口：新任務（全球）、未明、幽靈疫情、台灣指揮中心、歷史重演、境外起源（日韓菲星美英 19 劇本 → 台灣）。
 
 各層的契約文件在 `docs/`：`DESIGN.md`、`SIM_API.md`、`CAMPAIGN_API.md`、`CINE_API.md`、`META_API.md`、
-`AUDIO_API.md`、`PACING.md`、`ABROAD_INTEGRATION.md`、`TAIWAN_BIBLE.md`、`ABROAD_BIBLE_A/B.md`。
+`AUDIO_API.md`、`PACING.md`、`DEMO.md`、`ABROAD_INTEGRATION.md`、`TAIWAN_BIBLE.md`、`ABROAD_BIBLE_A/B.md`。
 
 ## 2. 使用者的常設指示
 
@@ -53,6 +53,7 @@
 | 台灣資料與事件 | `src/data/taiwan/**`、`tests/taiwan/**` |
 | 境外劇本 | `src/data/abroad/**`、`src/campaign/abroad/**`、`src/ui/national/**`、`tests/abroad/**`、`tests/campaign-abroad/**` |
 | 疫調檔案 | `src/casefile/**` |
+| AI 展示模式 | `src/demo/**`、`src/ui/demo/**`、`styles/demo.css`、`tests/demo/**` |
 | 歷史、未明、幽靈疫情 | `src/campaign/{history,unknown,phantom}/**` |
 
 ## 6. 目前狀態與已知問題

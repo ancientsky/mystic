@@ -5,7 +5,7 @@ export const PROFILE_KEY = 'mystic.profile.v1';
 export const MAX_PROFILE_CHARS = 1024 * 1024;
 
 export function createProfile({ backend = defaultBackend() } = {}) {
-  let data = {};
+  let data = {}; let held = 0;
   const listeners = new Set();
   try {
     const raw = backend.getItem(PROFILE_KEY);
@@ -19,7 +19,7 @@ export function createProfile({ backend = defaultBackend() } = {}) {
     if (text.length > MAX_PROFILE_CHARS) throw new RangeError('profile exceeds 1 MB');
     data = JSON.parse(text);
     let persisted = true;
-    try { backend.setItem(PROFILE_KEY, text); } catch { persisted = false; }
+    if (held) persisted = false; else try { backend.setItem(PROFILE_KEY, text); } catch { persisted = false; }
     for (const fn of [...listeners]) { try { fn(cloneJson(data)); } catch (e) { console.error(e); } }
     return persisted;
   };
@@ -40,7 +40,12 @@ export function createProfile({ backend = defaultBackend() } = {}) {
       if (typeof patch === 'function') { const draft = cloneJson(data); return commit(patch(draft) ?? draft); }
       return commit(safeMerge(data, assertPlainJson(patch)));
     },
-    reset() { data = {}; try { backend.removeItem(PROFILE_KEY); } catch { /* ignore */ } for (const fn of [...listeners]) fn({}); },
+    reset() { data = {}; if (!held) try { backend.removeItem(PROFILE_KEY); } catch { /* ignore */ } for (const fn of [...listeners]) fn({}); },
+    /** Demo mode: until the returned function is called nothing is written to storage, and then everything is as it was before. */
+    hold() {
+      const before = cloneJson(data); held++; let open = true;
+      return () => { if (!open) return; open = false; held--; data = before; for (const fn of [...listeners]) { try { fn(cloneJson(data)); } catch (e) { console.error(e); } } };
+    },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
 }
