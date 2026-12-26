@@ -12,6 +12,7 @@ import { registerCampaign, getCampaign, listCampaigns, onCampaignRegistered } fr
 export const CAMPAIGN_MODULES = [
   () => import('./taiwan/register.js'),
   () => import('./history/register.js'),
+  () => import('./abroad/register.js'),
 ];
 
 registerCampaign({ id: 'global', order: 10, status: 'ready', plain: true, accent: 'cyan', glyph: 'globe', metaKey: 'campaign.global.meta', create: async () => null });

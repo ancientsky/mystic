@@ -1,11 +1,13 @@
 // Command desks of a national campaign: the engine's national actions and the Taiwan pack's own, grouped the way a
 // command centre is organised. Cards are generated from sim.listActions(); every order goes through app.game.act()
 // (confirmation, receipt, sound) exactly like the built-in desks.
-import { h, T, t, icon, costChips, reasonText, setKids, sig, fmtNum } from '../hud/util.js';
+import { h, T, t as t0, icon, costChips, reasonText, setKids, sig, fmtNum } from '../hud/util.js';
+import { word } from './words.js';
 import { tl } from '../../i18n/index.js';
 import { uiSound } from '../kit/sound.js';
 import { hasKey } from '../../i18n/index.js';
 
+const t = (key, params) => t0(word(key), params);            // wording overrides of a non-Taiwan game (words.js)
 /** Three desks; each tab lists the sim action categories it shows. */
 export const DESK_DEFS = [
   { id: 'nat-command', icon: 'flag', tabs: [
@@ -15,7 +17,7 @@ export const DESK_DEFS = [
     { id: 'border', cats: ['border'] }, { id: 'tracing', cats: ['tracing'] }, { id: 'surveillance', cats: ['surveillance'] }, { id: 'field', cats: ['field'] }] },
   { id: 'nat-care', icon: 'hospital', tabs: [
     { id: 'community', cats: ['community', 'npi'] }, { id: 'health', cats: ['health', 'medical'] }, { id: 'supply', cats: ['supply', 'supplies'] },
-    { id: 'vaccine', cats: ['vaccine', 'vaccines'] }, { id: 'research', cats: ['research'] }] },
+    { id: 'vaccine', cats: ['vaccine', 'vaccines'] }, { id: 'animal', cats: ['reservoir'], optional: true }, { id: 'research', cats: ['research'] }] },
 ];
 const KNOWN = new Set(DESK_DEFS.flatMap((d) => d.tabs.flatMap((x) => x.cats)));
 const FIXED = { tier: [0, 1, 2, 3].map((v) => ({ value: v, labelKey: `sim.nat.tier.${v}` })), alert: [0, 1, 2, 3, 4].map((v) => ({ value: v, labelKey: `sim.nat.alert.${v}` })),
@@ -30,7 +32,8 @@ export function createDesk(def, { model, stage }) {
 
 function DeskSheet(def, ctx, { model }) {
   const app = ctx.app; const sim = ctx.sim.api; const world = ctx.sim.world;
-  const homeNodes = world.countries.filter((c) => c.parent === 'TWN' || c.id === world.national?.home).sort((a, b) => b.pop - a.pop);
+  const homeId = world.national?.home || 'TWN';
+  const homeNodes = world.countries.filter((c) => c.parent === homeId || c.id === homeId).sort((a, b) => b.pop - a.pop);
   let tab = def.tabs[0].id; let lastSig = ''; const picked = new Map();          // action id → { param: value }
   const tabBar = h('div', { class: 'nd-tabs', role: 'tablist', 'aria-label': T(`national.desk.${def.id}`) });
   const list = h('div', { class: 'act-list nd-list', role: 'tabpanel' });
@@ -50,8 +53,8 @@ function DeskSheet(def, ctx, { model }) {
     if (o.labelKey && hasKey(o.labelKey)) return t(o.labelKey, o.params || undefined);
     return o.name ? tl(o.name) : String(o.value);
   };
-  const nameOf = (d) => (d.nameKey && hasKey(d.nameKey) ? t(d.nameKey) : d.name ? tl(d.name) : d.id);
-  const descOf = (d) => (d.descKey && hasKey(d.descKey) ? t(d.descKey) : d.desc ? tl(d.desc) : '');
+  const nameOf = (d) => (d.nameKey && hasKey(word(d.nameKey)) ? t(d.nameKey) : d.name ? tl(d.name) : d.id);
+  const descOf = (d) => (d.descKey && hasKey(word(d.descKey)) ? t(d.descKey) : d.desc ? tl(d.desc) : '');
   /** Receipts and the log want an i18n key: pack actions get the keys registered with the campaign. */
   const withKeys = (d) => (d.nameKey ? d : { ...d, nameKey: model.actionName ? model.actionName(d.id) : 'hud.act.order', descKey: model.actionDesc ? model.actionDesc(d.id) : undefined });
 
@@ -156,7 +159,7 @@ function DeskSheet(def, ctx, { model }) {
     if (!force && s === lastSig) return;
     lastSig = s;
     const focusKey = el.contains(document.activeElement) ? document.activeElement.dataset.akey : null;
-    setKids(tabBar, ...def.tabs.map((x) => h('button', { type: 'button', role: 'tab', class: ['nd-tab', x.id === tab && 'is-on'], 'aria-selected': String(x.id === tab), dataset: { akey: `tab|${x.id}`, tab: x.id }, on: { click: () => { uiSound('ui.click'); tab = x.id; draw(true); } } }, T(`national.tab.${x.id}`))));
+    setKids(tabBar, ...def.tabs.filter((x) => !x.optional || x.id === tab || listFor(x).length).map((x) => h('button', { type: 'button', role: 'tab', class: ['nd-tab', x.id === tab && 'is-on'], 'aria-selected': String(x.id === tab), dataset: { akey: `tab|${x.id}`, tab: x.id }, on: { click: () => { uiSound('ui.click'); tab = x.id; draw(true); } } }, T(`national.tab.${x.id}`))));
     const extra = [];
     if (tabDef.id === 'research') extra.push(h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); ctx.hud.openPanel('tech'); } } }, icon('flask'), h('span', null, T('hud.tech.openHint'))));
     if (tabDef.id === 'field') extra.push(h('button', { type: 'button', class: 'sheet-link', on: { click: () => { uiSound('ui.click'); ctx.hud.openPanel('teams'); } } }, icon('users'), h('span', null, T('hud.teams.openHint'))));

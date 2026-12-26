@@ -88,6 +88,7 @@ export const NATIONAL_STRINGS = tables({
   'national.tab.health': ['醫療量能', 'Health system', '医療体制'],
   'national.tab.supply': ['物資', 'Supplies', '物資'],
   'national.tab.vaccine': ['疫苗', 'Vaccines', 'ワクチン'],
+  'national.tab.animal': ['動物端', 'Animal side', '動物側'],
   'national.tab.research': ['研發', 'Research', '研究開発'],
   'national.desk.scope': ['適用範圍', 'Applies to', '適用範囲'],
   'national.desk.scope.home': ['全國', 'Nationwide', '全国'],

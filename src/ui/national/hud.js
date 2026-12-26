@@ -1,15 +1,17 @@
 // HUD parts of the national campaigns (Taiwan Command, Taiwan history replays): command status, county hot list,
 // county / national context, and the top-bar meters. Everything reads the fog-of-war view (view.national).
-import { h, T, t, tl, icon, setKids, sig, fmtNum, fmtPct, big } from '../hud/util.js';
+import { h, T, t as t0, tl, icon, setKids, sig, fmtNum, fmtPct, big } from '../hud/util.js';
+import { word, setWords } from './words.js';
 import { hasKey } from '../../i18n/index.js';
 import { uiSound } from '../kit/sound.js';
 import { DESK_DEFS, createDesk } from './desks.js';
 
 const BUILT_IN_DESKS = ['surveillance', 'field', 'npi', 'health', 'research', 'comms', 'governance'];
 const METER_ICON = { ly: 'scales', local: 'users', intl: 'globe', supply: 'layers', data: 'chart', burn: 'thermometer', priv: 'lock' };
+const t = (key, params) => t0(word(key), params);            // wording overrides of a non-Taiwan game (words.js)
 const pct = (x) => fmtPct(x, 0);
 const tri = (v) => (v && typeof v === 'object' ? tl(v) : v ? t(v) : '');
-const keyOr = (key, fallback) => (hasKey(key) ? t(key) : fallback);
+const keyOr = (key, fallback) => (hasKey(word(key)) ? t(key) : fallback);
 
 function meter(id, icon0, labelKey, read, good = 'high') {
   let prev = null; let prevDay = null; let d = 0;
@@ -29,6 +31,19 @@ const natMeter = (view, id) => view.national?.meters?.find((m) => m.id === id);
 /** HUD extension for a national campaign. kind: 'taiwan' | 'history'. */
 export function nationalHud({ model, stage }) {
   const m = (id, good) => meter(id, METER_ICON[id], `national.meter.${id}`, (v) => natMeter(v, id)?.value, good);
+  setWords(model.words || null);
+  // a pack's own gauges (abroad): [{ id, labelKey, good }]
+  const packMeters = Array.isArray(model.topbar) ? model.topbar.map((x) => ({ ...meter(x.id, METER_ICON[x.id] || 'chart', x.labelKey, (v) => natMeter(v, x.id)?.value, x.good === 'low' ? 'low' : 'high'), tipKey: undefined })) : null;
+  if (packMeters) return {
+    situation: false, objectives: false, context: false, saved: false, hiddenDesks: BUILT_IN_DESKS,
+    dockDesks: DESK_DEFS.map((d) => createDesk(d, { model, stage })),
+    topbarMeters: [meter('trust', 'heart', 'national.meter.trust', (v) => (v.national?.totals?.trust ?? 0) * 100), ...packMeters.slice(0, 4)],
+    widgets: [
+      { id: 'nat-status', slot: 'left-top', create: (ctx) => StatusWidget(ctx, { model, stage }) },
+      { id: 'nat-hot', slot: 'left-bottom', create: (ctx) => HotList(ctx, { model, stage }) },
+      { id: 'nat-county', slot: 'right-top', create: (ctx) => ContextPanel(ctx, { model, stage }) },
+    ],
+  };
   return {
     situation: false, objectives: false, context: false, saved: false,
     hiddenDesks: BUILT_IN_DESKS,
@@ -50,6 +65,7 @@ const kv = (k, v, tone) => h('div', { class: 'kv' }, h('span', { class: 'kv-k' }
 const num5 = (label, value, tone, tip) => h('div', { class: ['nat-num', tone && `is-${tone}`], title: tip || undefined }, h('b', { class: 'num' }, value), h('span', null, label));
 
 function headOf(model) {
+  if (typeof model.head === 'function') { const x = model.head(); return { kicker: t(x.kickerKey, x.params), title: tl(x.title), sub: tl(x.sub) }; }
   if (model.kind === 'history') { const c = model.campaign; return { kicker: t('history.hud.kicker', { year: c.era.year }), title: tl(c.title), sub: tl(c.era.label) }; }
   return { kicker: t('taiwan.hud.kicker'), title: tl(model.scenario.title), sub: model.posting === 'central' ? t('taiwan.posting.central') : tri(model.profile?.name) || t('taiwan.posting.central') };
 }
@@ -60,17 +76,18 @@ function chapterRows(model, view) {
 }
 
 function StatusWidget(ctx, { model, stage }) {
-  const el = h('section', { class: 'panel nat-status', dataset: { hud: 'nat-status' }, 'aria-label': T('national.status.label') });
+  const el = h('section', { class: 'panel nat-status', dataset: { hud: 'nat-status' }, 'aria-label': T(word('national.status.label')) });
   let last = '';
   function update(view) {
     stage?.sync(view);                               // right after the game's own render binding (see stage.js)
     const n = view?.national; if (!n) return;
-    const tt = n.totals; const objs = model.kind === 'taiwan' ? model.objectives(view) : [];
-    const s = sig(view.day, n.phase, n.alert.level, n.alert.suggested, n.briefing.dueIn, tt.newCases7, tt.rt?.toFixed(2), tt.importedCaught7, tt.hospLoad?.toFixed(2), n.tracing.untracedShare?.toFixed(2), objs.map((o) => o.status).join(''), model.state.choices?.length, model.state.cf.done.length);
+    const tt = n.totals; const objs = model.kind !== 'history' && model.objectives ? model.objectives(view) : [];
+    const s = sig(view.day, n.phase, model.state.act, n.alert.level, n.alert.suggested, n.briefing.dueIn, tt.newCases7, tt.rt?.toFixed(2), tt.importedCaught7, tt.hospLoad?.toFixed(2), n.tracing.untracedShare?.toFixed(2), objs.map((o) => o.status).join(''), model.state.choices?.length, model.state.cf.done.length);
     if (s === last) return; last = s;
     const head = headOf(model);
     const due = n.briefing.dueIn;
-    const phaseName = model.kind === 'taiwan' && model.phases?.[n.phase]?.name ? tl(model.phases[n.phase].name) : keyOr(`sim.nat.phase.${n.phase}`, String(n.phaseId || ''));
+    const pn = typeof model.phaseName === 'function' ? model.phaseName(view) : null;
+    const phaseName = pn ? `${t(pn.key, { n: pn.n })} · ${tl(pn.title)}` : model.kind === 'taiwan' && model.phases?.[n.phase]?.name ? tl(model.phases[n.phase].name) : keyOr(`sim.nat.phase.${n.phase}`, String(n.phaseId || ''));
     const alertTone = n.alert.level >= 3 ? 'red' : n.alert.level >= 2 ? 'amber' : 'cyan';
     const open = (desk) => () => { uiSound('ui.click'); ctx.hud.openPanel(`dock:${desk}`); };
     setKids(el,
@@ -88,7 +105,7 @@ function StatusWidget(ctx, { model, stage }) {
         num5(t('national.num.imported'), big(tt.importedCaught7 || 0)),
         num5(t('national.num.hosp'), pct(tt.hospLoad || 0), tt.hospLoad > 0.9 ? 'red' : tt.hospLoad > 0.6 ? 'amber' : null),
         num5(t('national.num.untraced'), pct(n.tracing.untracedShare || 0), n.tracing.untracedShare > 0.3 ? 'red' : n.tracing.untracedShare > 0.1 ? 'amber' : null)),
-      model.kind === 'taiwan' && objs.length ? h('ul', { class: 'nat-objs', 'aria-label': t('national.status.objectives') }, objs.map((o) => h('li', { class: 'nat-obj', dataset: { status: o.status } }, icon(o.status === 'done' ? 'check' : o.status === 'failed' ? 'close' : 'target'), h('span', null, tl(o.text)), h('span', { class: 'nat-obj-s' }, t(`national.obj.${o.status}`))))) : null,
+      objs.length ? h('ul', { class: 'nat-objs', 'aria-label': t('national.status.objectives') }, objs.map((o) => h('li', { class: 'nat-obj', dataset: { status: o.status } }, icon(o.status === 'done' ? 'check' : o.status === 'failed' ? 'close' : 'target'), h('span', null, tl(o.text)), h('span', { class: 'nat-obj-s' }, t(`national.obj.${o.status}`))))) : null,
       model.kind === 'history' ? h('div', { class: 'kvs nat-chapters' }, chapterRows(model, view)) : null);
   }
   return { el, update, destroy() {} };
@@ -114,7 +131,7 @@ function ChapterWidget(ctx, { model }) {
 function HotList(ctx, { model, stage }) {
   const app = ctx.app; const world = ctx.sim.world;
   const list = h('div', { class: 'nat-hot-list', role: 'list' });
-  const el = h('section', { class: 'panel nat-hot', dataset: { hud: 'nat-hot' } }, h('header', { class: 'nat-hot-head' }, h('h3', { class: 'kicker' }, T('national.hot.title')), h('span', { class: 'nat-hot-note' }, T('national.hot.note'))), list);
+  const el = h('section', { class: 'panel nat-hot', dataset: { hud: 'nat-hot' } }, h('header', { class: 'nat-hot-head' }, h('h3', { class: 'kicker' }, T(word('national.hot.title'))), h('span', { class: 'nat-hot-note' }, T(word('national.hot.note')))), list);
   let last = '';
   function update(view) {
     const n = view?.national; if (!n) return;
@@ -130,7 +147,7 @@ function HotList(ctx, { model, stage }) {
         on: { click: () => { uiSound('ui.click'); app.game.select(c.id); stage?.focusNode(c.id); } } },
       bar, h('span', { class: 'nat-hot-name' }, tl(world.countries[c.ci].name)), h('span', { class: 'nat-hot-alert', title: keyOr(`sim.nat.alert.${c.alertInForce}`, '') }, `L${c.alertInForce}`),
       h('span', { class: 'nat-hot-val num' }, t('national.hot.week', { n: big(c.newCases7) })), h('span', { class: ['nat-hot-hosp num', c.hospLoad > 0.9 ? 'nat-red' : c.hospLoad > 0.6 ? 'nat-amber' : null] }, pct(c.hospLoad)));
-    }) : h('p', { class: 'hud-empty' }, T('national.hot.none')));
+    }) : h('p', { class: 'hud-empty' }, T(word('national.hot.none'))));
     if (keep) list.querySelector(`[data-county="${CSS.escape(keep)}"]`)?.focus({ preventScroll: true });
   }
   return { el, update, destroy() {} };

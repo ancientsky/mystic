@@ -1,0 +1,50 @@
+// Light scenes for the United Kingdom scenarios. The joke is on queues, tea, weather, meeting etiquette, biscuits and
+// the national gift for understatement. Never on patients, the dead, communities, accents, nations or faiths; no real
+// persons, parties or companies.
+import { pack, C } from '../shared-b.js';
+
+const { light, tick } = pack('uk');
+
+export const UK_LIGHT_EVENTS = [
+  light('queue', { speaker: 'desk' },
+    ['隊伍', 'The queue', '行列'],
+    ['接種站外面排了兩百個人。沒有欄杆，沒有地貼，沒有工作人員。隊伍筆直，間距平均，轉角處還自動讓出了人行道。有人插隊，全隊沒有人說話，只是同時輕輕嘆了一口氣。那個人自己走到了最後面。', 'Two hundred people are queuing outside the vaccination centre. There are no barriers, no floor markings and no staff. The line is straight, evenly spaced, and has of its own accord left the pavement clear at the corner. Somebody pushes in. Nobody says a word. The whole queue sighs, very quietly, at once. The person walks to the back unprompted.', '接種会場の外に、二百人が並んでいます。柵も、床の印も、係員もありません。列はまっすぐで、間隔はそろい、角では自然に歩道が空けられています。誰かが割り込みました。誰も何も言いません。列の全員が、同時に、ごく小さくため息をつきました。その人は、自分から最後尾へ歩いていきました。'],
+    [C('note', ['記下來：全國最有效的執法機制是一聲嘆氣', 'Make a note: the most effective enforcement mechanism in the country is a sigh', '記録する。国内で最も有効な執行の仕組みは、ため息である'], ['行為科學小組要求提供嘆氣的分貝數', 'The behavioural science group asks for the sigh in decibels', '行動科学の班が、ため息のデシベル値を求めてきました'], 'data+2 conf+.01'),
+      C('join', ['你也去排', 'Join the queue yourself', '自分も並ぶ'], ['前面的人轉過頭說：「天氣不錯。」外面在下雨', 'The person in front turns and says, "Nice day." It is raining', '前の人が振り向いて言いました。「いい天気ですね」。外は雨です'], 'burn-2 trust+.01')]),
+  light('tea', { speaker: 'desk' },
+    ['業務持續計畫', 'Business continuity', '事業継続計画'],
+    ['事件管理中心的熱水壺壞了。備用發電機正常，備援伺服器正常，衛星電話正常。可是沒有熱水壺。值班主管翻開業務持續計畫，發現第四十七頁有一條：「關鍵設備：熱水壺（兩台）」。第二台在哪裡，沒有人知道。', 'The kettle in the incident coordination centre has broken. The standby generator works, the backup servers work, and so does the satellite telephone. There is no kettle. The duty manager opens the business continuity plan and finds on page forty-seven: "Critical equipment: kettle (two)". Nobody knows where the second is.', '事案調整センターの電気ケトルが壊れました。非常用の発電機は正常、予備のサーバーも正常、衛星電話も正常です。しかしケトルがありません。当直の責任者が事業継続計画を開くと、四十七頁にこうありました。「重要設備：電気ケトル（二台）」。二台目がどこにあるのかは、誰も知りません。'],
+    [C('buy', ['派人去買，列為緊急採購', 'Send somebody to buy one as an emergency procurement', '緊急調達として、買いに行かせる'], ['採購單的理由欄寫著「士氣」。財務核准了，沒有任何疑問', 'The reason given on the order is "Morale". Finance approves it without a single query', '発注書の理由欄には「士気」とあります。経理は、何も尋ねずに承認しました'], 'burn-4 coord+2'),
+      C('search', ['先找第二台', 'Look for the second kettle first', 'まず二台目を探す'], ['找到了，在災難復原櫃裡，包裝還沒拆，上面貼著「請勿使用」', 'It turns up in the disaster recovery cupboard, still boxed, labelled "Do not use"', '見つかりました。災害復旧用の戸棚の中に、箱に入ったまま、「使用禁止」の札を付けて'], 'burn-3 conf+.01')]),
+  light('weather', { speaker: 'desk' },
+    ['不算太壞', 'Not too bad', 'そう悪くない'],
+    ['新來的國際同事問資深流行病學家，目前的情況如何。他說：「不算太壞。」她鬆了一口氣。旁邊的人後來向她解釋：他說「不算太壞」，意思是很好；他說「有點麻煩」，意思是災難；他如果說「相當有意思」，請立刻離開這棟樓。', 'A new colleague from abroad asks the senior epidemiologist how things stand. "Not too bad," he says, and she is relieved. Somebody later explains. When he says "not too bad" he means excellent. When he says "a bit of a bother" he means catastrophe. And should he ever say "rather interesting", leave the building at once.', '海外から来た新しい同僚が、古参の疫学担当に状況を尋ねます。「そう悪くない」と彼は答え、彼女は安心しました。後で、隣の人が説明します。彼が「そう悪くない」と言うのは、とても良いという意味。「ちょっと厄介だ」は、大惨事という意味。もし「なかなか興味深い」と言ったら、すぐにこの建物を出てください。'],
+    [C('glossary', ['請她做一張對照表', 'Ask her to draw up a glossary', '対照表を作ってもらう'], ['對照表後來被放進新人手冊，章名是「相當有用」', 'The glossary goes into the induction pack, in a chapter called "Quite useful"', '対照表は新人向けの手引きに収められました。章の題は「なかなか役に立つ」です'], 'coord+3 data+1'),
+      C('ask', ['直接問他今天到底怎麼樣', 'Ask him outright how today really is', '今日は本当のところどうなのか、直接尋ねる'], ['他想了一下，說：「嗯，可以更好。」沒有人知道這是哪一級', 'He considers, and says, "Well. Could be better." Nobody knows what grade that is', '彼は少し考えて言いました。「まあ、もっと良くてもいい」。それがどの段階なのかは、誰にも分かりません'], 'burn-2 conf+.01')]),
+  light('biscuits', { speaker: 'desk' },
+    ['餅乾的治理', 'The governance of biscuits', 'ビスケットの統治'],
+    ['跨機關會議開到第三個小時，有人打開了一盒餅乾。盒子裡有巧克力的、有夾心的，也有那種很樸素的。巧克力的在第一輪就沒了。盒子繞了三圈，樸素的那種一片都沒有少。主席宣布休息，原因沒有寫進紀錄。', 'In the third hour of the cross-agency meeting somebody opens a tin of biscuits. There are chocolate ones, cream-filled ones and the very plain kind. The chocolate ones are gone in the first round. The tin goes round three times and not one of the plain kind is taken. The chair calls a break, for reasons not minuted.', '機関合同の会議が三時間目に入ったころ、誰かがビスケットの缶を開けました。チョコレートのもの、クリームを挟んだもの、そしてごく素朴なもの。チョコレートのものは、一巡目でなくなりました。缶は三周しましたが、素朴なものは一枚も減っていません。議長は休憩を宣言しました。理由は議事録に残っていません。'],
+    [C('fair', ['提議下次按人數平均分配種類', 'Propose that next time each kind is shared equally by headcount', '次回は、種類ごとに人数で等分することを提案する'], ['提案交給了工作小組。小組預計春天提出報告', 'The proposal is referred to a working group, which expects to report in the spring', '提案は作業部会に付託されました。部会は、春に報告を出す見込みです'], 'coord+2 burn-2'),
+      C('plain', ['拿一片樸素的', 'Take a plain one', '素朴なものを一枚取る'], ['全場看著你，帶著一點敬意。配茶其實不錯', 'The room regards you with a certain respect. It is not bad dunked', '部屋じゅうが、ある種の敬意をもってあなたを見ています。紅茶に浸すと、悪くありません'], 'burn-2 trust+.01')]),
+  light('sorry', { speaker: 'desk' },
+    ['對不起', 'Sorry', 'すみません'],
+    ['走廊很窄。兩位同事迎面走來，各自往左閃，又各自往右閃，然後同時說「對不起」。接著為了誰該先過又互相說了一次。行為科學小組的觀察員在筆記本上寫：四次道歉，零次過失，全程十一秒。', 'The corridor is narrow. Two colleagues meet, each steps left, each steps right, and both say "Sorry" at once. They then say it again over who should go first. The behavioural science group\'s observer writes in her notebook: four apologies, no offence committed, eleven seconds in all.', '廊下は狭く、二人の同僚が向かい合わせになりました。それぞれ左によけ、それぞれ右によけ、同時に「すみません」と言いました。続いて、どちらが先に通るかをめぐって、もう一度言い合いました。行動科学の班の観察者は、手帳に書きました。謝罪四回、過失ゼロ、所要十一秒。'],
+    [C('widen', ['把走廊列入設施改善清單', 'Put the corridor on the estates improvement list', '廊下を、施設改善の一覧に加える'], ['清單上它排第兩百零三項，前一項是熱水壺', 'It is item two hundred and three. Item two hundred and two is the kettle', '一覧の二百三番目になりました。その一つ前は、電気ケトルです'], 'coord+1 burn-1'),
+      C('sorry', ['你經過時也說一聲對不起', 'Say sorry yourself as you pass', '通りすがりに、自分も「すみません」と言う'], ['他們兩位又各說了一次', 'Each of them says it once more', '二人は、もう一度ずつ言いました'], 'burn-2 conf+.01')]),
+  light('umbrella', { speaker: 'desk' },
+    ['四季', 'Four seasons', '四季'],
+    ['戶外採檢站的排班表有一欄叫「天氣」。今天早上九點是晴天，十點下雨，十一點出太陽還颳風，中午下了三分鐘冰雹。志工們沒有人抬頭看。有位女士從包包裡依序拿出太陽眼鏡、雨傘與一條圍巾，全程沒有中斷談話。', 'The rota at the outdoor swabbing station has a column headed "Weather". This morning it was fine at nine, raining at ten, sunny and windy at eleven, and at noon there were three minutes of hail. None of the volunteers looked up. One lady took from her bag, in turn, sunglasses, an umbrella and a scarf, without once breaking off her conversation.', '屋外の検体採取所の勤務表には、「天気」という欄があります。今朝は九時に晴れ、十時に雨、十一時は日が差して風が吹き、正午には三分間ひょうが降りました。ボランティアは、誰も空を見上げません。ある女性は、かばんからサングラス、傘、襟巻きを順に取り出しました。その間、一度も話を途切れさせずに。'],
+    [C('column', ['把「天氣」那一欄改成「全部」', 'Change the "Weather" column to read "All of it"', '「天気」の欄を、「全部」に書き換える'], ['沒有人提出異議', 'Nobody objects', '異議は出ませんでした'], 'data+1 burn-2'),
+      C('tent', ['申請一頂比較大的帳篷', 'Apply for a larger tent', '大きめのテントを申請する'], ['帳篷在七月送到，那天是今年唯一沒有下雨的一天', 'The tent arrives in July, on the one day this year it does not rain', 'テントは七月に届きました。今年ただ一日、雨の降らなかった日に'], 'coord+2 burn-1')]),
+  light('reply_all', { speaker: 'desk' },
+    ['全部回覆', 'Reply all', '全員に返信'],
+    ['有人把茶水間冰箱的清理通知寄給了全機關的四千人。接下來一小時，有九十個人按了全部回覆，請大家不要按全部回覆。事件管理團隊為此開了案，嚴重度列為「有點麻煩」。', 'Somebody has sent the notice about clearing out the pantry fridge to all four thousand staff. Over the next hour ninety people reply to all, asking everybody not to reply to all. The incident team opens a case and grades its severity "a bit of a bother".', '誰かが、給湯室の冷蔵庫の片づけの知らせを、全職員四千人に送りました。その後の一時間で、九十人が「全員に返信」を押し、「全員に返信」を押さないでほしいと呼びかけました。事案対応のチームはこれを案件として受け付け、重大度を「ちょっと厄介」としました。'],
+    [C('wait', ['什麼都不做，等它自己平息', 'Do nothing and let it burn out', '何もせず、自然に収まるのを待つ'], ['它在下午三點平息。這是你今年看過最漂亮的流行曲線', 'It burns out at three. It is the neatest epidemic curve you have seen all year', '午後三時に収まりました。今年見た中で、最もきれいな流行曲線です'], 'data+2 conf+.01'),
+      C('teach', ['把它當成教材：一個有明確指標病例的點源群聚', 'Use it for teaching: a point-source cluster with a clear index case', '教材にする。指標症例のはっきりした、単一曝露の集団発生として'], ['新人訓練的出席率創了紀錄。冰箱還是沒有人清', 'Attendance at induction sets a record. Nobody has cleared out the fridge', '新人研修の出席率は、過去最高でした。冷蔵庫は、まだ誰も片づけていません'], 'coord+2 burn-2')]),
+  light('village_fete', { speaker: 'desk' },
+    ['蛋糕比賽', 'The cake competition', 'ケーキの品評会'],
+    ['你去村子裡辦說明會，剛好碰上夏季園遊會。主辦人發現你是「從衛生單位來的」，立刻請你當蛋糕比賽的評審，理由是你最中立。參賽者有十四位，都住在同一條街上，而且都看著你。這是你這個月面對過最困難的決定。', 'You have come to the village for a public meeting and find the summer fête in progress. On learning that you are "from the health people", the organiser at once asks you to judge the cake competition, as the most neutral person present. There are fourteen entrants, all from one street, all watching you. It is the hardest decision you have faced this month.', '説明会のために村を訪れると、ちょうど夏祭りの日でした。あなたが「保健の人」だと知った主催者は、すぐにケーキの品評会の審査を頼んできました。最も中立だから、という理由です。出品者は十四人。全員が同じ通りに住み、全員があなたを見ています。今月向き合った中で、最も難しい判断です。'],
+    [C('judge', ['評', 'Judge it', '審査する'], ['你選了檸檬蛋糕。說明會上，第二名的那位坐在第一排，問了最尖銳的問題', 'You choose the lemon drizzle. At the public meeting the runner-up sits in the front row and asks the sharpest question', 'レモンケーキを選びました。説明会では、二位の人が最前列に座り、最も鋭い質問をしました'], 'local+3 burn-2'),
+      C('tie', ['宣布十四位並列第一', 'Declare a fourteen-way tie for first', '十四人全員を同率一位とする'], ['全村一致認為這是懦弱的表現，然後請你喝茶', 'The village is agreed that this was cowardice, and gives you tea', '村じゅうが、これは臆病だという見方で一致し、それから紅茶をふるまってくれました'], 'local+2 trust+.01')]),
+  tick(['辦公室消息', 'Office notice', '庁内のお知らせ'], ['熱水壺已修復。', 'The kettle has been repaired.', '電気ケトルは修理されました。']),
+];

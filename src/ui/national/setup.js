@@ -13,7 +13,7 @@ const host = () => document.getElementById('ui-root') || document.body;
 const stars = (n) => h('span', { class: 'ns-stars', 'aria-label': t('national.setup.difficulty', { n }) }, Array.from({ length: 5 }, (_, i) => h('i', { class: i < n ? 'is-on' : null, 'aria-hidden': 'true' })));
 
 /** A full-screen setup layer with a header, a body that redraws, and Escape = back. */
-function Layer({ kind, onBack }) {
+export function Layer({ kind, onBack }) {
   const scope = createScope();
   const kicker = h('div', { class: 'kicker ns-kicker' }); const title = h('h1', { class: 'ns-title' }); const lead = h('p', { class: 'ns-lead' });
   const back = Button({ label: T('ui.back'), icon: 'chevronLeft', variant: 'ghost', onClick: () => onBack(), attrs: { 'data-setup': 'back' } });

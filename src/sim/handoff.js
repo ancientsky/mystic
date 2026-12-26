@@ -252,7 +252,7 @@ export function seedWorldFrom(h, core, world, isHome) {
     const E = Math.floor(e * f), I = Math.floor(inf * f), H = Math.floor(hosp * f), R = Math.floor(rec * f), D = Math.floor(dead * f), V = Math.floor(vax * f);
     core.S[i] -= E + I + H + R + D + V;
     core.E[0][i] += E; core.I[0][i] += I; core.H[i] += H; core.R[i] += R; core.D[i] += D; core.V[i] += V; core.vax.doses[i] += V;
-    const c = Math.max(cum * f, E + I + H + R + D); core.cum[i] += c; core.C[0][i] += c; core.strains[0].tot += c;
+    const c = Math.max(Math.floor(cum * f), E + I + H + R + D); core.cum[i] += c; core.C[0][i] += c; core.strains[0].tot += c;
     core.rc[i] += Math.min(rc, c); core.rd[i] += Math.min(rd, D); core.r7[i] = r7; core.r21[i] = r7; core.d7[i] = d7; core.t7[i] = t7;
     if (rc > 0) core.det[i] = 0;
   }

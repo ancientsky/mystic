@@ -11,6 +11,7 @@ import { uiSound } from '../kit/sound.js';
 import { LineChart } from '../kit/chart.js';
 import { tl, t, fmtNum, fmtPct, fmtCompact, hasKey } from '../../i18n/index.js';
 import { paragraphs } from '../campaign/present.js';
+import { AbroadPage } from './abroad-page.js';
 
 const host = () => document.getElementById('ui-root') || document.body;
 const eggShelf = (m) => { const ids = (m.eggs || []).filter(hasEggArt); return ids.length ? h('div', { class: 'db-eggs', dataset: { debrief: 'eggs' } }, h('span', { class: 'db-eggs-label' }, T('taiwan.debrief.eggs')), ids.map((id) => h('span', { class: 'egg-item', dataset: { egg: id.slice(7) } }, eggSvg(id, 34)))) : null; };
@@ -35,6 +36,7 @@ const caseRows = (cases) => (cases.length ? h('ul', { class: 'nd-rows' }, cases.
 
 // ------------------------------------------------------------------ Taiwan Command
 const TAIWAN = {
+  abroad: (m) => AbroadPage(m.abroad, m),
   ending: (m) => h('div', { class: 'db-page db-ending' }, h('div', { class: 'db-kicker' }, T('taiwan.debrief.kicker', { day: m.days })), m.meme ? h('div', { class: 'db-noncanon', dataset: { debrief: 'noncanon' } }, h('b', null, T('taiwan.meme.badge')), m.memeDesc ? h('span', null, txt(m.memeDesc)) : null) : null, h('h1', { class: 'db-title' }, txt(m.title)), h('div', { class: 'db-rule', 'aria-hidden': 'true' }), prose(m.text), eggShelf(m),
     h('p', { class: 'nd-sub' }, `${txt(m.scenarioTitle)} · ${m.postingName ? txt(m.postingName) : t('taiwan.posting.central')}`)),
   record: (m) => {
@@ -113,7 +115,7 @@ const HISTORY = {
 /** showNationalDebrief(app, model, { replay }) — replay: options for "run it again" ({ id, options }). */
 export function showNationalDebrief(app, model, { replay } = {}) {
   return new Promise((resolve) => {
-    const pages = model.kind === 'history' ? ['ending', 'versus', 'choices', 'sources', 'next'] : ['ending', 'record', 'course', 'people', ...(model.history ? ['real'] : []), 'next'];
+    const pages = model.kind === 'history' ? ['ending', 'versus', 'choices', 'sources', 'next'] : ['ending', ...(model.abroad ? ['abroad'] : []), 'record', 'course', 'people', ...(model.history ? ['real'] : []), 'next'];
     const P = model.kind === 'history' ? HISTORY : TAIWAN;
     let i = 0; let done = false;
     const body = h('div', { class: 'db-body' });
@@ -125,10 +127,11 @@ export function showNationalDebrief(app, model, { replay } = {}) {
     // shared ending pacing (styles/campaign-film.css): any click or key lets the player skip ahead
     const settle = () => layer.classList.add('is-settled'); layer.addEventListener('pointerdown', settle); layer.addEventListener('keydown', settle);
     const finish = (result) => { if (done) return; done = true; release(); offKey(); animate(layer, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).then(() => { layer.remove(); resolve(result); }); };
-    const last = () => h('div', { class: 'db-page db-unlocks' }, h('div', { class: 'db-kicker' }, T(`${model.kind}.debrief.next.kicker`)), h('h2', null, T(`${model.kind}.debrief.next.title`)), h('p', { class: 'db-logline' }, T(`${model.kind}.debrief.next.text`)),
+    const nk = model.nextKind || model.kind;
+    const last = () => h('div', { class: 'db-page db-unlocks' }, h('div', { class: 'db-kicker' }, T(`${nk}.debrief.next.kicker`)), h('h2', null, T(`${nk}.debrief.next.title`)), h('p', { class: 'db-logline' }, T(`${nk}.debrief.next.text`)),
       h('div', { class: 'db-replays' },
-        replay ? h('button', { type: 'button', class: 'db-replay is-fresh', dataset: { campaignAction: 'replay-same' }, on: { click: () => { uiSound('ui.click'); finish({ campaign: replay }); } } }, icon('refresh'), h('b', null, T('national.debrief.again')), h('span', null, T(`${model.kind}.debrief.again`))) : null,
-        h('button', { type: 'button', class: 'db-replay', dataset: { campaignAction: 'replay-other' }, on: { click: () => { uiSound('ui.click'); finish({ campaign: { id: model.campaignId, options: {} } }); } } }, icon(model.kind === 'history' ? 'book' : 'shield'), h('b', null, T('national.debrief.other')), h('span', null, T(`${model.kind}.debrief.other`)))),
+        replay ? h('button', { type: 'button', class: 'db-replay is-fresh', dataset: { campaignAction: 'replay-same' }, on: { click: () => { uiSound('ui.click'); finish({ campaign: replay }); } } }, icon('refresh'), h('b', null, T('national.debrief.again')), h('span', null, T(`${nk}.debrief.again`))) : null,
+        h('button', { type: 'button', class: 'db-replay', dataset: { campaignAction: 'replay-other' }, on: { click: () => { uiSound('ui.click'); finish({ campaign: { id: model.campaignId, options: {} } }); } } }, icon(model.kind === 'history' ? 'book' : 'shield'), h('b', null, T('national.debrief.other')), h('span', null, T(`${nk}.debrief.other`)))),
       h('div', { class: 'db-end' }, Button({ label: T('campaign.debrief.toTitle'), variant: 'secondary', icon: 'home', onClick: () => finish('title'), attrs: { 'data-campaign-action': 'debrief-title' } })));
     function go(n) {
       if (n >= pages.length) { finish('title'); return; }
