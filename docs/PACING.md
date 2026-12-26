@@ -68,6 +68,26 @@ lets go: the job on stage is given up, the next in the queue runs, the player's 
 screen late is waited for again (`late`). Seeing that warning is a bug report. `game.holds()` lists the reasons.
 A new kind of full-screen surface must be listed in `SURFACES` in `src/game/index.js`.
 
+## Time controls
+
+One state, `timeMode()` in `src/game/index.js`, drives the pause button, the speeds and the 「時間暫停」 chip:
+
+| mode | why | the button |
+|---|---|---|
+| `run` | time runs | pause |
+| `paused` | the player's own pause | go on |
+| `held` | a desk, a panel or target mode the player opened | go on: puts it away |
+| `wait` | a matter at the door (the gate) | go on: brings it in now |
+| `busy`, `ended` | a scene, a question, the end | greyed |
+
+"Go on" always ends with time running, never with a second, hidden pause. Picking a speed takes it back from the director
+and lets time run (except at the door). A hold keeps the part of the day already played. The thin bar under the buttons is
+that part of the day.
+
+Interval autosaves reuse the last thumbnail (`captureThumb({ fresh: false })`): a new picture draws a frame and reads it
+back from the graphics card, which was a hitch every seven game days. New ones are taken behind the opening, after a situation
+report, on a manual save and on leaving.
+
 ## Tools, in rotation
 
 1. **Suggestion**: the first of `nextSteps(view)` that was not the last one shown, as a card with a one-click jump

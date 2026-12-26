@@ -9,7 +9,7 @@ export const SECONDS_PER_DAY = 1.5;
  * `maxStepsPerUpdate` days is dropped, so a slow machine or a tab coming back from the background can never spiral.
  */
 export function createClock({ secondsPerDay = SECONDS_PER_DAY, maxStepsPerUpdate = 3, maxFrame = 0.25, onDay } = {}) {
-  let speed = 1; let acc = 0; let days = 0; let keep = false;
+  let speed = 1; let acc = 0; let days = 0; 
   const reasons = new Set();
   const listeners = new Set();
   const notify = () => { for (const fn of [...listeners]) fn(api.snapshot()); };
@@ -27,16 +27,15 @@ export function createClock({ secondsPerDay = SECONDS_PER_DAY, maxStepsPerUpdate
       return steps;
     },
     /** Fraction of the current day already elapsed, 0..1 (for smooth sun / transit interpolation). */
-    fraction: () => (reasons.size && !keep ? 0 : Math.min(acc, 0.999)),
+    fraction: () => Math.min(acc, 0.999),
     /** Restore the played part of the day from a save (hour-paced campaigns). */
     setFraction(f) { if (Number.isFinite(f)) acc = Math.min(0.999, Math.max(0, f)); },
-    /** Hour-paced campaigns: a pause keeps the part of the day already played instead of dropping it. */
-    keepFraction(on) { keep = !!on; },
     getSpeed: () => speed,
     setSpeed(n) { const v = SPEEDS.includes(n) ? n : 1; if (v !== speed) { speed = v; notify(); } return speed; },
     /** Step to the next / previous speed; returns the new speed. */
     nudge(dir) { const i = SPEEDS.indexOf(speed); return api.setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, i + (dir > 0 ? 1 : -1)))]); },
-    pause(reason = 'user') { const was = reasons.size; reasons.add(reason); if (!was) { if (!keep) acc = 0; notify(); } else if (reason === 'user') notify(); },
+    /** A hold keeps the part of the day already played: opening a desk or answering a question never costs game time. */
+    pause(reason = 'user') { if (reasons.has(reason)) return; reasons.add(reason); notify(); },
     resume(reason = 'user') { if (reasons.delete(reason)) notify(); },
     toggle(reason = 'user') { if (reasons.has(reason)) api.resume(reason); else api.pause(reason); return !reasons.has(reason); },
     isPaused: () => reasons.size > 0,
