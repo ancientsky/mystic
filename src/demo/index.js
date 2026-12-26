@@ -27,7 +27,7 @@ function createDemo(app, { program: first = 'global', pace: paceId = 'full', loo
   registerDemoStrings();
   const P = PACES[paceId] ?? PACES.full;
   let program = programById(first); let over = false; let paused = false; let yours = 0; let skip = false;
-  let memo = createMemo(); let lastOrder = 0; let casesTaken = 0; let caseNow = null; let filmFrom = 0; let filmId = null; let toured = 0; let speed = 0; let stuck = { sig: '', at: 0 };
+  let memo = createMemo(); let lastOrder = 0; let casesTaken = 0; let caseNow = null; let filmFrom = 0; let filmId = null; let toured = 0; let stuck = { sig: '', at: 0 };
   const release = [app.profile.hold(), app.storage.hold()]; const offs = [];
   app.profile.update((d) => { const m = d.meta ??= {}; m.flags = { ...m.flags, tutorial: 1 }; });   // the tutorial's prompts are for a player
   const now = () => performance.now() / 1000;
@@ -52,10 +52,10 @@ function createDemo(app, { program: first = 'global', pace: paceId = 'full', loo
   const say = (key, params, why, whyParams) => bar.now(T(key, params), why ? T(why, whyParams) : null);
 
   // ---- a person at the controls: any real press outside the strip. Scripted clicks are not trusted events.
-  const touch = (ev) => { if (!ev.isTrusted || over || paused || bar.el.contains(ev.target)) return; if (ev.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'F11', 'F5'].includes(ev.key)) return; yours = HANDBACK; hand.hide(); bar.yours(HANDBACK); };
+  const touch = (ev) => { if (!ev.isTrusted || over || paused || bar.el.contains(ev.target)) return; if (ev.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta', 'F11', 'F5'].includes(ev.key)) return; yours = HANDBACK; app.game?.resume?.('demo'); hand.hide(); bar.yours(HANDBACK); };
   for (const type of ['pointerdown', 'keydown', 'wheel']) { window.addEventListener(type, touch, { capture: true, passive: true }); offs.push(() => window.removeEventListener(type, touch, { capture: true })); }
   offs.push(app.bus.on('casefile:open', (c) => { caseNow = c; casesTaken++; }), app.bus.on('cine:start', ({ id }) => { filmId = id; filmFrom = now(); }),
-    app.bus.on('game:start', () => { speed = 0; lastOrder = now(); toured = 0; }));
+    app.bus.on('game:start', () => { lastOrder = now(); toured = 0; }));
   function takeBack() { yours = 0; app.game?.resume?.('user'); bar.running(); }
   function pause() { paused = true; app.game?.pause?.('demo'); bar.paused(); }
   function resume() { paused = false; app.game?.resume?.('demo'); takeBack(); }
@@ -145,7 +145,7 @@ function createDemo(app, { program: first = 'global', pace: paceId = 'full', loo
   }
 
   // ------------------------------------------------------------------ at the desk, time running
-  const tempo = (n) => { if (speed !== n) { speed = n; app.game.setSpeed(n); } };
+  const tempo = (n) => { if (app.game.getSpeed() !== n) app.game.setSpeed(n); };
   async function onDesk() {
     const game = app.game;
     if (game.ended()) { await wait(0.4); return; }
