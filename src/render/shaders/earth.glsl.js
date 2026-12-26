@@ -69,7 +69,7 @@ void main(){
   vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N) + vec3(1e-5, 0.0, 0.0));
   vec3 B = cross(N, T);
   float cosLat = max(sqrt(max(1.0 - N.y * N.y, 0.0)), 0.15);
-  float ndv = max(dot(N, V), 0.0);
+  float ndv = clamp(dot(N, V), 0.0, 1.0);                                          // rounding can pass 1 straight below the camera
 
   float ndl = dot(N, L);
   float day = smoothstep(-0.14, 0.24, ndl);
@@ -280,7 +280,7 @@ void main(){
   lit += skyCol * rimA * 0.1 * day;
   lit += vec3(0.07, 0.12, 0.26) * pow(rimA, 1.6) * nightK * 0.22 * uNightFill;        // moonlit limb
   lit = mix(lit, vec3(0.32, 0.52, 0.9) * (0.5 + 0.5 * diff), 0.05 * day);
-  float duskBand = exp(-pow((ndl - 0.03) / 0.085, 2.0));
+  float dusk1 = (ndl - 0.03) / 0.085, duskBand = exp(-dusk1 * dusk1);
   lit += vec3(1.0, 0.36, 0.12) * duskBand * 0.028 * (0.4 + cloudAbove);             // the sunset band along the terminator
 
   // --- graticule: an instrument overlay, all but invisible until a command moment raises it ---
@@ -366,7 +366,7 @@ void main(){
   // thick cores are bright on top and grey underneath; the side away from the sun falls into its own shadow
   float shade = (1.0 - 0.5 * occ * (0.4 + 0.6 * thick)) * mix(1.0, 0.88, thick * thick) + slope * thick;
   vec3 col = sunCol * (clamp(ndl * 0.9 + 0.22, 0.0, 1.0) * 0.86 * shade) + vec3(0.03, 0.045, 0.075) * (0.4 + 0.6 * day) + vec3(0.03, 0.045, 0.085) * (1.0 - day);
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
   col = mix(col, vec3(0.45, 0.62, 1.0) * (0.15 + 0.85 * day), rim * 0.45);          // haze swallows the deck toward the limb
   float alpha = a * uCloudOpacity * (0.34 + 0.66 * day) * (1.0 - 0.35 * rim);
   gl_FragColor = vec4(col, alpha);
@@ -407,7 +407,7 @@ void main(){
   float rayPhase = 0.75 * (1.0 + cosT * cosT);
   vec3 c = (cLo * lo * 0.34 + cMid * mid * 0.44 + cHi * hi * 0.12) * (day * 1.2 + 0.025) * mix(1.0, rayPhase, 0.35);
   // the sunset band: where the terminator meets the limb the low air burns orange under a blue cap
-  float band = exp(-pow((sunAmt - 0.02) / 0.16, 2.0));
+  float b1 = (sunAmt - 0.02) / 0.16, band = exp(-b1 * b1);
   c += dusk * band * (lo * 0.5 + mid * 0.22);
   // Mie: forward scattering — the air itself lights up around the sun as it nears the limb
   float mie = pow(max(cosT, 0.0), 8.0) * 0.5 + pow(max(cosT, 0.0), 64.0) * 2.2;
@@ -504,7 +504,7 @@ void main(){
   float mote = step(1.0 - 0.02 - 0.05 * b, seed) * step(0.35, h2(cell + floor(uTime * (2.0 + 5.0 * seed)) * 0.13));
   float a = b * edge * (streak * 0.62 * flick + mote * 0.85 * (0.35 + 0.65 * plume) + 0.035 * plume);
   if (a < 0.004) discard;
-  float rim = pow(1.0 - max(dot(N, normalize(cameraPosition - vPos)), 0.0), 3.0);
+  float rim = pow(1.0 - clamp(dot(N, normalize(cameraPosition - vPos)), 0.0, 1.0), 3.0);
   vec3 amber = mix(vec3(1.0, 0.5, 0.06), vec3(1.0, 0.72, 0.3), mote);
   vec3 col = amber * (0.42 + 1.05 * day + mote * 0.9);                               // dust in sunlight by day, self-lit at night
   gl_FragColor = vec4(col, clamp(a, 0.0, 0.92) * (1.0 - 0.6 * rim));

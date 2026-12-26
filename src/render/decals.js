@@ -53,21 +53,21 @@ void main(){
   float rings = 0.0;
   if (kind == 3) {                                   // contained: calm, steady double ring
     float br = 0.5 + 0.5 * sin(uTime * 1.4 + seed * 6.28);
-    rings += smoothstep(aa + 0.012, 0.0, abs(r - 0.42)) * (0.55 + 0.25 * br);
-    rings += smoothstep(aa + 0.008, 0.0, abs(r - 0.62)) * 0.25;
+    rings += (1.0 - smoothstep(0.0, aa + 0.012, abs(r - 0.42))) * (0.55 + 0.25 * br);
+    rings += (1.0 - smoothstep(0.0, aa + 0.008, abs(r - 0.62))) * 0.25;
     core *= 0.6;
   } else {
     float speed = 0.28 + 0.55 * I;
     for (int i = 0; i < 3; i++) {
       float ph = fract(uTime * speed + seed + float(i) / 3.0);
       float rr = 0.1 + ph * 0.88;
-      rings += smoothstep(aa + 0.02 + 0.03 * ph, 0.0, abs(r - rr)) * pow(1.0 - ph, 1.6) * (0.5 + 0.8 * I);
+      rings += (1.0 - smoothstep(0.0, aa + 0.02 + 0.03 * ph, abs(r - rr))) * pow(1.0 - ph, 1.6) * (0.5 + 0.8 * I);
     }
-    rings += smoothstep(aa + 0.01, 0.0, abs(r - 0.17)) * 0.7;
+    rings += (1.0 - smoothstep(0.0, aa + 0.01, abs(r - 0.17))) * 0.7;
     if (kind == 2) {                                 // variant: rotating segmented ring
       float ang = atan(vQ.y, vQ.x) / 6.2831853 + uTime * 0.12;
       float dash = smoothstep(0.42, 0.5, abs(fract(ang * 10.0) - 0.5) * 2.0);
-      rings += smoothstep(aa + 0.016, 0.0, abs(r - 0.52)) * dash * 1.2;
+      rings += (1.0 - smoothstep(0.0, aa + 0.016, abs(r - 0.52))) * dash * 1.2;
     }
   }
   float fade = (1.0 - smoothstep(0.86, 1.0, r)) * smoothstep(0.0, 0.06, vVis) * vP.w;
@@ -87,7 +87,7 @@ float eo(float a){ a = clamp(a, 0.0, 1.0); return 1.0 - (1.0 - a) * (1.0 - a) * 
 void main(){
   float r = length(vQ);
   if (r > 1.0) discard;
-  float a = vAge; int kind = int(vP.z + 0.5);
+  float a = clamp(vAge, 0.0, 1.0); int kind = int(vP.z + 0.5);
   vec3 col = COL[kind];
   float aa = fwidth(r) * 1.5;
   float v = 0.0; vec3 extra = vec3(0.0);
@@ -149,7 +149,7 @@ uniform float uTime;
 varying vec2 vQ; varying vec4 vP;
 const vec3 COL[5] = vec3[5](vec3(1.0, 0.22, 0.3), vec3(1.0, 0.66, 0.22), vec3(0.95, 0.3, 1.0), vec3(0.3, 1.0, 0.71), vec3(1.0, 0.5, 0.3));
 void main(){
-  float x = vQ.x, y = vQ.y;
+  float x = vQ.x, y = clamp(vQ.y, 0.0, 1.0);         // multisampling extrapolates past the edge: pow() of a negative is undefined
   float beam = exp(-x * x * 7.0) * 0.35 + exp(-x * x * 160.0) * 1.3;
   float vert = pow(1.0 - y, 1.7) * smoothstep(0.0, 0.03, y);
   float flow = 0.8 + 0.2 * sin(y * 40.0 - uTime * 5.0 + vP.z * 20.0);

@@ -9,6 +9,26 @@ import { damp } from './geo.js';
 const FS_VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const PASS_VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
+// A single broken pixel (NaN / infinity from one overflowing or undefined shader operation on some GPU) would be
+// spread by the bloom and blur passes into a white sheet over half the screen. Every pass that samples the HDR scene
+// reads it through safe(). The test is on the bits: compilers are allowed to optimise isnan() / x != x away.
+export const SAFE_HDR = /* glsl */`
+vec3 safe(vec3 c){
+  uvec3 e = floatBitsToUint(c) & uvec3(0x7f800000u);
+  if (e.x == 0x7f800000u || e.y == 0x7f800000u || e.z == 0x7f800000u) return vec3(0.0);
+  return clamp(c, 0.0, 48.0);
+}
+`;
+const HIGH_PASS_TAP = 'vec4 texel = texture2D( tDiffuse, vUv );';
+/** three's bloom threshold pass, reading the scene through safe(). Exported for the test that keeps the hook alive. */
+export function guardHighPass(material) {
+  const src = material.fragmentShader;
+  if (!src.includes(HIGH_PASS_TAP)) return false;
+  material.fragmentShader = src.replace('void main()', `${SAFE_HDR}void main()`).replace(HIGH_PASS_TAP, `${HIGH_PASS_TAP} texel.rgb = safe( texel.rgb );`);
+  material.needsUpdate = true;
+  return true;
+}
+
 // ---------- mood grades (display-referred lift / gamma / gain, saturation, vignette & exposure offsets) ----------
 export const MOODS = {
   neutral: { lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], sat: 1, vig: 0, exp: 0, grain: 0 },
@@ -37,8 +57,8 @@ const MixShader = {
   fragmentShader: /* glsl */`
 precision highp float;
 uniform sampler2D tDiffuse, tB; uniform float uMix; varying vec2 vUv;
-void main(){
-  vec3 a = texture2D(tDiffuse, vUv).rgb, b = texture2D(tB, vUv).rgb;
+${SAFE_HDR}void main(){
+  vec3 a = safe(texture2D(tDiffuse, vUv).rgb), b = safe(texture2D(tB, vUv).rgb);
   float glow = sin(uMix * 3.14159265);
   gl_FragColor = vec4(mix(a, b, smoothstep(0.0, 1.0, uMix)) * (1.0 + 0.6 * glow) + vec3(0.1, 0.32, 0.4) * glow * 0.18, 1.0);
 }`,
@@ -47,9 +67,9 @@ void main(){
 const brightFrag = /* glsl */`
 precision highp float;
 uniform sampler2D tDiffuse; uniform vec2 uTexel; varying vec2 vUv;
-void main(){
-  vec3 c = (texture2D(tDiffuse, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture2D(tDiffuse, vUv + uTexel * vec2(1.0, -1.0)).rgb
-          + texture2D(tDiffuse, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture2D(tDiffuse, vUv + uTexel * vec2(1.0, 1.0)).rgb) * 0.25;
+${SAFE_HDR}void main(){
+  vec3 c = (safe(texture2D(tDiffuse, vUv + uTexel * vec2(-1.0, -1.0)).rgb) + safe(texture2D(tDiffuse, vUv + uTexel * vec2(1.0, -1.0)).rgb)
+          + safe(texture2D(tDiffuse, vUv + uTexel * vec2(-1.0, 1.0)).rgb) + safe(texture2D(tDiffuse, vUv + uTexel * vec2(1.0, 1.0)).rgb)) * 0.25;
   c = min(c, vec3(24.0));
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   // rgb: soft-knee highlights for god rays; a: very hot pixels only, for anamorphic streaks
@@ -102,6 +122,7 @@ uniform sampler2D tDiffuse, tFlare, tRays; uniform vec2 uRes, uFocus;
 uniform float uTime, uVignette, uGrain, uCA, uDirt, uExposure, uSharpen, uDof, uStreak, uRays, uSat, uFade, uHalation, uGlitch, uGlitchSeed;
 uniform vec3 uLift, uGamma, uGain;
 varying vec2 vUv;
+${SAFE_HDR}vec3 hdr(vec2 uv){ return safe(texture2D(tDiffuse, uv).rgb); }
 vec3 rrtOdt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 c){
   const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -131,10 +152,10 @@ vec3 scene(vec2 uv){
       vec2 r = coc * 0.0125 * vec2(uRes.y / uRes.x, 1.0);                  // resolution-independent blur radius
       float a = hash(gl_FragCoord.xy) * 6.2831853;
       mat2 rot = mat2(cos(a), -sin(a), sin(a), cos(a));
-      vec3 acc = texture2D(tDiffuse, uv).rgb * 0.5; float w = 0.5;
+      vec3 acc = hdr(uv).rgb * 0.5; float w = 0.5;
       for (int i = 0; i < DOF_TAPS; i++) {
         float fi = float(i) + 0.5, rad = sqrt(fi / float(DOF_TAPS)), th = fi * 2.3999632;
-        vec3 s = texture2D(tDiffuse, uv + rot * vec2(cos(th), sin(th)) * rad * r).rgb;
+        vec3 s = hdr(uv + rot * vec2(cos(th), sin(th)) * rad * r).rgb;
         float lw = 1.0 + dot(s, vec3(0.33)) * 0.8;                          // highlights bloom into bokeh
         acc += s * lw; w += lw;
       }
@@ -142,7 +163,7 @@ vec3 scene(vec2 uv){
     }
   }
 #endif
-  return texture2D(tDiffuse, uv).rgb;
+  return hdr(uv).rgb;
 }
 void main(){
   vec2 p = vUv - 0.5;
@@ -157,12 +178,12 @@ void main(){
   }
   if (uCA > 0.0 && uDof < 0.001) {          // the fringe is a sharp-lens artefact; under blur it would triple the cost
     vec2 o = p * r2 * uCA * 0.02;
-    col = vec3(texture2D(tDiffuse, uv + o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - o).b);
+    col = vec3(hdr(uv + o).r, hdr(uv).g, hdr(uv - o).b);
   } else col = scene(uv);
   if (uSharpen > 0.0 && uDof < 0.001) {
     vec2 t = 1.0 / uRes;
-    vec3 blur = (texture2D(tDiffuse, vUv + vec2(t.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(t.x, 0.0)).rgb
-               + texture2D(tDiffuse, vUv + vec2(0.0, t.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, t.y)).rgb) * 0.25;
+    vec3 blur = (hdr(vUv + vec2(t.x, 0.0)).rgb + hdr(vUv - vec2(t.x, 0.0)).rgb
+               + hdr(vUv + vec2(0.0, t.y)).rgb + hdr(vUv - vec2(0.0, t.y)).rgb) * 0.25;
     vec3 d = col - blur;
     col += clamp(d, -0.25, 0.25) * uSharpen * 1.4;                           // clamped unsharp mask (no halos on HDR peaks)
     col = max(col, 0.0);
@@ -182,8 +203,8 @@ void main(){
   }
 #endif
   if (uDirt > 0.0) {
-    vec3 wide = (texture2D(tDiffuse, vUv + vec2(0.035, 0.02)).rgb + texture2D(tDiffuse, vUv - vec2(0.035, 0.02)).rgb
-               + texture2D(tDiffuse, vUv + vec2(-0.02, 0.04)).rgb + texture2D(tDiffuse, vUv - vec2(-0.02, 0.04)).rgb) * 0.25;
+    vec3 wide = (hdr(vUv + vec2(0.035, 0.02)).rgb + hdr(vUv - vec2(0.035, 0.02)).rgb
+               + hdr(vUv + vec2(-0.02, 0.04)).rgb + hdr(vUv - vec2(-0.02, 0.04)).rgb) * 0.25;
     col += max(wide - 0.9, 0.0) * dirtMask(vUv) * uDirt * 0.5;
   }
   col = aces(col);
@@ -257,6 +278,7 @@ export function createPost(renderer, scene, camera, tier, w, h, pr) {
   let bloom = null;
   if (tier.bloom) {
     bloom = new UnrealBloomPass(new Vector2(w * pr, h * pr), 0.62, 0.55, 0.92);
+    guardHighPass(bloom.materialHighPassFilter);
     const k = tier.bloomScale || 1;                                    // touch tiers blur a half-size picture: a quarter of the pixels
     if (k !== 1) { bloom.strength *= 0.85; const full = bloom.setSize.bind(bloom); bloom.setSize = (bw, bh) => full(Math.max(2, Math.round(bw * k)), Math.max(2, Math.round(bh * k))); }
     composer.addPass(bloom);

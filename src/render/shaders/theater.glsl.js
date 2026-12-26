@@ -122,7 +122,7 @@ void main(){
     // selection: hatch + lift in brightness
     float hatch = smoothstep(0.35, 0.5, abs(fract((vW.x + vW.z) * 60.0 - uTime * 0.25) - 0.5));
     col += mix(HOLO, vec3(1.0), 0.35) * flag * (0.03 + 0.08 * hatch * smoothstep(0.7, 1.0, flag) + edgeWide * 0.14);
-    float fres = pow(1.0 - max(V.y, 0.0), 3.0);
+    float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);
     col += HOLO * fres * 0.05;
     // story channels (same rows as the globe): belief = amber haze, fog = drained, grainy
     float belief = texelFetch(uTData, ivec2(id, 9), 0).r, fog = texelFetch(uTData, ivec2(id, 10), 0).r;
@@ -219,7 +219,7 @@ void main(){
 #if DETAIL > 0
   if (id == 0) Rr.xz += (vec2(rh(floor(vW.xz * 70.0) + floor(uTime * 1.5)), rh(floor(vW.xz * 70.0) + 5.0)) - 0.5) * 0.03 * inside;   // faint sea shimmer
 #endif
-  col += roomColor(normalize(Rr), uTime) * (0.05 + 0.75 * pow(1.0 - max(Vv.y, 0.0), 3.0)) * 1.5;
+  col += roomColor(normalize(Rr), uTime) * (0.05 + 0.75 * pow(1.0 - clamp(Vv.y, 0.0, 1.0), 3.0)) * 1.5;
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -358,7 +358,7 @@ void main(){
   float shade = clamp(dot(n, Lk), 0.0, 1.0);
   float fill = clamp(dot(n, normalize(vec3(0.6, 0.35, 0.72))), 0.0, 1.0);
   vec3 V = normalize(cameraPosition - vW);
-  float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+  float fres = pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 3.0);
   // the material: dark machined glass that lightens with altitude (a quiet hypsometric tint)
   vec3 albedo = mix(vec3(0.016, 0.036, 0.05), vec3(0.07, 0.115, 0.135), smoothstep(0.0, 0.75, e));
   vec3 col = albedo * (0.22 + 1.25 * shade + 0.25 * fill) + HOLO * fres * 0.06;
@@ -478,14 +478,14 @@ varying vec3 vW; varying vec3 vN; varying vec2 vK;
 ${ROOM}
 void main(){
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
-  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
   vec3 refl = roomColor(normalize(reflect(-V, N) * vec3(1.0, 0.35, 1.0) + vec3(0.0, 0.12, 0.0)), uTime);
   vec3 holo = vec3(0.24, 0.72, 0.95);
   vec3 col;
   if (vK.x < 0.5) {
     // slab edge: thick glass — light from the map leaks out of the rim and dies toward the underside
     float top = smoothstep(0.78, 1.0, vK.y);
-    col = vec3(0.004, 0.009, 0.013) + holo * (pow(vK.y, 3.0) * 0.07 + top * 0.3) * uTIntro + refl * (0.6 + 2.0 * fres);
+    col = vec3(0.004, 0.009, 0.013) + holo * (pow(clamp(vK.y, 0.0, 1.0), 3.0) * 0.07 + top * 0.3) * uTIntro + refl * (0.6 + 2.0 * fres);
     col += holo * 0.02 * step(0.92, fract(vW.x * 6.0 + vW.z * 6.0)) * uTIntro;                 // etched index marks
   } else if (vK.x < 1.5) {
     col = vec3(0.03, 0.045, 0.055) + holo * 0.5 * uTIntro + refl * 3.0;                       // polished chamfer: the bright line that says "object"
@@ -511,7 +511,7 @@ void main(){
   // dark polished floor: a little room in it, and the map's light pooling beneath the glass
   vec3 col = vec3(0.004, 0.006, 0.0095);
   vec3 R = reflect(-V, vec3(0.0, 1.0, 0.0));
-  col += roomColor(normalize(R), uTime) * (0.3 + 1.2 * pow(1.0 - max(V.y, 0.0), 3.0));
+  col += roomColor(normalize(R), uTime) * (0.3 + 1.2 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0));
   float sd = boxSd(vW.xz - c, half_ + 0.075);
   float pool = exp(-max(sd, 0.0) * 1.3) * (0.55 + 0.45 * exp(-max(sd, 0.0) * 6.0));
   col += vec3(0.05, 0.17, 0.24) * pool * 0.22 * uTIntro;
