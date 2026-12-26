@@ -33,6 +33,7 @@ html[lang='ja-JP'] { word-break: auto-phrase; }
 #hud-root { position: absolute; inset: 0; z-index: var(--z-hud); }
 #screen-root { position: absolute; inset: 0; z-index: var(--z-screen); }
 #ui-root > * > * { pointer-events: auto; }
+#ui-root .film-grain, #ui-root .atmos { pointer-events: none; } /* 裝飾層永遠不攔截點擊 */
 #hud-root > * { pointer-events: none; }
 
 /* Atmosphere: vignette, faint scanlines and film grain above the globe */
