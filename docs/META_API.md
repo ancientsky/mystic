@@ -61,6 +61,17 @@ A **standalone case file** scores reasoning (points 4, outcome 1), crisis decisi
 
 `kind` run · case · meme; `canon`, `mode`, `daily`, `scenarioId`, `difficulty`, `endingId`, `tone`, `won`, `grade`, `score`, `days`, `dead`, `saved`, `components[{id,v}]`, `abilities[{ id, score, was, delta, avg, best, isBest, level, levelUp, parts, loss, moments }]`, `weakest { id, tip }`, `gap { kind: 'held'|'lost', by: [a, b], low, idle } | null` (grade and abilities disagree: grade S/A with a mean below 60 or an ability below 45, or D/F with a mean of 60 or more), `achievements[id]`, `near[{ id, left, unit } | { id, have, need, unit: 'career' }]`, `medals`, `codex` (concepts met for the first time), `records[{ id, value, old }]` (same scenario, mode and difficulty), `streaks`, `ending { isNew, have, total|null }`, `next { rank, item, need, frac }`, `last { t, diff, grade, rows }` (same scenario), `xp`, `goals`. Case files add `caseId`, `title`, `endingTitle`, `points`, `seconds`. Meme runs carry no abilities, endings, records or near misses.
 
+**What counts as a victory.** `succeeded(s)`: `won`, and the ending's tone (a campaign's `override.tone` first) is not grim or catastrophic. `victory(s)`: that, with
+grade C or better. Every "win" achievement, win count and doctrine win asks for `victory`. Medals for lives saved are not given for a catastrophic ending. In a
+national campaign the world's numbers (`maxAffected`, PHEIC day) earn nothing.
+
+**Components shown.** Only what the run tested: `summary.gradeParts[].tested` (SIM_API) decides; without it, vaccine coverage needs a vaccine and objectives need objectives.
+
+**Names and counts.** A campaign's ending title wins over the engine's. Engine endings reached inside a campaign (e.g. `catastrophe`) count in both numbers of "x of y".
+
+**Two places.** With `override.model.abroad` (docs/ABROAD_INTEGRATION.md) the page is titled "scenario → Taiwan" and `phases { title, rows: [{ place, days, dead, ending }], days, dead }`
+lists both; the career counts days and deaths of both (weekly scenarios × 7). `then`: 'title' | 'again' | 'other' names where the button leads; the controller follows `override.next`.
+
 ## 4. Goals
 
 Offered three at a time, urgent ones first, then fields not yet touched. They expire silently after 45 days. Working in five fields within 21 days pays a variety bonus (at most every 45 days). Toasts are batched and wait for `rewards.calm()`.

@@ -46,13 +46,17 @@ ISO3 id (`ci: 'ITA'`) or a country index.
 |---|---|---|---|
 | `opening:global` | 62 s | – | nobody: the first `play('briefing')` of a global game runs it once |
 | `opening:unknown` `opening:phantom` `opening:taiwan` | 54–67 s | – | campaign, before its first beat |
+| `opening:abroad` | 48–65 s | `lat, lon` (or `cc`), `title, year, country` | abroad campaign, before phase 1. Six cities at one moment, the story's country last; a gate; one line that bends to Taiwan |
+| `act:abroad-2` … `-4` | 9–14 s | `n, title, cc` (or `lat, lon`) | abroad campaign, at its acts. Claims nothing about the course of the epidemic |
+| `act:abroad-handoff` | 22–38 s | `title, country, cc, from: { lat, lon, name }, kind, engineKind, port, dateISO, season` | abroad campaign, between the phases. `kind` is the pack's `route.kind`: it picks aircraft, ship, birds or crate, the road and the entry point. Without coordinates it starts from the country, by air |
+| `set:abroad-jp\|kr\|ph\|sg\|us\|uk` | 8–10 s | `lat, lon, title, sub` | abroad campaign, optional: one light and one room tone per country |
 | `opening:history` | 56 s | `year, lat, lon, title` | campaign, before the briefing of a history scenario |
 | `postcredits:global` | 18–21 s | – | nobody: runs once after the first after-action review |
 | `postcredits:unknown\|phantom\|taiwan\|history` | 18–21 s | – | campaign, after its debrief |
 | `act:1` … `act:4`, `act:<any key>` | 9–30 s | `title, sub, route: [ids], decisions, line, view` | director (`act:2`–`4`); campaigns at their own act breaks |
 | `set:first-case` `set:first-spread` | 13 s | `ci, from, to, day, startISO` | these are the classic `first-case` and `spread-intl` scenes under a set-piece name |
 | `set:collapse` | 26 s | `ci, day, startISO` | same scene as `milestone:health-collapse`: a hospital district loses its mains ward by ward, then a corridor of doors |
-| `set:first-death` | 20 s | `ci, day` | director (`milestone: first_death`) |
+| `set:first-death` | 31 s | `ci, day` | director (`milestone: first_death`) |
 | `set:local-case` | 16 s | `ci` or `lat, lon` | director (`first_local_case`); Taiwan |
 | `set:lockdown-night` | 17 s | `ci, day` | director (`lockdown_on`) |
 | `set:first-shipment` | 16 s | `from, day` | director (first doses) |
@@ -60,7 +64,7 @@ ISO3 id (`ci: 'ITA'`) or a country index.
 | `set:whistleblower` | 20 s | – | director (cover-up found); UNKNOWN |
 | `set:hijacked-site` `set:real-cases` | 18–25 s | `ci` or `lat, lon` | Phantom |
 | `set:reveal` | 15 s | – | UNKNOWN, right before the reveal beat. It names nothing |
-| `set:press-1400` `set:typhoon` | 18–22 s | – | Taiwan: daily press conference (first one, or a decisive one); landfall |
+| `set:press-1400` `set:typhoon` | 18–28 s | – | Taiwan: daily press conference (first one, or a decisive one); landfall |
 | `set:night-shift` | 21 s | `centre: { zh, en, ja }` | Taiwan: a regional centre works through the night |
 | `recap` | 30–50 s | `reel` or `summary` | career screen and after-action review. A national run is cut on the Taiwan table (counties), a run that never left one country indoors |
 
@@ -80,6 +84,9 @@ const daily = app.cine.cueForDay(day, view) ?? null;      // once per day
 if (cue) ctx.queue.beat({ id: cue.id, ctx: cue.ctx });
 ```
 
+**What a story campaign may borrow.** `app.cine.fits(campaignId, cue)` is true when a stock scene claims nothing that campaign hides or does not have. As a
+plugin's filter: `cineFilter: (cue) => app.cine.fits('abroad', cue)` (allows `set:first-death`, `set:peak`, `set:turn`).
+
 **Frequency.** `app.meta.cineFrequency.get() / set('full' | 'reduced' | 'essential')`. The theatre screen has the control. A setting with the
 key `cineFrequency` wins as soon as `src/core/settings.js` defines one. Weeks of quiet before a minor scene: 4, 10, never.
 
@@ -87,6 +94,13 @@ key `cineFrequency` wins as soon as `src/core/settings.js` defines one. Weeks of
 typed text. Global runs are stored automatically (latest 12). A campaign stores one with `app.meta.addReel(reelOf(summary, { camp: 'taiwan', route: app.cine.routeSoFar() }))`.
 
 **Theatre.** Router screen `theatre`, also a tab of the career screen.
+
+### People on screen
+`src/cine/people.js` draws people as cut paper against light: `queue`, `scooter`, `vigil`, `podium`, `morning`, `gate`. Use them as an insert:
+`cue(0, 'insert', { kind: 'vigil', size: 'full', data: { still: 18 } })` over `black: 0.96` (and set `black` again in the next beat: it carries over).
+The rules: backs and hands, never a face; never a patient, a body or a body bag; no real person, uniform badge, airline or brand; nobody stands in a row
+like a chart; the light comes from behind and there is always one thing that is not work (a child at the glass, breakfast on a scooter). `still` is the
+second at which reduced motion holds the picture. `src/cine/ways.js` draws a road over the globe: `way { pts, project, kind, secs, wait, from, to }`.
 
 ### Writing a scene
 A script is `{ id, beats: [{ shots, lines, cues, min, lead, tail, sync, …shorthand }] }`; see `src/cine/timeline.js` for the shorthand and

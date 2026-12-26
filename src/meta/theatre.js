@@ -7,6 +7,7 @@ import { Panel } from '../ui/kit/display.js';
 import { Page } from '../ui/screens/chrome.js';
 import { PICTURES } from '../cine/pictures.js';
 import { ROOMS } from '../cine/rooms.js';
+import { PEOPLE } from '../cine/people.js';
 import { INSERTS } from '../cine/inserts.js';
 import { cssColor } from '../ui/kit/chart.js';
 import { t, fmtNum, hasKey } from '../i18n/index.js';
@@ -16,20 +17,20 @@ import { endingTitle, localDate } from './labels.js';
 const paper = { ink: '66,46,26', paper: '204,190,160' };
 /** Scene → [picture, seconds into it, data] for its poster. */
 const STILL = {
-  'opening:global': ['planet', 9, { sun: 0.72 }], 'opening:unknown': ['bedside', 9.1, {}], 'opening:phantom': ['feed', 9, {}], 'opening:taiwan': ['mics', 12, { live: 5 }], 'opening:history': ['engraving', 14, { ...paper, seed: 4 }],
-  intro: ['silence', 30, {}], 'first-case': ['planet', 9, { sun: 0.3, hue: '255,96,80', seed: 3 }], 'spread-intl': ['planet', 9, { sun: 0.5, hue: '255,176,90', seed: 6 }], pheic: ['planet', 9, { sun: 0.5, hue: '255,60,70', seed: 1 }], variant: ['mutate', 30, {}], 'set:first-death': ['windows', 20, { off: 1 }], 'set:lockdown-night': ['planet', 9, { sun: 0.2, hue: '90,130,190', dim: 0.95, seed: 2 }],
+  'opening:global': ['planet', 9, { sun: 0.72 }], 'opening:unknown': ['bedside', 9.1, {}], 'opening:phantom': ['feed', 9, {}], 'opening:taiwan': ['scooter', 4, {}], 'opening:abroad': ['gate', 9, { snow: 1 }], 'opening:history': ['engraving', 14, { ...paper, seed: 4 }],
+  intro: ['silence', 30, {}], 'first-case': ['planet', 9, { sun: 0.3, hue: '255,96,80', seed: 3 }], 'spread-intl': ['planet', 9, { sun: 0.5, hue: '255,176,90', seed: 6 }], pheic: ['planet', 9, { sun: 0.5, hue: '255,60,70', seed: 1 }], variant: ['mutate', 30, {}], 'set:first-death': ['vigil', 17, { join: 4, dawn: 0 }], 'set:lockdown-night': ['planet', 9, { sun: 0.2, hue: '90,130,190', dim: 0.95, seed: 2 }],
   'vaccine-approved': ['planet', 9, { sun: 0.6, hue: '130,230,170', seed: 5 }], 'set:first-shipment': ['planet', 9, { sun: 0.8, hue: '255,214,140', seed: 8 }], 'set:peak': ['limb', 7.6, {}], 'set:turn': ['planet', 9, { sun: 0.5, hue: '255,190,130', seed: 9 }], 'milestone:health-collapse': ['corridor', 6.4, { amber: 2 }], 'set:whistleblower': ['door', 9, {}], 'set:hijacked-site': ['deface', 9, {}],
-  'set:real-cases': ['planet', 9, { sun: 0.5, hue: '255,90,190', dim: 0.8, seed: 7 }], 'set:reveal': ['paper', 7, { lift: 2 }], 'set:press-1400': ['mics', 12, { live: 5 }], 'set:typhoon': ['typhoon', 9, {}], 'set:night-shift': ['desk', 6, {}], 'set:local-case': ['engraving', 14, { ink: '110,210,255', seed: 12 }], 'milestone:million-deaths': ['lamp', 14, { count: 120 }], 'milestone:identified': ['mutate', 30, {}],
+  'set:real-cases': ['planet', 9, { sun: 0.5, hue: '255,90,190', dim: 0.8, seed: 7 }], 'set:reveal': ['paper', 7, { lift: 2 }], 'set:press-1400': ['podium', 9, { live: 1 }], 'act:abroad-handoff': ['planet', 9, { sun: 0.35, hue: '255,206,150', seed: 4 }], 'set:typhoon': ['typhoon', 9, {}], 'set:night-shift': ['desk', 6, {}], 'set:local-case': ['engraving', 14, { ink: '110,210,255', seed: 12 }], 'milestone:million-deaths': ['lamp', 14, { count: 120 }], 'milestone:identified': ['mutate', 30, {}],
   'postcredits:global': ['door', 9, { box: 1 }], 'postcredits:unknown': ['windows', 4, { house: 'tower' }], 'postcredits:phantom': ['desk', 8, { dawn: 1 }], 'postcredits:taiwan': ['paper', 12, { tone: '204,190,160', form: 'ledger', note: 5 }], 'postcredits:history': ['desk', 14, { cold: 1, ring: 13.5 }], credits: ['names', 30, {}],
 };
-const OPEN = ['opening:global', 'opening:unknown', 'opening:phantom', 'opening:taiwan', 'opening:history'];
+const OPEN = ['opening:global', 'opening:unknown', 'opening:phantom', 'opening:taiwan', 'opening:history', 'opening:abroad'];
 export const SCENES = Object.keys(STILL).filter((k) => !OPEN.includes(k));
 const THEMES = ['main', 'responders', 'outbreak', 'loss', 'investigator', 'taiwan', 'unknown', 'phantom']; const FORMS = ['solo', 'chamber', 'full'];
 
 function still([kind, at, d]) {
   const c = h('canvas', { class: 'th-still', width: 360, height: 151, 'aria-hidden': 'true' }); const g = c.getContext?.('2d'); if (!g) return c;
   const pal = { cyan: cssColor('--cyan'), amber: cssColor('--amber'), red: cssColor('--red'), green: cssColor('--green'), ink2: cssColor('--ink-2'), ink3: cssColor('--ink-3'), grid: 'rgba(160,200,235,.28)', panel: 'rgba(16,30,52,.85)', warm: '#ffdcae', magenta: '#ff6ad5' };
-  try { g.fillStyle = '#04070d'; g.fillRect(0, 0, 360, 151); (PICTURES[kind] ?? ROOMS[kind] ?? INSERTS[kind])(g, 360, 151, at, d, pal); } catch (e) { console.warn('[theatre] still', kind, e); } return c;
+  try { g.fillStyle = '#04070d'; g.fillRect(0, 0, 360, 151); (PICTURES[kind] ?? ROOMS[kind] ?? PEOPLE[kind] ?? INSERTS[kind])(g, 360, 151, at, d, pal); } catch (e) { console.warn('[theatre] still', kind, e); } return c;
 }
 const spark = (reel) => { const c = h('canvas', { class: 'th-still', width: 360, height: 151, 'aria-hidden': 'true' }); const g = c.getContext?.('2d'); if (g) { PICTURES.planet(g, 360, 151, 9, { sun: 0.5, hue: { triumphant: '130,230,170', bittersweet: '120,200,255', pyrrhic: '255,190,110', grim: '200,150,120', catastrophic: '255,80,80' }[reel.tone], dim: 0.7, seed: reel.days % 11 }); if (reel.curve.length > 6) PICTURES.limb(g, 360, 151, 60, { data: reel.curve }, {}); } return c; };
 

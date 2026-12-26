@@ -24,7 +24,7 @@ test('openings, post-credits, set-pieces and act breaks compile in every languag
   for (const lang of LANGS) { await setLang(lang);
     for (const k of OPENINGS) check(opening({ year: 1918, lat: 25, lon: 121 }, app, k), 38, 75);
     for (const k of Object.keys(POST)) check(postCredits({}, app, k), 10, 30);
-    for (const k of SET_IDS) check(setPiece({ ci: 'ITA', from: 'ITA', to: 'USA', day: 30, startISO: '2027-01-01' }, app, k), 8, 27);
+    for (const k of SET_IDS) check(setPiece({ ci: 'ITA', from: 'ITA', to: 'USA', day: 30, startISO: '2027-01-01' }, app, k), 8, k === 'first-death' || k === 'press-1400' ? 31 : 27);
     for (const n of ['1', '2', '3', '4']) check(act({ route: ['ITA', 'FRA', 'USA'], decisions: dec, day: 80 }, app, n), 9, 34);
   }
   assert.equal(setPiece({}, app, '__proto__'), null); assert.equal(setPiece({}, app, 'nope'), null);

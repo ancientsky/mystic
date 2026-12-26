@@ -6,7 +6,7 @@ import { buildResult, buildCaseResult, knowledgeMet } from './result.js';
 import { openResult } from './resultview.js';
 import { scoreAbilities, momentsOf, levelOf, speciality, ABILITIES } from './abilities.js';
 import { createCaseWatch, readBack } from './casewatch.js';
-import { registerMode, loadModes, modeOf } from './modes.js';
+import { registerMode, loadModes, loadMode, endingCount, modeOf } from './modes.js';
 import { createRewards } from './rewards.js';
 import { isOpen } from './unlocks.js';
 import { rankOf, perkSlots } from './progression.js';
@@ -70,11 +70,11 @@ export function createMeta(app) {
     const applied = applyRun(cache, summary, { live: { ...(live ?? emptyLive()), identifiedDay: idDay }, catalogs: app.catalogs, memeOn, cases, bonus: goals?.bank ?? 0, goals }); let { m } = applied; const { result } = applied;
     const knowledge = result.meme ? [] : knowledgeMet(summary); if (knowledge.length) m = { ...m, dex: { ...Object.fromEntries(knowledge.map((id) => [id, Date.now()])), ...m.dex } };
     commit(m); const page = buildResult(before, m, summary, result, { live: { ...(live ?? emptyLive()), identifiedDay: idDay }, cases, meme: !!result.meme, knowledge, goals: result.meme ? null : goals });
-    const own = summary.override?.model?.title ?? summary.title; page.title = own && typeof own === 'object' && own.zh ? own : null; page.titleKey = typeof own === 'string' ? own : summary.titleKey ?? null; result.page = page;
+    result.page = page;
     if ((summary.config?.mode ?? 'global') === 'global') addReel(reelOf(summary, { route: app.cine?.routeSoFar?.() ?? [], app }));
     lastRun = { summary, result, live }; live = null; rewards?.reset();
     // A campaign that shows its own debriefing never reaches showAAR: its result page follows here, and the controller waits for it.
-    if (summary.override?.handled && app.session && app.ui?.root) return showResult(page).then(() => result);
+    if (summary.override?.handled && app.session && app.ui?.root) return loadMode(page.mode).then(() => { if (page.ending) Object.assign(page.ending, endingCount(page.mode, cache)); return showResult(page); }).then(() => result);
     return result;
   }
   // ---- the result page

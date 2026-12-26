@@ -4,6 +4,14 @@ const MILLION = 1e6;
 /** Days of quiet a scene needs: [turning point, big moment, everything else] by the player's "cinematic frequency". */
 export const SPACING = { full: [0, 0, 28], reduced: [0, 28, 70], essential: [0, Infinity, Infinity] };
 
+/**
+ * Which of the director's stock scenes a story campaign may show. They speak of confirmed tests, named pathogens and national borders; a campaign
+ * that hides the agent, replays the record or plays inside one country allows only the scenes that claim none of that. A campaign may use this as its
+ * plugin's `cineFilter`: (cue) => app.cine.fits('abroad', cue).
+ */
+const FITS = { unknown: /^(set:(first-death|peak|turn|lockdown-night)|milestone:(health-collapse|million-deaths))$/, history: /^set:(first-death|peak|turn)$/, abroad: /^set:(first-death|peak|turn)$/ }; FITS.phantom = FITS.unknown;
+export const fits = (campaign, cue) => { const id = String((typeof cue === 'string' ? cue : cue?.id) ?? ''); return !!id && (Object.hasOwn(FITS, String(campaign)) ? FITS[campaign].test(id) : true); };
+
 export function createDirector(app, { frequency = () => 'full' } = {}) {
   let s;
   const reset = () => { s = { played: new Set(), lastDay: -99, origin: null, top: 0, topDay: 0, act: 1, actDay: 0, turnDay: null, vaxDay: null, route: [] }; };
@@ -55,5 +63,5 @@ export function createDirector(app, { frequency = () => 'full' } = {}) {
     if (next) { const c = take(2, day, `act:${next}`, { ...base, route: s.route.slice() }); if (c) { s.act = next; s.actDay = day; return c; } }
     return null;
   }
-  return { cueForEvent, cueForDay, resetDirector: reset, /** Countries in the order their first cases were reported. */ routeSoFar: () => s.route.slice() };
+  return { fits, cueForEvent, cueForDay, resetDirector: reset, /** Countries in the order their first cases were reported. */ routeSoFar: () => s.route.slice() };
 }

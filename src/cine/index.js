@@ -13,6 +13,7 @@ import { epilogue, EPILOGUE_IDS } from './scripts/epilogues.js';
 import { opening, postCredits, OPENINGS, POST } from './scripts/openings.js';
 import { setPiece, SET_IDS, ESSENTIAL } from './scripts/sets.js';
 import { act } from './scripts/acts.js';
+import { establish, ABROAD_SETS } from './scripts/abroad.js';
 import { recap } from './scripts/recap.js';
 import { createDirector } from './director.js';
 import { createBarClock } from './score.js';
@@ -20,7 +21,7 @@ import { createBarClock } from './score.js';
 /** Where each look control rests (src/render/quality.js, earth.js): a scene that turned a knob puts it back here. */
 const FX_REST = { nightFill: 1, atmosphere: 1, aurora: 1, haze: 1, exposure: 1, vignette: 0.6, grain: 0.035, halation: 0.5, streak: 0.5, rays: 0.5 };
 const FX_TIER = { low: { vignette: 0.5, grain: 0, halation: 0, streak: 0, rays: 0 }, medium: { vignette: 0.55, grain: 0, halation: 0, streak: 0, rays: 0 }, ultra: { vignette: 0.62, grain: 0.04, halation: 0.6, streak: 0.6, rays: 0.6 } };
-const KNOWN = new Set([...OPENINGS.map((k) => `opening:${k}`), ...Object.keys(POST).map((k) => `postcredits:${k}`), ...SET_IDS.map((k) => `set:${k}`)]);
+const KNOWN = new Set([...OPENINGS.map((k) => `opening:${k}`), ...Object.keys(POST).map((k) => `postcredits:${k}`), ...[...SET_IDS, ...ABROAD_SETS].map((k) => `set:${k}`)]);
 const BARE = new Set(['first-case', 'spread-intl', 'pheic', 'variant', 'vaccine-approved', 'detection', 'identified']);
 
 export function scriptFor(id, ctx, app) {
@@ -30,6 +31,7 @@ export function scriptFor(id, ctx, app) {
   if (id === 'recap') return recap(ctx, app);
   if (id.startsWith('opening:')) return opening(ctx, app, id.slice(8));
   if (id.startsWith('postcredits:')) return postCredits(ctx, app, id.slice(12));
+  if (id.startsWith('set:abroad-')) { const beats = establish(ctx, app, id.slice(11)); return beats && { id, beats }; }
   if (id.startsWith('set:')) return setPiece(ctx, app, id.slice(4));
   if (id.startsWith('act:')) return act(ctx, app, id.slice(4));
   if (id.startsWith('ending:')) return ending(ctx, app, id.slice(7));

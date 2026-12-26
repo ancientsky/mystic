@@ -1164,6 +1164,8 @@ export default {
   "meta.res.then.other": "Choose the next one",
   // --- meta.ach
   "meta.ach.rule": "A “win” means grade C or better, and an ending that is neither grim nor catastrophic.",
+  // --- meta.mode
+  "meta.mode.abroad": "Origin Abroad",
   // --- meta.scene
   "meta.scene.opening:abroad": "Origin Abroad",
   "meta.scene.act:abroad-handoff": "It Is on Its Way",

@@ -1164,6 +1164,8 @@ export default {
   "meta.res.then.other": "挑下一場",
   // --- meta.ach
   "meta.ach.rule": "「勝利」與「取勝」指評等 C 以上，而且結局不是慘淡或災難。",
+  // --- meta.mode
+  "meta.mode.abroad": "境外起源",
   // --- meta.scene
   "meta.scene.opening:abroad": "境外起源",
   "meta.scene.act:abroad-handoff": "它在路上了",

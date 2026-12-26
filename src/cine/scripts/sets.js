@@ -27,7 +27,9 @@ const SETS = {
   /** Silence. A block of flats, one window. We do not cut away and we do not say a number. */
   'first-death': (ctx, app) => { const c = where(app, ctx); const p = c ?? TW; return [
     { ...base, black: 0.92, sun: { lon: p.lon, phase: 'night' }, handheld: 0, grade: ['elegy', 1, 0.4], music: ['none', 0], ambience: ['empty-room', 0.3], shots: held(p, 30, { at: 1.3 }), lead: 2.6, gap: 3.4, tail: 2.4, min: 16, lines: [L('cine.set.death.1'), c ? L('cine.set.death.2', { country: nameOf(c) }) : null, L('cine.set.death.3')].filter(Boolean),
-      cues: [cue(0, 'insert', { kind: 'windows', size: 'full', data: { off: 7.4, house: ['block', 'walkup', 'tower'][Math.abs(Math.round(p.lon)) % 3] } }), out(1.8)] }]; },
+      cues: [cue(0, 'insert', { kind: 'windows', size: 'full', data: { off: 7.4, house: ['block', 'walkup', 'tower'][Math.abs(Math.round(p.lon)) % 3] } }), out(1.5)] },
+    // the staff room of the same night. She is not told to stand there; nobody tells her not to.
+    { sync: false, black: 0.96, ambience: ['hospital-night', 0.28], lead: 4.8, tail: 1.8, min: 11, lines: [L('cine.set.death.4')], cues: [cue(0, 'insert', { kind: 'vigil', size: 'full', data: { bow: 2.2, join: 4.6, dawn: -1, still: 18 } }), cue(6, 'sfx', { name: 'footsteps', gain: 0.3 }), out(1.8)] }]; },
 
   /** City lights going down in sequence, west to east with the evening, across the continent that decided it. */
   'lockdown-night': (ctx, app) => { const c = where(app, ctx) ?? countryOf(app, 'ITA') ?? TW; const near = (app.world?.countries ?? []).filter((x) => Math.abs(x.lat - c.lat) < 24 && Math.abs(x.lon - c.lon) < 42).sort((a, b) => b.lon - a.lon); const locked = new Set((ctx.view?.countries ?? []).filter((x) => (x.npi?.stayhome ?? 0) >= 2).map((x) => x.id)); const list = locked.size > 2 ? near.filter((x) => locked.has(x.id) || x.id === c.id) : [c, ...near.filter((x) => x.id !== c.id).slice(0, 0)];
@@ -72,7 +74,9 @@ const SETS = {
   /** The minute before two o'clock. */
   'press-1400': () => [
     { ...base, black: 0.95, sun: { lon: 121, phase: 'day' }, grade: ['theatre', 0.5, 0], music: ['none', 0], ambience: ['press-room', 0.6], lead: 1.2, tail: 1.4, min: 9, lines: [L('cine.set.press.1')], cues: [cue(0, 'insert', { kind: 'mics', size: 'full', data: { live: 8.2, hour: 14 } }), ...[5.2, 6.2, 7.2].map((s) => cue(s, 'sfx', { name: 'tick', gain: 0.6 })), cue(8.2, 'sfx', { name: 'camera', gain: 0.8 }), cue(8.3, 'ambience', { value: ['none', 0] })] },
-    { sync: false, black: 0.1, theater: true, shots: tableWide(12, { from: 2.7, to: 2.1 }), score: ['taiwan', 'chamber', 0.45, 'taiwan'], lead: 1.8, tail: 2.4, min: 9, lines: [L('cine.set.press.2')], cues: [cue(0.2, 'title', { style: 'plain', text: t('cine.set.press.t'), sub: t('cine.set.press.sub') }), cue(1.7, 'clear', { slot: 'title' }), cue(1.6, 'ignite', { seconds: 3 }), out()] }],
+    // the backs of the people who ask, and the hands that say it a second time
+    { sync: false, black: 0.96, music: ['none', 0], ambience: ['press-room', 0.4], min: 7, cues: [cue(0, 'insert', { kind: 'podium', size: 'full', data: { live: 0.6, still: 9 } }), ...[0.8, 1.5, 2.3].map((s) => cue(s, 'sfx', { name: 'camera', gain: 0.5 }))] },
+    { sync: false, black: 0.1, theater: true, shots: tableWide(12, { from: 2.7, to: 2.1 }), score: ['taiwan', 'chamber', 0.45, 'taiwan'], lead: 1.8, tail: 1.8, min: 9, lines: [L('cine.set.press.2')], cues: [cue(0.2, 'title', { style: 'plain', text: t('cine.set.press.t'), sub: t('cine.set.press.sub') }), cue(1.7, 'clear', { slot: 'title' }), cue(1.6, 'ignite', { seconds: 3 }), out()] }],
 
   /** Bands turning over the island; the table underneath, then the wind takes the sound. */
   typhoon: () => [

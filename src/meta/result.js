@@ -1,11 +1,12 @@
 // The mission result as data: one model for every mode, built from the finished run and the career before and after it. Pure.
 // The page (resultview.js) only draws it. Shape: docs/META_API.md.
 import { ABILITIES, ALPHA, momentsOf, levelOf } from './abilities.js';
-import { nearMisses } from './achievements.js';
+import { nearMisses, succeeded } from './achievements.js';
 import { RANK_XP, MAX_RANK } from './progression.js';
 import { ladder } from './unlocks.js';
 import { streaks, isoOf } from './daily.js';
 import { endingCount } from './modes.js';
+import { spanOf } from './record.js';
 
 const fin = Number.isFinite;
 /** Codex entries a run brought to life: entry id → did this run meet it? Entries that were already met are not announced twice. */
@@ -59,6 +60,38 @@ export function abilityRows(before, after, scores, moments, base = before) {
 /** The ability to work on next: the lowest tested score, unless everything is above 80. → { id, tip } */
 export function weakest(rows) { const t = rows.filter((r) => r.score != null && r.loss).sort((a, b) => a.score - b.score)[0]; return t && t.score < 85 ? { id: t.id, tip: t.loss } : null; }
 
+/**
+ * The parts of the grade this mission could test. A 1957 campaign has no vaccine to hand out and a story campaign may set no objectives; the engine
+ * books a neutral value there, which is not a result. Says the summary itself what was tested (`gradeParts: [{ id, tested }]`, SIM_API; or `componentsTested`), that wins.
+ */
+export function testedComponents(s) {
+  const parts = Array.isArray(s?.gradeParts) ? Object.fromEntries(s.gradeParts.filter((p) => p && typeof p.id === 'string').map((p) => [p.id, !!p.tested])) : null; const say = parts ?? s?.componentsTested; const st = s?.stats ?? {}; const listed = (id) => (Array.isArray(say) ? say.includes(id) : say && typeof say === 'object' && Object.hasOwn(say, id) ? !!say[id] : null);
+  const shots = Math.max(st.vaccineCoverage || 0, s?.national?.vaxCoverage || 0) > 0.005 || (fin(st.vaxDay) && st.vaxDay >= 0); const led = !!(s?.ledger && (s.ledger.equity || s.ledger.favours)) && !s?.national;
+  const RULE = { equity: () => shots || led, objectives: () => !(fin(st.objectivesDone) && fin(st.objectivesFailed)) || st.objectivesDone + st.objectivesFailed > 0 };
+  return Object.entries(s?.components ?? {}).filter(([id, v]) => fin(v) && (listed(id) ?? RULE[id]?.() ?? true)).map(([id, v]) => ({ id, v }));
+}
+const obj3 = (v) => (v && typeof v === 'object' && v.zh ? v : null);
+/**
+ * What the player should read as the name of the ending. A campaign's own ending comes first; the history replays are judged against the record
+ * (`hist.<verdict>`), not by the engine's bookkeeping. → { title: {zh,en,ja} | null, titleKey: string | null }
+ */
+export function endingTitleOf(s) {
+  const o = s?.override; const m = o?.model; const h = /^hist\.(lost|within|lower|higher|nofigure)$/.exec(String(o?.endingId ?? s?.endingId ?? '')); if (h) return { title: null, titleKey: `history.end.${h[1]}.title` };
+  if (m?.kind === 'history' || m?.campaignId === 'abroad') return { title: null, titleKey: null };
+  if (o && !m) return { title: null, titleKey: null };   // named by the campaign's own list (modes.js)
+  const own = m?.endingTitle ?? m?.title ?? s?.title; return { title: obj3(own), titleKey: typeof own === 'string' ? own : typeof s?.titleKey === 'string' ? s.titleKey : null };
+}
+/** A mission in two places (docs/ABROAD_INTEGRATION.md): what happened where. → { title, rows: [{ place, days, dead, ending }], days, dead } | null */
+export function phasesOf(s) {
+  const a = s?.override?.model?.abroad; if (!a || !obj3(a.scenarioTitle)) return null; const sp = spanOf(s); const tw = s.override.model;
+  return { title: obj3(a.scenarioTitle), days: sp.days, dead: sp.dead, rows: [
+    { place: obj3(a.country), days: sp.before.days, dead: sp.before.dead, ending: { title: obj3(a.ending?.title), titleKey: null, id: a.ending?.id ?? null, tone: a.ending?.tone ?? null } },
+    { place: null, days: s.days ?? 0, dead: s.national?.deaths ?? s.deaths?.actual ?? 0, ending: { title: obj3(tw.title), titleKey: typeof tw.title === 'string' ? tw.title : null, id: tw.twEndingId ?? null, tone: tw.tone ?? null } },
+  ] };
+}
+/** Where 「繼續」 leads, from the choice made on the campaign's debriefing: 'title' | 'again' | 'other'. */
+export function nextOf(s) { const n = s?.override?.next; return n === 'retry' ? 'again' : n && typeof n === 'object' && n.campaign?.id ? (Object.keys(n.campaign.options ?? {}).length ? 'again' : 'other') : 'title'; }
+
 /** m0 / m: career before / after · result: what applyRun returned. */
 export function buildResult(m0, m, s, result, { live = null, cases = [], meme = false, now = Date.now(), knowledge = [], goals = null } = {}) {
   const run = m.runs.at(-1); const mode = result.camp ?? 'global'; const st = streaks(m.daily, isoOf(now));
@@ -66,8 +99,8 @@ export function buildResult(m0, m, s, result, { live = null, cases = [], meme = 
   const streak = [!meme && winStreak(m.runs) >= 2 && { id: 'wins', n: winStreak(m.runs) }, result.daily && { id: 'daily', n: st.now }].filter(Boolean);
   return {
     kind: meme ? 'meme' : 'run', canon: !meme, mode, daily: result.daily, scenarioId: s.config?.scenarioId ?? null, difficulty: s.config?.difficulty ?? null, campaign: s.campaign ?? null, seed: s.config?.seed ?? null,
-    endingId: s.endingId, tone: s.tone ?? 'grim', won: !!s.won, grade: s.grade, score: s.score, days: s.days, dead: s.national?.deaths ?? s.deaths?.actual ?? 0, saved: s.livesSaved ?? 0, verdict: s.counterfactual?.verdict ?? null,
-    components: Object.entries(s.components ?? {}).filter(([, v]) => fin(v)).map(([id, v]) => ({ id, v })), abilities: rows, weakest: w, gap: gapOf(s.grade, rows),
+    endingId: s.endingId, tone: s.tone ?? 'grim', won: succeeded(s), grade: s.grade, score: s.score, days: s.days, dead: s.national?.deaths ?? s.deaths?.actual ?? 0, saved: s.livesSaved ?? 0, verdict: s.counterfactual?.verdict ?? null,
+    components: testedComponents(s), ...endingTitleOf(s), phases: phasesOf(s), then: nextOf(s), abilities: rows, weakest: w, gap: gapOf(s.grade, rows),
     achievements: result.achievements, near: meme ? [] : nearMisses(s, m, { live, streak: st.best }), medals: meme ? [] : s.medals ?? [], codex: meme ? [] : knowledge.filter((id) => !m0.dex[id]),
     records: meme || !run ? [] : recordsOf(m0.runs, run), streaks: streak, ending: meme ? null : { isNew: !!result.firstEnding, ...count }, next: nextUnlock(m.xp), unlocks: result.unlocks, last: run ? compareLast(m0.runs, run) : null, xp: { gained: result.xp, items: result.items, before: result.xpBefore, after: result.xpAfter, rank: result.rank, promoted: result.rank > result.rankBefore }, goals,
   };

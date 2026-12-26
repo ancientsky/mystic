@@ -4,6 +4,7 @@ import { L, S, push, cue, countryOf, nameOf, wrapLon } from '../lib.js';
 import { whip, held } from '../moves.js';
 import { bars } from '../score.js';
 import { runFacts } from './sets.js';
+import { abroadScene } from './abroad.js';
 import { t, tl, fmtNum, hasKey } from '../../i18n/index.js';
 
 const LOOK = { 1: ['cold', 0.6, 'dusk', ['tension', 0.35, 'investigator']], 2: ['tension', 0.75, 'night', ['tension', 0.6, 'outbreak']], 3: ['crisis', 0.7, 'night', ['crisis', 0.45, 'main']], 4: ['elegy', 0.6, 'dawn', ['calm', 0.4, 'responders']] };
@@ -14,6 +15,7 @@ export function decisionText(d, app) {
   return title ? { title, choice } : null;
 }
 export function act(ctx, app, key) {
+  const own = abroadScene(ctx, app, key); if (own) return { id: `act:${key}`, beats: own };
   const n = /^\d+$/.test(key) ? Number(key) : (ctx.n ?? null); const look = LOOK[n] ?? LOOK[2]; const f = runFacts(ctx, app); const b = bars(look[3][2] ?? 'main'); const title = ctx.title ? tl(ctx.title) : n != null && hasKey(`cine.act.${n}`) ? t(`cine.act.${n}`) : t('cine.act.end.x');
   const places = (f.route.length ? f.route : [countryOf(app, 'TWN') ?? { lat: 23.7, lon: 121, name: { zh: '', en: '', ja: '' } }]).slice(0, 6); const top = (f.hot.length ? f.hot : places).slice(0, 3); const [a] = places; const beats = [];
   const legs = places.slice(1, 6).map((c, i) => ({ id: `act-${i}`, from: [places[i].lat, places[i].lon], to: [c.lat, c.lon], load: 0.9 })); const mid = { lat: places.reduce((s, c) => s + c.lat, 0) / places.length, lon: midLon(places) };

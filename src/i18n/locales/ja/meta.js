@@ -1164,6 +1164,8 @@ export default {
   "meta.res.then.other": "次の任務を選ぶ",
   // --- meta.ach
   "meta.ach.rule": "「勝利」は評価 C 以上で、結末が悲痛でも壊滅的でもない場合を指します。",
+  // --- meta.mode
+  "meta.mode.abroad": "海の向こうから",
   // --- meta.scene
   "meta.scene.opening:abroad": "海の向こうから",
   "meta.scene.act:abroad-handoff": "もう、向かっています",

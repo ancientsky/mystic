@@ -5,8 +5,9 @@ import { orbital, crane, dolly, topdown, held, whip, table, tableWide } from '..
 import { bars } from '../score.js';
 import { t, tl, fmtNum, hasKey } from '../../i18n/index.js';
 import { eraOf } from './epilogues.js';
+import { abroadOpening } from './abroad.js';
 
-export const OPENINGS = ['global', 'unknown', 'phantom', 'taiwan', 'history'];
+export const OPENINGS = ['global', 'unknown', 'phantom', 'taiwan', 'history', 'abroad'];
 const ROUTES = [[25.1, 121.2, 35.6, 139.8], [25.1, 121.2, 22.3, 113.9], [22.3, 113.9, 1.35, 104], [35.6, 139.8, 37.5, 126.5], [1.35, 104, -33.9, 151.2], [13.7, 100.7, 25.2, 55.4], [28.6, 77.1, 25.2, 55.4], [1.35, 104, 28.6, 77.1], [25.2, 55.4, 51.5, -0.4], [25.2, 55.4, -1.3, 36.9], [30.1, 31.4, 48.9, 2.5], [51.5, -0.4, 40.6, -73.8], [48.9, 2.5, 6.6, 3.3], [50, 8.6, 41, 28.8], [41, 28.8, 28.6, 77.1], [-1.3, 36.9, -26.1, 28.2], [6.6, 3.3, 51.5, -0.4], [40.6, -73.8, 33.9, -118.4], [40.6, -73.8, -23.4, -46.5], [33.9, -118.4, 35.6, 139.8], [19.4, -99.1, 33.9, -118.4], [-23.4, -46.5, -26.1, 28.2], [37.6, -122.4, 25.1, 121.2], [55.9, 37.4, 41, 28.8]];
 const arcs = (n) => ROUTES.slice(0, n).map(([a, b, c, d], i) => ({ id: `op-${i}`, from: [a, b], to: [c, d], load: 0.75, infected: 0 }));
 const K = (c, part) => t(`cine.open.${c}.${part}`);
@@ -64,13 +65,15 @@ export function phones(app) {
 }
 /** From the sea at blue hour, over the range, down to the table; the counties light up from north to south. Recorder and strings. */
 function taiwan() {
-  const b = bars('taiwan'); const c = (n, place, shot, x) => ({ sync: n === 1 ? undefined : false, shots: shot, min: b * 1.2, cues: [card(0.4, 'taiwan', n, place), ...(x ?? [])] });
+  const b = bars('taiwan'); const c = (n, place, shot, x) => ({ sync: false, black: 0.34, ambience: ['ops-room', 0.4], shots: shot, min: b * 1.2, cues: [card(0.4, 'taiwan', n, place), ...(x ?? [])] });
   return [
     { black: true, sync: false, aspect: 'scope', theater: false, sun: { lon: 121, phase: 'night' }, layer: 'none', flights: [], channels: {}, handheld: 0.45, grade: ['cold', 0.6, 0], music: ['none', 0], ambience: ['harbour', 0.6], fx: { grid: 0, borders: 0.2, nightFill: 1.7 }, shots: [push(23.9, 122.1, 1.17, 1.19, 16, { fromLat: 22.6, fromLon: 126.6, tilt: 70, heading: -72, fromHeading: -62, dof: 0.4, fromFocus: 0.74, focus: 0.62, fov: 34, ease: 'inOutSine' })], lead: 3.2, tail: 1.4, min: 11, lines: [L('cine.open.taiwan.1')], cues: [cue(0.4, 'black', { value: false, seconds: 4 }), cue(1.2, 'dateline', { rows: [K('taiwan', 'time'), '23.90°N  125.40°E'] }), cue(1, 'sweep', { lon: 121, from: 'night', to: 'dawn', seconds: 20 })] },
     { sync: false, sun: { lon: 127, phase: 'dawn' }, grade: ['kodachrome', 0.3, 0], fx: { grid: 0, borders: 0.05, nightFill: 1 }, score: ['taiwan', 'chamber', 0.6, 'taiwan'], ambience: ['wind-coast', 0.3], leak: ['warm', 0.3], shots: [push(24.6, 121.3, 1.145, 1.17, 16, { fromLat: 22.4, fromLon: 120.75, tilt: 66, heading: 18, fromHeading: 26, dof: 0.35, fov: 36, ease: 'linear' })], lead: 1.4, tail: 1.4, min: 10, lines: [L('cine.open.taiwan.2')] },
     { sync: false, leak: false, theater: true, black: true, grade: ['theatre', 0.7, 0], ambience: ['ops-room', 0.4], shots: tableWide(15, { from: 1.55, to: 2.2 }), lead: 2.6, tail: 1.4, min: 11, lines: [L('cine.open.taiwan.3')], cues: [cue(0.3, 'black', { value: false, seconds: 1.4 }), cue(1, 'ignite', { seconds: 7.5 })] },
     { black: 0.38, score: ['taiwan', 'full', 0.75, 'taiwan'], min: b * 2, shots: tableWide(b * 2.2, { from: 2.2, to: 2.7, tilt: 40, heading: -4 }), cues: [cue(0.4, 'title', { text: K('taiwan', 'title'), sub: K('taiwan', 'sub') })] },
-    c(1, 'tr', table({ lat: 25.02, lon: 121.4 }, b * 2)), c(2, 'bl', table({ lat: 23.1, lon: 120.3 }, b * 2, { heading: 24 }), [cue(1.4, 'sfx', { name: 'scooter', gain: 0.4 })]), c(3, 'tr', table({ lat: 24.1, lon: 120.7 }, b * 2, { heading: -50, rack: [0.6, 0.42] })), c(4, 'bl', table({ lat: 23.9, lon: 121.5 }, b * 2, { heading: 60 })),
+    // the people it is about, before the counties they work for
+    { sync: false, black: 0.96, min: 7.2, ambience: ['field-rain', 0.55], cues: [cue(0, 'insert', { kind: 'queue', size: 'full', data: { step: 3.4, still: 12 } })] },
+    c(1, 'tr', table({ lat: 25.02, lon: 121.4 }, b * 2)), { sync: false, black: 0.96, min: b * 1.35, ambience: ['field-rain', 0.4], cues: [cue(0, 'insert', { kind: 'scooter', size: 'full', data: { still: 6 } }), card(0.5, 'taiwan', 2, 'tr'), cue(0.3, 'sfx', { name: 'scooter', gain: 0.4 })] }, c(3, 'tr', table({ lat: 24.1, lon: 120.7 }, b * 2, { heading: -50, rack: [0.6, 0.42] })), c(4, 'bl', table({ lat: 23.9, lon: 121.5 }, b * 2, { heading: 60 })),
     { sync: false, black: 0.96, music: ['none', 0], ambience: ['press-room', 0.5], min: 8, cues: [cue(0.1, 'insert', { kind: 'mics', size: 'full', data: { live: 5, hour: 14 } }), ...[1, 2, 3, 4].map((s) => cue(s, 'sfx', { name: 'tick', gain: 0.5 })), cue(5, 'sfx', { name: 'camera', gain: 0.7 }), cue(-1.3, 'black', { value: true, seconds: 0.9 })] },
   ];
 }
@@ -88,7 +91,7 @@ function history(ctx) {
     { sync: false, black: old ? 0.7 : 0.55, music: ['none', 0], ambience: ['archive', 0.5], sun: { lon: p.lon, phase: old ? 'day' : 'dusk' }, shots: held(p, 14, { at: 1.26 }), lead: 1.4, tail: 2.6, lines: [L('cine.open.history.3')], cues: [cue(-2, 'black', { value: true, seconds: 1.6 })] },
   ];
 }
-const FILMS = { global, unknown, phantom, taiwan, history };
+const FILMS = { global, unknown, phantom, taiwan, history, abroad: abroadOpening };
 export function opening(ctx, app, id) { const f = Object.hasOwn(FILMS, id) ? FILMS[id] : null; return f ? { id: `opening:${id}`, beats: f(ctx, app) } : null; }
 
 /** Quiet scenes after the end: each campaign hints at the next one. */

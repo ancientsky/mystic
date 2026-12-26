@@ -152,7 +152,7 @@ export function ending(ctx, app, endingId) {
 
   function people() {
     const rest = chunks.slice(half).map((text) => ({ text })); const own = [L(`cine.ppl.${tone}.1`), L(`cine.ppl.${tone}.2`)]; const lines = rest.length > 1 ? [...rest, own[1]] : [...rest, ...own];
-    const pic = { triumphant: null, bittersweet: { kind: 'windows', data: { house: 'walkup' } }, pyrrhic: { kind: 'windows', data: { all: 6, house: 'tower' } }, grim: { kind: 'lamp', data: { count: 80 } }, catastrophic: { kind: 'lamp', data: { count: 160, pace: 3 } } }[tone];
+    const pic = { triumphant: { kind: 'morning', data: { still: 9 } }, bittersweet: endingId === 'hard_won' || home ? { kind: 'morning', data: { still: 9 } } : { kind: 'windows', data: { house: 'walkup' } }, pyrrhic: { kind: 'windows', data: { all: 6, house: 'tower' } }, grim: { kind: 'lamp', data: { count: 80 } }, catastrophic: { kind: 'lamp', data: { count: 160, pace: 3 } } }[tone];
     return { black: pic ? 0.94 : 0.06, flights: [], layer: 'none', handheld: 0, channels: {}, sun: { lon: hp.lon, phase: wide ? 'dawn' : 'night' }, leak: wide ? ['warm', 0.4] : false, aspect: tone === 'triumphant' ? 'open' : 'scope', fx: { nightFill: 1.2 }, ambience: somber ? ['none', 0] : ['street', 0.3],
       shots: wide ? [push(hp.lat, hp.lon, 1.17, 1.6, 40, { tilt: 44, fromTilt: 68, heading: 40, fromHeading: 16, dof: 0.2, fromDof: 0.8, fromFocus: 0.3, focus: 0.6, fov: 40, ease: 'inOutSine' })] : [push(hp.lat, hp.lon, 1.3, 1.29, 40, { tilt: 56, ease: 'linear' })], lead: pic ? 2 : 1.4, gap: 0.8, tail: 1.4, lines, cues: [pic && cue(0, 'insert', { size: 'full', ...pic }), mark(3)] };
   }
