@@ -16,6 +16,15 @@ export function Page({ app, title, kicker, class: cls, extra, footer, onBack }, 
   return { el, body: main, setTitle: (v) => setText(heading, v) };
 }
 
+/** Full-screen switch, or null where it can do nothing. Hides itself while the window fills the screen by other means (F11). */
+export function FullscreenButton(app, opts = {}) {
+  const fs = app.fullscreen; if (!fs?.supported) return null;
+  const btn = IconButton({ icon: 'expand', label: T('ui.help.fullscreen'), pressed: false, onClick: () => fs.toggle(), ...opts });
+  const paint = () => { const on = fs.active(); btn.setIcon(on ? 'shrink' : 'expand'); btn.setPressed(on); btn.el.hidden = !fs.offered(); };
+  paint(); const off = fs.onChange(paint);
+  return { el: btn.el, destroy: off };
+}
+
 export function LanguageSwitcher(app) {
   const seg = Segmented({ label: T('ui.settings.lang'), class: 'lang-switch', value: getLang(), onChange: (v) => app.settings.set('lang', v), options: LANGS.map((l) => ({ value: l.code, label: l.label, lang: l.bcp47 })) });
   const off = onLangChange((l) => seg.set(l));

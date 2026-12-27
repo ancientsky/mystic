@@ -45,6 +45,7 @@
   .hud-top .res-value, .hud-top .meter-value { font-size: .92rem; }
   .top-meters { display: flex; flex: 1 1 0; min-width: 0; overflow: hidden; }
   .top-threat { min-width: 0; padding: 0 .4rem; margin-left: 0; } .threat-label { font-size: .56rem; letter-spacing: 0; }
+  .top-full { display: none !important; } /* no room: the pause menu has it */
   .top-menu { padding-left: .1rem; } .top-menu .icon-btn { width: 44px; height: 44px; }
 
   /* ---- the dock: one row, its own ground */

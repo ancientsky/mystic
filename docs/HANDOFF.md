@@ -72,6 +72,11 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - 按鈕狀態只有一個來源：`src/game/index.js` 的 `timeMode()`，說明在 `docs/PACING.md` 的 Time controls。
 - **待使用者在真機確認**：實際順暢度。
 
+**全螢幕**（`src/core/fullscreen.js`）
+- 按下「接掌指揮權」時自動進入；開場可關、設定可關。玩家中途離開後，該次造訪不再自動切回。瀏覽器拒絕時標題畫面會跳出按鈕。
+- 桌機按 Esc 會先離開全螢幕（瀏覽器規定），再按一次才是暫停。不支援的 iPhone 瀏覽器改提示「加入主畫面」。
+- **待真機確認**：Android 與 iPhone、iPad 的實際行為。
+
 **進行中**：無。所有工作皆已提交。
 
 **尚未處理**

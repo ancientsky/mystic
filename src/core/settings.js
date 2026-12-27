@@ -29,6 +29,7 @@ export const SCHEMA = {
   voices: { def: {}, ok: (v) => isObject(v) && Object.keys(v).every((k) => LANG_CODES.includes(k) && (v[k] === null || (typeof v[k] === 'string' && v[k].length <= 300))) },
   subtitles: bool(true),
   reducedMotion: oneOf('auto', ['auto', true, false]),             // use isReducedMotion() for the effective value
+  autoFullscreen: bool(true),                                      // full screen from the first press
   colorblind: bool(false),
   brightness: { def: 1, ok: (v) => typeof v === 'number' && v >= 0.8 && v <= 1.5 },
   grain: bool(true),

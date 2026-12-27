@@ -7,7 +7,7 @@ import { uiSound } from '../kit/sound.js';
 import { tooltip } from '../kit/overlay.js';
 import { IconButton } from '../kit/controls.js';
 import { fmtDate, fmtNum, t } from '../../i18n/index.js';
-import { LanguageSwitcher, Wordmark } from './chrome.js';
+import { FullscreenButton, LanguageSwitcher, Wordmark } from './chrome.js';
 import { commanderLabel, saveTitle } from './catalog.js';
 import { when } from './saves.js';
 import { artCanvas, artKindFor } from './pathogen-art.js';
@@ -72,8 +72,11 @@ export function TitleScreen(app) {
   scope.add(tooltip(mute.el, T('ui.mute'), { placement: 'bottom' })); mute.el.removeAttribute('title');
   scope.add(tooltip(help.el, T('ui.help.title'), { placement: 'bottom' })); help.el.removeAttribute('title');
 
+  const full = FullscreenButton(app);
+  if (full) { scope.use(full); scope.add(tooltip(full.el, T('ui.help.fullscreen'), { placement: 'bottom' })); full.el.removeAttribute('title'); }
+
   const el = h('main', { class: ['title', !opened && 'is-opening'] },
-    h('div', { class: 'title-top' }, lang, mute, help),
+    h('div', { class: 'title-top' }, lang, mute, full, help),
     h('div', { class: 'title-column' }, Wordmark({ heading: 'h1', size: 'title', mark: false }), h('i', { class: 'title-horizon', 'aria-hidden': 'true' }), h('p', { class: 'title-tagline' }, T('ui.tagline')), menu),
     h('footer', { class: 'title-foot' }, h('span', null, T('ui.disclaimerShort')), h('span', { class: 'mono' }, `v${app.version}`)));
   const idle = createIdle(app, el); scope.add(() => idle.destroy());

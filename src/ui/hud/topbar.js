@@ -6,6 +6,7 @@ import { tooltip } from '../kit/overlay.js';
 import { AnimatedNumber } from '../kit/display.js';
 import { createScope } from '../kit/dom.js';
 import { uiSound } from '../kit/sound.js';
+import { FullscreenButton } from '../screens/chrome.js';
 import { SPEEDS } from '../../game/clock.js';
 
 const METERS = [
@@ -88,9 +89,11 @@ export function TopBar(ctx) {
   const threat = h('div', { class: 'top-threat', tabIndex: 0, dataset: { hud: 'threat', level: '0' } }, h('span', { class: 'threat-label' }, T('hud.threat.label')), threatName, h('span', { class: 'threat-segs', 'aria-hidden': 'true' }, threatSegs));
   scope.add(tooltip(threat, tipLines('hud.threat.tip'), { placement: 'bottom' }));
 
+  const full = FullscreenButton(ctx.app, { class: 'top-full' }); if (full) scope.use(full); // small screens have it in the pause menu
   const menu = h('div', { class: 'top-menu' },
     // a touch screen has no H key: the same list ("what can I do now?") sits behind a button there, in place of the key map
     h('button', { type: 'button', class: 'icon-btn btn-ghost only-touch', dataset: { hud: 'btn-now' }, 'aria-label': T('pace.ui.now'), on: { click: () => { uiSound('ui.click'); ctx.app.game?.pacing?.whatNow?.(); } } }, icon('help')),
+    full,
     h('button', { type: 'button', class: 'icon-btn btn-ghost only-keys', 'aria-label': T('ui.help.title'), title: T('ui.help.title'), on: { click: () => { uiSound('ui.click'); ctx.app.ui.showHelp(); } } }, icon('keyboard')),
     h('button', { type: 'button', class: 'icon-btn btn-ghost', dataset: { hud: 'btn-menu' }, 'aria-label': T('ui.pause.title'), title: T('ui.pause.title'), on: { click: () => { uiSound('ui.click'); ctx.app.ui.showPauseMenu(); } } }, icon('menu')));
 

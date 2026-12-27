@@ -3,6 +3,7 @@ import { bus } from './core/bus.js';
 import { settings, resolveQuality, migrateHudPrefs } from './core/settings.js';
 import { storage } from './core/storage.js';
 import { profile } from './core/profile.js';
+import { createFullscreen } from './core/fullscreen.js';
 import { createPwa, isSlowConnection } from './core/pwa.js';
 import { createShortcuts } from './core/shortcuts.js';
 import { setLang, getLang, getLangInfo, detectLang, t, hasKey, onLangChange } from './i18n/index.js';
@@ -32,7 +33,7 @@ const html = document.documentElement;
 
 const app = {
   version: VERSION, bus, settings, storage, profile, audio: createSilentAudio(), renderer: null, world: null, sim: null,
-  catalogs: buildCatalogs(null), session: null, ui: null, shortcuts: createShortcuts(),
+  catalogs: buildCatalogs(null), session: null, ui: null, shortcuts: createShortcuts(), fullscreen: createFullscreen(),
   isUnlocked, startGame, saveGame, quitToTitle, onFrame, say, captureThumb,
 };
 
@@ -153,7 +154,7 @@ let starting = false;
 /** startGame({ config }) | startGame({ save }) | startGame('slot1') | startGame({ slotId }). Resolves to the session or null. */
 async function startGame(arg) {
   if (starting) return null;
-  starting = true;
+  starting = true; app.fullscreen.auto(settings.get('autoFullscreen')); // still inside the player's press
   const { router, toasts } = app.ui;
   try {
     let request;
@@ -227,7 +228,7 @@ function bindShortcuts() {
   const s = app.shortcuts; s.setBlocked(isModalOpen); s.attach(window);
   s.register({ combo: '?', descKey: 'ui.help.title', allowInModal: false, handler: () => app.ui.showHelp() });
   s.register({ combo: 'M', descKey: 'ui.mute', handler: () => settings.set('muted', !settings.get('muted')) });
-  s.register({ combo: 'F', descKey: 'ui.help.fullscreen', handler: () => { if (document.fullscreenElement) document.exitFullscreen?.(); else html.requestFullscreen?.()?.catch?.(() => {}); } });
+  s.register({ combo: 'F', descKey: 'ui.help.fullscreen', handler: () => app.fullscreen.toggle() });
   s.register({ combo: 'Escape', descKey: 'ui.back', enabled: () => !app.session && app.ui.router.current() !== 'title', handler: () => app.ui.router.back() });
   s.register({ combo: 'Escape', descKey: 'ui.pause.title', enabled: () => !!app.session, handler: () => app.ui.showPauseMenu() });
 }
@@ -270,12 +271,13 @@ async function boot() {
   window.addEventListener('resize', resize); resize(); for (const k of ['quality', 'colorblind', 'reducedMotion']) applySetting(k);
   last = performance.now(); requestAnimationFrame(frame); attract(true); html.classList.add('is-live');
 
-  await screen.ready();
+  const { wide } = await screen.ready();
   app.audio.unlock()?.catch?.(() => {}); app.audio.sfx('impact');
   screen.destroy(); wrap.inert = true;
   animate(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).then(() => wrap.remove());
   if (!settings.get('calibrated')) await new Promise((done) => { app.ui.router.reset('calibrate', { first: true, done }); });
   app.ui.router.reset('title');
+  wide.then((ok) => { if (ok === false) app.ui.toasts.show({ title: T('ui.fs.offer'), icon: 'expand', timeout: 12000, action: { label: T('ui.fs.enter'), onClick: () => app.fullscreen.enter() } }); });
   if (!app.webgl) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.body'), timeout: 12000 });
   else if (app.renderer.isFallback) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.failed'), timeout: 0, action: { label: T('ui.reload'), onClick: () => location.reload() } });
   if (innerWidth <= 760 && innerHeight > innerWidth) app.ui.toasts.show({ title: T('ui.portrait'), icon: 'refresh', timeout: 9000 });

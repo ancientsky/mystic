@@ -3,7 +3,7 @@ import { h, T, setText, animate, announce } from '../kit/dom.js';
 import { ProgressBar } from '../kit/display.js';
 import { icon } from '../kit/icons.js';
 import { fmtNum, t } from '../../i18n/index.js';
-import { Button } from '../kit/controls.js';
+import { Button, Toggle } from '../kit/controls.js';
 import { LanguageSwitcher, Wordmark } from './chrome.js';
 
 export const TIP_COUNT = 12;
@@ -12,7 +12,7 @@ export const TIP_COUNT = 12;
 const PARTS = ['sim', 'world', 'audio', 'render'];
 const PATIENCE_MS = 15000;
 
-/** BootScreen(app, { note: i18n key }) → { el, setProgress(0..1, stageKey?), part(name, 0..1), ready() → Promise (resolves on the first gesture), destroy } */
+/** BootScreen(app, { note: i18n key }) → { el, setProgress(0..1, stageKey?), part(name, 0..1), ready() → Promise (resolves on the first gesture, to { wide }: the outcome of the full-screen request), destroy } */
 export function BootScreen(app, { note = null } = {}) {
   const lang = LanguageSwitcher(app);
   const bar = ProgressBar({ label: T('ui.boot.loading') });
@@ -44,12 +44,16 @@ export function BootScreen(app, { note = null } = {}) {
       return new Promise((resolve) => {
         const go = (ev) => {
           if (ev.type === 'keydown' && ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) return;
-          if (ev.target.closest?.('.lang-switch')) return;
-          el.removeEventListener('click', go); window.removeEventListener('keydown', go); ev.preventDefault(); resolve();
+          if (ev.target.closest?.('.lang-switch, .boot-fs')) return;
+          el.removeEventListener('click', go); window.removeEventListener('keydown', go); ev.preventDefault();
+          resolve({ wide: app.fullscreen.auto(app.settings.get('autoFullscreen')) }); // asked for right here: the browser wants it inside the press
         };
         const btn = Button({ label: T('ui.boot.begin'), variant: 'primary', size: 'lg', class: 'boot-begin' });
         el.classList.add('is-ready');
-        foot.replaceChildren(btn.el); btn.focus();
+        const fs = app.fullscreen;
+        const extra = fs.offered() && !fs.active() ? Toggle({ label: T('ui.fs.play'), showLabel: true, value: app.settings.get('autoFullscreen'), onChange: (v) => app.settings.set('autoFullscreen', v) }).el : fs.needsHomeScreen() ? h('p', { class: 'boot-note' }, T('ui.fs.iphone')) : null;
+        if (extra?.matches('button')) extra.classList.add('boot-fs');
+        foot.replaceChildren(...[btn.el, extra].filter(Boolean)); btn.focus();
         animate(btn.el, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420 });
         announce(T('ui.boot.ready'));
         el.addEventListener('click', go); window.addEventListener('keydown', go);

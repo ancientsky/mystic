@@ -18,6 +18,7 @@ export function SettingsPanel(app) {
   const preview = (lang) => { if (S.get('voiceEnabled')) app.audio.speak(t(`ui.settings.sample.${lang}`), { lang, role: 'narrator', interrupt: true })?.catch?.(() => {}); };
   const tab = (build) => () => { tabScope.destroy(); tabScope = createScope(); return h('div', null, build()); };
   // The check covers the whole screen, so it is only offered outside a running operation.
+  const fullscreen = () => app.fullscreen?.supported && row('autoFullscreen', Toggle({ label: label('autoFullscreen'), value: S.get('autoFullscreen'), onChange: (v) => { S.set('autoFullscreen', v); if (v) app.fullscreen.enter(); } }));
   const install = () => { if (app.session || !app.pwa) return null; const el = h('div', null, row('install', Button({ label: T('ui.settings.installBtn'), icon: 'download', onClick: () => app.pwa.install() }))); el.hidden = !app.pwa.canInstall(); tabScope.add(app.pwa.onInstallable((v) => { el.hidden = !v; })); return el; };
   const calibrate = () => !app.session && row('calibrate', Button({ label: T('ui.settings.calibrateBtn'), icon: 'monitor', onClick: () => app.ui.router.go('calibrate') }));
 
@@ -59,7 +60,7 @@ export function SettingsPanel(app) {
     tabScope.add(app.renderer?.on?.('quality', say)); tabScope.add(S.onChange((k) => { if (k === 'quality') queueMicrotask(say); }));
     return [
       FieldRow({ label: label('quality'), hint, control: seg('quality', ['auto', 'low', 'medium', 'high', 'ultra'], (v) => T(`ui.quality.${v}`)) }),
-      row('brightness', pct('brightness', 0.8, 1.5)), row('grain', tog('grain')), row('halation', tog('halation')), row('dof', tog('dof')), row('uiScale', pct('uiScale', 0.8, 1.4)), calibrate()];
+      fullscreen(), row('brightness', pct('brightness', 0.8, 1.5)), row('grain', tog('grain')), row('halation', tog('halation')), row('dof', tog('dof')), row('uiScale', pct('uiScale', 0.8, 1.4)), calibrate()];
   });
   const access = tab(() => {
     const strip = h('div', { class: 'ramp', 'aria-hidden': 'true' });

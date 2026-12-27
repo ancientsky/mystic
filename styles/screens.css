@@ -53,6 +53,7 @@ html[lang='ja-JP'] .wordmark-sub { letter-spacing: .13em; margin-right: -.13em; 
 .boot-parts li { display: flex; align-items: center; gap: .4rem; transition: color .4s; } .boot-parts .icon { width: 1em; height: 1em; opacity: .25; transition: opacity .4s, color .4s; }
 .boot-parts li[data-done] { color: var(--ink-1); } .boot-parts li[data-done] .icon { opacity: 1; color: var(--green); }
 .boot-note { text-align: center; color: var(--amber); font-size: var(--fs-sm); }
+.boot-fs { justify-self: center; margin-top: var(--s-2); color: var(--ink-1); }
 .boot-begin { justify-self: center; min-width: 18rem; animation: breathe 2.6s ease-in-out infinite; }
 @keyframes breathe { 50% { box-shadow: 0 0 3rem rgb(79 216 255 / .5), inset 0 1px 0 rgb(255 255 255 / .5); } }
 
