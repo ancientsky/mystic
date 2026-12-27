@@ -2,6 +2,7 @@
 // micro-task that never stops time, the "what can I do now?" list (H), the accelerated-time plate, and the request to
 // close a mission whose outcome is settled. One small column above the dock; nothing here is modal.
 import { h, T, t, icon } from './util.js';
+import { setText } from '../kit/dom.js';
 import { uiSound } from '../kit/sound.js';
 
 export function PacingLayer() {
@@ -67,7 +68,7 @@ export function PacingLayer() {
         waiter.replaceChildren(icon('mail'), h('div', null, h('b', null, T('pace.ui.incoming')), h('span', null, T('pace.ui.incomingWhy'))), count, btn(T('pace.ui.incomingNow'), () => endWait('now'), 'is-go', { 'data-pace': 'incoming-now' }));
         waiter.hidden = false;
         const until = performance.now() + seconds * 1000;
-        waitTimer = setInterval(() => { const ms = until - performance.now(); if (ms <= 0) { endWait('time'); return; } const n = Math.ceil(ms / 1000); if (n !== left) { left = n; count.replaceChildren(T('pace.ui.incomingIn', { n })); } }, 200);
+        waitTimer = setInterval(() => { const ms = until - performance.now(); if (ms <= 0) { endWait('time'); return; } const n = Math.ceil(ms / 1000); if (n !== left) { left = n; setText(count, T('pace.ui.incomingIn', { n })); } }, 200);
       });
     },
     waiting: () => !!waitDone,
