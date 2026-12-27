@@ -43,8 +43,8 @@ test('no code injects markup, evaluates strings or leaves the origin', () => {
 
 test('the page policy is strict', () => {
   const csp = /Content-Security-Policy" content="([^"]+)"/.exec(read('index.html'))[1]; const d = Object.fromEntries(csp.split(';').map((x) => { const [k, ...v] = x.trim().split(' '); return [k, v.join(' ')]; }));
-  assert.equal(d['default-src'], "'self'"); assert.equal(d['script-src'], "'self'"); assert.equal(d['style-src'], "'self'"); assert.equal(d['connect-src'], "'self'"); assert.equal(d['worker-src'], "'self'");
-  for (const k of ['object-src', 'base-uri', 'form-action', 'frame-src', 'media-src']) assert.equal(d[k], "'none'", k);
+  assert.equal(d['default-src'], "'self'"); assert.equal(d['script-src'], "'self'"); assert.equal(d['style-src'], "'self'"); assert.equal(d['connect-src'], "'self'"); assert.equal(d['worker-src'], "'self'"); assert.equal(d['media-src'], "'self'");
+  for (const k of ['object-src', 'base-uri', 'form-action', 'frame-src']) assert.equal(d[k], "'none'", k);
   assert.equal(d['require-trusted-types-for'], "'script'"); assert.equal(d['trusted-types'], 'mystic-sw');
   assert.doesNotMatch(csp, /unsafe|\*|https?:/);
 });

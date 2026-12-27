@@ -100,7 +100,7 @@ export function createMeta(app) {
 
   function showAAR(summary, truth, result) {
     const r = result ?? (lastRun?.summary === summary ? lastRun.result : null);
-    app.audio?.setMusicState?.({ mood: summary.won ? 'calm' : 'briefing', intensity: 0.3 });
+    app.audio?.setMusicState?.({ mood: summary.won ? 'calm' : 'briefing', intensity: 0.3, records: true });
     const view = openAAR(app, summary, truth, r, { onReplayEnding: app.cine?.has?.(`ending:${summary.endingId}`) ? () => app.cine.play(`ending:${summary.endingId}`, { summary }) : undefined, live: lastRun?.summary === summary ? lastRun.live : null, isMeme: meme.isMemeRun(summary.config), onMemeCard: () => grant({ memeCard: true }) });
     const stop = app.bus?.on('session:end', () => view.close('title'));
     return view.done.then(async (how) => {

@@ -4,6 +4,7 @@ import { Tabs } from '../kit/display.js';
 import { Button, FieldRow, IconButton, Segmented, Select, Slider, Toggle } from '../kit/controls.js';
 import { confirmDialog } from '../kit/overlay.js';
 import { LANGS, getLang, fmtPct, t } from '../../i18n/index.js';
+import '../soundtrack/strings.js';
 import { Page } from './chrome.js';
 
 export function SettingsPanel(app) {
@@ -34,7 +35,7 @@ export function SettingsPanel(app) {
     tabScope.add(S.onChange((k, v) => { if (k === 'outputMode') say(v); }));
     return [
       FieldRow({ label: label('outputMode'), hint, control: seg('outputMode', ['cinema', 'headphones', 'night', 'small'], (v) => T(`ui.mode.${v}.s`)) }),
-      ['volMaster', 'volMusic', 'volSfx', 'volAmbience'].map((k) => row(k, vol(k), false)), row('muted', tog('muted'), false), row('calmAudio', tog('calmAudio')),
+      ['volMaster', 'volMusic', 'volSfx', 'volAmbience'].map((k) => row(k, vol(k), false)), row('muted', tog('muted'), false), app.audio.records && FieldRow({ label: T('ost.set'), hint: T('ost.set.hint'), control: Segmented({ label: T('ost.set'), value: S.get('soundtrack'), onChange: (v) => S.set('soundtrack', v), options: ['mix', 'more', 'off'].map((v) => ({ value: v, label: T(v === 'off' ? 'ui.off' : `ost.set.${v}`) })) }) }), row('calmAudio', tog('calmAudio')),
       row('audioQuality', seg('audioQuality', ['auto', 'high', 'low'], (v) => T(`ui.quality.${v}`)))];
   });
   const voice = tab(() => {

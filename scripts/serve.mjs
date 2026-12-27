@@ -4,7 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 const root = resolve('.');
 const port = Number(process.argv[2] || process.env.PORT || 8080);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 createServer(async (req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -13,7 +13,9 @@ createServer(async (req, res) => {
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); return res.end(); }
     if (p.split('/').some(s => s.startsWith('.') ) || p.startsWith('/node_modules')) { res.writeHead(404); return res.end(); }
     await stat(file);
-    res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cache-Control': 'no-cache' });
-    res.end(await readFile(file));
+    const body = await readFile(file); const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? ''); // audio seeks with ranges, as on GitHub Pages
+    const from = range ? Number(range[1]) : 0; const to = range?.[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+    res.writeHead(range ? 206 : 200, { ...(range ? { 'Content-Range': `bytes ${from}-${to}/${body.length}` } : {}), 'Accept-Ranges': 'bytes', 'Content-Length': to - from + 1, 'Content-Type': types[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cache-Control': 'no-cache' });
+    res.end(body.subarray(from, to + 1));
   } catch { res.writeHead(404); res.end('Not found'); }
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}`));

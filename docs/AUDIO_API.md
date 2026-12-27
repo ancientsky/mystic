@@ -24,10 +24,11 @@ Nothing throws. Volumes, music state and ambience set before `unlock()` take eff
 | `unlock() → Promise<boolean>` | Creates and resumes the context. `false` means blocked or unsupported; call it again from the next gesture. |
 | `setVolumes({ master, music, sfx, voice, ambience })` | 0..1, any subset. Defaults `0.8, 0.6, 0.8, 1, 1`. Ambience follows `sfx`, scaled by the optional `ambience`. Setting `voice` or `master` to 0 stops speech. |
 | `setMuted(bool)` | Short fade. Muting also stops speech. |
-| `setMusicState({ mood, intensity, theme, era })` | Any subset. `mood: 'none'` fades to silence. `theme` leads with one theme (`null` = free choice). `era` is a year or a palette name. |
+| `setMusicState({ mood, intensity, theme, era, records })` | Any subset. `records: true` lets album pieces take turns with the live score (see The album); it is not remembered, every call decides. `mood: 'none'` fades to silence. `theme` leads with one theme (`null` = free choice). `era` is a year or a palette name. |
 | `stinger(kind) → boolean` | One scored event in the current key, on the next beat: `badnews` `loss` `discovery` `reveal` `question` `resolve`. |
 | `holdMusic(bool)` | The score rests on one held chord until released (24 s at most). `sfx('decision.open')` and `sfx('decision.choose')` do this for you. |
 | `playCue({ theme, form, drive, key, bpm, intensity, once })` | One theme in one form from its first bar, now, replacing what plays. Returns seconds, 0 = not started. Silence follows until `setMusicState` names a mood. Use this instead of reaching through `_debug`. |
+| `records` | The album player: `play(id)`, `pause(on)`, `stop()`, `seek(s)`, `setMode('mix' \| 'more' \| 'off')`, `info()`, `on(fn) → off`, `yield()`. |
 | `playMelody(notes, { voice, tempo, gain, distance })` | One quiet line on a small voice that drifts past. See Far-off tunes. Returns seconds, 0 = not started. `stopMelody()` fades it. |
 | `sfx(name, { pan, gain, pitch }) → boolean` | `pan` -1..1, `gain` 0..2 (default 1), `pitch` as a frequency ratio. `false` = unknown name, rate-limited or not running. |
 | `setAmbience({ kind, level })` | See Places. Default level 0.6; 0.4–0.7 sits well under the score. |
@@ -87,6 +88,23 @@ case file's year and reset with `era: 'now'` on leaving. `theme` also persists u
 
 **Silence.** For "On Foot", cyber chapter 3 and day 56 use `mood: 'none'` with a place: `street`, `server-room`,
 `empty-room`. For a death report use `none` or `elegy`, no effects, and room tone.
+
+## The album
+
+`src/audio/soundtrack.js` lists sixteen recorded pieces with the moods they suit; `src/audio/records.js` plays them in turn
+with the live score, streamed through one `<audio>` element into the music volume (after the glue, before the ducking).
+
+- 45 s of live score, then a piece; after it 70–130 s live (`more`: 6–14 s). Muted, music at 0, data saving or offline: no download.
+- A piece not heard yet comes first, then the one heard longest ago, never one of the last four. The order is kept in
+  `localStorage` as `mystic.soundtrack.v1`.
+- Only where the caller passes `records: true`: title, case archive, career review and the running game (`recordsFit()` in
+  `src/game/bindings/audio.js`: not in a crisis, with lost credibility or for an earned victory). Any other call, `playCue`,
+  `playMelody` and the stingers `badnews`, `loss`, `reveal` bring the orchestra back at once. Other stingers are dropped while a piece is on.
+- A piece outlasts a change of mood by 25 s, so a day of tension does not cut it. A decision pauses it (24 s at most).
+- If the file fails or the browser refuses to start it, the live score goes on.
+
+Page: `src/ui/screens/soundtrack.js`; words: `src/ui/soundtrack/strings.js`. The MP3s are not precached; the ZIP is made by the workflow.
+How the pieces were made: `dev/soundtrack-build/README.md`.
 
 ## Places
 

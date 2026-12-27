@@ -11,12 +11,16 @@ import { createWatchdog, latencyFor, pickProfile, underrunsOf } from './profile.
 import { DEFAULT_VOLUMES, OUTPUT_MODES, taper } from './mixer.js';
 import { SFX_NAMES } from './sfx.js';
 import { THEME_NAMES } from './themes.js';
+import { createRecords, RECORD_MODES } from './records.js';
 import { createSpeech, estimateSeconds, normLang } from './speech.js';
 import { unit } from './util.js';
 
 const STINGERS = ['badnews', 'loss', 'discovery', 'reveal', 'question', 'resolve'];
 
-export function createAudio({ seed, quality = 'auto' } = {}) {
+const FLOOR = ['badnews', 'loss', 'reveal']; // stingers that stop a record; the others are left to the sound effects while one is on
+
+/** recordMemory: { load() → ids, save(ids) } keeps which album pieces were heard. recordsAllowed(): false = do not download any now. */
+export function createAudio({ seed, quality = 'auto', recordMemory = null, recordsAllowed } = {}) {
   const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   const doc = globalThis.document;
   let ctx = null;
@@ -44,6 +48,14 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
   const dog = createWatchdog();
   let firstSfx = null;                   // effect requested while unlock() is still resuming
 
+  let taken = false;                     // a record is on and the orchestra is silent
+  const pushMusic = () => { if (musicState) engine?.music.setState(taken ? { ...musicState, mood: 'none' } : musicState); };
+  const records = createRecords({
+    makeElement: () => { try { return globalThis.Audio ? new globalThis.Audio() : null; } catch { return null; } },
+    onTake: (on) => { if (taken === on) return; taken = on; pushMusic(); }, memory: recordMemory, allowed: recordsAllowed,
+  });
+  const hearable = () => !muted && vols.master > 0 && vols.music > 0;
+
   const speech = createSpeech({
     volume: () => (muted ? 0 : taper(vols.master) * taper(vols.voice)),
     onActive: (on) => engine?.mixer.duckForSpeech(on),
@@ -62,6 +74,7 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     lastTick = now;
     horizon = Math.min(profile.maxHorizon, Math.max(profile.horizon, horizon * 0.995, gap * 1.6));
     if (dog.sample(now / 1000, ctx.currentTime, underrunsOf(ctx))) relieve();
+    try { records.tick(now / 1000); } catch (err) { console.warn('[audio] record player', err); }
     try { engine.tick(horizon); } catch (err) {
       console.error('[audio] scheduler stopped', err);
       clearInterval(timer);
@@ -110,6 +123,7 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
   function sync() {
     if (!ctx) return Promise.resolve();
     clearTimeout(suspendTimer);
+    records.setActive(wanted());
     if (wanted()) {
       if (!timer) { lastTick = 0; dog.reset(); timer = setInterval(tick, profile.tick); }
       const p = ctx.state === 'running' ? Promise.resolve() : ctx.resume();
@@ -130,13 +144,15 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     engine.mixer.setVolumes(vols);
     engine.mixer.setMode(mode);
     engine.setCalm(calm);
-    if (musicState) engine.music.setState(musicState);
+    records.connect(ctx, engine.mixer.inputs.disc);
+    pushMusic();
     if (ambienceState) engine.ambience.set(ambienceState.kind, ambienceState.level);
   }
 
+  const hold = (on) => { records.hold(on); engine?.music.hold(on); };
   const onVisibility = () => { hidden = !!doc.hidden; sync(); };
   // iOS interrupts contexts (calls, Siri); browsers may also refuse the first resume.
-  const onGesture = () => { if (ctx && wanted() && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  const onGesture = () => { records.gesture(); if (ctx && wanted() && ctx.state !== 'running') ctx.resume().catch(() => {}); };
 
   const audio = {
     /** Fetch and decode the core orchestra ahead of time. Optional; needs no user gesture. */
@@ -179,11 +195,13 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     setVolumes(v = {}) {
       for (const k of Object.keys(vols)) vols[k] = unit(v?.[k], vols[k]);
       engine?.mixer.setVolumes(vols);
+      records.setAudible(hearable());
       if (vols.voice === 0 || vols.master === 0) speech.stop();
     },
 
     setMuted(on) {
       muted = !!on;
+      records.setAudible(hearable());
       if (muted) speech.stop();
       if (wanted()) engine?.mixer.setMuted(muted);
     },
@@ -191,20 +209,23 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
     /**
      * mood, intensity: as before. theme: lead with this theme (null = free choice).
      * era: a year or 'now' | 'parlour' | 'gramophone' | 'radio' | 'digital'.
+     * records: true = pieces of the album may take turns with the live score here (never remembered: each call decides).
      */
-    setMusicState({ mood, intensity, theme, era } = {}) {
+    setMusicState({ mood, intensity, theme, era, records: discs = false } = {}) {
       const next = { ...musicState };
       if (mood !== undefined) next.mood = mood;
       if (intensity !== undefined) next.intensity = unit(intensity, next.intensity);
       if (theme !== undefined) next.theme = theme;
       if (era !== undefined) next.era = era;
       musicState = next;
-      engine?.music.setState(next);
+      records.setState({ mood: next.mood, records: discs && (era ?? next.era ?? 'now') === 'now' });
+      pushMusic();
     },
 
     /** One scored event, in key and on the next beat: see STINGERS. */
     stinger(kind) {
       if (!running() || !STINGERS.includes(kind)) return false;
+      if (taken) { if (!FLOOR.includes(kind)) return false; records.yield(); }
       engine.music.stinger(kind);
       return true;
     },
@@ -215,15 +236,19 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
      */
     playCue(cue = {}) {
       if (!running()) return 0;
+      records.setState({ records: false });
       return engine.music.playCue({ ...cue, intensity: unit(cue.intensity, 0.7), key: Number.isFinite(cue.key) ? cue.key : 0, bpm: Number.isFinite(cue.bpm) && cue.bpm > 0 ? Math.min(200, Math.max(30, cue.bpm)) : undefined });
     },
 
     /** A tune on one small voice, far away by default. notes = [[midi|null, beats], …] or a MELODIES name. Returns seconds, 0 = not started. */
-    playMelody: (notes, opts) => (running() ? engine.melody.play(notes, opts ?? {}) : 0),
+    playMelody(notes, opts) { if (!running()) return 0; records.yield(); return engine.melody.play(notes, opts ?? {}); },
     stopMelody() { engine?.melody.stop(); },
 
     /** Let the score hold its breath (true) and go on (false). decision.open / decision.choose do this too. */
-    holdMusic(on) { if (engine) engine.music.hold(!!on); },
+    holdMusic(on) { hold(!!on); },
+
+    /** The album: play(id), pause(on), stop(), seek(s), setMode('mix' | 'more' | 'off'), info(), on(fn), yield() before a scripted cue. */
+    records,
 
     sfx(name, opts) {
       if (name === 'alert.cbs') { // a joke only works once, and never as a greeting
@@ -233,8 +258,8 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
         return played;
       }
       if (running()) {
-        if (name === 'decision.open') engine.music.hold(true);
-        else if (name === 'decision.choose') engine.music.hold(false);
+        if (name === 'decision.open') hold(true);
+        else if (name === 'decision.choose') hold(false);
         return engine.sfx.trigger(name, opts ?? {});
       }
       if (unlocking) firstSfx = [name, opts ?? {}];
@@ -279,6 +304,7 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
       clearInterval(timer);
       clearTimeout(suspendTimer);
       speech.dispose();
+      records.dispose();
       doc?.removeEventListener('visibilitychange', onVisibility);
       doc?.removeEventListener('pointerdown', onGesture, { capture: true });
       doc?.removeEventListener('keydown', onGesture, { capture: true });
@@ -287,13 +313,13 @@ export function createAudio({ seed, quality = 'auto' } = {}) {
       ctx = engine = null;
     },
 
-    MELODIES, SFX_NAMES, AMBIENCES, MOOD_NAMES, THEME_NAMES, STINGERS, OUTPUT_MODES,
+    MELODIES, SFX_NAMES, AMBIENCES, MOOD_NAMES, THEME_NAMES, STINGERS, OUTPUT_MODES, RECORD_MODES,
 
     _debug: {
       get context() { return ctx; },
       get analyser() { return engine?.mixer.analyser ?? null; },
       get engine() { return engine; },
-      stats: () => ({ state: ctx?.state ?? 'locked', horizon, quality: profile.light ? 'low' : 'high', profile: profile.name, why, dropouts: dog.info(), mode, calm, samples: bank?.info(), ...engine?.stats(), speech: speech.info(), volumes: { ...vols } }),
+      stats: () => ({ state: ctx?.state ?? 'locked', horizon, quality: profile.light ? 'low' : 'high', profile: profile.name, why, dropouts: dog.info(), mode, calm, samples: bank?.info(), ...engine?.stats(), speech: speech.info(), record: records.info(), volumes: { ...vols } }),
     },
   };
   return audio;

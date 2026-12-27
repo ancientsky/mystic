@@ -1,6 +1,7 @@
 // Title screen over the live globe.
 import '../../campaign/strings.js';
 import { registerDemoStrings } from '../../demo/strings.js';
+import '../soundtrack/strings.js';
 import { h, T, setText, arrowNav, createScope } from '../kit/dom.js';
 import { icon } from '../kit/icons.js';
 import { uiSound } from '../kit/sound.js';
@@ -51,6 +52,7 @@ export function TitleScreen(app) {
     app.meta && { key: 'career', label: 'meta.title.career', icon: 'award', run: go('career'), note: app.meta.careerNote() },
     app.meta && app.cine && { key: 'theatre', label: 'hud.menu.theatre', icon: 'film', run: go('theatre') },
     { key: 'archive', label: 'codex.menu', icon: 'search', run: () => import('../../campaign/archive.js').then((m) => m.openStartingCases(app)).catch(() => {}).then(() => import('../../casefile/index.js')).then((m) => m.openArchive(app)) },
+    app.audio.records && { key: 'soundtrack', label: 'ost.menu', icon: 'music', note: T('ost.menu.note'), run: go('soundtrack') },
     { key: 'codex', icon: 'book', run: go('codex') },
     { key: 'load', icon: 'folder', run: go('saves', { mode: 'load' }) },
     { key: 'settings', icon: 'settings', run: go('settings') },
@@ -83,7 +85,7 @@ export function TitleScreen(app) {
   return {
     el, idle,
     onEnter() {
-      app.audio.setMusicState({ mood: 'menu', intensity: 0.6, theme: null, era: 'now' });
+      app.audio.setMusicState({ mood: 'menu', intensity: 0.6, theme: null, era: 'now', records: true });
       app.audio.setAmbience({ kind: 'space', level: 0.4 });
       opened = true;
       // The first launch opens with the film; every later visit opens with the hero shot.

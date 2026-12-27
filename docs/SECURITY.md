@@ -21,7 +21,7 @@ import as hostile.
 
 ## Policy
 
-The CSP is a `<meta>` tag, because GitHub Pages cannot send custom headers. It allows this origin only, with no
+The CSP is a `<meta>` tag, because GitHub Pages cannot send custom headers. It allows this origin only (`media-src 'self'` is for the soundtrack), with no
 `unsafe-*`. In browsers with Trusted Types (Chromium, and newer Firefox and Safari) script sinks accept nothing except the worker URL
 `./sw.js`, through the policy `mystic-sw`.
 

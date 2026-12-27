@@ -231,6 +231,7 @@ export function createCine(app) {
 /** One theme in one form from its first bar, for the moments that are scored to the frame; else the nearest mood. */
 function playForm(app, [theme, form, intensity = 0.6, mood = 'hope']) {
   const a = app.audio; if (!a) return;
+  a.setMusicState?.({}); // a record that is on makes way
   try { const music = a._debug?.engine?.music; if (music?.playCue?.({ theme, form, intensity })) return; } catch (e) { console.warn('[cine] score', e); }
   a.setMusicState?.({ mood, intensity, theme, era: 'now' });
 }

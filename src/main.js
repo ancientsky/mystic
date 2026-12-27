@@ -1,5 +1,6 @@
 // Bootstrap: core services → loading screen → live globe → title. Exposes the `app` object phase-2 code plugs into.
 import { bus } from './core/bus.js';
+import { defaultBackend, safeParse } from './core/safejson.js';
 import { settings, resolveQuality, migrateHudPrefs } from './core/settings.js';
 import { storage } from './core/storage.js';
 import { profile } from './core/profile.js';
@@ -22,6 +23,8 @@ import { SavesScreen, saveErrorKey } from './ui/screens/saves.js';
 import { SettingsScreen } from './ui/screens/settings.js';
 import { CodexScreen, registerCodexEntries } from './ui/screens/codex.js';
 import { CreditsScreen } from './ui/screens/credits.js';
+import { SoundtrackScreen } from './ui/screens/soundtrack.js';
+import { createNowPlaying } from './ui/soundtrack/nowplaying.js';
 import { PauseMenu, HelpOverlay, MissingModuleScreen, openPanel, showFatal } from './ui/screens/pause.js';
 
 export const VERSION = '0.1.0';
@@ -71,6 +74,7 @@ function applySetting(key) {
   else if (key === 'quality') { app.renderer?.setAutoQuality?.(v === 'auto' || v === 'low'); app.renderer?.setQuality(resolveQuality(v)); } // 'low' may still shed resolution
   else if (key === 'outputMode') app.audio.setOutputMode?.(v);
   else if (key === 'calmAudio') app.audio.setCalm?.(v);
+  else if (key === 'soundtrack') app.audio.records?.setMode(v);
   else if (key === 'audioQuality') app.audio.setQuality?.(v);
   else if (key === 'grain' || key === 'halation') applyFx();
   else if (key === 'dof') { if (!v) app.renderer?.setFx?.({ dof: 0 }); }
@@ -222,7 +226,7 @@ function buildUi() {
     showPauseMenu: () => { if (app.session && !isModalOpen()) return PauseMenu(app); return null; },
     showHelp: () => { if (help) return; help = HelpOverlay(app); help.closed.then(() => { help = null; }); },
   };
-  for (const [name, f] of Object.entries({ title: TitleScreen, newgame: NewGameScreen, saves: SavesScreen, settings: SettingsScreen, codex: CodexScreen, credits: CreditsScreen, calibrate: CalibrationScreen, missing: MissingModuleScreen })) router.register(name, f);
+  for (const [name, f] of Object.entries({ title: TitleScreen, newgame: NewGameScreen, saves: SavesScreen, settings: SettingsScreen, codex: CodexScreen, credits: CreditsScreen, soundtrack: SoundtrackScreen, calibrate: CalibrationScreen, missing: MissingModuleScreen })) router.register(name, f);
 }
 function bindShortcuts() {
   const s = app.shortcuts; s.setBlocked(isModalOpen); s.attach(window);
@@ -255,7 +259,7 @@ async function boot() {
   const jobs = [
     optional(() => import('./sim/index.js'), 'sim').then((m) => { app.sim = m; app.catalogs = buildCatalogs(m); step('sim', 1, 'ui.boot.stage.world'); }),
     optional(() => import('./data/world/index.js'), 'world').then(async (m) => { app.world = m ? await optional(() => m.loadWorld('./'), 'world data') : null; step('world', 1, 'ui.boot.stage.globe'); }),
-    optional(() => import('./audio/index.js'), 'audio').then((m) => { if (m) { try { app.audio = m.createAudio({ quality: audioQ }); app.audio.prepare?.()?.catch?.(() => {}); } catch (e) { console.warn('[boot] audio', e); } } applyAudio(); step('audio', 1); }),
+    optional(() => import('./audio/index.js'), 'audio').then((m) => { if (m) { try { app.audio = m.createAudio({ quality: audioQ, recordMemory, recordsAllowed: () => !isSlowConnection() && navigator.onLine !== false }); app.audio.prepare?.()?.catch?.(() => {}); } catch (e) { console.warn('[boot] audio', e); } } applyAudio(); createNowPlaying(app); step('audio', 1); }),
     (async () => {
       app.webgl = hasWebGL2();
       const m = app.webgl ? await optional(() => import('./render/index.js'), 'renderer') : null;
@@ -300,7 +304,10 @@ function startPwa({ light }) {
   app.ui.router.onChange(() => app.pwa.check()); bus.on('session:end', () => app.pwa.check());
   later(() => app.pwa.start());
 }
-function applyAudio() { setUiSound((name) => app.audio.sfx(name)); for (const k of ['volMaster', 'muted', 'outputMode', 'calmAudio', 'voices', 'voiceEnabled']) applySetting(k); }
+/** Which pieces of the album this player has heard, so that they do not come round again too soon. */
+const HEARD = 'mystic.soundtrack.v1';
+const recordMemory = { load: () => safeParse(defaultBackend().getItem(HEARD) ?? '[]', { maxChars: 2000, maxDepth: 2 }), save: (ids) => defaultBackend().setItem(HEARD, JSON.stringify(ids)) };
+function applyAudio() { setUiSound((name) => app.audio.sfx(name)); for (const k of ['volMaster', 'muted', 'outputMode', 'calmAudio', 'soundtrack', 'voices', 'voiceEnabled']) applySetting(k); }
 
 /* ---------- Global error boundary & visibility ---------- */
 let booted = false;

@@ -1,0 +1,54 @@
+/* Soundtrack page and the "now playing" line. */
+.ost { display: grid; grid-template-columns: minmax(17rem, 25rem) minmax(0, 1fr); gap: var(--s-7); width: 100%; max-width: 78rem; margin-inline: auto; align-items: start; }
+.ost-side { position: sticky; top: 0; display: grid; gap: var(--s-4); }
+.ost-cover { display: block; width: 100%; height: auto; border: 1px solid var(--line); box-shadow: var(--shadow-2); }
+.ost-deck { display: grid; gap: var(--s-1); }
+.ost-title { font-family: var(--title-serif); font-size: var(--fs-xl); font-weight: 700; line-height: var(--lh-tight); text-wrap: balance; }
+.ost-style, .ost-sub { color: var(--ink-3); font-size: var(--fs-sm); }
+.ost-note { min-height: 5.4em; margin-top: var(--s-2); color: var(--ink-2); font-size: var(--fs-md); line-height: 1.6; }
+.ost-controls { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.ost-controls .slider { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; margin-inline-start: var(--s-2); }
+.ost-controls .slider-input { min-width: 0; } .ost-controls .slider-value { min-width: 12ch; white-space: nowrap; }
+.ost-main { border-radius: 50%; color: var(--ink-inverse); }
+.ost-warn { margin-top: var(--s-2); color: var(--amber); font-size: var(--fs-sm); }
+.ost-album { font-family: var(--title-serif); font-size: var(--fs-2xl); font-weight: 700; line-height: var(--lh-tight); }
+.ost-lead { max-width: 44em; margin-top: var(--s-3); color: var(--ink-2); line-height: 1.6; }
+.ost-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-block: var(--s-4); }
+.ost-actions a.btn { text-decoration: none; }
+.ost-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.ost-row { display: flex; align-items: center; gap: var(--s-2); border-bottom: 1px solid var(--line); }
+.ost-row:hover { background: var(--glass-hover); }
+.ost-play { flex: 1; min-width: 0; min-height: max(3rem, 44px); display: grid; grid-template-columns: 2.4rem minmax(0, 1.3fr) minmax(0, 1fr) 3.4rem; align-items: center; gap: var(--s-3); padding: var(--s-2); border: 0; background: none; color: var(--ink-1); font: inherit; text-align: start; cursor: pointer; }
+.ost-n { color: var(--ink-3); font-size: var(--fs-sm); text-align: center; } .ost-n .icon { width: 1.1rem; height: 1.1rem; color: var(--amber); }
+.ost-name { font-size: var(--fs-lg); font-weight: 600; }
+.ost-len { color: var(--ink-3); font-size: var(--fs-sm); text-align: end; }
+.ost-row.is-on .ost-name { color: var(--amber); }
+.ost-get { flex: none; color: var(--ink-2); text-decoration: none; }
+.ost-about { margin-block: var(--s-6) var(--s-5); } .ost-about .prose { max-width: 48em; }
+
+.np { position: fixed; z-index: var(--z-subtitle); inset-inline-start: calc(1.4rem + env(safe-area-inset-left, 0px)); bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: .55rem; max-width: 80vw; padding: .4rem .8rem; background: var(--glass-strong); border-inline-start: 2px solid var(--amber); color: var(--ink-1); font-size: var(--fs-sm); opacity: 0; transform: translateY(.5rem); transition: opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); pointer-events: none; }
+.np.is-on { opacity: 1; transform: none; } .np .icon { width: 1rem; height: 1rem; color: var(--amber); } .np-album { color: var(--ink-3); }
+html[data-cine] .np { display: none; }
+html:not([data-mode='menu']) .np { bottom: 7.5rem; } /* above the dock */
+html[data-mode='menu'] .np { bottom: calc(3.6rem + env(safe-area-inset-bottom, 0px)); }
+
+@media (max-width: 900px) and (orientation: portrait), (max-width: 640px) {
+  .ost { display: flex; flex-direction: column; gap: var(--s-5); align-items: stretch; }
+  .ost-side { position: static; grid-template-columns: 7rem minmax(0, 1fr); }
+  .ost-deck { display: contents; }
+  .ost-side > .ost-cover { grid-row: 1 / span 3; }
+  .ost-now, .ost-title, .ost-style { grid-column: 2; } .ost-title { font-size: var(--fs-lg); }
+  .ost-note, .ost-controls, .ost-warn { grid-column: 1 / -1; margin-top: 0; } .ost-note { min-height: 0; }
+  .ost-play { grid-template-columns: 2rem minmax(0, 1fr) 3rem; row-gap: 0; } .ost-play .ost-sub { grid-area: 2 / 2; } .ost-play .ost-n, .ost-play .ost-len { grid-row: 1 / span 2; }
+  .ost-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ost { grid-template-columns: 16rem minmax(0, 1fr); gap: var(--s-5); }
+  .ost-side { grid-template-columns: 5.6rem minmax(0, 1fr); gap: var(--s-1) var(--s-3); align-content: start; } .ost-deck { display: contents; }
+  .ost-side > .ost-cover { grid-row: 1 / span 3; } .ost-now, .ost-title, .ost-style { grid-column: 2; } .ost-title { font-size: var(--fs-md); }
+  .ost-note, .ost-controls, .ost-warn { grid-column: 1 / -1; margin-top: 0; } .ost-note { min-height: 0; font-size: var(--fs-xs); line-height: 1.45; }
+  .ost-controls { flex-wrap: wrap; justify-content: center; row-gap: 0; } .ost-controls .slider { flex: 1 0 100%; margin: 0; }
+  .ost-play { grid-template-columns: 2rem minmax(0, 1.3fr) minmax(0, 1fr) 3rem; }
+}
+/* On a small screen the operations room has no edge to spare. */
+@media (max-height: 520px) and (orientation: landscape), (max-width: 640px) { html:not([data-mode='menu']) .np { display: none; } }

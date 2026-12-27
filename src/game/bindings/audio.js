@@ -107,6 +107,9 @@ export function nextScore(prev, f = {}) {
 /** The mood and level only (the first version of this contract). */
 export function nextMusic(prev, f) { const { mood, intensity } = nextScore(prev, f); return { mood, intensity }; }
 
+/** May a recorded piece of the album stand in for this score? Not for a crisis, nor when the score is telling something: credibility gone, a victory earned. */
+export const recordsFit = ({ mood, intensity, theme }) => mood !== 'none' && mood !== 'crisis' && theme !== 'main' && !(mood === 'hope' && intensity >= 0.5);
+
 /** Where the scene is: the room behind the score. Pure. */
 export function placeFor(view, base) {
   if (base?.place) return base.place;
@@ -166,7 +169,7 @@ export function createAudioBinding({ app, world, screen, enabled = () => true, n
       else if (m > marks) { marks = m; mournUntil = day + 3 + m; if (day !== lastDay || ticking) A().stinger?.('loss'); }
       lastDay = day;
       const next = nextScore(music, { tension, receding: !!g.rt && g.rt.est < 0.95 && g.repCases > 50, detected: g.detected, pending: view.blocked, confidence: base?.confidence ?? view.meters?.confidence ?? 1, day, mournUntil, earnedUntil, base });
-      if (next.mood !== music.mood || next.intensity !== music.intensity || next.theme !== music.theme) { music = next; A().setMusicState?.(next); }
+      if (next.mood !== music.mood || next.intensity !== music.intensity || next.theme !== music.theme) { music = next; A().setMusicState?.({ ...next, records: recordsFit(next) }); }
       setPlace(next.mood === 'none' && !base?.place ? 'none' : placeFor(view, base), base?.placeLevel ?? 0.5);
       if (!ticking || next.mood === 'none' || next.mood === 'elegy') return;      // no clockwork over silence or mourning
       if (tension > 0.8 || (base?.confidence ?? view.meters.confidence) < 0.2) A().sfx?.('heartbeat', { gain: clamp(0.5 + tension * 0.5, 0.5, 1) });
@@ -178,7 +181,7 @@ export function createAudioBinding({ app, world, screen, enabled = () => true, n
     /** Release a decision hold. Safe to call on every exit path. */
     release() { A().holdMusic?.(false); },
     /** Hand the score and the room to a cutscene / chapter / ending (true) or take them back (false). */
-    lock(v) { locked = !!v; if (!locked) { music = { mood: '', intensity: -1, theme: undefined }; place = ''; A().holdMusic?.(false); A().setMusicState?.({ theme: null, era: 'now' }); } },
+    lock(v) { locked = !!v; if (locked) A().setMusicState?.({}); /* no more album pieces until the score is ours again */ else { music = { mood: '', intensity: -1, theme: undefined }; place = ''; A().holdMusic?.(false); A().setMusicState?.({ theme: null, era: 'now' }); } },
     setQuiet(v) { quiet = !!v; if (quiet) batch = []; },
     music: () => music, place: () => place,
     destroy() { batch = []; lastByKey.clear(); A().holdMusic?.(false); A().setMusicState?.({ theme: null, era: 'now' }); },

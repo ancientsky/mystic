@@ -83,7 +83,7 @@ function ArchiveScreen(app, params) {
     playing = false; if (gone) return; snap = progress.read(); enter(); fill(); selected = null; select(c); list.querySelector(`[data-id="${CSS.escape(c.cf.id)}"]`)?.focus({ preventScroll: false });
   }
   const shift = () => { if (!gone && !playing) app.renderer.setViewOffset?.(innerWidth > 1000 ? 0.27 : 0, innerWidth > 1000 ? 0.24 : 0); };
-  function enter() { app.audio.setMusicState({ mood: 'briefing', intensity: 0.25 }); app.audio.setAmbience({ kind: 'space', level: 0.3 }); app.renderer.setInteractive?.(false); app.renderer.setMood?.({ grade: 'cold', amount: 0.35 }); shift(); }
+  function enter() { app.audio.setMusicState({ mood: 'briefing', intensity: 0.25, records: true }); app.audio.setAmbience({ kind: 'space', level: 0.3 }); app.renderer.setInteractive?.(false); app.renderer.setMood?.({ grade: 'cold', amount: 0.35 }); shift(); }
   scope.add(app.bus.on('ui:resize', shift)); scope.add(onLangChange(() => { if (memory.query) fill(); }));
   scope.on(list, 'keydown', (ev) => {
     const cards = [...list.querySelectorAll('.arc-card')]; const i = cards.indexOf(ev.target.closest('.arc-card')); if (i < 0) return; const cur = cards[i].getBoundingClientRect();

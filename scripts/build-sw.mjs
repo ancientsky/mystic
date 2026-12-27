@@ -5,9 +5,9 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 /** media: big or language-bound files that are cached when first used, or in the background once the game is running. */
-export const isMedia = (p) => /^assets\/(audio|textures)\//.test(p) || /^assets\/fonts\/mystic-serif-/.test(p);
+export const isMedia = (p) => /^assets\/(audio|soundtrack|textures)\//.test(p) || /^assets\/fonts\/mystic-serif-/.test(p);
 const UNUSED = /^assets\/textures\/(earth-blue-marble\.jpg|earth-night\.jpg|earth-topology\.png|earth-water\.png|earth_clouds_1024\.png)$/; // see docs/ASSETS.md
-const SKIP = /(^|\/)\.|^sw\.js$|^assets\/icons\/og\.jpg$|\.md$|^dev\//; // dev/ holds demo pages: they stay on the network and are never precached
+const SKIP = /(^|\/)\.|^sw\.js$|^assets\/icons\/og\.jpg$|\.md$|^dev\/|^assets\/soundtrack\/.*\.(mp3|zip)$/; // dev/ holds demo pages and the soundtrack is large: they stay on the network and are never precached
 const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 32);
 
 export function listFiles(site) {

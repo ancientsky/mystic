@@ -19,6 +19,7 @@ export const SCHEMA = {
   muted: bool(false),
   outputMode: oneOf('cinema', ['cinema', 'headphones', 'night', 'small']),
   calmAudio: bool(false),
+  soundtrack: oneOf('mix', ['mix', 'more', 'off']),                // recorded album pieces between the live score (src/audio/records.js)
   audioQuality: oneOf('auto', ['auto', 'high', 'low']),
   radio: bool(true),                                               // radio call-outs in the operations room
   advisors: bool(true),                                            // advisor cards

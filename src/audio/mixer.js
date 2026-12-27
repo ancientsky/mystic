@@ -2,6 +2,7 @@
 //
 //  music ─┬─ stage / hall / ping-pong ─┐
 //         └────────────────────────────┴─ era band ─ 3-band glue ─ vol ─ speech duck ─ hit duck ─┐
+//  disc (recorded pieces, records.js) ─ straight to the music vol
 //  sfx ──── room / plate ──────────────── comp ─ vol ────────────────────────────────────────────┤
 //  ambience ───────────────────────────── vol ─ speech duck ─────────────────────────────────────┤
 //  voice (radio beds, chimes) ─────────── vol ───────────────────────────────────────────────────┤
@@ -111,6 +112,7 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
   const speechDuck = gain(1, hitDuck);
   const musicVol = gain(0, speechDuck);
   const ref = gain(MUSIC_REF, musicVol);
+  const disc = gain(1, musicVol);      // recorded pieces (records.js) are mastered already: no glue, no reference trim
   let glueIn;
   if (light) glueIn = comp(-20, 2, 10, 0.03, 0.3, ref);
   else {
@@ -231,7 +233,7 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
   let hitUntil = 0;
   return {
     disconnect() { analyser.disconnect(); },
-    inputs: { music: tone, stage, hall, delay, sfx, room, plate, ambience, ambroom, voice },
+    inputs: { music: tone, stage, hall, delay, sfx, room, plate, ambience, ambroom, voice, disc },
     analyser, master,
     setVolumes(v) { Object.assign(vols, v); apply(); },
     setMuted(m) { muted = m; apply(); },

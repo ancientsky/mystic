@@ -50,6 +50,7 @@
 | 3D 地球與渲染 | `src/render/**` |
 | 過場、成績、生涯、能力 | `src/cine/**`、`src/meta/**` |
 | 音效與配樂 | `src/audio/**`、`dev/audio-*` |
+| 原聲帶（16 首、頁面、製作程式） | `src/audio/{records,soundtrack}.js`、`src/ui/soundtrack/**`、`assets/soundtrack/**`、`dev/soundtrack-build/**` |
 | 台灣資料與事件 | `src/data/taiwan/**`、`tests/taiwan/**` |
 | 境外劇本 | `src/data/abroad/**`、`src/campaign/abroad/**`、`src/ui/national/**`、`tests/abroad/**`、`tests/campaign-abroad/**` |
 | 疫調檔案 | `src/casefile/**` |
@@ -76,6 +77,11 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - 按下「接掌指揮權」時自動進入；開場可關、設定可關。玩家中途離開後，該次造訪不再自動切回。瀏覽器拒絕時標題畫面會跳出按鈕。
 - 桌機按 Esc 會先離開全螢幕（瀏覽器規定），再按一次才是暫停。不支援的 iPhone 瀏覽器改提示「加入主畫面」。
 - **待真機確認**：Android 與 iPhone、iPad 的實際行為。
+
+**原聲帶《夜班電台》**（2026-12-27）
+- 16 首、約 43 分鐘，在遊戲中與現場管弦配樂輪流；標題選單「原聲帶」可聽、可下載。規則見 `docs/AUDIO_API.md` 的 The album。
+- 鋼琴取樣是 CC BY 3.0，**對外發行必須保留 Alexander Holm 的標示**（見 `assets/soundtrack/LICENSES.txt`）。
+- 只用量測與聲音分類程式檢查過，**待使用者用耳朵確認**好不好聽、音量是否與現場配樂相稱、手機上是否順暢。
 
 **進行中**：無。所有工作皆已提交。
 

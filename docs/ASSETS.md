@@ -62,3 +62,17 @@ is spoken by the voices of the player's own device.
 
 `favicon.svg` and `assets/icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`,
 `apple-touch-icon.png` from `scripts/build-icons.mjs`; `grain.png`; `og.jpg`, which shows the NASA imagery above).
+
+## Soundtrack (`assets/soundtrack/`)
+
+Sixteen pieces composed and rendered for this game by `dev/soundtrack-build/`: `01-three-am.mp3`, `02-empty-platform.mp3`, `03-last-train.mp3`, `04-contact-tracing.mp3`, `05-cordon-tango.mp3`, `06-one-bed-apart.mp3`, `07-mosquito-swing.mp3`, `08-night-market.mp3`, `09-tin-roof.mp3`, `10-serotype-blues.mp3`, `11-soy-milk.mp3`, `12-origin-unknown.mp3`, `13-the-curve.mp3`, `14-not-come-back.mp3`, `15-all-clear.mp3`, `16-off-shift.mp3`. `cover.jpg` is drawn by
+`dev/soundtrack-build/cover.mjs`. `LICENSES.txt` is part of the album download. The compositions quote no existing work;
+the instruments are recordings from these libraries:
+
+| Library | Used for | Licence |
+|---|---|---|
+| Salamander Grand Piano V3, Alexander Holm (`sfzinstruments/SalamanderGrandPiano`) | grand piano | **CC BY 3.0: the credit must stay wherever the music is published** |
+| VSCO 2 CE, VCSL (Versilian Studios) | strings, winds, brass, mallets, percussion | CC0 1.0 |
+| Karoryfer Samples: Meatbass, Weresax, Shinyguitar, Swirly Drums, Bigcat Cello | bass, saxophones, archtop guitar, brushes, cello | CC0 1.0 |
+| Virtuosity Drums; `sfzinstruments/aliexpress-erhu`; FreePats Spanish Classical Guitar | drums; erhu; guitar | CC0 1.0 |
+| MuseScore_General SoundFont, S. Christian Collins, Michael Cowgill, Frank Wen | accordion, electric piano | MIT, notice in `LICENSES.txt` |

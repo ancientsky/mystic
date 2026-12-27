@@ -4,6 +4,7 @@ import { svg } from './dom.js';
 // Each entry: list of path strings; a leading "*" marks a filled path.
 const PATHS = {
   play: ['*M8 5.2v13.6L19 12z'],
+  music: ['M9 17.500V5.500l10-2v11.800M9 8.800l10-2', '*M6.500 15a2.700 2.300 0 1 1 0 4.600 2.700 2.300 0 0 1 0-4.600zM16.500 12.900a2.700 2.300 0 1 1 0 4.600 2.700 2.300 0 0 1 0-4.600z'],
   pause: ['*M7 5h3.6v14H7zM13.4 5H17v14h-3.6z'],
   fast: ['*M4 5.5v13l8-6.5zM12.5 5.5v13l8-6.5z'],
   faster: ['*M2 6.5v11l6.5-5.5zM8.8 6.5v11l6.5-5.5zM15.5 6.5v11L22 12z'],

@@ -1,0 +1,43 @@
+NIGHT SHIFT RADIO - Music from Outbreak Command
+Credits and licences of the recorded instruments
+
+The music was composed, arranged, performed and mixed by software written by an AI for this game. No existing song is used.
+Rain, vinyl noise and room reverberation are synthesized. The instruments are recordings of real players:
+
+CREDIT REQUIRED - keep this line wherever the tracks are published or reused:
+  Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0
+  https://creativecommons.org/licenses/by/3.0/  Changes: edited, pitched, mixed with other instruments.
+  Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+
+NO CREDIT REQUIRED (CC0 1.0), given with thanks:
+  VSCO 2 Community Edition and Versilian Community Sample Library, Versilian Studios
+  Meatbass, Weresax, Shinyguitar, Swirly Drums, Bigcat Cello, Karoryfer Samples
+  Virtuosity Drums (sfzinstruments)
+  Aliexpress Erhu (sfzinstruments)
+  Spanish Classical Guitar, FreePats project
+
+MIT LICENCE (accordion, electric piano): MuseScore_General SoundFont
+  Copyright (c) 2018-2021 S. Christian Collins
+  Copyright (c) 2014-2017 Michael Cowgill
+  Copyright (c) 2000-2002, 2008 Frank Wen
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
