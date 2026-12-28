@@ -10,35 +10,45 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    name: Test and assemble
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Actions are pinned to a commit: a moved tag cannot change what runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false # nothing is installed: the site and its tests need no packages
+      - name: Known vulnerabilities in the build tools (a warning, they are not part of the site)
+        run: npm audit --package-lock-only || echo "::warning::npm audit reports vulnerable build tools"
       - name: Unit tests
         run: npm test
       - name: Assemble static site
         run: |
           mkdir _site
-          rsync -a --exclude='.git*' --exclude='node_modules' --exclude='tests' --exclude='scripts' --exclude='docs' --exclude='dev' --exclude='_site' --exclude='package*.json' ./ _site/
+          rsync -a --exclude='.*' --exclude='node_modules' --exclude='tests' --exclude='scripts' --exclude='docs' --exclude='dev' --exclude='_site' --exclude='package*.json' ./ _site/
           touch _site/.nojekyll
           zip -q -0 -j _site/assets/soundtrack/night-shift-radio.zip assets/soundtrack/*.mp3 assets/soundtrack/cover.jpg assets/soundtrack/LICENSES.txt
           node scripts/build-sw.mjs _site
           mkdir -p _site/dev && cp -r dev/audio-demo.html dev/audio-demo.js dev/audio-demo.css dev/audio-lab.js dev/audio-r1 _site/dev/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
   deploy:
+    name: Deploy
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
-      pages: write
-      id-token: write
+      pages: write # publish the site
+      id-token: write # prove to Pages which workflow built it
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

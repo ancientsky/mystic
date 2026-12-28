@@ -31,7 +31,7 @@ Pillars:
 ## 2. Tech constraints (hard rules)
 
 - **Static site, no build step.** Native ES modules. Runs from any static host (GitHub Pages) and `npm run serve`.
-- Only runtime dependency: `vendor/three.bundle.js` (three r170 + OrbitControls, EffectComposer, RenderPass, ShaderPass,
+- Only runtime dependency: `vendor/three.bundle.js` (three r188 + OrbitControls, EffectComposer, RenderPass, ShaderPass,
   UnrealBloomPass, OutputPass, FXAAShader, Line2 family). Import it by relative path:
   `import * as THREE from '../../vendor/three.bundle.js'` (named imports also work). No CDN. No other libraries.
 - **Zero network calls** except same-origin `fetch` of `assets/**`. No analytics, no external fonts.

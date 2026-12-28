@@ -3,9 +3,9 @@ import { t, onLangChange } from '../../i18n/index.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TEXT = Symbol('i18n-text');
-const BLOCKED_PROPS = new Set(['innerHTML', 'outerHTML', 'srcdoc', 'insertAdjacentHTML']);
+const BLOCKED_PROPS = new Set(['style', 'innerhtml', 'outerhtml', 'srcdoc', 'insertadjacenthtml']); // compared in lower case: HTML attributes are
 const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'action', 'formaction']);
-const SAFE_URL = /^(https:|blob:|data:image\/(png|jpeg|webp);|\.{0,2}\/|#|[a-z0-9_-]+[/.])/i;
+const SAFE_URL = /^(https:|blob:|data:image\/(png|jpeg|webp);|\.{0,2}\/(?![/\\])|#|[a-z0-9_-]+[/.])/i; // not //host or /\host: browsers read both as another origin
 
 /** A live translated string. `T('ui.key', params)` or `T(() => fmtNum(x))`. Usable as a child, attribute or component label. */
 export function T(key, params) { return { [TEXT]: true, key, params }; }
@@ -53,11 +53,11 @@ export function setText(el, v) {
 }
 
 function setAttr(el, name, value) {
-  if (/^on/i.test(name) || name === 'style' || BLOCKED_PROPS.has(name)) throw new Error(`h(): attribute "${name}" is not allowed`);
+  if (/^on/i.test(name) || BLOCKED_PROPS.has(name.toLowerCase())) throw new Error(`h(): attribute "${name}" is not allowed`);
   if (isT(value)) { bind(el, `__t_${name}`, value, (n, s) => n.setAttribute(name, s)); return; }
   if (value === false || value == null) { el.removeAttribute(name); return; }
   const s = value === true ? '' : String(value);
-  if (URL_ATTRS.has(name) && !SAFE_URL.test(s)) throw new Error(`h(): unsafe URL in ${name}`);
+  if (URL_ATTRS.has(name.toLowerCase()) && !SAFE_URL.test(s)) throw new Error(`h(): unsafe URL in ${name}`);
   el.setAttribute(name, s);
 }
 
@@ -90,14 +90,14 @@ export function append(el, children) {
  * Children: nodes, components ({ el }), strings, T() descriptors, arrays; null/false are skipped.
  */
 export function h(tag, props, ...children) {
-  if (/^(script|iframe|object|embed|base)$/i.test(tag)) throw new Error(`h(): <${tag}> is not allowed`);
+  if (/^(script|iframe|frame|object|embed|base|link|meta|style)$/i.test(tag)) throw new Error(`h(): <${tag}> is not allowed`);
   const el = document.createElement(tag);
   if (props) applyProps(el, props);
   return append(el, children);
 }
 /** Same as h() for SVG elements. */
 export function svg(tag, props, ...children) {
-  if (/^(script|foreignObject)$/i.test(tag)) throw new Error(`svg(): <${tag}> is not allowed`);
+  if (/^(script|foreignObject|animate|set)$/i.test(tag)) throw new Error(`svg(): <${tag}> is not allowed`);
   const el = document.createElementNS(SVG_NS, tag);
   if (props) applyProps(el, props);
   return append(el, children);

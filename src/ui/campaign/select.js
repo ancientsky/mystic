@@ -33,7 +33,7 @@ export function CampaignSelectScreen(app) {
   // campaignId → data: URL of the key art once it has been on screen; remembered between visits so the rail is never
   // blank twice (only our own JPEG thumbnails are ever read back)
   const STILLS_KEY = 'mystic.campaign.stills';
-  const okStill = (u) => typeof u === 'string' && u.length < 90000 && u.startsWith('data:image/jpeg;base64,');
+  const okStill = (u) => typeof u === 'string' && u.length < 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
   const stills = new Map();
   try { const raw = JSON.parse(localStorage.getItem(STILLS_KEY) || '{}'); for (const k of Object.keys(raw || {}).slice(0, 12)) if (/^[a-z0-9-]{2,24}$/.test(k) && okStill(raw[k])) stills.set(k, raw[k]); } catch { /* none yet */ }
   const keepStills = () => { try { localStorage.setItem(STILLS_KEY, JSON.stringify(Object.fromEntries(stills))); } catch { /* full or unavailable */ } };

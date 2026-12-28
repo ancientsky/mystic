@@ -56,6 +56,30 @@ test('third-party files are inventoried and the engine bundle is the recorded on
   assert.deepEqual(walk('assets', /./).filter((f) => !/^assets\/(audio|voice\/[\w-]+)\/\w+\.mp3$/.test(f) && !doc.includes(`\`${f.split('/').pop()}\``)), []);
 });
 
+test('the supply chain is pinned: actions by commit, packages by hash, no install scripts', () => {
+  const yml = read('.github/workflows/pages.yml'); const uses = [...yml.matchAll(/uses:\s*(\S+)(.*)/g)]; assert.ok(uses.length >= 5);
+  for (const [, ref, note] of uses) { assert.match(ref, /^actions\/[\w-]+@[0-9a-f]{40}$/, ref); assert.match(note, /# v\d/, `${ref}: say which version it is`); }
+  assert.match(yml, /persist-credentials: false/); assert.doesNotMatch(yml, /pull_request_target|\$\{\{\s*github\.(event|head_ref)/);
+  assert.match(yml, /--exclude='\.\*'/, 'dot files must not be published');
+  assert.match(read('.npmrc'), /^ignore-scripts=true$/m);
+  const lock = JSON.parse(read('package-lock.json')); const pkg = JSON.parse(read('package.json')); assert.equal(pkg.dependencies, undefined, 'the site has no installed run-time packages');
+  for (const [name, p] of Object.entries(lock.packages)) if (name) { assert.match(p.resolved ?? '', /^https:\/\/registry\.npmjs\.org\//, name); assert.match(p.integrity ?? '', /^sha512-/, name); }
+  assert.ok(read('docs/ASSETS.md').includes(`| ${lock.packages['node_modules/three'].version} | MIT`), 'the recorded version of three.js');
+});
+
+test('h() and svg() refuse handlers, inline styles, markup and foreign or script URLs', async () => {
+  const saved = globalThis.document; const attrs = {}; const el = () => ({ setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute() {}, append() {}, style: {}, dataset: {} });
+  globalThis.document = { createElement: el, createElementNS: el, createTextNode: () => ({}) };
+  try {
+    const { h, svg } = await import('../../src/ui/kit/dom.js');
+    for (const tag of ['script', 'SCRIPT', 'iframe', 'object', 'embed', 'base', 'link', 'meta', 'style']) assert.throws(() => h(tag), tag);
+    for (const tag of ['script', 'foreignObject', 'animate', 'set']) assert.throws(() => svg(tag), tag);
+    for (const k of ['onclick', 'ONERROR', 'STYLE', 'srcdoc', 'srcDoc', 'innerHTML', 'outerHTML']) assert.throws(() => h('a', { [k]: 'x' }), k);
+    for (const u of ['javascript:alert(1)', ' javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'java\nscript:alert(1)', '//evil.example/x', '/\\evil.example', 'http://evil.example', 'data:text/html,<b>', 'data:image/svg+xml;base64,AA', 'vbscript:x', 'file:///etc/passwd']) for (const k of ['href', 'src', 'HREF', 'xlink:href', 'formaction']) assert.throws(() => h('a', { [k]: u }), `${k}=${u}`);
+    for (const u of ['./a.mp3', '../a', '/mystic/', '#top', 'assets/a.png', 'https://www.who.int/', 'blob:x', 'data:image/png;base64,AA']) assert.doesNotThrow(() => h('a', { href: u }), u);
+  } finally { if (saved === undefined) delete globalThis.document; else globalThis.document = saved; }
+});
+
 test('narration never carries the player\'s name', () => {
   // No text template has a slot for it, and only these modules handle it at all.
   for (const f of walk('src/i18n', /\.js$/)) assert.doesNotMatch(read(f), /\{(commander|player|playerName)\}/i, f);

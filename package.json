@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "description": "MYSTIC — a 3D pandemic response command simulation (static web game, no build step required)",
   "scripts": {
     "serve": "node scripts/serve.mjs",
@@ -12,11 +15,11 @@
     "build:geo": "python3 scripts/build-geo.py"
   },
   "devDependencies": {
-    "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/orbitron": "^5.3.1",
-    "@fontsource/rajdhani": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/rajdhani": "^6.0.0",
     "esbuild": "^0.28.2",
     "subset-font": "^2.10.0",
-    "three": "^0.170.0"
+    "three": "^0.188.0"
   }
 }

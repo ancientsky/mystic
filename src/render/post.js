@@ -19,7 +19,7 @@ vec3 safe(vec3 c){
   return clamp(c, 0.0, 48.0);
 }
 `;
-const HIGH_PASS_TAP = 'vec4 texel = texture2D( tDiffuse, vUv );';
+const HIGH_PASS_TAP = 'vec4 texel = clamp( texture2D( tDiffuse, vUv ), 0.0, 65504.0 );';
 /** three's bloom threshold pass, reading the scene through safe(). Exported for the test that keeps the hook alive. */
 export function guardHighPass(material) {
   const src = material.fragmentShader;
@@ -263,6 +263,9 @@ function createFlarePass() {
   return pass;
 }
 
+/** In three r170 the bloom was blended by its own alpha, in r188 it is not. Its brightness grew with the square of the strength, and all looks were graded that way. */
+const glare = (strength) => strength * strength;
+
 export function createPost(renderer, scene, camera, tier, w, h, pr) {
   const rt = new WebGLRenderTarget(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)), {
     type: HalfFloatType, samples: tier.msaa, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: true, stencilBuffer: false,
@@ -277,10 +280,10 @@ export function createPost(renderer, scene, camera, tier, w, h, pr) {
   composer.addPass(mix);
   let bloom = null;
   if (tier.bloom) {
-    bloom = new UnrealBloomPass(new Vector2(w * pr, h * pr), 0.62, 0.55, 0.92);
+    bloom = new UnrealBloomPass(new Vector2(w * pr, h * pr), glare(0.62 * (tier.bloomScale && tier.bloomScale !== 1 ? 0.85 : 1)), 0.55, 0.92);
     guardHighPass(bloom.materialHighPassFilter);
     const k = tier.bloomScale || 1;                                    // touch tiers blur a half-size picture: a quarter of the pixels
-    if (k !== 1) { bloom.strength *= 0.85; const full = bloom.setSize.bind(bloom); bloom.setSize = (bw, bh) => full(Math.max(2, Math.round(bw * k)), Math.max(2, Math.round(bh * k))); }
+    if (k !== 1) { const full = bloom.setSize.bind(bloom); bloom.setSize = (bw, bh) => full(Math.max(2, Math.round(bw * k)), Math.max(2, Math.round(bh * k))); }
     composer.addPass(bloom);
   }
   const flare = tier.flares ? createFlarePass() : null;
@@ -321,7 +324,7 @@ export function createPost(renderer, scene, camera, tier, w, h, pr) {
     },
     setFx(o) {
       for (const k of ['vignette', 'grain', 'ca', 'dirt', 'sharpen', 'streak', 'rays', 'halation', 'grainMood']) if (typeof o[k] === 'number') fx[k] = Math.max(0, o[k]);
-      if (bloom && typeof o.bloom === 'number') bloom.strength = Math.max(0, o.bloom);
+      if (bloom && typeof o.bloom === 'number') bloom.strength = glare(Math.max(0, o.bloom));
       if (typeof o.exposure === 'number') exposure = o.exposure;
       applyFx();
     },

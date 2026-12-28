@@ -33,7 +33,7 @@
 
 ## 4. 如何驗證與推送
 
-- `npm test`（Node 22）。機器負載高時可能超過 10 分鐘。
+- `npm test`（Node 26，與部署用的版本相同；22 以上可用）。機器負載高時可能超過 10 分鐘。
 - 推送前應在**乾淨的暫存樹**上跑測試（`git checkout-index -a --prefix=<暫存目錄>/` 後在該目錄 `npm test`），
   因為工作區常同時有多人未完成的修改。
 - 提交後推到 `main`。`.github/workflows/pages.yml` 會跑測試並部署到 GitHub Pages。
@@ -89,6 +89,10 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - 含國名或數字的句子、顧問與電話等其他角色，仍用裝置本身的語音。
 - **改了過場文字，該句就會退回瀏覽器語音**；補錄方式見 `docs/AUDIO_API.md` 的 Recorded narration。超過一成沒錄時測試會失敗。
 - 發音只用語音辨識逐句核對過，**待使用者用耳朵確認**，日文讀音也待母語者確認。
+
+**資安檢測與套件更新**（2026-12-29）
+- three.js 0.188、Node 26、GitHub Actions 皆為當時最新版；做法與結果見 `docs/SECURITY.md` 的 Audit log。
+- 新版 three.js 的光暈算法不同，已校正回原本的亮度；**待使用者在真機確認**畫面與順暢度。
 
 **進行中**：無。所有工作皆已提交。
 

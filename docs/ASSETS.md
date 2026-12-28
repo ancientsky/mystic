@@ -7,10 +7,10 @@ Everything in the shipped site that was not made for this project. `tests/core/s
 
 | File | Origin | Version | Licence |
 |---|---|---|---|
-| `vendor/three.bundle.js` | three.js and the add-ons listed in `scripts/build-vendor.mjs` (npm `three`, bundled by esbuild 0.28.2) | 0.170.0 | MIT, © 2010-2024 Three.js Authors |
+| `vendor/three.bundle.js` | three.js and the add-ons listed in `scripts/build-vendor.mjs` (npm `three`, bundled by esbuild 0.28.2) | 0.188.0 | MIT, © 2010-2026 Three.js Authors |
 
-SHA-256 of the bundle: `a50ffaa41695ec4637e94bf4a999294ec31d9c1814ab9b8ad5ed601466e667cc`.
-`npm ci && npm run build:vendor` produces this exact file (checked in round 3). There are no other runtime dependencies,
+SHA-256 of the bundle: `b0b2b9ec0f776e0521e76fc3bda653164bc0013cc3ec44a0828f30c9388d516f`.
+`npm ci && npm run build:vendor` produces this exact file (checked 2026-12-29). There are no other runtime dependencies,
 no CDN, and nothing is loaded from another origin. `esbuild`, `subset-font` (BSD-3-Clause) and `@fontsource/*` are
 build tools only and are never deployed.
 
@@ -18,9 +18,9 @@ build tools only and are never deployed.
 
 | File (`assets/fonts/`) | Origin | Notes |
 |---|---|---|
-| `orbitron-latin-700-normal.woff2` | npm `@fontsource/orbitron` 5.3.1, byte-identical | © The Orbitron Project Authors |
-| `rajdhani-latin-500-normal.woff2`, `rajdhani-latin-700-normal.woff2` | npm `@fontsource/rajdhani` 5.3.1, byte-identical | © Indian Type Foundry |
-| `jetbrains-mono-latin-400-normal.woff2` | npm `@fontsource/jetbrains-mono` 5.3.1, byte-identical | © The JetBrains Mono Project Authors |
+| `orbitron-latin-700-normal.woff2` | npm `@fontsource/orbitron` 6.0.0, byte-identical | © The Orbitron Project Authors |
+| `rajdhani-latin-500-normal.woff2`, `rajdhani-latin-700-normal.woff2` | npm `@fontsource/rajdhani` 6.0.0, byte-identical | © Indian Type Foundry |
+| `jetbrains-mono-latin-400-normal.woff2` | npm `@fontsource/jetbrains-mono` 6.0.1, byte-identical | © The JetBrains Mono Project Authors |
 | `mystic-serif-tc-core.woff2`, `mystic-serif-tc-rest.woff2` | Noto Serif TC, google/fonts `ofl/notoseriftc` at commit `ba5b6e57` | Weight 700 instance, subset. Licence file: © 2012 Google Inc. |
 | `mystic-serif-jp-core.woff2`, `mystic-serif-jp-rest.woff2` | Shippori Mincho Bold, google/fonts `ofl/shipporimincho` at commit `ba5b6e57` | Subset. © 2021 The Shippori Mincho Project Authors |
 

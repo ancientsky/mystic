@@ -1,6 +1,6 @@
 // Bundles three.js + the addons we use into a single self-hosted ES module (no CDN, strict CSP friendly).
 import { build } from 'esbuild';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 mkdirSync('vendor', { recursive: true });
 const entry = `
 export * from 'three';
@@ -17,6 +17,5 @@ export { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 export { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 export { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 `;
-writeFileSync('vendor/_entry.mjs', entry);
-await build({ entryPoints: ['vendor/_entry.mjs'], bundle: true, format: 'esm', minify: true, target: 'es2022', outfile: 'vendor/three.bundle.js', legalComments: 'inline' });
+await build({ stdin: { contents: entry, resolveDir: '.', sourcefile: '_entry.mjs' }, bundle: true, format: 'esm', minify: true, target: 'es2022', outfile: 'vendor/three.bundle.js', legalComments: 'inline' });
 console.log('vendor/three.bundle.js built');
