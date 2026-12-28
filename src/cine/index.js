@@ -52,13 +52,14 @@ export function createCine(app) {
   let prologue = false; app.bus?.on?.('cine:end', (e) => { if (e?.id === 'intro' && !e.skipped) prologue = true; });
   const seen = (id) => !!app.meta?.career?.()?.seen?.[id];
 
-  const voiced = () => !!app.settings?.get('voiceEnabled') && !app.settings?.get('muted') && !app.audio?.isFallback && (app.audio?.getVoices?.(getLang())?.length ?? 0) > 0;
+  const voiced = (s) => !!app.settings?.get('voiceEnabled') && !app.settings?.get('muted') && !app.audio?.isFallback && (!app.audio?.canSpeak || app.audio.canSpeak(s, getLang()));
   const lineText = (line) => (line.text != null ? String(line.text) : t(line.key, line.params));
 
   async function run(id, ctx) {
     const script = scriptFor(id, ctx, app); if (!script) return;
-    const spoken = voiced(); const estimate = (l) => { const s = lineText(l); return spoken ? app.audio.estimateSpeech?.(s, getLang()) ?? readingSeconds(s) : readingSeconds(s); };
+    const estimate = (l) => { const s = lineText(l); return voiced(s) ? app.audio.estimateSpeech?.(s, getLang()) ?? readingSeconds(s) : readingSeconds(s); };
     const timeline = compile(script, { estimate });
+    if (app.settings?.get('voiceEnabled') && !app.settings.get('muted')) app.audio?.prepareSpeech?.(script.beats.flatMap((b) => b?.lines ?? []).map(lineText), getLang())?.catch?.(() => {});
     const r = () => app.renderer; const inGame = !!(app.session || app.game); const html = document.documentElement;
     const pose = r()?.getCameraPose?.(); const mood = app.audio?._debug?.stats?.()?.mood; const focus = document.activeElement;
     const markers = []; let clean = false; const touched = new Set();
@@ -75,7 +76,7 @@ export function createCine(app) {
     function speak(line) {
       if (clean) return undefined;
       // A "quiet" line is already on screen as a quote, so it is voiced without a subtitle.
-      if (line.quiet) return voiced() ? app.audio.speak(lineText(line), { lang: getLang(), role: 'narrator', priority: 4 }) : undefined;
+      if (line.quiet) return voiced(lineText(line)) ? app.audio.speak(lineText(line), { lang: getLang(), role: 'narrator', priority: 4 }) : undefined;
       return app.say(line.text != null ? line.text : T(line.key, line.params), { role: line.role ?? 'narrator', priority: 4 });
     }
     function fire(ev) {
@@ -160,7 +161,7 @@ export function createCine(app) {
     if (script.beats[0]?.black === undefined) stage.black(false, 0.9);
     player.tick(0);
     const how = await player.done;
-    clean = true; offFrame(); offLang(); offRender?.(); hush();
+    clean = true; offFrame(); offLang(); offRender?.(); hush(); app.audio?.prepareSpeech?.([], getLang())?.catch?.(() => {});
     // Leave under black when the script ended on black or was cut short, then hand the world back.
     if (how === 'skipped') { app.audio?.sfx?.('whoosh', { gain: 0.4 }); stage.black(true, 0.28); await new Promise((ok) => { setTimeout(ok, 300); }); }
     r()?.stopShots?.(); queue.length = 0; if (moving) await moving.over;

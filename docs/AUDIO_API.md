@@ -39,7 +39,9 @@ Nothing throws. Volumes, music state and ambience set before `unlock()` take eff
 | `stopSpeech()` | Stops the current line and clears the queue. |
 | `getVoices(lang)` | Best first: `[{ voiceURI, name, lang, local, selected }]`. Browsers load voices late, so read it when the settings panel opens. |
 | `setVoice(lang, voiceURI \| null)` | Overrides casting for all roles in that language. `null` = automatic. Persisting it is the caller's job. |
-| `estimateSpeech(text, lang) → seconds` | Reading time, for pacing subtitles when speech is unavailable. |
+| `estimateSpeech(text, lang) → seconds` | Length of the recording, else the reading time. For pacing. |
+| `canSpeak(text, lang) → boolean` | Can this line be heard here: recorded, or by one of the browser's voices? |
+| `prepareSpeech(texts, lang)` | Fetches the recorded ones of these lines ahead, in order. A new call replaces the list. |
 | `on(type, fn) → off` | `speechstart`, `speechchunk`, `speechend`. |
 | `suspend()` / `resume()` | Hidden tabs are handled automatically. Do not call `suspend()` for the pause button: music should continue while the player thinks. |
 | `dispose()` | Releases everything; the instance is dead afterwards. |
@@ -180,6 +182,22 @@ Shipped: `furElise`, the first eight bars of Beethoven's WoO 59, public domain, 
 `maidensPrayer` is Badarzewska's theme (1856), bars 5 to 8, upper line. It was read by eye from a scan of the first edition
 (docs/FACTCHECK_ABROAD.md). The line fits its harmony and fills its bars; the octave of the arpeggio in the third bar is a
 best guess, and nobody has checked it by ear. `playMelody('maidensPrayer', { voice: 'chime', distance: 0.8 })`.
+
+## Recorded narration
+
+The main cutscenes (prologue, openings, briefings, milestones, set-pieces, acts, endings, epilogues, codas) are read by one
+AI voice per language, so they sound the same in every browser, also in one without voices of its own such as Vivaldi.
+`speak()` looks a line up by its exact text (`src/audio/recorded.js`). It needs `role: 'narrator'` and no channel;
+`live: true` skips the recording, for the voice picker. Everything else, and every line with a slot such as a country or a
+number, is still read by the browser. So is a recorded line that cannot be fetched within 3.5 seconds.
+
+- Files: `assets/voice/<lang>/<key><version>.mp3`, mono, 24 kHz, 40 kbit/s, -18 LUFS. Only the language in use is fetched, one
+  scene ahead. The service worker keeps what was heard; nothing is downloaded in advance for offline play.
+- The list is `src/audio/recorded-lines.js`. Do not edit it.
+- **After editing a cutscene text** the line falls back to the browser voice. `node scripts/voice-lines.mjs --missing` lists what
+  needs recording; record it, then `node scripts/build-voice.mjs takes.json`. A test fails when more than a tenth is missing.
+- Voices: zh-TW is BreezyVoice (MediaTek Research), a woman with a Taiwanese accent; en and ja are Qwen3-TTS. Both models are
+  Apache-2.0. The voices were designed from a description and copy no real person. Takes were checked by speech recognition.
 
 ## Speech
 

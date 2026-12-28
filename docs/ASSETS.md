@@ -55,8 +55,20 @@ Processing steps are in `docs/RENDER_API.md`, "Assets and licences".
 ## Sound (`assets/audio/*.mp3`)
 
 All 45 instrument files are edited from VSCO 2 Community Edition and the Versilian Community Sample Library (Versilian
-Studios), both **CC0 1.0**. Details in `docs/AUDIO_API.md`. Music and effects are composed for this project; narration
-is spoken by the voices of the player's own device.
+Studios), both **CC0 1.0**. Details in `docs/AUDIO_API.md`. Music and effects are composed for this project.
+
+## Narration (`assets/voice/<lang>/*.mp3`)
+
+AI voices made for this project from written descriptions; they copy no real person. Generated with these models, which are
+not part of the site:
+
+| Model | Language | Licence |
+|---|---|---|
+| BreezyVoice, MediaTek Research | zh-TW | Apache-2.0 |
+| Qwen3-TTS 1.7B, Alibaba Cloud | en, ja | Apache-2.0 |
+
+The scripts are the game's own texts. How to record again: `docs/AUDIO_API.md`, Recorded narration. All other lines are spoken
+by the voices of the player's own device.
 
 ## Made for this project
 

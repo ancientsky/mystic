@@ -1,7 +1,7 @@
 # MYSTIC 交接說明（給接手的工作階段）
 
 這份文件讓另一個工作階段（包含另一個帳號的 Claude）能從倉庫本身接手，不需要先前的對話紀錄。
-最後更新：2026-12-26（UTC）。
+最後更新：2026-12-28（UTC）。
 
 ## 1. 專案是什麼
 
@@ -51,6 +51,7 @@
 | 過場、成績、生涯、能力 | `src/cine/**`、`src/meta/**` |
 | 音效與配樂 | `src/audio/**`、`dev/audio-*` |
 | 原聲帶（16 首、頁面、製作程式） | `src/audio/{records,soundtrack}.js`、`src/ui/soundtrack/**`、`assets/soundtrack/**`、`dev/soundtrack-build/**` |
+| 預錄旁白（播放、清單、製作程式） | `src/audio/recorded*.js`、`assets/voice/**`、`scripts/{voice-lines,build-voice}.mjs` |
 | 台灣資料與事件 | `src/data/taiwan/**`、`tests/taiwan/**` |
 | 境外劇本 | `src/data/abroad/**`、`src/campaign/abroad/**`、`src/ui/national/**`、`tests/abroad/**`、`tests/campaign-abroad/**` |
 | 疫調檔案 | `src/casefile/**` |
@@ -82,6 +83,12 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - 16 首、約 43 分鐘，在遊戲中與現場管弦配樂輪流；標題選單「原聲帶」可聽、可下載。規則見 `docs/AUDIO_API.md` 的 The album。
 - 鋼琴取樣是 CC BY 3.0，**對外發行必須保留 Alexander Holm 的標示**（見 `assets/soundtrack/LICENSES.txt`）。
 - 只用量測與聲音分類程式檢查過，**待使用者用耳朵確認**好不好聽、音量是否與現場配樂相稱、手機上是否順暢。
+
+**預錄旁白**（2026-12-28）
+- 主要過場的旁白已錄成語音檔（`assets/voice/<語言>/`），三語各一位女聲；沒有瀏覽器語音的環境（例如 Vivaldi）也聽得到。只下載使用中的語言，逐句串流。
+- 含國名或數字的句子、顧問與電話等其他角色，仍用裝置本身的語音。
+- **改了過場文字，該句就會退回瀏覽器語音**；補錄方式見 `docs/AUDIO_API.md` 的 Recorded narration。超過一成沒錄時測試會失敗。
+- 發音只用語音辨識逐句核對過，**待使用者用耳朵確認**，日文讀音也待母語者確認。
 
 **進行中**：無。所有工作皆已提交。
 

@@ -6,7 +6,7 @@ import { Page, Wordmark } from './chrome.js';
 
 // [name, what it is used for, licence]. Full inventory: docs/ASSETS.md
 const ROWS = [['NASA Blue Marble', 'day', 'pd'], ['NASA Black Marble', 'night', 'pd'], ['GEBCO_08 Grid', 'relief', 'free'], ['NASA SVS Deep Star Maps · ESA/Gaia/DPAC', 'stars', 'pd'], ['Natural Earth', 'geo', 'pd'], ['taiwan-atlas', 'taiwan', 'mit'],
-  ['Mapzen Terrain Tiles · USGS', 'terrain', 'free'], ['VSCO 2 CE · VCSL (Versilian Studios)', 'instruments', 'cc0'], ['Salamander Grand Piano V3 (Alexander Holm)', 'ost.use.piano', 'CC BY 3.0'], ['Versilian Studios · Karoryfer Samples · Virtuosity Drums · FreePats', 'ost.use', 'cc0'], ['MuseScore General (S. Christian Collins, Frank Wen, Michael Cowgill)', 'ost.use', 'mit'], ['Noto Serif TC', 'font', 'ofl'], ['Shippori Mincho', 'font', 'ofl'], ['Rajdhani', 'font', 'ofl'], ['Orbitron', 'font', 'ofl'], ['JetBrains Mono', 'font', 'ofl'], ['three.js', 'engine', 'mit']];
+  ['Mapzen Terrain Tiles · USGS', 'terrain', 'free'], ['VSCO 2 CE · VCSL (Versilian Studios)', 'instruments', 'cc0'], ['Salamander Grand Piano V3 (Alexander Holm)', 'ost.use.piano', 'CC BY 3.0'], ['Versilian Studios · Karoryfer Samples · Virtuosity Drums · FreePats', 'ost.use', 'cc0'], ['MuseScore General (S. Christian Collins, Frank Wen, Michael Cowgill)', 'ost.use', 'mit'], ['BreezyVoice (MediaTek Research)', 'voice', 'apache'], ['Qwen3-TTS (Alibaba Cloud)', 'voice', 'apache'], ['Noto Serif TC', 'font', 'ofl'], ['Shippori Mincho', 'font', 'ofl'], ['Rajdhani', 'font', 'ofl'], ['Orbitron', 'font', 'ofl'], ['JetBrains Mono', 'font', 'ofl'], ['three.js', 'engine', 'mit']];
 
 export function CreditsScreen(app) {
   const scope = createScope();

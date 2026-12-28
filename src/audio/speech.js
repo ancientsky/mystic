@@ -1,4 +1,4 @@
-// Spoken lines through the Web Speech API: voice casting, a priority queue,
+// Spoken lines, recorded (recorded.js) or through the Web Speech API: voice casting, a priority queue,
 // sentence chunking (Chrome silently stops utterances after ~15 s) and
 // watchdogs for engines that never report back.
 
@@ -6,7 +6,7 @@ import { emitter } from './util.js';
 
 // gap: silence after a sentence in seconds · channel: what the voice arrives through
 export const ROLES = {
-  narrator: { rate: 0.92, pitch: 0.88, priority: 3, gap: 0.42 },
+  narrator: { rate: 0.92, pitch: 0.94, priority: 3, gap: 0.42 },
   advisor: { rate: 0.98, pitch: 1.03, priority: 2, gap: 0.24 },
   ops: { rate: 1.1, pitch: 0.95, priority: 1, gap: 0.12, channel: 'radio' },
   news: { rate: 1.08, pitch: 1.04, priority: 0, gap: 0.14 },
@@ -32,8 +32,8 @@ const AVOID = [
 ];
 // Different characters for different roles, as long as quality is comparable.
 const CAST = {
-  narrator: /andrew|brian|guy|davis|christopher|daniel|yunjhe|keita|naoki|otoya|male/i,
-  advisor: /ava|emma|jenny|aria|samantha|hsiaochen|nanami|kyoko|mei-?jia|美佳/i,
+  narrator: /ava|emma|jenny|aria|samantha|hsiaochen|nanami|kyoko|mei-?jia|美佳/i, // a woman, like the recorded narration she takes turns with
+  advisor: /andrew|brian|guy|davis|christopher|daniel|yunjhe|keita|naoki|otoya|male/i,
   ops: /ryan|eric|roger|steffan|tom|aaron|yunjhe|daichi|hattori/i,
   news: /michelle|sonia|allison|libby|zoe|hsiaoyu|aoi|mayu|o-ren/i,
   caller: /emma|nancy|sara|karen|hsiaoyu|shiori|sayaka/i,
@@ -142,7 +142,7 @@ export function phrase(text, lang, gap = 0.25) {
  * hooks: { onActive(bool) ducking, onChannel(kind, open) radio, phone or PA colour, volume() → 0..1 }
  * synth / Utterance are injectable for tests.
  */
-export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Utterance = globalThis.SpeechSynthesisUtterance, voiceWaitMs = 1500, startWaitMs = 5000 } = {}) {
+export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Utterance = globalThis.SpeechSynthesisUtterance, voiceWaitMs = 1500, startWaitMs = 5000, recorded = null } = {}) {
   const bus = emitter();
   const available = !!synth && typeof Utterance === 'function';
   const chosen = {};          // lang → voiceURI
@@ -154,6 +154,7 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
   let silentStarts = 0;
   let quietTimer = 0;
   let voicesPromise = null;
+  let stopTape = null;         // stops the recorded line that is playing
 
   const voices = () => { try { return available ? [...synth.getVoices()] : []; } catch { return []; } };
 
@@ -192,6 +193,8 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
 
   function hush() {
     clearTimeout(quietTimer);
+    stopTape?.();
+    stopTape = null;
     if (!available) return;
     try { synth.cancel(); } catch { /* engine gone */ }
   }
@@ -217,8 +220,40 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
     next();
   }
 
+  /** The whole line from a recording. Anything that goes wrong hands the line to the browser's voice. */
+  function playTape(job) {
+    const token = (job.token = {});
+    const alive = () => current === job && job.token === token && !paused;
+    const live = () => {
+      stopTape = null;
+      clearTimeout(job.watch);
+      job.tape = 0;
+      sayChunk(job);
+    };
+    job.kick = setTimeout(() => {
+      if (!alive()) return;
+      stopTape = recorded.play(job.lang, job.text, {
+        onStart: () => {
+          if (!alive()) return;
+          job.watch = setTimeout(() => { if (alive()) { hush(); finish(job, 'done'); } }, (job.tape + 3) * 1000);
+          if (!job.started) {
+            job.started = true;
+            bus.emit('speechstart', { id: job.id, text: job.text, lang: job.lang, role: job.role, seconds: job.seconds });
+          }
+          bus.emit('speechchunk', { id: job.id, text: job.text, index: 0, total: 1, seconds: job.tape });
+        },
+        onEnd: () => { if (alive()) { stopTape = null; finish(job, 'done'); } },
+        onError: () => { if (alive()) live(); },
+      });
+    }, 40);
+  }
+
   function sayChunk(job) {
     const volume = hooks.volume();
+    if (job.tape && volume > 0) {
+      if (recorded.ready()) return playTape(job);
+      job.tape = 0;
+    }
     const voice = cast(job.lang, job.role, job.recast);
     if (volume <= 0) return finish(job, 'muted');
     if (!voice) return finish(job, 'unavailable');
@@ -309,28 +344,29 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
   return {
     available,
     on: bus.on,
-    async speak(text, { lang = 'zh-TW', role = 'narrator', priority, interrupt = false, channel, retry = false } = {}) {
+    async speak(text, { lang = 'zh-TW', role = 'narrator', priority, interrupt = false, channel, retry = false, live = false } = {}) {
       const line = String(text ?? '').trim();
       const l = normLang(lang);
       const r = Object.hasOwn(ROLES, role) ? role : 'narrator';
       if (!line) return { status: 'empty' };
       if (retry) silentStarts = 0; // the player asked to hear it: give a silent engine another chance
-      if (!available || silentStarts >= 2) return { status: 'unavailable' };
+      const via = channel === undefined ? ROLES[r].channel : Object.hasOwn(LEAD, channel ?? '') ? channel : undefined;
+      const tape = r === 'narrator' && !via && !live && recorded?.ready() ? recorded.seconds(l, line) : 0;
+      if (!tape && (!available || silentStarts >= 2)) return { status: 'unavailable' };
       if (hooks.volume() <= 0) return { status: 'muted' };
       const p = Number.isFinite(priority) ? priority : ROLES[r].priority;
       return new Promise((resolve) => {
         const chunks = phrase(line, l, ROLES[r].gap);
-        const via = channel === undefined ? ROLES[r].channel : Object.hasOwn(LEAD, channel ?? '') ? channel : undefined;
         const job = {
-          id: nextId++, text: line, lang: l, role: r, channel: via, priority: p, chunks, index: 0, retries: 0, retry, resolve,
-          seconds: estimateSeconds(line, l) / ROLES[r].rate + chunks.reduce((n, c) => n + c.gap, 0),
+          id: nextId++, text: line, lang: l, role: r, channel: via, priority: p, chunks, index: 0, retries: 0, retry, resolve, tape,
+          seconds: tape || estimateSeconds(line, l) / ROLES[r].rate + chunks.reduce((n, c) => n + c.gap, 0),
         };
         // An interrupting line replaces what is playing; more important queued lines survive.
         if (interrupt) stop('interrupted', (j) => j.priority > p);
         const at = interrupt ? 0 : queue.findIndex((j) => j.priority < p);
         queue.splice(at < 0 ? queue.length : at, 0, job);
         if (queue.length > MAX_QUEUE) settle(queue.pop(), 'dropped');
-        whenVoices().then(next);
+        if (tape) next(); else whenVoices().then(next);
       });
     },
     stop() { stop(); next(); },

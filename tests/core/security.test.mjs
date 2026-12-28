@@ -53,7 +53,7 @@ test('third-party files are inventoried and the engine bundle is the recorded on
   const doc = read('docs/ASSETS.md');
   assert.ok(doc.includes(createHash('sha256').update(readFileSync(join(ROOT, 'vendor/three.bundle.js'))).digest('hex')), 'vendor hash');
   assert.deepEqual(walk('vendor', /./), ['vendor/three.bundle.js']);
-  assert.deepEqual(walk('assets', /./).filter((f) => !/^assets\/audio\/\w+\.mp3$/.test(f) && !doc.includes(`\`${f.split('/').pop()}\``)), []);
+  assert.deepEqual(walk('assets', /./).filter((f) => !/^assets\/(audio|voice\/[\w-]+)\/\w+\.mp3$/.test(f) && !doc.includes(`\`${f.split('/').pop()}\``)), []);
 });
 
 test('narration never carries the player\'s name', () => {

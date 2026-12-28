@@ -16,7 +16,7 @@ export function SettingsPanel(app) {
   const tog = (key) => Toggle({ label: label(key), value: S.get(key), onChange: (v) => S.set(key, v) });
   const pct = (key, min, max) => Slider({ label: label(key), min, max, step: 0.05, value: S.get(key), format: (v) => fmtPct(v, 0), onChange: (v) => S.set(key, Math.round(v * 100) / 100) });
   const vol = (key) => Slider({ label: label(key), value: S.get(key), onInput: (v) => S.set(key, v), onChange: () => { if (key === 'volVoice') preview(getLang()); } });
-  const preview = (lang) => { if (S.get('voiceEnabled')) app.audio.speak(t(`ui.settings.sample.${lang}`), { lang, role: 'narrator', interrupt: true })?.catch?.(() => {}); };
+  const preview = (lang) => { if (S.get('voiceEnabled')) app.audio.speak(t(`ui.settings.sample.${lang}`), { lang, role: 'narrator', interrupt: true, live: true })?.catch?.(() => {}); };
   const tab = (build) => () => { tabScope.destroy(); tabScope = createScope(); return h('div', null, build()); };
   // The check covers the whole screen, so it is only offered outside a running operation.
   const fullscreen = () => app.fullscreen?.supported && row('autoFullscreen', Toggle({ label: label('autoFullscreen'), value: S.get('autoFullscreen'), onChange: (v) => { S.set('autoFullscreen', v); if (v) app.fullscreen.enter(); } }));

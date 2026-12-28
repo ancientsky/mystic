@@ -45,7 +45,8 @@ function rig(mode, voices, opts) {
 
 test('casting prefers natural voices in the right locale', () => {
   assert.match(rankVoices(ALL, 'zh-TW')[0].name, /HsiaoChen/);
-  assert.match(rankVoices(ALL, 'en', 'narrator')[0].name, /Andrew/);
+  assert.match(rankVoices(ALL, 'en', 'advisor')[0].name, /Andrew/);
+  assert.match(rankVoices([...ALL, V('Microsoft Ava Online (Natural)', 'en-US', false)], 'en', 'narrator')[0].name, /Ava/); // the recorded narrator is a woman
   assert.match(rankVoices(ALL, 'ja')[0].name, /Nanami/);
   assert.equal(rankVoices([V('Sinji', 'zh-HK'), V('Ting-Ting', 'zh-CN')], 'zh-TW')[0].name, 'Ting-Ting');
   assert.equal(rankVoices([V('Kyoko', 'ja-JP')], 'en').length, 0);

@@ -11,6 +11,7 @@ import { createWatchdog, latencyFor, pickProfile, underrunsOf } from './profile.
 import { DEFAULT_VOLUMES, OUTPUT_MODES, taper } from './mixer.js';
 import { SFX_NAMES } from './sfx.js';
 import { THEME_NAMES } from './themes.js';
+import { createRecorded } from './recorded.js';
 import { createRecords, RECORD_MODES } from './records.js';
 import { createSpeech, estimateSeconds, normLang } from './speech.js';
 import { unit } from './util.js';
@@ -55,11 +56,12 @@ export function createAudio({ seed, quality = 'auto', recordMemory = null, recor
   });
   const hearable = () => !muted && vols.master > 0 && vols.music > 0;
 
+  const recorded = createRecorded({ output: () => (engine && wanted() ? { ctx, node: engine.mixer.inputs.voice } : null) });
   const speech = createSpeech({
     volume: () => (muted ? 0 : taper(vols.master) * taper(vols.voice)),
     onActive: (on) => engine?.mixer.duckForSpeech(on),
     onChannel: (kind, open) => { if (running()) engine.sfx.channel(kind, open); },
-  });
+  }, { recorded });
 
   // Read live, never remembered: the page may load in a background tab, long before unlock() starts listening.
   const wanted = () => !manual && !doc?.hidden && !disposed;
@@ -291,8 +293,12 @@ export function createAudio({ seed, quality = 'auto', recordMemory = null, recor
     stopSpeech: () => speech.stop(),
     getVoices: (lang) => speech.getVoices(lang),
     setVoice: (lang, voiceURI) => speech.setVoice(lang, voiceURI),
-    /** Expected reading time in seconds, for pacing subtitles without a voice. */
-    estimateSpeech: (text, lang) => estimateSeconds(text, normLang(lang)),
+    /** Can this line be heard on this device: recorded, or by one of the browser's voices? */
+    canSpeak: (text, lang) => recorded.seconds(normLang(lang), text) > 0 || speech.getVoices(lang).length > 0,
+    /** Fetch the recorded ones of these lines ahead of time, in this order. Replaces the previous list. */
+    prepareSpeech: (texts, lang) => recorded.prepare(normLang(lang), texts),
+    /** Length of the recording, else the expected reading time, in seconds. */
+    estimateSpeech: (text, lang) => recorded.seconds(normLang(lang), text) || estimateSeconds(text, normLang(lang)),
     on: speech.on,
 
     suspend() { manual = true; return sync(); },

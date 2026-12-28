@@ -2,7 +2,7 @@
 // scripts/build-sw.mjs fills in the file list when the site is assembled. Without it (local development) the worker
 // is never registered, and removes itself if a browser still has it.
 const FILES = /*__FILES__*/ null; // { build, shell: { path: hash }, media: { path: hash } }
-const MEDIA = 'mystic-media'; const SHELL = `mystic-shell-${FILES?.build}`;
+const MEDIA = 'mystic-media'; const VOICE = 'mystic-voice'; const SHELL = `mystic-shell-${FILES?.build}`;
 const BASE = new URL('./', self.location.href);
 const HASH = 'x-mystic-hash';
 const url = (path) => new URL(path, BASE).href;
@@ -42,11 +42,18 @@ async function fromMedia(ev, path, hash) {
   if (res.ok) { const copy = res.clone(); ev.waitUntil((async () => { const body = await copy.arrayBuffer(); if (await digest(body) === hash) await cache.put(url(path), new Response(body, { headers: { 'Content-Type': copy.headers.get('Content-Type') ?? 'application/octet-stream', [HASH]: hash } })); })().catch(() => {})); }
   return res;
 }
+/** Recorded narration: 1,400 small files, kept once heard. They are not in the list; a new recording gets a new name. */
+async function fromVoice(ev) {
+  const cache = await caches.open(VOICE); const hit = await cache.match(ev.request); if (hit) return hit;
+  const res = await fetch(ev.request); if (res.ok && res.type === 'basic') { const copy = res.clone(); ev.waitUntil(cache.put(ev.request, copy).catch(() => {})); }
+  return res;
+}
 self.addEventListener('fetch', (ev) => {
   const { request } = ev; const u = new URL(request.url);
   if (!FILES || request.method !== 'GET' || u.origin !== BASE.origin || !u.pathname.startsWith(BASE.pathname) || request.headers.has('range') || request.cache === 'no-store') return;
   let path; try { path = decodeURIComponent(u.pathname.slice(BASE.pathname.length)) || 'index.html'; } catch { return; }
   if (Object.hasOwn(FILES.shell, path)) ev.respondWith(caches.open(SHELL).then((c) => c.match(url(path))).then((hit) => hit ?? fetch(request)));
+  else if (/^assets\/voice\/[\w-]+\/\w+\.mp3$/.test(path) && !u.search) ev.respondWith(fromVoice(ev));
   else if (Object.hasOwn(FILES.media, path)) ev.respondWith(fromMedia(ev, path, FILES.media[path]));
 });
 
