@@ -30,7 +30,7 @@ Nothing throws. Volumes, music state and ambience set before `unlock()` take eff
 | `playCue({ theme, form, drive, key, bpm, intensity, once })` | One theme in one form from its first bar, now, replacing what plays. Returns seconds, 0 = not started. Silence follows until `setMusicState` names a mood. Use this instead of reaching through `_debug`. |
 | `records` | The album player: `play(id)`, `pause(on)`, `stop()`, `seek(s)`, `setMode('mix' \| 'more' \| 'off')`, `info()`, `on(fn) → off`, `yield()`. |
 | `playMelody(notes, { voice, tempo, gain, distance })` | One quiet line on a small voice that drifts past. See Far-off tunes. Returns seconds, 0 = not started. `stopMelody()` fades it. |
-| `sfx(name, { pan, gain, pitch }) → boolean` | `pan` -1..1, `gain` 0..2 (default 1), `pitch` as a frequency ratio. `false` = unknown name, rate-limited or not running. |
+| `sfx(name, { pan, gain, pitch, duck }) → boolean` | `duck: [dB, seconds]` replaces the effect's own dip in the score. `pan` -1..1, `gain` 0..2 (default 1), `pitch` as a frequency ratio. `false` = unknown name, rate-limited or not running. |
 | `setAmbience({ kind, level })` | See Places. Default level 0.6; 0.4–0.7 sits well under the score. |
 | `setOutputMode(mode)` | `cinema` full range (default), `headphones` adds crossfeed, `night` is quieter with narrow dynamics and less bass, `small` for phone and laptop speakers. |
 | `setCalm(bool)` | Calm audio: no booms, sirens, heartbeats, risers or swarms, and a gentler score. Offer it in settings. |
@@ -183,7 +183,8 @@ best guess, and nobody has checked it by ear. `playMelody('maidensPrayer', { voi
 
 ## Speech
 
-`speak(text, { lang, role, priority, interrupt })` uses the browser's own voices.
+`speak(text, { lang, role, priority, interrupt, retry })` uses the browser's own voices. `retry: true` is for a voice check:
+a voice that stays silent is struck and another one, on the device if there is one, says the line.
 
 - `lang`: `'zh-TW'`, `'en'`, `'ja'`. For zh-TW a Taiwanese voice is preferred, then Mandarin (zh-CN), then Cantonese (zh-HK).
 - `role`: `narrator` (slow, low), `advisor` (neutral), `ops` (clipped, over the radio), `news` (brisk), `caller` (on the

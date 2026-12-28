@@ -172,8 +172,9 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
     return voicesPromise;
   }
 
-  function cast(lang, role) {
-    const usable = voices().filter((v) => !broken.has(v.voiceURI));
+  function cast(lang, role, onDevice = false) {
+    let usable = voices().filter((v) => !broken.has(v.voiceURI));
+    if (onDevice) { const own = usable.filter((v) => v.localService !== false && localeScore(v.lang, lang)); if (own.length) usable = own; }
     return usable.find((v) => v.voiceURI === chosen[lang] && localeScore(v.lang, lang)) ?? rankVoices(usable, lang, role)[0] ?? null;
   }
 
@@ -218,7 +219,7 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
 
   function sayChunk(job) {
     const volume = hooks.volume();
-    const voice = cast(job.lang, job.role);
+    const voice = cast(job.lang, job.role, job.recast);
     if (volume <= 0) return finish(job, 'muted');
     if (!voice) return finish(job, 'unavailable');
     const text = job.chunks[job.index].text;
@@ -275,6 +276,12 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
     job.watch = setTimeout(() => {
       if (!alive()) return;
       hush();
+      if (job.retry && job.retries < 2) { // a voice check: this voice says nothing, so try another, one on the device first
+        job.retries++;
+        job.recast = true;
+        broken.add(voice.voiceURI);
+        return sayChunk(job);
+      }
       silentStarts++;
       finish(job, 'unavailable');
     }, startWaitMs + (job.index ? 0 : LEAD[job.channel] ?? 0));
@@ -302,11 +309,12 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
   return {
     available,
     on: bus.on,
-    async speak(text, { lang = 'zh-TW', role = 'narrator', priority, interrupt = false, channel } = {}) {
+    async speak(text, { lang = 'zh-TW', role = 'narrator', priority, interrupt = false, channel, retry = false } = {}) {
       const line = String(text ?? '').trim();
       const l = normLang(lang);
       const r = Object.hasOwn(ROLES, role) ? role : 'narrator';
       if (!line) return { status: 'empty' };
+      if (retry) silentStarts = 0; // the player asked to hear it: give a silent engine another chance
       if (!available || silentStarts >= 2) return { status: 'unavailable' };
       if (hooks.volume() <= 0) return { status: 'muted' };
       const p = Number.isFinite(priority) ? priority : ROLES[r].priority;
@@ -314,7 +322,7 @@ export function createSpeech(hooks, { synth = globalThis.speechSynthesis, Uttera
         const chunks = phrase(line, l, ROLES[r].gap);
         const via = channel === undefined ? ROLES[r].channel : Object.hasOwn(LEAD, channel ?? '') ? channel : undefined;
         const job = {
-          id: nextId++, text: line, lang: l, role: r, channel: via, priority: p, chunks, index: 0, retries: 0, resolve,
+          id: nextId++, text: line, lang: l, role: r, channel: via, priority: p, chunks, index: 0, retries: 0, retry, resolve,
           seconds: estimateSeconds(line, l) / ROLES[r].rate + chunks.reduce((n, c) => n + c.gap, 0),
         };
         // An interrupting line replaces what is playing; more important queued lines survive.

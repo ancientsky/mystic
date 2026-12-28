@@ -110,6 +110,16 @@ test('a failing online voice is recast; a silent engine never hangs', async () =
   assert.equal((await rig(undefined, []).sp.speak('x', { lang: 'en' })).status, 'unavailable');
 });
 
+test('a voice check moves on from a silent online voice to one on the device', async () => {
+  const { synth, sp } = rig((u) => (u.voice.localService ? 'ok' : 'silent'), [V('Google US English', 'en-US', false), V('Microsoft Andrew Online (Natural)', 'en-US', false), V('Samantha', 'en-US')], { startWaitMs: 80 });
+  assert.equal((await sp.speak('hello', { lang: 'en', retry: true })).status, 'done');
+  assert.deepEqual(synth.spoken.map((u) => u.voice.name), ['Microsoft Andrew Online (Natural)', 'Samantha']);
+  const dead = rig(() => 'silent', ALL, { startWaitMs: 60 });
+  for (let i = 0; i < 3; i++) assert.equal((await dead.sp.speak('hello', { lang: 'en' })).status, 'unavailable');
+  const n = dead.synth.spoken.length; await dead.sp.speak('hello', { lang: 'en', retry: true });
+  assert.ok(dead.synth.spoken.length > n, 'asked for by hand, a silent engine gets another chance');
+});
+
 test('pause repeats the current chunk on resume', async () => {
   const { synth, sp, events } = rig();
   const p = sp.speak('steady', { lang: 'en' });

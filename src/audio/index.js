@@ -31,7 +31,6 @@ export function createAudio({ seed, quality = 'auto', recordMemory = null, recor
   let lastTick = 0;
   let muted = false;
   let manual = false;                    // suspend() called by the owner
-  let hidden = !!doc?.hidden;            // tab not visible
   let disposed = false;
   const cbs = createCbsGuard(() => performance.now() / 1000);
   const vols = { ...DEFAULT_VOLUMES };
@@ -62,7 +61,8 @@ export function createAudio({ seed, quality = 'auto', recordMemory = null, recor
     onChannel: (kind, open) => { if (running()) engine.sfx.channel(kind, open); },
   });
 
-  const wanted = () => !manual && !hidden && !disposed;
+  // Read live, never remembered: the page may load in a background tab, long before unlock() starts listening.
+  const wanted = () => !manual && !doc?.hidden && !disposed;
   const running = () => !!engine && ctx.state === 'running' && wanted();
 
   function tick() {
@@ -150,9 +150,9 @@ export function createAudio({ seed, quality = 'auto', recordMemory = null, recor
   }
 
   const hold = (on) => { records.hold(on); engine?.music.hold(on); };
-  const onVisibility = () => { hidden = !!doc.hidden; sync(); };
+  const onVisibility = () => { sync(); };
   // iOS interrupts contexts (calls, Siri); browsers may also refuse the first resume.
-  const onGesture = () => { records.gesture(); if (ctx && wanted() && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  const onGesture = () => { records.gesture(); if (ctx && wanted() && (ctx.state !== 'running' || !timer)) sync(); };
 
   const audio = {
     /** Fetch and decode the core orchestra ahead of time. Optional; needs no user gesture. */

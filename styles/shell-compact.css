@@ -40,7 +40,7 @@
   .calib-title { font-size: 1.35rem; margin: 0; } .calib-lead { margin-top: .1rem; font-size: .92rem; line-height: 1.45; }
   .calib-body { min-height: 0; padding: .5rem 0; overflow-y: auto; align-content: start; } .calib-foot { padding-top: .4rem; }
   .mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; padding: 4px; } .mode-grid .mode-card { min-height: 0; padding: .6rem .7rem; gap: .2rem; } .mode-icon { width: 1.7rem; height: 1.7rem; margin: 0; } .mode-card .card-title { font-size: 1rem; } .mode-card .card-desc { font-size: .8rem; line-height: 1.4; } .mode-best { top: .4rem; right: .4rem; }
-  .calib-body .row { padding-block: .1rem; } .calib-try { margin-bottom: .3rem; } .calib-patch { padding: .5rem 0; } .calib-patch .emblem { width: 4rem; height: 4rem; } .calib-chart { margin-bottom: .4rem; }
+  .calib-body .row { padding-block: .1rem; } .calib-try { margin-bottom: .3rem; } .calib-said { min-height: 1.4em; margin: 0; font-size: .88rem; line-height: 1.4; } .calib-patch { padding: .5rem 0; } .calib-patch .emblem { width: 4rem; height: 4rem; } .calib-chart { margin-bottom: .4rem; }
 
   /* ---- every sub-screen: a thin head, the rest for content */
   .page { padding: calc(.35rem + var(--st)) calc(.8rem + var(--sr)) calc(.4rem + var(--sb)) calc(.8rem + var(--sl)); }

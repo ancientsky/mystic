@@ -21,18 +21,37 @@ export function ModeCards(app) {
 }
 
 export function CalibrationScreen(app, { first = false, done } = {}) {
-  const S = app.settings; const audio = app.audio; let step = 0; let part = null; let loudT = null; let over = false;
+  const S = app.settings; const audio = app.audio; let step = 0; let part = null; let loudT = null; let over = false; let run = 0;
   const vol = (key) => FieldRow({ label: T(`ui.settings.${key}`), control: Slider({ label: T(`ui.settings.${key}`), value: S.get(key), onInput: (v) => S.set(key, v) }) });
   const views = {
     listen: () => ModeCards(app),
     level: () => {
-      const tone = Button({ label: T('ui.calib.tone'), icon: 'volume', variant: 'secondary', sound: null, onClick: () => {
-        clearTimeout(loudT); audio.sfx('heartbeat', { gain: 0.5 }) || audio.sfx('bell', { gain: 0.25 });
-        loudT = setTimeout(() => { audio.sfx('impact') || audio.sfx('bell'); }, 1900);
-      } });
-      const voice = Button({ label: T('ui.calib.voice'), icon: 'mic', variant: 'secondary', sound: null, onClick: () => { audio.speak(t(`ui.settings.sample.${getLang()}`), { lang: getLang(), role: 'narrator', interrupt: true })?.catch?.(() => {}); } });
+      const said = h('p', { class: 'calib-said', role: 'status' }); const mine = ++run;
+      const say = (k) => { if (run === mine) setText(said, T(`ui.calib.${k}`)); };
+      let turn = 0; // the last press owns the status line
+      const press = async (play) => {
+        const id = ++turn; const live = () => id === turn && run === mine; clearTimeout(loudT);
+        if (S.get('muted')) return say('muted');
+        if (S.get('volMaster') <= 0) return say('zero');
+        const ok = await audio.unlock(); // a second chance for a browser that refused the first one
+        if (live()) play(live, ok);
+      };
+      const tone = Button({ label: T('ui.calib.tone'), icon: 'volume', variant: 'secondary', sound: null, onClick: () => { audio.stopSpeech(); return press((live, ok) => {
+        // Both must carry on a laptop speaker and over the menu score, hence a chime, brass on top of the drum, and a deep dip in the music.
+        if (!ok || !audio.sfx('notify', { gain: 0.9, duck: [18, 1.9] })) return say('blocked');
+        say('soft');
+        loudT = setTimeout(() => { if (!live()) return; audio.sfx('impact', { duck: [18, 2] }); if (!S.get('calmAudio')) audio.sfx('braam', { duck: [18, 2] }); say('heavy'); loudT = setTimeout(() => { if (live()) say('after'); }, 2400); }, 1900);
+      }); } });
+      const voice = Button({ label: T('ui.calib.voice'), icon: 'mic', variant: 'secondary', sound: null, onClick: () => press(async (live) => {
+        if (S.get('volVoice') <= 0) return say('zero');
+        say('wait');
+        const line = t(`ui.settings.sample.${getLang()}`);
+        const off = audio.on('speechstart', (e) => { if (live() && e?.text === line) say('speaking'); });
+        let status; try { status = (await audio.speak(line, { lang: getLang(), role: 'narrator', interrupt: true, retry: true }))?.status; } catch { status = 'error'; }
+        off?.(); if (live()) say(status === 'done' ? 'after' : 'novoice');
+      }) });
       const muted = S.get('muted') && h('p', { class: 'calib-warn' }, icon('mute'), h('span', null, T('ui.calib.muted')));
-      return h('div', null, muted, h('div', { class: 'calib-try' }, tone, voice), vol('volMaster'), vol('volVoice'),
+      return h('div', null, muted, h('div', { class: 'calib-try' }, tone, voice), said, vol('volMaster'), vol('volVoice'),
         FieldRow({ label: T('ui.settings.calmAudio'), hint: T('ui.settings.calmAudio.hint'), control: Toggle({ label: T('ui.settings.calmAudio'), value: S.get('calmAudio'), onChange: (v) => S.set('calmAudio', v) }) }));
     },
     picture: () => h('div', null,
@@ -46,7 +65,7 @@ export function CalibrationScreen(app, { first = false, done } = {}) {
   const el = h('main', { class: 'calib' }, h('section', { class: 'calib-panel panel' }, kicker, title, lead, body, h('footer', { class: 'calib-foot' }, skip, h('span', { class: 'calib-gap' }), back, next)));
   function show(i, { focus = true } = {}) {
     step = Math.max(0, i); const id = STEPS[step];
-    clearTimeout(loudT); part?.destroy?.(); part = views[id](); body.replaceChildren(part.el ?? part);
+    clearTimeout(loudT); run++; part?.destroy?.(); part = views[id](); body.replaceChildren(part.el ?? part);
     setText(kicker, T('ui.calib.step', { n: step + 1, m: STEPS.length })); setText(title, T(`ui.calib.${id}`)); setText(lead, T(`ui.calib.${id}.d`));
     el.dataset.step = id; back.el.hidden = step === 0; next.setLabel(T(step === STEPS.length - 1 ? 'ui.calib.done' : 'ui.new.next'));
     animate(body, [{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: 280 });
@@ -61,6 +80,6 @@ export function CalibrationScreen(app, { first = false, done } = {}) {
     el,
     onEnter() { audio.setMusicState({ mood: 'menu', intensity: 0.45, theme: null, era: 'now' }); audio.setAmbience({ kind: 'space', level: 0.35 }); },
     onBack() { if (over || !first) return true; skip.el.click(); return false; }, // Escape skips the first run
-    destroy() { clearTimeout(loudT); part?.destroy?.(); if (!over) S.set('calibrated', true); },
+    destroy() { clearTimeout(loudT); run++; part?.destroy?.(); if (!over) S.set('calibrated', true); },
   };
 }

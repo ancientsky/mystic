@@ -19,7 +19,7 @@ export function createSfx(ctx, mixer, pool, noise, rnd, { bank, harmony, light =
   let line = null; // the open channel's background noise
 
   return {
-    trigger(name, { pan = 0, gain = 1, pitch = 1, raw = false, phones, straggler, vibrateOnly } = {}) {
+    trigger(name, { pan = 0, gain = 1, pitch = 1, raw = false, duck, phones, straggler, vibrateOnly } = {}) {
       if (!Object.hasOwn(RECIPES, name)) return false;
       if (calm && Object.hasOwn(CALM, name)) { name = CALM[name]; if (!name) return false; }
       const m = META[name];
@@ -47,7 +47,8 @@ export function createSfx(ctx, mixer, pool, noise, rnd, { bank, harmony, light =
         v.play(src, t, t + frozen.buffer.duration / tune);
       } else RECIPES[name](createKit(v, noise, rnd, soon(ctx), g, tune, tools), { phones, straggler: !!straggler, calm: calm || !!vibrateOnly, limit: light ? 5 : 24 });
       if (!v.pending) v.free(); // its samples had not arrived yet
-      if (m.duck && gain > 0.3) mixer.duckForHit(...m.duck);
+      const dip = duck ?? m.duck;
+      if (dip && gain > 0.3) mixer.duckForHit(...dip);
       return true;
     },
     setCalm(v) { calm = v; },

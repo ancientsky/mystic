@@ -132,6 +132,7 @@ html[lang='ja-JP'] .wordmark-sub { letter-spacing: .13em; margin-right: -.13em; 
 .mode-card .card-desc { font-size: var(--fs-sm); }
 .mode-best { position: absolute; top: .8rem; right: .8rem; padding: .05rem .5rem; border: 1px solid var(--green); border-radius: var(--r-1); color: var(--green); font-size: var(--fs-xs); font-weight: 700; line-height: 1.5; }
 .calib-try { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-bottom: var(--s-3); }
+.calib-said { min-height: 3em; margin: 0 0 var(--s-2); color: var(--cyan); line-height: 1.5; text-wrap: pretty; }
 .calib-warn { display: flex; align-items: center; gap: .5rem; margin-bottom: var(--s-3); color: var(--amber); }
 #globe, .calib-chart { filter: brightness(var(--brightness, 1)); }
 .calib-chart { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: var(--s-4); background: #03050a; border: 1px solid var(--line); border-radius: var(--r-2); }
