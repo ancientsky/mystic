@@ -28,12 +28,14 @@ import fleet from './casefiles/tw-fleet-2020.js';
 import hospital21 from './casefiles/tw-hospital-2021.js';
 import wave21 from './casefiles/tw-wave-2021.js';
 import foodborne from './casefiles/tw-foodborne-2024.js';
+import andesVoyage from './casefiles/andes-voyage-2026.js';
+import andesTraveller from './casefiles/tw-andes-traveller-2026.js';
 
 /** Case files in chronological order. */
 export const HISTORY_CASEFILES = [
   broadStreet, plague, typhoid, flu1918, cholera62, malaria, marburg, legionnaires, yambuku, smallpox, polio, hepb,
   fourCorners, ev71, sars, heping, h1n1, h7n9, rabies, ebola, dengueKh, mers, dengue, measles, diamond, fleet,
-  hospital21, wave21, foodborne,
+  hospital21, wave21, foodborne, andesVoyage, andesTraveller,
 ];
 export { HISTORY_CAMPAIGNS } from './campaigns.js';
 export { HISTORY_TEXT } from './text.js';

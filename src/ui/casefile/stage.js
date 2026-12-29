@@ -1,5 +1,5 @@
 // Everything a case does to the shared stage: camera, colour grade, and the pin that marks the place.
-import { h } from '../kit/dom.js';
+import { h, setText } from '../kit/dom.js';
 import { L } from './text.js';
 
 const GRADE = { calm: ['neutral', 0.6], tension: ['cold', 0.8], crisis: ['crisis', 0.75], hope: ['hope', 0.75], elegy: ['elegy', 0.8] };
@@ -30,18 +30,18 @@ export const inTaiwan = (e) => e.lat > 21.7 && e.lat < 26.5 && e.lon > 118 && e.
 export function createStage(app, cf, { embedded, score }) {
   const r = () => app.renderer; const still = app.settings.isReducedMotion();
   const release = leaseCamera(app); const before = call(() => r().getCameraPose?.());
-  const wasTheater = !!call(() => r().isTheater?.()); let theater = wasTheater; let entered = false; let closed = false; let shift = 0; let opening = null;
-  const reticle = h('div', { class: 'cf-reticle', hidden: true, 'aria-hidden': 'true' }, h('i'), h('b'), h('span', null, L(cf.era.place)));
+  const wasTheater = !!call(() => r().isTheater?.()); let theater = wasTheater; let entered = false; let closed = false; let shift = 0; let opening = null; let here = cf.era; let legs = 0; const trail = [];
+  const label = h('span', null, L(cf.era.place)); const reticle = h('div', { class: 'cf-reticle', hidden: true, 'aria-hidden': 'true' }, h('i'), h('b'), label);
   const pos = { x: 0, y: 0, visible: false };
   const offFrame = app.onFrame(() => {
-    const p = call(() => r().getScreenPosition(cf.era.lat, cf.era.lon, pos)) ?? pos;
+    const p = call(() => r().getScreenPosition(here.lat, here.lon, pos)) ?? pos;
     reticle.hidden = !p.visible;
     reticle.classList.toggle('is-flip', p.x > innerWidth * 0.8);
     if (p.visible) reticle.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
   });
   const pose = (close) => (theater
-    ? { lat: cf.era.lat, lon: cf.era.lon, distance: close ? 1.25 : 1.9, tilt: close ? 52 : 44 }
-    : { lat: cf.era.lat, lon: cf.era.lon, distance: close ? 1.62 : 2.15, tilt: close ? 40 : 24 });
+    ? { lat: here.lat, lon: here.lon, distance: close ? 1.25 : 1.9, tilt: close ? 52 : 44 }
+    : { lat: here.lat, lon: here.lon, distance: close ? 1.62 : 2.15, tilt: close ? 40 : 24 });
   const drift = () => {
     if (still || closed) return;
     const p = pose(true);
@@ -61,11 +61,22 @@ export function createStage(app, cf, { embedded, score }) {
     },
     /** Push in once the title card is gone. */
     async approach() {
-      await opening; if (closed) return;
+      const leg = ++legs; await opening; if (closed || leg !== legs) return;
       if (!still) score.sfx('whoosh');
       const done = await call(() => r().flyTo({ ...pose(true), seconds: still ? 0 : 3.6 }));
-      if (closed) return; call(() => r().spawnPulse({ lat: cf.era.lat, lon: cf.era.lon, kind: 'alert', scale: 0.7 }));
+      if (closed || leg !== legs) return; call(() => r().spawnPulse({ lat: here.lat, lon: here.lon, kind: 'alert', scale: 0.7 }));
       if (done !== false) drift();
+    },
+    /** A case that travels: the camera, the pin and a trail of the legs so far follow the scene's own `at`. */
+    travel(places) {
+      const next = places.at(-1); if (!next || next === here) return;
+      here = next; setText(label, L(here.place));
+      // The arcs belong to the host's own map inside a campaign, so only the archive draws them.
+      if (!embedded && !theater) {
+        trail.length = 0; for (let i = 1; i < places.length; i++) trail.push({ id: `cf-leg-${i}`, from: [places[i - 1].lat, places[i - 1].lon], to: [places[i].lat, places[i].lon], load: 0.35, infected: 0.55 });
+        call(() => r().setFlights?.(trail));
+      }
+      this.approach();
     },
     /** Slide the globe out from under the text column; `x` is a fraction of the viewport width. */
     shift(x, force) { if (force || x !== shift) { shift = x; call(() => r().setViewOffset?.(x, x ? 0.04 : 0)); } },
@@ -80,6 +91,7 @@ export function createStage(app, cf, { embedded, score }) {
     },
     async close() {
       if (closed) return; closed = true; offFrame(); reticle.remove();
+      if (trail.length) call(() => r().setFlights?.([]));
       call(() => r().stopShots?.()); call(() => r().setMood?.({ grade: 'neutral' })); call(() => r().setViewOffset?.(0, 0));
       // Leaving during the fly-in: let the theatre finish opening first, or it would open again over the caller's view.
       await opening; if (entered) await call(() => r().exitTheater({ seconds: 1.4 }));

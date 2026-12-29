@@ -147,3 +147,16 @@ test('a playable campaign reaches its own beats in the engine', async () => {
   }
   assert.ok([...fired].some((id) => c.sim.extraEvents.some((e) => e.id === id)), `${c.id}: no campaign decision fired`);
 });
+test('the 2026 Andes virus cases: one open door at every gate, and nobody private is identified', async () => {
+  const E = await import('../../src/casefile/engine.js');
+  const gates = { 'cf.andes-voyage-2026': ['n.gate'], 'cf.tw-andes-traveller-2026': ['n.check', 'n.midnight'] };
+  for (const [id, list] of Object.entries(gates)) {
+    const c = CASES.find((x) => x.id === id);
+    const vars = Object.keys(c.vars); const [a, b] = vars;
+    for (const node of list) for (let x = -12; x <= 100; x++) for (let y = -12; y <= 15; y++) {
+      const open = E.choicesOf(c, { ...E.createRun(c), node, vars: { [a]: x, [b]: y } });
+      assert.equal(open.length, 1, `${id} ${node} ${a}=${x} ${b}=${y}: ${open.length} doors`);
+    }
+    assert.doesNotMatch(JSON.stringify(c), /Hondius|洪迪亞斯|宏迪斯|ホンディウス|Oceanwide|紐西蘭|New Zealand|ニュージーランド/i, `${id} names the ship, the company or the traveller's country`);
+  }
+});

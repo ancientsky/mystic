@@ -33,6 +33,7 @@ Node =
   | { type: 'scene', speaker?: T, mood?: 'calm'|'tension'|'crisis'|'hope'|'elegy', text: T,
       show?: exhibitId[],                // exhibits revealed/unlocked here
       choices: Choice[] }                // 1 choice = "continue"
+      at?: { lat, lon, place: T },       // the case has travelled: camera, pin and trail move here and stay
   | { type: 'deduce', prompt: T, mode: 'single'|'multi'|'order',
       options: [{ id, label: T }], answer: id[],            // for 'order' the correct sequence
       explain: T, points: 10, to: nodeId, wrongTo?: nodeId } // feedback always shown, then go on

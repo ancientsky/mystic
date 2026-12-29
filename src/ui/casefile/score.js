@@ -6,8 +6,8 @@ const END = { triumphant: ['victory', 0.6], bittersweet: ['hope', 0.35], pyrrhic
 const NO_MUSIC = new Set(['cf.ph-03-twelve-doors']);
 /** Where each case mostly happens. Anything not listed falls back to placeOf's rule. A case or scene may name its own `ambience`. */
 const PLACES = {
-  harbour: 'tw-cholera-1962 tw-plague-1896 tw-fleet-2020 diamond-princess-2020 wm-04-manifest wm-06-quiet-protocol dragon-boat-shed',
-  'hospital-night': 'ward-seven tw-hospital-2021 tw-sars-heping-2003 tw-ev71-1998 tw-measles-airline-2018 wm-01-bed-seven wm-02-seven-histories wm-03-second-point ph-04-paper-night the-trolley breathe-first the-fourth-operation mers-korea-2015 sars-metropole-2003 quietest-cough eleven-people-one-tube',
+  harbour: 'tw-cholera-1962 tw-plague-1896 tw-fleet-2020 diamond-princess-2020 andes-voyage-2026 wm-04-manifest wm-06-quiet-protocol dragon-boat-shed',
+  'hospital-night': 'tw-andes-traveller-2026 ward-seven tw-hospital-2021 tw-sars-heping-2003 tw-ev71-1998 tw-measles-airline-2018 wm-01-bed-seven wm-02-seven-histories wm-03-second-point ph-04-paper-night the-trolley breathe-first the-fourth-operation mers-korea-2015 sars-metropole-2003 quietest-cough eleven-people-one-tube',
   'field-rain': 'seventh-day-wind cut-off-valley tw-malaria-1965 wm-05-notebook ebola-westafrica-2014 yambuku-1976 the-seventh-day-without-a-name perfect-log three-counties-one-mist',
   'wind-coast': 'nine-hours-of-sky green-juice silent-water-meter smallpox-somalia-1977 four-corners-1993 banquet-leftovers',
   'night-market': 'tw-foodborne-2024 the-sausage-round missing-tuesdays',

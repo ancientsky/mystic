@@ -15,18 +15,25 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (29)
+## 2. Case files (31)
 
-World (12): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
-1976, smallpox in Somalia 1977, Four Corners 1993, SARS metropole 2003, Ebola 2014, MERS Korea 2015, Diamond Princess 2020.
+World (13): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+1976, smallpox in Somalia 1977, Four Corners 1993, SARS metropole 2003, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
-Taiwan (13): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
+Taiwan (14): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
-2018, **naval flotilla 2020**.
+2018, **naval flotilla 2020**, **the Andes virus contact in Taiwan 2026**.
 
 Frontline shelf (4): **Kaohsiung dengue 2014**, **hospital cluster January 2021**, **community wave May 2021**,
 foodborne poisoning 2024. The three 2020–2021 cases keep institutions and individuals generic, because blame is at stake
 in all of them; the cholera, H7N9 and Kaohsiung cases name no private individual either.
+
+**Andes virus, 2026** (`cf.andes-voyage-2026`, `cf.tw-andes-traveller-2026`). The ship, its operator, the patients and the
+traveller are never named, and the traveller's nationality is left out. The source of the first infection was still open at
+the end of 2026: check for newer studies before changing `x.source` or `d.origin`. The voyage is the first case that travels:
+its scenes carry `at` and the camera follows (docs/CASEFILE_SCHEMA.md). Its choices award no `points`: with this many of them
+the play-test (`explore`) would pass its state cap. There is no engine campaign for this outbreak, because the simulation
+fades out at such small numbers (see the Korean replay below).
 
 ### Structure (`casefile.structure`)
 
@@ -35,9 +42,9 @@ same shelf from sharing one:
 
 | Value | How the ending is reached | Cases |
 |---|---|---|
-| `gate` | Accumulated variables are read in a final gate | plague 1896, hepatitis B 1984, H1N1 2009, MERS 2015 |
+| `gate` | Accumulated variables are read in a final gate | plague 1896, hepatitis B 1984, H1N1 2009, MERS 2015, Andes voyage 2026 |
 | `deduction` | One deduction decides it; a wrong answer branches through a penalty node (`wrongTo`) and closes the best ending | cholera 1962, EV71 1998, rabies 2013, measles 2018, Marburg 1967, Four Corners 1993 |
-| `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014 |
+| `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026 |
 | `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020 |
 | `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024 |
 | `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020; SARS metropole 2003 |

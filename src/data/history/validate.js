@@ -212,6 +212,7 @@ export function validateCaseFile(cf, { minNodes = 1, maxNodes = Infinity, minEnd
       checkText(n.text, `${w}.text`, errors);
       if (n.speaker) checkText(n.speaker, `${w}.speaker`, errors);
       if (n.mood && !MOODS.includes(n.mood)) errors.push(`${w}.mood ${n.mood}`);
+      if (n.at) { checkText(n.at.place, `${w}.at.place`, errors); if (!(Math.abs(n.at.lat) <= 90 && Math.abs(n.at.lon) <= 180)) errors.push(`${w}.at: lat/lon`); }
       for (const e of n.show || []) { shown.add(e); if (!has(exhibits, e)) errors.push(`${w}.show: unresolved exhibit ${e}`); }
       if (!Array.isArray(n.choices) || !n.choices.length) errors.push(`${w}: no choices`);
       const cids = new Set();
