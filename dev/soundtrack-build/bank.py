@@ -109,24 +109,40 @@ SPEC = {
  'vcspic': (S + 'a/Strings/Cello Section/spic/*.wav', '', lay(r'_v(\d)'), 2, False, False),
  'vnpizz': (S + 'a/Strings/Violin Section/Pizz/*.wav', '', lay(r'_v(\d)'), 3, False, False),
  'tranh': (S + 'b/Chordophones/Zithers/Dan Tranh/Normal/*.wav', '', lay(r'_(mf|f|ff)_', {'mf': 1, 'f': 2, 'ff': 3}), 6, False, False),
+ # second album
+ 'horn': (S + 'a/Brass/F Horn/sus/*.wav', '', lay(r'_v(\d)'), 9, True, True), 'hornst': (S + 'a/Brass/F Horn/stac/*.wav', '', lay(r'_v(\d)'), 2, True, False),
+ 'tbn': (S + 'a/Brass/Tenor Trombone/sus/*.wav', '', lay(r'_v(\d)'), 9, True, True), 'tbnst': (S + 'a/Brass/Tenor Trombone/stac/*.wav', '', lay(r'_v(\d)'), 2, True, False),
+ 'tpt': (S + 'a/Brass/Trumpet/susvib/*.wav', '', lay(r'_v(\d)'), 9, True, True), 'tptst': (S + 'a/Brass/Trumpet/stac/*.wav', '', lay(r'_v(\d)'), 2, True, False),
+ 'tuba': (S + 'a/Brass/Tuba/sus/*.wav', '', lay(r'_v(\d)'), 9, True, True), 'tubast': (S + 'a/Brass/Tuba/stac/*.wav', '', lay(r'_v(\d)'), 2, True, False),
+ 'bsn': (S + 'a/Woodwinds/Bassoon/vib/*.wav', '', lay(r'_v(\d)'), 9, True, True), 'bsnst': (S + 'a/Woodwinds/Bassoon/stac/*.wav', '', lay(r'_v(\d)'), 2, True, False),
+ 'oboe': (S + 'a/Woodwinds/Oboe/Vib/*.wav', '', lay(r'_v(\d)'), 9, True, True), 'flst': (S + 'a/Woodwinds/Flute/stac/*.wav', '', lay(r'_v(\d)'), 2, True, False), 'clst': (S + 'a/Woodwinds/Clarinet/stac/*.wav', '', lay(r'_v(\d)'), 2, True, False),
+ 'harp': (S + 'b/Chordophones/Composite Chordophones/Concert Harp/*.wav', '', lay(r'_(p|mp|mf|f)\d', {'p': 1, 'mp': 1, 'mf': 1, 'f': 2}), 7, False, False),
+ 'marimba': (K + 'Marimba/*.wav', '', lay(r'_(soft|med|loud)_', {'soft': 1, 'med': 2, 'loud': 3}), 4, False, False), 'glock': (K + 'Glockenspiel/*.wav', '', lay(r'_(soft|medium|loud)_', {'soft': 1, 'medium': 2, 'loud': 3}), 5, False, False),
+ 'xylo': (K + 'Xylophone/Medium Mallets/*.wav', '', lambda b: 1, 2, False, False), 'bells': (K + 'Tubular Bells 1/*.wav', '', lambda b: 1, 9, False, False),
+ 'fmp': (S + 'b/Electrophones/TX81Z/FM Piano/*.wav', '', lay(r'_vl(\d)'), 7, False, False), 'harmo': (S + 'b/Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Vib/*.wav', '', lambda b: 1, 9, True, True),
+ 'ocar': (S + 'b/Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/*.wav', '', lambda b: 1, 9, True, True), 'rec': (S + 'b/Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/*.wav', '', lambda b: 1, 9, True, True),
+ 'kalimba': (S + 'b/Idiophones/Plucked Idiophones/Kalimba, Kenya/*.wav', '', lay(r'_vl(\d)'), 5, False, False), 'hchd': (S + 'b/Chordophones/Zithers/Harpsichord, French/Sustains/*.wav', '', lambda b: 1, 6, False, False),
+ 'vapizz': (S + 'a/Strings/Viola Section/pizz/*.wav', '', lay(r'_v(\d)'), 3, False, False), 'vcpizz': (S + 'a/Strings/Cello Section/pizzT/*.wav', '', lay(r'_v(\d)'), 3, False, False), 'vatrem': (S + 'a/Strings/Viola Section/trem/*.wav', '', lay(r'_v(\d)'), 9, False, True), 'vlntrem': (S + 'a/Strings/Solo Violin/Trem/*.wav', '', lay(r'_v(\d)'), 9, True, True),
 }
-NAMED_OCTAVE = {'piano', 'nylon'}
+NAMED_OCTAVE = {'piano', 'nylon', 'harp'}
+SF = {'acc': 'Accordion ', 'rhodes': 'Rhodes ', 'jazzgtr': 'Jazz Guitar ', 'fbass': 'Finger Bass ', 'clean': 'Clean F', 'steel': 'Steel ', 'organ': 'Rock Organ ', 'choir': 'Ahh Choir ', 'banjo': 'Banjo ', 'barisax': 'Sax-Baritone '}
+SFLOOP = {'acc', 'organ', 'choir', 'barisax'}
 
 def build(name):
     from concurrent.futures import ThreadPoolExecutor
-    if name in ('acc', 'rhodes', 'jazzgtr'):
-        pre = {'acc': 'Accordion ', 'rhodes': 'Rhodes ', 'jazzgtr': 'Jazz Guitar '}[name]
+    if name in SF:
+        pre = SF[name]
         Z = []
         for n in sf2_samples():
-            if n.startswith(pre):
+            if n.startswith(pre) and not n.endswith('-R') and 'Gtr' not in n:
                 x, m, ls, le = sf2_get(n)
                 p, _ = yin(x[:, 0], m, .7); 
-                Z.append(dict(m=float(p if p is not None and name != 'rhodes' else m), l=1, x=x, g=level(x), f=n, ls=ls if name == 'acc' else 0, le=le if name == 'acc' else 0))
+                Z.append(dict(m=float(p if p is not None and name in ('acc', 'jazzgtr') else m), l=1, x=x, g=level(x), f=n, ls=ls if name in SFLOOP else 0, le=le if name in SFLOOP else 0))
         return Z
     pat, inc, lf, secs, mono, sus = SPEC[name]
     files = [f for f in sorted(glob.glob(pat)) if re.search(inc, os.path.basename(f))]
     def one(f):
-        b = os.path.basename(f); h = note_of(os.path.splitext(b)[0] if name != 'piano' else re.sub(r'v\d+.*', '', b))
+        b = os.path.basename(f); h = note_of(b.split('_')[1] if name == 'harp' else os.path.splitext(b)[0] if name != 'piano' else re.sub(r'v\d+.*', '', b))
         if h is None: return None
         x = trim(load(f))[:int(secs * SR)]
         if mono and x.shape[1] > 1: x = x[:, [int(np.argmax((x ** 2).mean(0)))]]

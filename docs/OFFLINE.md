@@ -11,7 +11,7 @@
 - **Media** (textures, audio, CJK fonts): kept in `mystic-media`, cached when first used. Once the title is up the rest
   is fetched in the background, in this order: base textures and the font of the language, audio, then 8K textures when
   the tier uses them. On a slow connection only the first group is fetched.
-- The soundtrack (`assets/soundtrack/*.mp3`, 57 MB) is never cached: offline, the live score plays alone.
+- The soundtrack (`assets/soundtrack/*.mp3`, 118 MB) is never cached: offline, the live score plays alone.
 - The narration (`assets/voice/`, about 12 MB per language) is not in the file list. Each line is kept in `mystic-voice` once it
   has been heard. A new recording has a new name.
 - `dev/` is never cached. The published audio demo works online only.

@@ -1,4 +1,4 @@
-// The soundtrack album: sixteen recorded pieces that take turns with the live score. Titles and liner notes: src/ui/soundtrack/strings.js.
+// The soundtrack: two albums of sixteen recorded pieces that take turns with the live score. Titles and liner notes: src/ui/soundtrack/strings.js.
 // moods: where a piece may be heard, and how readily (weight). How they were made: dev/soundtrack-build/README.md
 
 const at = (n, slug, seconds, style, moods) => ({ id: slug, n, file: `assets/soundtrack/${String(n).padStart(2, '0')}-${slug}.mp3`, seconds, style, moods });
@@ -20,9 +20,29 @@ export const TRACKS = [
   at(14, 'not-come-back', 149, 'strings', { elegy: 3 }),
   at(15, 'all-clear', 136, 'samba', { hope: 3, menu: 1 }),
   at(16, 'off-shift', 176, 'credits', { menu: 3, hope: 2, calm: 1 }),
+  at(17, 'bed-seven', 164, 'chamber', { mystery: 3, investigation: 3, calm: 1 }),
+  at(18, 'zero-four-twelve', 133, 'thriller', { phantom: 4, tension: 2 }),
+  at(19, 'first-flight', 162, 'cinematic', { taiwan: 2, briefing: 2, hope: 3 }),
+  at(20, 'southern-summer', 146, 'chacha', { taiwan: 3, hope: 1, calm: 1 }),
+  at(21, 'last-scooter', 156, 'citypop', { menu: 3, taiwan: 2, calm: 2 }),
+  at(22, 'snow-lantern', 167, 'wafu', { calm: 2, mystery: 3 }),
+  at(23, 'umbrella', 205, 'drama', { elegy: 2, calm: 2, menu: 2 }),
+  at(24, 'highland-mist', 145, 'kundiman', { calm: 3, hope: 1, menu: 1 }),
+  at(25, 'kopi', 139, 'jazzwaltz', { calm: 3, hope: 1, investigation: 1 }),
+  at(26, 'county-line', 231, 'americana', { calm: 2, investigation: 2, briefing: 1 }),
+  at(27, 'quarantine-reel', 156, 'reel', { hope: 3, calm: 1 }),
+  at(28, 'gauze-mask-rag', 189, 'ragtime', { hope: 2, menu: 2 }),
+  at(29, 'chain-of-transmission', 138, 'fugue', { investigation: 3, tension: 2 }),
+  at(30, 'two-oclock-briefing', 150, 'funk', { briefing: 3, tension: 2, investigation: 1 }),
+  at(31, 'never-say-quiet', 129, 'comedy', { calm: 1, taiwan: 2, briefing: 1, menu: 1 }),
+  at(32, 'lights-on', 252, 'anthem', { hope: 3, menu: 3 }),
 ];
-export const ALBUM_ZIP = 'assets/soundtrack/night-shift-radio.zip'; // put together by .github/workflows/pages.yml, not in the repository
-export const COVER = 'assets/soundtrack/cover.jpg';
+/** The albums, newest first. `from`..`to` are track numbers. The ZIPs are put together by .github/workflows/pages.yml, not in the repository. */
+export const ALBUMS = [
+  { id: 'field', from: 17, to: 32, cover: 'assets/soundtrack/cover-2.jpg', zip: 'assets/soundtrack/field-frequencies.zip' },
+  { id: 'night', from: 1, to: 16, cover: 'assets/soundtrack/cover.jpg', zip: 'assets/soundtrack/night-shift-radio.zip' },
+];
+export const albumOf = (x) => ALBUMS.find((a) => x && x.n >= a.from && x.n <= a.to) ?? ALBUMS[0];
 export const trackById = (id) => TRACKS.find((t) => t.id === id) ?? null;
 const RECENT = 4; // a piece never returns before this many others
 

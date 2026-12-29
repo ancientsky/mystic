@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MOOD_NAMES } from '../../src/audio/cues.js';
 import { createRecords } from '../../src/audio/records.js';
-import { TRACKS, markHeard, pickTrack } from '../../src/audio/soundtrack.js';
+import { ALBUMS, TRACKS, albumOf, markHeard, pickTrack } from '../../src/audio/soundtrack.js';
 import { createSettings } from '../../src/core/settings.js';
 import { recordsFit } from '../../src/game/bindings/audio.js';
 import { OST_STRINGS } from '../../src/ui/soundtrack/strings.js';
@@ -27,8 +27,13 @@ function rig({ how = 'ok', memory = null, allowed } = {}) {
   return { r, el, log, run, level: () => gain.gain.value, taken: () => log.at(-1) ?? false };
 }
 
-test('the album is complete: files, words in three languages, moods that exist', () => {
-  assert.equal(TRACKS.length, 16);
+test('both albums are complete: files, words in three languages, moods that exist', () => {
+  assert.equal(TRACKS.length, 32); assert.deepEqual(TRACKS.map((x) => x.n), TRACKS.map((_, i) => i + 1)); assert.equal(new Set(TRACKS.map((x) => x.id)).size, 32);
+  const workflow = readFileSync(new URL('.github/workflows/pages.yml', root), 'utf8');
+  for (const a of ALBUMS) {
+    assert.equal(TRACKS.filter((x) => albumOf(x) === a).length, 16); assert.ok(existsSync(new URL(a.cover, root))); assert.ok(workflow.includes(`_site/${a.zip}`), a.zip);
+    for (const lang of ['zh-TW', 'en', 'ja']) for (const k of ['album', 'lead']) assert.ok(OST_STRINGS[lang][`ost.${k}.${a.id}`]);
+  }
   for (const x of TRACKS) {
     const file = new URL(x.file, root); assert.ok(existsSync(file), x.file);
     assert.equal(readFileSync(file).subarray(0, 3).toString(), 'ID3'); const size = statSync(file).size; assert.ok(size > 1e6 && size < 8e6, `${x.file} ${size}`);
@@ -47,7 +52,7 @@ test('a mood hears all of its pieces before one returns, and never one that has 
     assert.equal(new Set(order.slice(0, all)).size, Math.min(all, order.length), mood);
     for (let i = 1; i < order.length; i++) assert.ok(!order.slice(Math.max(0, i - 4), i).includes(order[i]), `${mood}: ${order[i]}`);
   }
-  assert.equal(pickTrack('elegy', TRACKS.filter((x) => x.moods.elegy).map((x) => x.id)), null);
+  assert.equal(pickTrack('phantom', TRACKS.filter((x) => x.moods.phantom).map((x) => x.id)), null);
   assert.equal(pickTrack('crisis', []), null); assert.equal(pickTrack('toString', []), null);
   assert.deepEqual(markHeard(['three-am', '<b>', 'tin-roof'], 'three-am'), ['tin-roof', 'three-am']);
 });
