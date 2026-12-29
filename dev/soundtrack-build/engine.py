@@ -73,8 +73,14 @@ CFG = {
  'vns': dict(att=.09, rel=.45, rng=20, br=.6), 'vas': dict(att=.09, rel=.45, rng=20, br=.6), 'vcs': dict(att=.09, rel=.45, rng=20, br=.6),
  'cello': dict(att=.04, rel=.22, rng=20, vib=24, br=.6), 'vnspic': dict(rel=.12, rng=20), 'vaspic': dict(rel=.12, rng=20), 'vcspic': dict(rel=.12, rng=20), 'vnpizz': dict(rel=.3, rng=20),
  'tranh': dict(rel=.3, rng=20, br=.6), 'acc': dict(att=.022, rel=.07, rng=20, br=.35), 'rhodes': dict(rel=.15, rng=22, br=.35), 'jazzgtr': dict(rel=.1, rng=22, br=.5),
+ 'horn': dict(att=.035, rel=.16, rng=20, br=.5), 'hornst': dict(rel=.12, rng=20, br=.6), 'tbn': dict(att=.03, rel=.12, rng=20, br=.5), 'tbnst': dict(rel=.1, rng=20, br=.6), 'tpt': dict(att=.02, rel=.1, rng=20, br=.55), 'tptst': dict(rel=.08, rng=20, br=.7),
+ 'tuba': dict(att=.03, rel=.12, rng=18, br=.7), 'tubast': dict(rel=.1, rng=18, br=.8), 'bsn': dict(att=.03, rel=.1, rng=18, br=.7), 'bsnst': dict(rel=.08, rng=18), 'oboe': dict(att=.025, rel=.1, rng=16, br=.7), 'flst': dict(rel=.08, rng=18), 'clst': dict(rel=.08, rng=18),
+ 'harp': dict(rel=.6, rng=22, tilt=-.6), 'marimba': dict(rel=.4, rng=22, tilt=-.4), 'glock': dict(rel=.9, rng=22, tilt=-1.5), 'xylo': dict(rel=.3, rng=20, tilt=-1), 'bells': dict(rel=1.4, rng=20), 'fmp': dict(rel=.16, rng=22, tilt=-.6, br=.5),
+ 'harmo': dict(att=.03, rel=.09, rng=16, br=.7), 'ocar': dict(att=.03, rel=.1, rng=12), 'rec': dict(att=.03, rel=.1, rng=12), 'kalimba': dict(rel=.5, rng=20), 'hchd': dict(rel=.12, rng=8), 'vapizz': dict(rel=.3, rng=20), 'vcpizz': dict(rel=.3, rng=20),
+ 'vatrem': dict(att=.12, rel=.4, rng=20, br=.6), 'vlntrem': dict(att=.06, rel=.25, rng=20, br=.7), 'fbass': dict(rel=.06, rng=16, br=.55), 'clean': dict(rel=.08, rng=20, br=.6), 'steel': dict(rel=.12, rng=22, br=.5), 'organ': dict(att=.008, rel=.05, rng=10), 'choir': dict(att=.18, rel=.6, rng=16, br=.6),
+ 'banjo': dict(rel=.1, rng=20, br=.7), 'barisax': dict(att=.02, rel=.1, rng=20, br=.5),
 }
-SUS = {'bassarco', 'alto', 'tenor', 'violin', 'erhu', 'harmon', 'flute', 'clarinet', 'vns', 'vas', 'vcs', 'cello', 'acc'}
+SUS = {'bassarco', 'alto', 'tenor', 'violin', 'erhu', 'harmon', 'flute', 'clarinet', 'vns', 'vas', 'vcs', 'cello', 'acc', 'horn', 'tbn', 'tpt', 'tuba', 'bsn', 'oboe', 'harmo', 'ocar', 'rec', 'vatrem', 'vlntrem', 'organ', 'choir', 'barisax'}
 
 class Inst:
     def __init__(s, name):
@@ -85,7 +91,7 @@ class Inst:
             m = z['m']
             if name in ('piano', 'upright'): m = h
             elif abs(m - h) > .3 and name not in ('bass',): m = h
-            if name in ('tenor', 'tranh', 'vlnpizz'):
+            if name in ('tenor', 'tranh', 'vlnpizz') or (name in ('flst', 'glock', 'xylo', 'harp', 'vapizz', 'vcpizz') and h >= 72):
                 q = z['x'].mean(1)[2400:45000]; X = np.abs(np.fft.rfft(q * np.hanning(len(q)), 1 << 19)); f = np.fft.rfftfreq(1 << 19, 1 / SR); f0 = 440 * 2 ** ((h - 69) / 12); w = (f > f0 * .955) & (f < f0 * 1.045); m = h + 12 * np.log2(f[w][np.argmax(X[w])] / f0)
             z['mm'] = m; z['on'] = (0, 0)
             if name in SUS:
@@ -148,6 +154,10 @@ DR = {  # name: (glob, include, gain dB at v = 1, max seconds)
  'floor': (W + 'tom_floor/*', '', -9, 2.5), 'shd': (I + 'Shaker, Small/*HighFaster_Down*', '', -16, .5), 'shu': (I + 'Shaker, Small/*HighFaster_Up*', '', -17, .5), 'clave': (I + 'Claves/Claves1_Hit*', '', -14, .6), 'tri': (I + 'Triangles/Triangle3_Hit_*', '', -20, 4), 'trimute': (I + 'Triangles/Triangle3_HitM*', '', -20, 1),
  'bongoh': (M + 'Bongos/BongoH_Hit1*', '', -13, 1), 'bongol': (M + 'Bongos/BongoL_Hit1*', '', -13, 1.2), 'tumba': (M + 'Conga/Tumba_HitN*', '', -11, 1.5), 'conga': (M + 'Conga/Conga_HitN*', '', -11, 1.5), 'wood': (I + 'Woodblock/*', '', -15, .6),
  'cajon': (I + 'Cajon/Cajon_hit1*', '', -11, 1), 'cajons': (I + 'Cajon/Cajon_hit3*', '', -13, .8),
+ 'sn': (M + 'Snare Drum, Modern 1/*HitSN*', '', -10, 1), 'snrope': (M + 'Snare Drum, Rope Tension/Low/*', '', -11, 1), 'hato': (W + 'hat_open/*', '', -14, 1.6), 'hatt': (W + 'hat_tight/*', '', -14, .6), 'cowbell': (I + 'Cowbells/Cowbell1_Muted*', '', -17, .6), 'cabasa': (I + 'Cabasa/*Rub*', '', -17, .5),
+ 'guiro': (I + 'Guiro/Guiro_Med*', '', -17, .8), 'guirot': (I + 'Guiro/Guiro_Hit*', '', -18, .4), 'tamb': (I + 'Tambourine 1/*Hit*', '', -17, .7), 'tambs': (I + 'Tambourine 1/*Shake*', '', -19, .5), 'claps': (I + 'Claps/Clap_*', '', -13, .7), 'djembe': (W + 'djembe/*', '', -11, 1.2), 'frame': (M + 'Frame Drum/HDrumL_Hit_*', '', -9, 1.5), 'frames': (M + 'Frame Drum/HDrumS_Hit_*', '', -12, 1),
+ 'bd': (M + 'Bass Drum 2/bassdrum_hit_*', '', -7, 3.5), 'gong': (I + 'Gong 1/gong_[pmf]*', '', -12, 9), 'swell2': (I + 'Suspended Cymbal 1/*cresc_2s*', '', -14, 4), 'swell4': (I + 'Suspended Cymbal 1/*cresc_4s*', '', -14, 6.5), 'sleigh': (I + 'Sleigh Bells/Sleighbells*', '', -18, .8), 'tree': (I + 'Mark Trees/Legacy/*Desc*', '', -20, 5), 'slap': (I + 'Slapstick/*', '', -14, .8),
+ 'tomh': (W + 'tom_mhi/*', '', -10, 2), 'tomm': (W + 'tom_xmed/*', '', -10, 2), 'tumbas': (M + 'Conga/Conga_*lap*', '', -13, .8), 'agoh': (I + 'Agogo Bells/Agogo_High*', '', -17, .7), 'agol': (I + 'Agogo Bells/Agogo_Low*', '', -17, .7),
 }
 _dr = {}; DYN = {'pp': 1, 'p': 2, 'mp': 3, 'mf': 4, 'f': 5, 'ff': 6, 'fff': 7}
 def drum(k):

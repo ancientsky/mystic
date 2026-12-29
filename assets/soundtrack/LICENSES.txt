@@ -1,8 +1,9 @@
-NIGHT SHIFT RADIO - Music from Outbreak Command
+NIGHT SHIFT RADIO and FIELD FREQUENCIES - Music from Outbreak Command
 Credits and licences of the recorded instruments
 
 The music was composed, arranged, performed and mixed by software written by an AI for this game. No existing song is used.
-Rain, vinyl noise and room reverberation are synthesized. The instruments are recordings of real players:
+Rain, vinyl noise and room reverberation are synthesized. The instruments are recordings
+of real players, except the electric piano in Last Scooter Home, a recorded FM synthesizer:
 
 CREDIT REQUIRED - keep this line wherever the tracks are published or reused:
   Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0
@@ -16,7 +17,8 @@ NO CREDIT REQUIRED (CC0 1.0), given with thanks:
   Aliexpress Erhu (sfzinstruments)
   Spanish Classical Guitar, FreePats project
 
-MIT LICENCE (accordion, electric piano): MuseScore_General SoundFont
+MIT LICENCE (accordion, electric piano, electric and steel-string guitar, bass guitar, banjo, organ,
+baritone saxophone, choir): MuseScore_General SoundFont
   Copyright (c) 2018-2021 S. Christian Collins
   Copyright (c) 2014-2017 Michael Cowgill
   Copyright (c) 2000-2002, 2008 Frank Wen

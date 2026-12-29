@@ -93,7 +93,7 @@ case file's year and reset with `era: 'now'` on leaving. `theme` also persists u
 
 ## The album
 
-`src/audio/soundtrack.js` lists sixteen recorded pieces with the moods they suit; `src/audio/records.js` plays them in turn
+`src/audio/soundtrack.js` lists 32 recorded pieces, on two albums (`ALBUMS`), with the moods they suit; `src/audio/records.js` plays them in turn
 with the live score, streamed through one `<audio>` element into the music volume (after the glue, before the ducking).
 
 - 45 s of live score, then a piece; after it 70–130 s live (`more`: 6–14 s). Muted, music at 0, data saving or offline: no download.
@@ -105,7 +105,7 @@ with the live score, streamed through one `<audio>` element into the music volum
 - A piece outlasts a change of mood by 25 s, so a day of tension does not cut it. A decision pauses it (24 s at most).
 - If the file fails or the browser refuses to start it, the live score goes on.
 
-Page: `src/ui/screens/soundtrack.js`; words: `src/ui/soundtrack/strings.js`. The MP3s are not precached; the ZIP is made by the workflow.
+Page: `src/ui/screens/soundtrack.js`; words: `src/ui/soundtrack/strings.js`. The MP3s are not precached; the two ZIPs are made by the workflow.
 How the pieces were made: `dev/soundtrack-build/README.md`.
 
 ## Places

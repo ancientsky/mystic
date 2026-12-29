@@ -113,3 +113,37 @@ def banset(s, lu=0, send=None, pan=-.12):
     q = [('peak', 700, 3, 1.1), ('peak', 2400, -2.5, 1), ('high', 5000, -5), ('hp', 110)]
     s.track('ban', 'acc', lu=lu - 1, pan=pan, eq=q, send=send, jit=.006); s.track('ban8', 'acc', lu=lu - 8, pan=pan + .1, eq=q, send=send, jit=.006)
 PNO = dict(width=.55, eq=[('high', 3800, 3), ('low', 120, -1.5)])
+# --- second album
+LV = {'X': 1., 'x': .78, 'o': .56, '-': .34}
+def groove(s, a, z, pats, v=.6, pan=None, **kw):
+    """pats: {drum: [bar, bar, ...]}; each bar a string of equal steps, X x o - loud to soft, . silent."""
+    for k, bars in pats.items():
+        bars = [bars] if isinstance(bars, str) else bars; x = a; i = 0
+        while x < z - 1e-6:
+            q = bars[i % len(bars)]; st = s.meter / len(q)
+            for j, c in enumerate(q):
+                if c in LV and x + j * st < z: s.d(k, x + j * st, v * LV[c], (pan or {}).get(k, 0), **kw)
+            x += s.meter; i += 1
+def bassline(s, tr, a, z, bars, v=.6, lo=28, **o):
+    """bars: strings of equal steps. R root, 3 5 7 8 chord degrees, f fifth below, a approach to the next chord, . hold, , rest."""
+    bars = [bars] if isinstance(bars, str) else bars; x = a; i = 0
+    while x < z - 1e-6:
+        q = bars[i % len(bars)]; st = s.meter / len(q); j = 0
+        while j < len(q):
+            c = q[j]; k = j + 1
+            while k < len(q) and q[k] == '.': k += 1
+            if c not in '.,' and x + j * st < z:
+                h = s.ch(x + j * st); r = up(h.b, lo); fi = up((h.r + (h.t[2] if len(h.t) > 2 else 7)) % 12, r + 1) - r; th = up((h.r + h.t[1]) % 12, r + 1) - r; sv = up((h.r + (h.sev or 9)) % 12, r + 1) - r
+                if c == 'a': nx = s.ch(x + k * st) or h; m = near(nx.b, r); m = m - 1 if m >= r else m + 1
+                else: m = {'R': r, '8': r + 12, '5': r + fi, 'f': r + fi - 12, '3': r + th, '7': r + sv}[c]
+                if m < lo - 3: m += 12
+                s.n(tr, x + j * st, (k - j) * st * .96, m, v * (1.08 if j == 0 else .92), **o)
+            j = k
+        x += s.meter; i += 1
+def multi(s, trs, at, text, v=.6, **o):
+    for i, (tr, tp, w) in enumerate(trs): e = s.mel(tr, at, text, v * w, tp, lint=i == 0, **o)
+    return e
+def q8(text, d=.5): return ' '.join(t if t == '|' or ':' in t else f'{t}:{d}' if t[-1] not in "'.~" else f'{t[:-1]}:{d}{t[-1]}' for t in text.split())
+def sect(s, a, z, v, lo=50, hi=72, trs=('vcs', 'vas', 'vns'), **o): pad(s, list(trs), a, z, v, lo, hi, **o)
+def strings(s, lu=-5, hall=.3, room='hall'):
+    s.track('vns', 'vns', lu=lu + 1.5, pan=.22, send={room: hall}); s.track('vas', 'vas', lu=lu - 2, pan=-.1, send={room: hall}); s.track('vcs', 'vcs', lu=lu - 1, pan=-.25, send={room: hall})

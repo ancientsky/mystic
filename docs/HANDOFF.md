@@ -50,7 +50,7 @@
 | 3D 地球與渲染 | `src/render/**` |
 | 過場、成績、生涯、能力 | `src/cine/**`、`src/meta/**` |
 | 音效與配樂 | `src/audio/**`、`dev/audio-*` |
-| 原聲帶（16 首、頁面、製作程式） | `src/audio/{records,soundtrack}.js`、`src/ui/soundtrack/**`、`assets/soundtrack/**`、`dev/soundtrack-build/**` |
+| 原聲帶（兩張專輯 32 首、頁面、製作程式） | `src/audio/{records,soundtrack}.js`、`src/ui/soundtrack/**`、`assets/soundtrack/**`、`dev/soundtrack-build/**` |
 | 預錄旁白（播放、清單、製作程式） | `src/audio/recorded*.js`、`assets/voice/**`、`scripts/{voice-lines,build-voice}.mjs` |
 | 台灣資料與事件 | `src/data/taiwan/**`、`tests/taiwan/**` |
 | 境外劇本 | `src/data/abroad/**`、`src/campaign/abroad/**`、`src/ui/national/**`、`tests/abroad/**`、`tests/campaign-abroad/**` |
@@ -83,6 +83,10 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - 16 首、約 43 分鐘，在遊戲中與現場管弦配樂輪流；標題選單「原聲帶」可聽、可下載。規則見 `docs/AUDIO_API.md` 的 The album。
 - 鋼琴取樣是 CC BY 3.0，**對外發行必須保留 Alexander Holm 的標示**（見 `assets/soundtrack/LICENSES.txt`）。
 - 只用量測與聲音分類程式檢查過，**待使用者用耳朵確認**好不好聽、音量是否與現場配樂相稱、手機上是否順暢。
+
+**第二張專輯《外勤頻道》**（2026-12-29）
+- 16 首、約 45 分鐘（檔案 17–32），依遊戲各戰役與場景寫成。原聲帶頁面可切換兩張專輯，各有封面與 ZIP；輪播規則不變。
+- 同樣只用量測檢查過，**待使用者用耳朵確認**。
 
 **預錄旁白**（2026-12-28）
 - 主要過場的旁白已錄成語音檔（`assets/voice/<語言>/`），三語各一位女聲；沒有瀏覽器語音的環境（例如 Vivaldi）也聽得到。只下載使用中的語言，逐句串流。

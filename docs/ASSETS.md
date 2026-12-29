@@ -77,14 +77,18 @@ by the voices of the player's own device.
 
 ## Soundtrack (`assets/soundtrack/`)
 
-Sixteen pieces composed and rendered for this game by `dev/soundtrack-build/`: `01-three-am.mp3`, `02-empty-platform.mp3`, `03-last-train.mp3`, `04-contact-tracing.mp3`, `05-cordon-tango.mp3`, `06-one-bed-apart.mp3`, `07-mosquito-swing.mp3`, `08-night-market.mp3`, `09-tin-roof.mp3`, `10-serotype-blues.mp3`, `11-soy-milk.mp3`, `12-origin-unknown.mp3`, `13-the-curve.mp3`, `14-not-come-back.mp3`, `15-all-clear.mp3`, `16-off-shift.mp3`. `cover.jpg` is drawn by
-`dev/soundtrack-build/cover.mjs`. `LICENSES.txt` is part of the album download. The compositions quote no existing work;
+Two albums, 32 pieces, composed and rendered for this game by `dev/soundtrack-build/`: `01-three-am.mp3`, `02-empty-platform.mp3`, `03-last-train.mp3`, `04-contact-tracing.mp3`, `05-cordon-tango.mp3`, `06-one-bed-apart.mp3`, `07-mosquito-swing.mp3`, `08-night-market.mp3`, `09-tin-roof.mp3`, `10-serotype-blues.mp3`, `11-soy-milk.mp3`, `12-origin-unknown.mp3`, `13-the-curve.mp3`, `14-not-come-back.mp3`, `15-all-clear.mp3`, `16-off-shift.mp3` (Night Shift Radio); `17-bed-seven.mp3`, `18-zero-four-twelve.mp3`, `19-first-flight.mp3`, `20-southern-summer.mp3`, `21-last-scooter.mp3`, `22-snow-lantern.mp3`, `23-umbrella.mp3`, `24-highland-mist.mp3`, `25-kopi.mp3`, `26-county-line.mp3`, `27-quarantine-reel.mp3`, `28-gauze-mask-rag.mp3`, `29-chain-of-transmission.mp3`, `30-two-oclock-briefing.mp3`, `31-never-say-quiet.mp3`, `32-lights-on.mp3` (Field Frequencies). `cover.jpg` and `cover-2.jpg` are drawn by
+`dev/soundtrack-build/cover.mjs` and `cover2.mjs`. `LICENSES.txt` is part of the album download. The compositions quote no existing work;
 the instruments are recordings from these libraries:
 
 | Library | Used for | Licence |
 |---|---|---|
 | Salamander Grand Piano V3, Alexander Holm (`sfzinstruments/SalamanderGrandPiano`) | grand piano | **CC BY 3.0: the credit must stay wherever the music is published** |
-| VSCO 2 CE, VCSL (Versilian Studios) | strings, winds, brass, mallets, percussion | CC0 1.0 |
+| VSCO 2 CE, VCSL (Versilian Studios) | strings, winds, brass, harp, harmonica, recorder, mallets, percussion, and the sampled FM synthesizer in `21-last-scooter.mp3` | CC0 1.0 |
 | Karoryfer Samples: Meatbass, Weresax, Shinyguitar, Swirly Drums, Bigcat Cello | bass, saxophones, archtop guitar, brushes, cello | CC0 1.0 |
 | Virtuosity Drums; `sfzinstruments/aliexpress-erhu`; FreePats Spanish Classical Guitar | drums; erhu; guitar | CC0 1.0 |
-| MuseScore_General SoundFont, S. Christian Collins, Michael Cowgill, Frank Wen | accordion, electric piano | MIT, notice in `LICENSES.txt` |
+| MuseScore_General SoundFont, S. Christian Collins, Michael Cowgill, Frank Wen | accordion, electric piano, electric and steel-string guitar, bass guitar, banjo, organ, baritone saxophone, choir | MIT, notice in `LICENSES.txt` |
+
+Facts in the liner notes of Field Frequencies: *quarantine*, forty days in Venice (CDC, History of Quarantine; Emerging
+Infectious Diseases 2013;19(2):254-259); gauze mask rules in 1918 (Influenza Encyclopedia, University of Michigan,
+influenzaarchive.org); the kundiman, triple time, minor to major (Wikipedia, Kundiman). The people, the inn and the umbrella are fictional.

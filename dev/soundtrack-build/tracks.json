@@ -1,1 +1,258 @@
-[[1, "three-am", "凌晨三點的指揮中心", "3 A.M., Command Centre", "午前三時の指揮センター", "Solo piano"], [2, "empty-platform", "空蕩的月台", "Empty Platform", "だれもいないホーム", "Solo classical guitar"], [3, "last-train", "最後一班", "Last Train Ballad", "終電のバラード", "Jazz ballad"], [4, "contact-tracing", "接觸者", "Contact Tracing", "接触者", "Tense bossa nova"], [5, "cordon-tango", "封鎖線探戈", "Cordon Tango", "封鎖線のタンゴ", "Nuevo tango"], [6, "one-bed-apart", "一床之隔", "One Bed Apart", "ベッドひとつの距離", "Slow tango"], [7, "mosquito-swing", "蚊子搖擺", "Mosquito Swing", "蚊のスウィング", "Gypsy jazz"], [8, "night-market", "夜市收攤後", "After the Night Market", "夜市が終わって", "Lo-fi with erhu"], [9, "tin-roof", "鐵皮屋頂的雨", "Rain on a Tin Roof", "トタン屋根の雨", "Waltz"], [10, "serotype-blues", "血清型藍調", "Serotype Blues", "血清型ブルース", "Noir blues"], [11, "soy-milk", "清晨的豆漿店", "Soy Milk at Dawn", "夜明けの豆乳屋", "Light swing"], [12, "origin-unknown", "來源不明", "Origin Unknown", "感染源不明", "Ambient"], [13, "the-curve", "曲線", "The Curve", "曲線", "Minimalism"], [14, "not-come-back", "給沒能回來的人", "For Those Who Did Not Come Back", "帰らなかった人たちへ", "String adagio"], [15, "all-clear", "解除列管", "All Clear", "監視解除", "Bossa and samba"], [16, "off-shift", "下班", "Off Shift", "勤務明け", "End title"]]
+[
+[
+1,
+"three-am",
+"凌晨三點的指揮中心",
+"3 A.M., Command Centre",
+"午前三時の指揮センター",
+"Solo piano"
+],
+[
+2,
+"empty-platform",
+"空蕩的月台",
+"Empty Platform",
+"だれもいないホーム",
+"Solo classical guitar"
+],
+[
+3,
+"last-train",
+"最後一班",
+"Last Train Ballad",
+"終電のバラード",
+"Jazz ballad"
+],
+[
+4,
+"contact-tracing",
+"接觸者",
+"Contact Tracing",
+"接触者",
+"Tense bossa nova"
+],
+[
+5,
+"cordon-tango",
+"封鎖線探戈",
+"Cordon Tango",
+"封鎖線のタンゴ",
+"Nuevo tango"
+],
+[
+6,
+"one-bed-apart",
+"一床之隔",
+"One Bed Apart",
+"ベッドひとつの距離",
+"Slow tango"
+],
+[
+7,
+"mosquito-swing",
+"蚊子搖擺",
+"Mosquito Swing",
+"蚊のスウィング",
+"Gypsy jazz"
+],
+[
+8,
+"night-market",
+"夜市收攤後",
+"After the Night Market",
+"夜市が終わって",
+"Lo-fi with erhu"
+],
+[
+9,
+"tin-roof",
+"鐵皮屋頂的雨",
+"Rain on a Tin Roof",
+"トタン屋根の雨",
+"Waltz"
+],
+[
+10,
+"serotype-blues",
+"血清型藍調",
+"Serotype Blues",
+"血清型ブルース",
+"Noir blues"
+],
+[
+11,
+"soy-milk",
+"清晨的豆漿店",
+"Soy Milk at Dawn",
+"夜明けの豆乳屋",
+"Light swing"
+],
+[
+12,
+"origin-unknown",
+"來源不明",
+"Origin Unknown",
+"感染源不明",
+"Ambient"
+],
+[
+13,
+"the-curve",
+"曲線",
+"The Curve",
+"曲線",
+"Minimalism"
+],
+[
+14,
+"not-come-back",
+"給沒能回來的人",
+"For Those Who Did Not Come Back",
+"帰らなかった人たちへ",
+"String adagio"
+],
+[
+15,
+"all-clear",
+"解除列管",
+"All Clear",
+"監視解除",
+"Bossa and samba"
+],
+[
+16,
+"off-shift",
+"下班",
+"Off Shift",
+"勤務明け",
+"End title"
+],
+[
+17,
+"bed-seven",
+"七號床",
+"Bed Seven",
+"七番ベッド",
+"Chamber"
+],
+[
+18,
+"zero-four-twelve",
+"04:12",
+"04:12",
+"04:12",
+"Thriller"
+],
+[
+19,
+"first-flight",
+"第一班飛機",
+"First Flight Out",
+"始発便",
+"Cinematic"
+],
+[
+20,
+"southern-summer",
+"南方的夏天",
+"Southern Summer",
+"南の夏",
+"Latin"
+],
+[
+21,
+"last-scooter",
+"最後一台機車",
+"Last Scooter Home",
+"最後のスクーター",
+"City pop"
+],
+[
+22,
+"snow-lantern",
+"雪夜溫泉",
+"Snow Lantern Inn",
+"雪あかりの宿",
+"Ambient"
+],
+[
+23,
+"umbrella",
+"急診室外的傘",
+"An Umbrella Outside the ER",
+"救急外来の傘",
+"Ballad"
+],
+[
+24,
+"highland-mist",
+"山城的霧",
+"Highland Mist",
+"山の町の霧",
+"Folk"
+],
+[
+25,
+"kopi",
+"咖啡烏，少糖",
+"Kopi O, Less Sugar",
+"コピ・オ、砂糖少なめ",
+"Jazz"
+],
+[
+26,
+"county-line",
+"郡界",
+"County Line",
+"郡の境",
+"Americana"
+],
+[
+27,
+"quarantine-reel",
+"檢疫船舞曲",
+"The Quarantine Reel",
+"検疫船のリール",
+"Folk dance"
+],
+[
+28,
+"gauze-mask-rag",
+"紗布口罩散拍",
+"Gauze Mask Rag",
+"ガーゼマスク・ラグ",
+"Ragtime"
+],
+[
+29,
+"chain-of-transmission",
+"傳播鏈",
+"Chain of Transmission",
+"感染の連鎖",
+"Classical"
+],
+[
+30,
+"two-oclock-briefing",
+"兩點的記者會",
+"The Two O'Clock Briefing",
+"午後二時の記者会見",
+"Funk"
+],
+[
+31,
+"never-say-quiet",
+"不要說今天很閒",
+"Never Say It’s Quiet",
+"「今日はひまだね」は禁句",
+"Comedy"
+],
+[
+32,
+"lights-on",
+"燈一直亮著",
+"We Kept the Lights On",
+"明かりはついたまま",
+"Anthem"
+]
+]

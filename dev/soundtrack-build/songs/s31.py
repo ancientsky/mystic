@@ -1,0 +1,33 @@
+from parts import *
+def make():
+    # Never Say It's Quiet: everyone on the shift knows the word you must not say. Somebody says it.
+    s = Song('31-never-say-quiet', 132, target=-15.5, tail=4)
+    R = {'studio': .22, 'chamber': .08}; s.track('bsn', 'bsnst', lu=-1, pan=.1, eq=[('hp', 70)], send=R); s.track('cl', 'clst', lu=-2, pan=-.18, send=R); s.track('fl', 'flst', lu=-2, pan=.25, eq=[('hp', 250)], send=R); s.track('cll', 'clarinet', lu=-2, pan=-.18, send=R); s.track('pv', 'vnpizz', lu=-3, pan=.3, send=R); s.track('pa', 'vapizz', lu=-5, pan=-.05, send=R); s.track('pc', 'vcpizz', lu=-3, pan=-.28, send=R)
+    s.track('xy', 'xylo', lu=-8, pan=.35, send=R); s.track('gl', 'glock', lu=-11, pan=-.3, send={'hall': .25}); s.track('mar', 'marimba', lu=-7, pan=-.3, send=R); s.track('tuba', 'tubast', lu=-5, pan=.15, send=R); s.track('ts', 'tptst', lu=-5, pan=.12, send=R); s.track('tb', 'tbnst', lu=-6, pan=-.12, send=R); s.track('sv', 'vnspic', lu=-4, pan=.28, send=R); s.track('hn', 'hornst', lu=-6, pan=-.2, send=R); s.drums(-7, send=R)
+    A = 'Cm | Cm | G7 | Cm | Fm | Cm/Eb | D7 G7 | Cm'; B = 'Ab | Eb/G | Fm7 Bb7 | Eb | Ab | Cm | D7 | G7'
+    i = s.chords(0, 'Cm | Cm | Cm | G7'); a2 = s.chords(i, A); b = s.chords(a2, A); a3 = s.chords(b, B); qt = s.chords(a3, A); st = s.chords(qt, 'Cm | G7'); q2 = s.chords(st, 'Cm Ddim7 | Cm/Eb Fm | F#dim7 | G7 | Cm Ddim7 | Cm/Eb Fm | F#dim7 | G7 | Ab7 | Ab7 | Dbmaj7 | G7b9 | Cm | F#dim7 | G7 | G7'); a4 = s.chords(q2, 'G7 | G7 | Cm | Cm'); z = s.chords(a4, A + ' | Cm | G7 | Cm')
+    M = "G4:.5. C5:.5. Eb5:.5. D5:.5. C5:1. r:1 | G4:.5. C5:.5. Eb5:.5. F5:.5. F#5:1' r:1 | G5:.5. F5:.5. D5:.5. B4:.5. G4:1. B4:1. | C5:.5. B4:.5. C5:1. r:2 | Ab4:.5. C5:.5. F5:.5. Eb5:.5. D5:.5. C5:.5. Ab4:1. | G4:.5. C5:.5. Eb5:.5. D5:.5. C5:1. G4:1. | F#4:.5. A4:.5. C5:.5. A4:.5. B4:.5. D5:.5. F5:.5. B4:.5. | C5:1. G4:1. C5:1.' r:1"
+    N = 'Ab5:1.5 G5:.5~ Eb5:1~ C5:1~ | Bb4:1 Eb5:1~ G5:2~ | F5:1 Ab5:1~ D5:1 F5:1~ | Eb5:2 r:2 | C5:1 Eb5:1~ Ab5:1~ C6:1~ | G5:1.5 Eb5:.5~ C5:2~ | F#5:1 A5:1~ C6:1~ A5:1~ | B5:1. G5:1. F5:1. D5:1.'
+    s.mel('bsn', i, M, .6, tp=-12, lint=False); s.mel('cl', a2, M, .6, lint=False); s.mel('bsn', a2, "r:2 G3:.5. F3:.5. Eb3:1. | r:2 A3:.5. Ab3:.5. G3:1. | r:4 | r:2 G3:.5. Ab3:.5. B3:1. | r:4 | r:2 Eb3:.5. F3:.5. G3:1. | r:4 | r:2 C4:1. C3?:1.".replace('C3?', 'G3'), .5, lint=False); s.mel('cll', b, N, .56, swell=1.5); s.mel('fl', b, 'r:2 Eb6:.5. C6:.5. Ab5:1. | r:2 G5:.5. Bb5:.5. Eb6:1. | r:4 | Eb6:.5. D6:.5. Eb6:.5. G6:.5. r:2 | r:2 Eb6:.5. C6:.5. Ab5:1. | r:2 G5:.5. C6:.5. Eb6:1. | r:4 | r:4', .5, lint=False)
+    s.mel('fl', a3, M, .6, tp=12, lint=False); s.mel('cl', a3, M, .55, lint=False); s.mel('xy', a3, M, .5, tp=12, lint=False)
+    def pz(a, e, v, busy=False):
+        pv = None
+        for x, d, c in s.span(a, e):
+            for k in range(int(d)):
+                if k % 2 == 0: s.n('pc', x + k, .5, up(c.b if k % 4 == 0 else (c.r + c.t[2]) % 12, 36), v * 1.1)
+                pv = s.voice(c, 55, 70, pv, 3, True); s.n('pa', x + k + .5, .3, pv[0], v * .7); s.chordn('pv', x + k + .5, .3, pv[1:], v * .75); busy and s.n('mar', x + k, .3, pv[2] + 12, v * .6)
+    pz(8, b, .56); pz(b, a3, .5); pz(a3, qt, .6, True); s.mel('pc', 0, "C3:1. r:1 G2:1. r:1 | C3:1. r:3", .5, lint=False)
+    # somebody says it
+    s.mel('bsn', qt, "C4:1. r:3 | r:4", .5, lint=False); s.n('gl', qt + 2, 2, 91, .45); s.d('trimute', qt + 5, .4)
+    RUN = "C5:.5 D5:.5 Eb5:.5 F5:.5 F#5:.5 G5:.5 Ab5:.5 B5:.5 | C6:.5 B5:.5 G5:.5 Eb5:.5 F5:.5 Ab5:.5 C6:.5 Ab5:.5 | A5:.5 C6:.5 Eb6:.5 C6:.5 A5:.5 F#5:.5 Eb5:.5 F#5:.5 | G5:.5 B5:.5 D6:.5 F6:.5 D6:.5 B5:.5 G5:.5 F5:.5 |"
+    s.mel('xy', st, RUN * 2, .62, lint=False); s.mel('sv', st, RUN * 2, .7, lint=False); s.mel('fl', st + 16, RUN, .66, tp=0, lint=False); s.mel('sv', st + 32, "Eb6:.5 C6:.5 Ab5:.5 C6:.5 Eb6:.5 C6:.5 Gb5:.5 Ab5:.5 | Eb6:.5 C6:.5 Ab5:.5 C6:.5 Eb6:.5 C6:.5 Gb5:.5 Ab5:.5 | F6:.5 Db6:.5 Ab5:.5 Db6:.5 F6:.5 Db6:.5 C6:.5 Ab5:.5 | F6:.5 D6:.5 B5:.5 Ab5:.5 G5:.5 B5:.5 D6:.5 F6:.5 | Eb6:.5 C6:.5 G5:.5 C6:.5 Eb6:.5 C6:.5 G5:.5 Eb5:.5 | Eb6:.5 C6:.5 A5:.5 F#5:.5 A5:.5 C6:.5 Eb6:.5 F#6:.5 | G6:1.' r:1 F6:1.' r:1 | D6:1.' B5:1.' G5:1.' r:1", .74, lint=False)
+    T = "G4:1. C5:1. Eb5:1.5' D5:.5 | C5:1. Eb5:1. F5:2 | F#5:1.' r:.5 F#5:.5. A5:1.' C6:1.' | B5:1.' G5:1.' F5:1.' D5:1.' |"; [s.mel(t, st + 16 * k, T, .72, tp, lint=False) for k in (0, 1) for t, tp in (('ts', 0), ('tb', -12))]; s.mel('ts', st + 32, "C5:1. r:.5 C5:.5. Eb5:1. Gb5:1. | C5:1. r:.5 C5:.5. Eb5:1. Ab5:1. | F5:1. r:.5 F5:.5. Ab5:1. C6:1. | B5:1.' Ab5:1.' F5:1.' D5:1.' | C5:.5. C5:.5. Eb5:1.' G5:1.' C6:1.' | A5:.5. A5:.5. C6:1.' A5:1.' F#5:1.' | G5:1.' r:1 G5:1.' r:1 | B4:1.' D5:1.' G5:1.' r:1", .78, lint=False)
+    for x in np.arange(st, st + 56, 1): c = s.ch(x); s.n('tuba', x, .5, up(c.b, 34), .7) if x % 2 == 0 else s.chordn('hn', x, .3, s.voice(c, 53, 65, None, 3, True), .62)
+    s.chordn('hn', st + 56, .3, [55, 59, 62], .7); s.chordn('hn', st + 58, .3, [55, 59, 62], .7); [s.chordn('hn', st + 60 + k, .3, [55, 59, 65], .75) for k in range(3)]; [s.n('tuba', st + 60 + k, .4, 43, .75) for k in range(3)]
+    groove(s, 8, b, {'clave': '-...-...', 'tri': '......o.'}, .4, {'clave': .3, 'tri': .4}); groove(s, b, a3, {'tri': 'o...o...', 'frames': 'o.....o.'}, .4, {'tri': .4}); groove(s, a3, qt, {'frames': 'x...x.o.', 'clave': 'o.o.o.oo', 'tamb': '..o...o.'}, .45, {'clave': .3, 'tamb': .35})
+    groove(s, st, st + 56, {'sn': 'x-xox-xo', 'bd': 'X...X...', 'tamb': '..x...x.', 'cowbell': ['........', '......x.']}, .55, {'tamb': .35, 'cowbell': .3}); s.d('swell2', st - 2, .8); s.d('crash', st, .7, .2); s.d('crash', st + 16, .5, -.2); s.d('crash', st + 32, .7, .2); s.d('slap', st + 15.5, .7); s.d('slap', st + 31.5, .8); [s.d(k, st + 56 + h, .8) for h in (0, 2, 4, 5, 6) for k in ('sn', 'bd')]; s.d('gong', st + 62, .35)
+    # and it is quiet again
+    s.mel('cll', q2, 'r:4 | r:2 D5:1 B4:1~ | C5:4~ | r:4', .4); s.n('gl', q2 + 8, 2, 96, .4); s.n('gl', q2 + 10, 2, 91, .35); pz(q2 + 8, a4 + 32, .5); s.mel('bsn', a4, M, .55, tp=-12, lint=False); s.mel('fl', a4 + 16, 'r:2 Ab5:.5. C6:.5. F6:1. | r:4 | r:4 | r:2 Eb6:1. C6:1.', .45, lint=False); s.mel('gl', a4, 'r:4 | r:2 Eb6:1. C6:1. | r:4 | r:2 G6:1. C6:1.', .4, lint=False)
+    s.mel('bsn', a4 + 32, "r:4 | G3:1. r:3 | C4:1.' r:3", .5, lint=False); s.chordn('pv', a4 + 40, .4, [60, 63, 67, 72], .62); s.n('pc', a4 + 40, .5, 36, .7); s.d('slap', a4 + 42, .55); s.n('xy', a4 + 42, .3, 84, .5)
+    s.tempo = [(0, .97), (i, 1), (qt - 1, 1), (qt, .8), (st - .5, .8), (st, 1.22), (st + 56, 1.22), (st + 58, 1), (q2, .75), (a4, .95), (a4 + 30, .95), (a4 + 36, .75), (z, .9)]
+    return s
