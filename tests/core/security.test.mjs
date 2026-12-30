@@ -160,6 +160,24 @@ test('no worker in development; slow connections start light', async () => {
   for (const connection of [{ saveData: true }, { effectiveType: '3g' }]) { assert.equal(isSlowConnection({ connection }), true); assert.equal(resolveQuality('auto', { connection }), 'low'); assert.equal(resolveQuality('ultra', { connection }), 'ultra'); }
 });
 
+test('a returning player gets a new version at launch without asking; in a game it waits', async () => {
+  const run = async (swap, can) => {
+    const w = { state: 'installed', postMessage: (m, [port]) => { sent.push(m.type); port.postMessage({ ok: true }); } }; const sent = []; let updates = 0; let offers = 0; let reloads = 0; let change;
+    const reg = { waiting: null, installing: null, addEventListener() {}, update: async () => { updates++; } };
+    const nav = { serviceWorker: { controller: {}, register: async () => reg, addEventListener: (_, f) => { change = f; }, ready: new Promise(() => {}) } };
+    const timer = globalThis.setInterval; globalThis.setInterval = () => 0; const p = createPwa({ nav, win: { location: { reload: () => { reloads++; } } }, build: 'x', canSwap: () => swap, canUpdate: () => can, onUpdate: () => { offers++; } });
+    try { await p.early(); await p.early(); } finally { globalThis.setInterval = timer; }
+    assert.equal(updates, 1, 'the launch looks for a new version'); reg.waiting = w; p.check(); await new Promise((ok) => setTimeout(ok, 20)); change(); return { sent, offers, reloads };
+  };
+  assert.deepEqual(await run(true, false), { sent: ['update'], offers: 0, reloads: 1 });
+  assert.deepEqual(await run(false, true), { sent: [], offers: 1, reloads: 0 }); assert.deepEqual(await run(false, false), { sent: [], offers: 0, reloads: 0 });
+  let used = 0; await createPwa({ nav: { serviceWorker: { controller: null, register: async () => { used++; } } }, win: {}, build: 'x' }).early(); assert.equal(used, 0, 'a first visit loads the game first');
+});
+
+test('the version on the title is the version of the package', () => {
+  const { version } = JSON.parse(read('package.json')); assert.ok(read('src/main.js').includes(`VERSION = '${version}'`)); assert.equal(JSON.parse(read('package-lock.json')).version, version);
+});
+
 test('the bundled CJK faces cover the text (run `npm run build:fonts` after adding a lot of it)', (ctx) => {
   const css = read('styles/fonts-cjk.css'); const used = collect(ROOT);
   for (const [lang, family] of [['zh', 'Mystic Serif TC'], ['ja', 'Mystic Serif JP']]) {

@@ -20,9 +20,11 @@
 
 ### Updates
 
+0. Every launch asks the server for a new version straight away (`early()`). `register()` alone does not.
 1. A new version installs in the background and waits. The page that is open keeps its own files, including modules it
    has not imported yet.
-2. The player is offered the update on the title only, never during an operation or a cutscene.
+2. If it is ready before "Begin" is pressed, or while the title is out of sight, the page reloads into it without asking.
+   Otherwise the player is offered it on the title only, never during an operation or a cutscene.
 3. "Update now" activates it and reloads, unless another tab has the game open: then the player is asked to close it.
 4. Without an answer, the new version takes over once every tab is closed.
 

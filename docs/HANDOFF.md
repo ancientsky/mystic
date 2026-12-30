@@ -34,6 +34,8 @@
 ## 4. 如何驗證與推送
 
 - `npm test`（Node 26，與部署用的版本相同；22 以上可用）。機器負載高時可能超過 10 分鐘。
+- **玩家看得到的改動要更新版號**：`package.json`、`package-lock.json` 與 `src/main.js` 的 `VERSION` 三處一致（測試會檢查）。小修加第三碼，新內容加第二碼。
+- 舊版手機如何換到新版見 `docs/OFFLINE.md` 的 Updates；按「開始」前備妥就自動換，否則在標題提示。
 - 推送前應在**乾淨的暫存樹**上跑測試（`git checkout-index -a --prefix=<暫存目錄>/` 後在該目錄 `npm test`），
   因為工作區常同時有多人未完成的修改。
 - 提交後推到 `main`。`.github/workflows/pages.yml` 會跑測試並部署到 GitHub Pages。

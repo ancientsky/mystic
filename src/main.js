@@ -27,7 +27,7 @@ import { SoundtrackScreen } from './ui/screens/soundtrack.js';
 import { createNowPlaying } from './ui/soundtrack/nowplaying.js';
 import { PauseMenu, HelpOverlay, MissingModuleScreen, openPanel, showFatal } from './ui/screens/pause.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 const FREE_SCENARIOS = 3;
 const $ = (id) => document.getElementById(id);
 const root = $('ui-root');
@@ -245,6 +245,7 @@ async function optional(load, name) { try { return await load(); } catch (e) { c
 async function boot() {
   migrateHudPrefs(settings, profile); applyAll(); syncHead(); onLangChange(syncHead);
   html.dataset.mode = 'menu';
+  setUpPwa(); app.pwa.early();
   buildUi(); bindShortcuts();
   settings.onChange(applySetting);
   app.ui.router.onChange((name) => frameGlobe(app, name)); bus.on('ui:resize', () => { if (!app.session) frameGlobe(app, app.ui.router.current()); });
@@ -275,7 +276,7 @@ async function boot() {
   window.addEventListener('resize', resize); resize(); for (const k of ['quality', 'colorblind', 'reducedMotion']) applySetting(k);
   last = performance.now(); requestAnimationFrame(frame); attract(true); html.classList.add('is-live');
 
-  const { wide } = await screen.ready();
+  const { wide } = await screen.ready(); begun = true;
   app.audio.unlock()?.catch?.(() => {}); app.audio.sfx('impact');
   screen.destroy(); wrap.inert = true;
   animate(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).then(() => wrap.remove());
@@ -286,23 +287,23 @@ async function boot() {
   else if (app.renderer.isFallback) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.failed'), timeout: 0, action: { label: T('ui.reload'), onClick: () => location.reload() } });
   if (innerWidth <= 760 && innerHeight > innerWidth) app.ui.toasts.show({ title: T('ui.portrait'), icon: 'refresh', timeout: 9000 });
   bus.emit('app:ready', app);
-  startPwa({ light: slow });
+  app.ui.router.onChange(() => app.pwa.check()); bus.on('session:end', () => app.pwa.check());
+  (globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 3000))(() => app.pwa.start());
 }
 /* ---------- Offline play and updates ---------- */
-/** An update is offered on the title only, never during an operation, and is used only when the player accepts it. */
-function startPwa({ light }) {
-  const toasts = app.ui.toasts; const later = globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 3000);
+/** An update is used at once while nothing has begun or the title is out of sight; on a title in use it is offered; never during an operation. */
+let begun = false;
+function setUpPwa() {
+  const light = isSlowConnection(); const canUpdate = () => begun && !app.session && !starting && app.ui.router.current() === 'title' && html.dataset.cine !== 'on';
   app.pwa = createPwa({
-    canUpdate: () => !app.session && !starting && app.ui.router.current() === 'title' && html.dataset.cine !== 'on',
-    onUpdate: (apply) => toasts.show({ title: T('ui.update.title'), message: T('ui.update.body'), icon: 'refresh', timeout: 0, action: { label: T('ui.update.apply'), onClick: async () => {
+    canUpdate, canSwap: () => !begun || (document.hidden && canUpdate()),
+    onUpdate: (apply) => app.ui.toasts.show({ title: T('ui.update.title'), message: T('ui.update.body'), icon: 'refresh', timeout: 0, action: { label: T('ui.update.apply'), onClick: async () => {
       if (app.session || starting) return; // started a game with the notice still open: it comes back on the next title
-      if (!(await apply()).ok) toasts.show({ tone: 'warning', title: T('ui.update.tabs') });
+      if (!(await apply()).ok) app.ui.toasts.show({ tone: 'warning', title: T('ui.update.tabs') });
     } } }),
-    onOfflineReady: () => { if (!app.session) toasts.show({ tone: 'success', title: T('ui.offline.ready') }); },
+    onOfflineReady: () => { if (!app.session) app.ui.toasts.show({ tone: 'success', title: T('ui.offline.ready') }); },
     warmOptions: () => ({ lang: getLang(), light, hd: !light && !!(app.renderer.usesHdTextures?.() ?? ['high', 'ultra'].includes(app.renderer.getQuality?.())) }),
   });
-  app.ui.router.onChange(() => app.pwa.check()); bus.on('session:end', () => app.pwa.check());
-  later(() => app.pwa.start());
 }
 /** Which pieces of the album this player has heard, so that they do not come round again too soon. */
 const HEARD = 'mystic.soundtrack.v1';
