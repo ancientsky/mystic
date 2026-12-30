@@ -21,6 +21,7 @@ export function SettingsPanel(app) {
   // The check covers the whole screen, so it is only offered outside a running operation.
   const fullscreen = () => app.fullscreen?.supported && row('autoFullscreen', Toggle({ label: label('autoFullscreen'), value: S.get('autoFullscreen'), onChange: (v) => { S.set('autoFullscreen', v); if (v) app.fullscreen.enter(); } }));
   const install = () => { if (app.session || !app.pwa) return null; const el = h('div', null, row('install', Button({ label: T('ui.settings.installBtn'), icon: 'download', onClick: () => app.pwa.install() }))); el.hidden = !app.pwa.canInstall(); tabScope.add(app.pwa.onInstallable((v) => { el.hidden = !v; })); return el; };
+  const update = () => !app.session && app.pwa?.usable() && row('update', Button({ label: T('ui.settings.updateBtn'), icon: 'refresh', onClick: () => location.assign('./update/') }));
   const calibrate = () => !app.session && row('calibrate', Button({ label: T('ui.settings.calibrateBtn'), icon: 'monitor', onClick: () => app.ui.router.go('calibrate') }));
 
   const general = tab(() => [
@@ -28,7 +29,7 @@ export function SettingsPanel(app) {
     row('autosave', seg('autosave', [0, 7, 14, 30], (v) => (v ? T('ui.nDays', { n: v }) : T('ui.off')))),
     row('cineFrequency', Segmented({ label: label('cineFrequency'), value: app.meta?.cineFrequency?.get() ?? S.get('cineFrequency') ?? 'full', onChange: (v) => { S.set('cineFrequency', v); app.meta?.cineFrequency?.set(v); }, options: ['full', 'reduced', 'essential'].map((v) => ({ value: v, label: T(`ui.settings.cineFrequency.${v}`) })) })),
     row('pacing', Segmented({ label: label('pacing'), value: S.get('pacing'), onChange: (v) => { S.set('pacing', v); app.game?.pacing?.setEnabled?.(v !== false); }, options: ['standard', 'relaxed', false].map((v) => ({ value: v, label: T(v ? `ui.settings.pacing.${v}` : 'ui.off') })) })),
-    row('eggs', tog('eggs')), row('advisors', tog('advisors')), calibrate(), install(),
+    row('eggs', tog('eggs')), row('advisors', tog('advisors')), calibrate(), update(), install(),
     row('reset', Button({ label: T('ui.settings.resetBtn'), variant: 'danger', icon: 'trash', onClick: resetAll }))]);
   const audio = tab(() => {
     const hint = h('div', { class: 'row-hint' }); const say = (v) => setText(hint, T(`ui.mode.${v}.d`)); say(S.get('outputMode'));

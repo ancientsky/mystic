@@ -11,7 +11,7 @@ import { checksum, pack } from '../../src/core/pack.js';
 import { cleanCampaign, cleanCommander, packSave, unpackSave } from '../../src/game/save.js';
 import { createPwa, isSlowConnection } from '../../src/core/pwa.js';
 import { resolveQuality } from '../../src/core/settings.js';
-import { buildSw } from '../../scripts/build-sw.mjs';
+import { missingImports, buildSw } from '../../scripts/build-sw.mjs';
 import { collect } from '../../scripts/font-text.mjs';
 import { shim } from './helpers.mjs';
 
@@ -27,8 +27,8 @@ test('no code injects markup, evaluates strings or leaves the origin', () => {
     [/setAttribute\(\s*['"](on|style)/, 'inline handler or style'], [/\b(fetch|import|WebSocket|EventSource|sendBeacon|importScripts)\s*\(\s*['"`](https?:|wss?:|\/\/)/, 'request to another origin'], [/XMLHttpRequest|document\.cookie/, 'unused API'],
   ];
   const bad = [];
-  for (const f of [...walk('src', /\.m?js$/), ...walk('dev', /\.m?js$/), 'sw.js']) { const s = noComments(read(f)); for (const [re, what] of RULES) if (re.test(s)) bad.push(`${f}: ${what}: ${re.exec(s)[0]}`); }
-  for (const f of ['index.html', ...walk('dev', /\.html$/)]) {
+  for (const f of [...walk('src', /\.m?js$/), ...walk('dev', /\.m?js$/), ...walk('update', /\.js$/), 'sw.js']) { const s = noComments(read(f)); for (const [re, what] of RULES) if (re.test(s)) bad.push(`${f}: ${what}: ${re.exec(s)[0]}`); }
+  for (const f of ['index.html', 'update/index.html', ...walk('dev', /\.html$/)]) {
     const s = read(f); if (/\son\w+\s*=|\sstyle\s*=|<style|<iframe|(src|href)="(https?:)?\/\//i.test(s)) bad.push(`${f}: inline code, style or foreign resource`);
     if (/<script(?![^>]*\ssrc=)[^>]*>/i.test(s)) bad.push(`${f}: inline script`); if (!/Content-Security-Policy/.test(s)) bad.push(`${f}: no CSP`);
   }
@@ -37,7 +37,9 @@ test('no code injects markup, evaluates strings or leaves the origin', () => {
   for (const f of walk('src', /\.js$/)) if (/location\.(search|hash)|URLSearchParams/.test(noComments(read(f)))) bad.push(`${f}: reads URL parameters`);
   assert.deepEqual(bad, []);
   // Of dev/, only the audio demo is published. It is copied after the worker's file list is made, so it stays on the network.
-  const yml = read('.github/workflows/pages.yml'); assert.match(yml, /--exclude='dev'/);
+  const yml = read('.github/workflows/pages.yml'); assert.match(yml, /--exclude='\/dev'/);
+  // An exclude without a leading slash matches at any depth: 'scripts' once took src/cine/scripts/ off the site.
+  for (const m of yml.matchAll(/--exclude='([^']+)'/g)) assert.ok(m[1].startsWith('/') || ['.*', 'node_modules'].includes(m[1]), `exclude ${m[1]} is not anchored`);
   const copied = [...yml.matchAll(/^.*\bdev\/.*$/gm)].map((m) => m[0]).join(' '); for (const m of copied.matchAll(/(?<!_site\/)\bdev\/([\w.-]+)/g)) assert.match(m[1], /^audio-/, 'a dev page other than the audio demo is published');
 });
 
@@ -146,10 +148,11 @@ test('fuzz: game envelopes and campaign blocks', () => {
 test('the service worker build lists every file with its hash and refuses to run twice', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mystic-site-'));
   try {
-    for (const f of ['index.html', 'sw.js']) cpSync(join(ROOT, f), join(dir, f)); mkdirSync(join(dir, 'assets/audio'), { recursive: true }); writeFileSync(join(dir, 'assets/audio/a.mp3'), 'x'); mkdirSync(join(dir, 'dev')); writeFileSync(join(dir, 'dev/audio-demo.html'), 'x'); writeFileSync(join(dir, '.nojekyll'), '');
+    for (const f of ['index.html', 'sw.js']) cpSync(join(ROOT, f), join(dir, f)); mkdirSync(join(dir, 'assets/audio'), { recursive: true }); writeFileSync(join(dir, 'assets/audio/a.mp3'), 'x'); mkdirSync(join(dir, 'dev')); writeFileSync(join(dir, 'dev/audio-demo.html'), 'x'); writeFileSync(join(dir, '.nojekyll'), ''); mkdirSync(join(dir, 'update')); writeFileSync(join(dir, 'update/index.html'), 'x'); // never in the list: it rescues devices with an old version
     const files = buildSw(dir); assert.deepEqual(Object.keys(files.shell), ['index.html']); assert.deepEqual(Object.keys(files.media), ['assets/audio/a.mp3']);
     const html = readFileSync(join(dir, 'index.html')); assert.equal(files.shell['index.html'], createHash('sha256').update(html).digest('hex').slice(0, 32)); assert.ok(html.includes(`content="${files.build}"`));
     assert.match(readFileSync(join(dir, 'sw.js'), 'utf8'), new RegExp(`const FILES = \\{"build":"${files.build}"`)); assert.throws(() => buildSw(dir));
+    writeFileSync(join(dir, 'a.js'), "import { b } from './scripts/b.js';\nconst c = () => import('./a.js');\n"); assert.deepEqual(missingImports(dir), ['a.js -> ./scripts/b.js']); assert.deepEqual(missingImports(join(ROOT, 'src')), []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

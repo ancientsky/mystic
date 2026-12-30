@@ -29,7 +29,8 @@ jobs:
       - name: Assemble static site
         run: |
           mkdir _site
-          rsync -a --exclude='.*' --exclude='node_modules' --exclude='tests' --exclude='scripts' --exclude='docs' --exclude='dev' --exclude='_site' --exclude='package*.json' ./ _site/
+          # The leading / matters: without it src/cine/scripts/ was left out too, and the films never reached the site.
+          rsync -a --exclude='.*' --exclude='node_modules' --exclude='/tests' --exclude='/scripts' --exclude='/docs' --exclude='/dev' --exclude='/_site' --exclude='/package*.json' ./ _site/
           touch _site/.nojekyll
           zip -q -0 -j _site/assets/soundtrack/night-shift-radio.zip assets/soundtrack/0[1-9]-*.mp3 assets/soundtrack/1[0-6]-*.mp3 assets/soundtrack/cover.jpg assets/soundtrack/LICENSES.txt
           zip -q -0 -j _site/assets/soundtrack/field-frequencies.zip assets/soundtrack/1[7-9]-*.mp3 assets/soundtrack/[23][0-9]-*.mp3 assets/soundtrack/cover-2.jpg assets/soundtrack/LICENSES.txt

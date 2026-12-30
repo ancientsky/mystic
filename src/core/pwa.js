@@ -8,7 +8,7 @@ function trustedUrl() {
 export const isSlowConnection = (nav = globalThis.navigator) => { const c = nav?.connection; return !!c && (c.saveData === true || ['slow-2g', '2g', '3g'].includes(c.effectiveType)); };
 
 /**
- * createPwa({ canSwap() → boolean, canUpdate() → boolean, onUpdate(apply), onOfflineReady(), warmOptions() }) → { early(), start(), check(), canInstall(), install(), onInstallable(fn) }
+ * createPwa({ canSwap() → boolean, canUpdate() → boolean, onUpdate(apply), onOfflineReady(), warmOptions() }) → { early(), usable(), start(), check(), canInstall(), install(), onInstallable(fn) }
  * `onUpdate` fires only while canUpdate() is true; call check() whenever that may have changed. A new version is used
  * only after apply(): until then this window keeps running on the files it was started with. While canSwap() is
  * true (nothing has begun, or the title waits unseen) nobody is asked: the page simply comes back as the new version.
@@ -53,7 +53,7 @@ export function createPwa({ canSwap = () => false, canUpdate, onUpdate, onOfflin
     if (first && done?.failed === 0) onOfflineReady();
   }
   return {
-    early, start, check, canInstall: () => !!prompt,
+    early, start, check, usable, canInstall: () => !!prompt,
     async install() { const p = prompt; prompt = null; listeners.forEach((f) => f(false)); await p?.prompt(); },
     onInstallable: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
   };

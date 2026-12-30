@@ -1,0 +1,12 @@
+/* The update page stands alone: it must look right while the game's own files are being replaced. */
+:root { color-scheme: dark; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #05080f; color: #e8f1fa; font: 1.0625rem/1.65 system-ui, 'Noto Sans TC', 'Noto Sans JP', sans-serif; }
+main { box-sizing: border-box; width: min(30rem, 100%); padding: 1.5rem; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); display: grid; justify-items: center; gap: .9rem; text-align: center; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.35; text-wrap: balance; }
+p { margin: 0; color: #b4c4d4; white-space: pre-line; }
+button { min-height: 48px; padding: .6rem 1.6rem; border: 0; border-radius: 4px; background: #4cd6ff; color: #04121b; font: inherit; font-weight: 700; cursor: pointer; }
+button[hidden] { display: none; }
+a[hidden] { display: none; }
+a { min-height: 44px; display: inline-flex; align-items: center; color: #4cd6ff; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-height: 420px) { img { width: 44px; height: 44px; } main { gap: .5rem; padding-block: .75rem; } h1 { font-size: 1.25rem; } }

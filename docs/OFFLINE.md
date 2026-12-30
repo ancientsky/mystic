@@ -28,6 +28,10 @@
 3. "Update now" activates it and reloads, unless another tab has the game open: then the player is asked to close it.
 4. Without an answer, the new version takes over once every tab is closed.
 
+**A device that stays old.** Versions up to 0.1.0 never asked for updates themselves; the browser does so only about 40 s after
+the title appears, so short visits never got one. `update/` (Settings, or https://ancientsky.github.io/mystic/update/) is a page no
+worker caches. It finds the new version, waits for it, puts it to use and leaves the saves alone. Keep that address working.
+
 To test locally: copy the site as the workflow does, run `build-sw.mjs` on the copy, and serve its parent folder with
 `scripts/serve.mjs`.
 
