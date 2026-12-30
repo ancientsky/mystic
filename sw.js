@@ -10,7 +10,11 @@ const url = (path) => new URL(path, BASE).href;
 async function digest(buf) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join(''); }
 /** Fetch one file, check it against the list and store it. A mismatch means the server is between two versions. */
 async function store(cache, path, hash, mode) {
-  const res = await fetch(url(path), { cache: mode, credentials: 'same-origin' });
+  let res; // a busy server or a weak connection must not spoil the whole installation: three tries
+  for (let i = 0; ; i++) {
+    try { res = await fetch(url(path), { cache: mode, credentials: 'same-origin' }); if (i > 1 || (res.status !== 429 && res.status < 500)) break; } catch (e) { if (i > 1) throw e; }
+    await new Promise((ok) => { setTimeout(ok, 1000 * 3 ** i); });
+  }
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   const body = await res.arrayBuffer();
   if (await digest(body) !== hash) { if (mode === 'reload') throw new Error(`${path}: unexpected content`); return store(cache, path, hash, 'reload'); }

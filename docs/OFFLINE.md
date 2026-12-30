@@ -31,6 +31,8 @@
 **A device that stays old.** Versions up to 0.1.0 never asked for updates themselves; the browser does so only about 40 s after
 the title appears, so short visits never got one. `update/` (Settings, or https://ancientsky.github.io/mystic/update/) is a page no
 worker caches. It finds the new version, waits for it, puts it to use and leaves the saves alone. Keep that address working.
+The worker's own installation is all or nothing, so the page first downloads each file with retries into the new version's cache,
+where the worker finds it. If that fails it shows the reason and offers the game straight from the network (it unregisters the worker).
 
 To test locally: copy the site as the workflow does, run `build-sw.mjs` on the copy, and serve its parent folder with
 `scripts/serve.mjs`.
