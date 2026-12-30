@@ -104,6 +104,14 @@ test('by hand: play, pause, seek, on to the next piece, stop', async () => {
   r.stop(); await run(2); assert.equal(taken(), false); assert.equal(r.info().id, null);
 });
 
+test('only a piece that would not load counts as failed, not the moment between two pieces', async () => {
+  const { r, el, run } = rig(); const seen = new Set(); r.on((s) => seen.add(s.failed));
+  r.play(TRACKS[0].id); await run(3); r.play(TRACKS[3].id); await run(3); r.play(TRACKS[5].id); r.play(TRACKS[6].id); await run(3);
+  assert.equal(r.info().id, TRACKS[6].id); assert.deepEqual([...seen], [null]);
+  el.how = 'missing'; r.play(TRACKS[8].id); await run(3); assert.equal(r.info().phase, 'idle'); assert.equal(r.info().failed, TRACKS[8].id);
+  el.how = 'ok'; r.play(TRACKS[8].id); await run(3); assert.equal(r.info().phase, 'on'); assert.equal(r.info().failed, null);
+});
+
 test('the game keeps the live score for a crisis, lost credibility and an earned victory', () => {
   assert.ok(recordsFit({ mood: 'calm', intensity: 0.2, theme: null })); assert.ok(recordsFit({ mood: 'taiwan', intensity: 0.4, theme: 'taiwan' }));
   for (const s of [{ mood: 'crisis', intensity: 0.8, theme: null }, { mood: 'tension', intensity: 0.5, theme: 'main' }, { mood: 'hope', intensity: 0.6, theme: null }, { mood: 'none', intensity: 0, theme: null }]) assert.equal(recordsFit(s), false);

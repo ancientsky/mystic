@@ -14,14 +14,14 @@ const download = (href, name, cls, label, ...kids) => h('a', { class: cls, href:
 
 export function SoundtrackScreen(app) {
   const scope = createScope(); const R = app.audio.records; const S = app.settings;
-  const songs = (a) => TRACKS.filter((x) => albumOf(x) === a); let album = ALBUMS[0]; let shown = songs(album)[0]; let dragging = false; let failed = false; let asked = null;
+  const songs = (a) => TRACKS.filter((x) => albumOf(x) === a); let album = ALBUMS[0]; let shown = songs(album)[0]; let dragging = false; let refused = false;
   const state = () => R?.info() ?? { id: null, phase: 'idle', paused: false, position: 0 };
   const live = (s = state()) => s.id && s.phase !== 'out';
 
   async function toggle(x) {
-    if (!R) return; const s = state(); failed = false;
+    if (!R) return; const s = state(); refused = false;
     if (s.id === x.id && s.phase === 'on') { R.pause(!s.paused); return; }
-    await app.audio.unlock?.(); asked = x.id; if (!R.play(x.id)) { asked = null; failed = true; } paint();
+    await app.audio.unlock?.(); refused = !R.play(x.id); paint();
   }
   const kicker = h('span', { class: 'kicker ost-now' }); const name = h('h2', { class: 'ost-title', 'aria-live': 'polite' }); const style = h('p', { class: 'ost-style' }); const note = h('p', { class: 'ost-note' });
   const main = IconButton({ icon: 'play', label: '', class: 'ost-main', variant: 'primary', sound: null, onClick: () => toggle(shown) });
@@ -51,8 +51,7 @@ export function SoundtrackScreen(app) {
   function paint() {
     const s = state(); if (s.id && s.id !== on_) { shown = TRACKS.find((x) => x.id === s.id) ?? shown; album = albumOf(shown); } on_ = s.id;
     if (leaf !== album) open();
-    if (asked && s.phase === 'on') asked = null;
-    if (asked && s.phase === 'idle') { asked = null; failed = true; }
+    const failed = refused || s.failed === shown.id; // the player says so itself: between two pieces it is idle for a moment, and that is no failure
     const on = live(s) && !s.paused; const quiet = S.get('muted') || !S.get('volMusic') || !S.get('volMaster');
     const key = [shown.id, s.id, on, quiet, failed].join('|');
     if (key !== drawn) {

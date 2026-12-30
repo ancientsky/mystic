@@ -21,10 +21,10 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
   let phase = 'idle';           // idle → loading → breath → on → out → idle
   let track = null; let manual = false; let paused = false; let started = false;
   let clock = 0; let last = null; let since = 0; let waited = 0; let gap = FIRST; let odd = 0; let stall = 0; let fails = 0;
-  let active = true; let audible = true; let held = 0; let token = 0; let needsGesture = false; let after = null; let fade = 0; let returned = false; let stopAt = 0;
+  let active = true; let audible = true; let held = 0; let token = 0; let needsGesture = false; let after = null; let fade = 0; let returned = false; let stopAt = 0; let failed = null; // the piece that would not load, until another one starts
   let heard = []; try { const v = memory?.load(); if (Array.isArray(v)) heard = v.filter((x) => trackById(x)); } catch { /* starts afresh */ }
   const listeners = new Set();
-  const info = () => ({ id: track?.id ?? null, phase, manual, paused, position: started ? el?.currentTime ?? 0 : 0, duration: track?.seconds ?? 0 });
+  const info = () => ({ id: track?.id ?? null, failed, phase, manual, paused, position: started ? el?.currentTime ?? 0 : 0, duration: track?.seconds ?? 0 });
   const tell = () => { const s = info(); for (const fn of [...listeners]) { try { fn(s); } catch (e) { console.error(e); } } };
   const ramp = (v, seconds) => { if (gain) glide(gain.gain, v, soon(ctx), seconds / 3); };
   const stopped = () => !active || !audible || paused || held > 0;
@@ -45,7 +45,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
 
   function start(t, byHand) {
     if (!wire()) return false;
-    token++; track = t; manual = byHand; paused = false; started = false; odd = 0; stall = 0; after = null;
+    token++; failed = null; track = t; manual = byHand; paused = false; started = false; odd = 0; stall = 0; after = null;
     ramp(0, 0.05); go('loading');
     el.src = base + t.file; spin(); tell(); return true;
   }
@@ -66,7 +66,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
     if (giveBack) onTake(false);
     if (was) tell();
   }
-  function fail(quiet = false) { fails++; idle(); if (!quiet) gap *= 2 ** Math.min(fails, 4); }
+  function fail(quiet = false) { fails++; failed = track?.id ?? null; idle(); if (!quiet) gap *= 2 ** Math.min(fails, 4); }
   function finish() {
     const t = track;
     if (manual) { const next = TRACKS[TRACKS.indexOf(t) + 1]; if (next) { start(next, true); return; } }
