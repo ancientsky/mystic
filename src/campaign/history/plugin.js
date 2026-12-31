@@ -24,15 +24,33 @@ function restoreState(s, id, seed) {
   };
 }
 
+/** Totals of a campaign's own story flags ("flag:<x>.<name>" hints) over the choices the player took, by <name>. */
+export function storyFlags(c, choices, beatOf) {
+  const out = {};
+  for (const x of choices) {
+    const o = beatOf(x.event)?.choices?.find((k) => k.id === x.choice);
+    for (const [k, v] of Object.entries(o?.effects || {})) if (k.startsWith('flag:')) { const n = k.slice(k.lastIndexOf('.') + 1); out[n] = (out[n] || 0) + (Number(v) || 0); }
+  }
+  return out;
+}
+/** The campaign's named ending for this run, or null (none defined, none fits, or command was withdrawn). */
+export function namedEnding(c, { verdict, share, flags }) {
+  const x = { open: 0, care: 0, city: 0, reform: 0, called: 0, camel: 0, ...flags, verdict, share };
+  const e = (c.endings || []).find((k) => k.when(x));
+  return e ? { id: e.id, tone: e.tone, title: e.title, text: e.text, coda: c.coda?.when(x) ? c.coda.text : null } : null;
+}
+
 /**
  * built   result of buildHistoryContent()
  * ui      browser presenters or null (tests): { hud(model), stage, orders(ctx, model), debrief(ctx, model) → next, loadCase(link) }
  * world   the national world for Taiwan replays (else undefined: the shell's world)
  */
-export function createHistoryPlugin({ built, seed, state: saved, ui = null, world = null, loadCase }) {
+export function createHistoryPlugin({ built, seed, state: saved, ui = null, world = null, words = null, loadCase }) {
   const c = built.campaign;
   const st = restoreState(saved, c.id, seed);
   const national = c.sim.mode === 'national';
+  const taiwan = national && c.sim.home === 'TWN';
+  const home = { TWN: { lat: 23.7, lon: 120.95 }, KOR: { lat: 36.4, lon: 127.9 } }[c.sim.home] || null;
   const beats = c.beats.filter((b) => b.trigger.day >= 0);
   const prologue = c.beats.filter((b) => b.trigger.day < 0);
   const eventPrefix = `${built.slug}.`;
@@ -44,9 +62,9 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     const w = ctx?.sim.world ?? world; const o = c.origin || {};
     const id = (national && o.node) || o.country || o.candidates?.[0]?.[0] || c.sim.scenario?.origins?.[0]?.[0];
     const n = w && id != null ? w.countries[w.byId[id]] : null;
-    return n ? { lat: n.lat, lon: n.lon } : national ? { lat: 23.7, lon: 120.95 } : { lat: 25, lon: 10 };
+    return n ? { lat: n.lat, lon: n.lon } : national && home ? home : { lat: 25, lon: 10 };
   };
-  const shotsFor = () => { const o = origin(); return national ? [{ lat: o.lat, lon: o.lon, distance: 1.4, seconds: 6 }, { lat: 23.7, lon: 120.95, distance: 3.4, seconds: 6 }] : [{ lat: o.lat, lon: o.lon, distance: 2.2, seconds: 7 }, { lat: clamp(o.lat * 0.5, -40, 50), lon: o.lon + 25, distance: 3.6, seconds: 7 }]; };
+  const shotsFor = () => { const o = origin(); return national ? [{ lat: o.lat, lon: o.lon, distance: 1.4, seconds: 6 }, { ...(home || o), distance: taiwan ? 3.4 : 1.7, seconds: 6 }] : [{ lat: o.lat, lon: o.lon, distance: 2.2, seconds: 7 }, { lat: clamp(o.lat * 0.5, -40, 50), lon: o.lon + 25, distance: 3.6, seconds: 7 }]; };
 
   // ------------------------------------------------------------------ chapters
   function presentBeat(ev, day) {
@@ -55,7 +73,7 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     const n = st.beats.length;
     ctx.queue.titleCard({ kicker: T('history.chapter.kicker', { n, year: c.era.year }), title: ev.title, seconds: 3.8 });
     ctx.queue.beat({ id: `hist-beat-${n}`, lines: paragraphsOf(ev.body), shots: shotsFor(), music: { mood: n >= beats.length ? 'hope' : n > 2 ? 'tension' : 'briefing', intensity: 0.4 } });
-    if (national) ctx.queue.enqueue(() => { ui?.stage?.overview?.(); });
+    if (taiwan) ctx.queue.enqueue(() => { ui?.stage?.overview?.(); });
   }
 
   // ------------------------------------------------------------------ Case Files
@@ -104,15 +122,16 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     // last recorded day is complete, whatever ending the engine names for it: that is not history's verdict.
     const lost = early && LOSS.has(summary.trigger);
     if (lost) verdict = 'nofigure';
-    const tone = lost ? (TONES.has(summary.tone) ? summary.tone : 'grim') : verdict === 'higher' ? 'grim' : 'bittersweet';
+    const named = lost ? null : namedEnding(c, { verdict, share: shadow.deaths > 0 && Number.isFinite(you.deaths) ? you.deaths / shadow.deaths : 1, flags: storyFlags(c, st.choices, beatOfEvent) });
+    const tone = named ? named.tone : lost ? (TONES.has(summary.tone) ? summary.tone : 'grim') : verdict === 'higher' ? 'grim' : 'bittersweet';
     const fc = { verified: 0, secondary: 0, memory: 0 };
     for (const f of built.factcheck) if (fc[f.confidence] !== undefined) fc[f.confidence]++;
     return {
       kind: 'history', campaignId: 'history', id: c.id, year: c.era.year, origin: (() => { try { const n = origin(); return n && Number.isFinite(n.lat) ? { lat: n.lat, lon: n.lon } : null; } catch { return null; } })(), eraLabel: c.era.label, title: c.title, subtitle: c.subtitle, national,
-      endingId: `hist.${lost ? 'lost' : verdict}`, tone, verdict, lost, early, engineEnding: lost ? summary.endingId || null : null, engineTitle: lost ? summary.title || summary.titleKey || null : null, trigger: summary.trigger || null,
+      endingId: `hist.${lost ? 'lost' : verdict}`, tone, named, verdict, lost, early, engineEnding: lost ? summary.endingId || null : null, engineTitle: lost ? summary.title || summary.titleKey || null : null, trigger: summary.trigger || null,
       days: view.day, span: built.span,
       compare: { history: hist, you, shadow },
-      cf: counterfactualOf(summary, national ? homePopM(ctx.sim.world, 'TWN') : null), recordEnds: summary.endingId === 'record_ends',
+      cf: counterfactualOf(summary, national ? homePopM(ctx.sim.world, c.sim.home) : null), recordEnds: summary.endingId === 'record_ends',
       record: { cases: c.historicalOutcome?.cases || null, deaths: c.historicalOutcome?.deaths || null, duration: c.historicalOutcome?.duration || null, uncertainty: c.historicalOutcome?.uncertainty || null, sources: (c.historicalOutcome?.sources || []).slice(0, 8) },
       factcheck: { counts: fc, total: built.factcheck.length, entries: built.factcheck.map((f) => ({ field: f.field, claim: f.claim, claimText: f.claimText || null, urls: Array.isArray(f.urls) ? f.urls.filter((u) => typeof u === 'string').slice(0, 4) : [], confidence: f.confidence, note: f.note })) },
       unavailable: (c.eraRules?.unavailable || []).slice(0, 24), eraNote: c.eraRules?.note || null, victory: c.victory || null,
@@ -132,7 +151,8 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
 
     onStart(c0, { restored }) {
       ctx = c0;
-      ui?.stage?.start(c0, { restored, focus: origin(), national });
+      if (c.pace?.secondsPerDay) c0.clock.setSecondsPerDay?.(c.pace.secondsPerDay);
+      ui?.stage?.start(c0, { restored, focus: origin(), national: taiwan });
       const view = c0.sim.view();
       if (view.ended || st.finished) { finishNow(); return; }
       if (restored) {
@@ -182,12 +202,12 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     },
 
     serialize() { return clone(st); },
-    destroy() { destroyed = true; try { ui?.stage?.destroy(); } catch (e) { console.warn(e); } },
+    destroy() { destroyed = true; try { ui?.destroy?.(); ui?.stage?.destroy(); } catch (e) { console.warn(e); } },
 
     state: st, campaign: c, conclude,
   };
   function finishNow() { st.finished = true; ctx.finish({ kind: 'history', campaign: c.id }); }
-  plugin.model = { kind: 'history', campaign: c, national, span: built.span, beats, state: st, links: built.links, factcheck: built.factcheck, flagPrefix: 'nat' };
+  plugin.model = { kind: 'history', campaign: c, national, span: built.span, beats, state: st, links: built.links, factcheck: built.factcheck, flagPrefix: 'nat', words: taiwan || !national ? null : words };
   if (ui?.hud) plugin.hud = ui.hud(plugin.model);
   return plugin;
 }

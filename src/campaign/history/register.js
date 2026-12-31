@@ -25,15 +25,23 @@ async function create(app, { seed, options = {}, state }) {
   const built = await C.buildHistoryContent(id);
   registerStrings(built.strings);
   const national = built.campaign.sim.mode === 'national';
-  let world = null; let stage;
-  if (national) {
+  const taiwan = national && built.campaign.sim.home === 'TWN';
+  let world = null; let stage; let words = null;
+  if (national && !taiwan) {
+    // a country other than Taiwan: its regions on the globe, and wording that names no Taiwanese institution (SIM_API §17.1)
+    const [E, A, AP] = await Promise.all([import('../abroad/engine.js'), import('../abroad/strings.js'), import('../abroad/plugin.js')]);
+    registerStrings(A.ABROAD_STRINGS); words = AP.WORDS;
+    world = E.focusWorld(app.sim, app.world, C.focusOf(built.campaign));
+    stage = UI.createStage(app, { national: false });
+  } else if (national) {
     const W = await import('../taiwan/world.js');
     const hit = await W.taiwanWorldFor(app); world = hit.world;
     stage = UI.createStage(app, { national: true, aliases: W.countyAliases(hit.tw) });
   } else stage = UI.createStage(app, { national: false });
-  if (state && national) await stage.preload();
+  if (state && taiwan) await stage.preload();
   const ui = UI.presenters(app, { kind: 'history', stage, national, replay: { id: 'history', options: { campaign: id } } });
-  return P.createHistoryPlugin({ built, seed, state, ui, world, loadCase: C.loadCaseFile });
+  if (words) ui.destroy = () => UI.clearWords();
+  return P.createHistoryPlugin({ built, seed, state, ui, world, words, loadCase: C.loadCaseFile });
 }
 
 /** Pre-start step (CAMPAIGN_API §1 `setup`): choose the campaign over the select screen. null = backed out. */

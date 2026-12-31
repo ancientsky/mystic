@@ -217,7 +217,7 @@ export function validateEraDef(def) {
   numIn(rules, 'maxDays', 30, 5000, e);
   if (rules.pulses !== undefined) {
     if (!Array.isArray(rules.pulses) || rules.pulses.length > 200) e.push('pulses must be an array (max 200)');
-    else rules.pulses.forEach((p, i) => { if (!isObj(p) || !Number.isInteger(p.day) || typeof p.to !== 'string' || !(isNum(p.x) && p.x > 0 && p.x <= 1e6) || (p.days !== undefined && !(Number.isInteger(p.days) && p.days >= 1 && p.days <= 365))) e.push(`pulses[${i}] must be {day, to, x, days?, city?}`); });
+    else rules.pulses.forEach((p, i) => { if (!isObj(p) || !Number.isInteger(p.day) || typeof p.to !== 'string' || !(isNum(p.x) && p.x > 0 && p.x <= 1e6) || (p.days !== undefined && !(Number.isInteger(p.days) && p.days >= 1 && p.days <= 365)) || (p.by !== undefined && !(typeof p.by === 'string' && /^[a-z][a-z0-9_.]{0,39}$/.test(p.by)))) e.push(`pulses[${i}] must be {day, to, x, days?, city?, by?}`); });
   }
   const beats = [];
   if (rules.scriptedBeats !== undefined) {

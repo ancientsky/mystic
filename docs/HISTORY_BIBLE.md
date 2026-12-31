@@ -134,7 +134,7 @@ being recalibrated at the time, so treat this as a snapshot):
 | `camp.sars2003` | 387–1,624 → 1,949, 575, 402 | 4,048–16,878 → 6,532, 2,497, 2,028 | right order of magnitude, wide spread |
 | `camp.h1n12009` | 123,000–575,400 → 237,000, 215,000, 175,000 | no figure | in band |
 | `camp.ebola2014` | 5,655–22,650 → 4,843, 27,733, 33,806 | 14,308–57,304 → 4,544, 38,975, 44,440 | brackets the deaths, none inside |
-| `camp.merskorea2015` | 18–78 → 4, 0, 2 | 93–372 → 0, 2, 2 | far too mild |
+| `camp.merskorea2015` | rebuilt later, see "Korea 2015" below | | in band |
 | `camp.covid2019` | 8.9M–24.9M → 54M, 54M, 54M | no figure | about 3.6 times the estimate |
 | `camp.tw.sars2003` | 25–272 → 1, 154, 10 | 231–1,002 → 1, 643, 64 | chance decides; one in band |
 | `camp.tw.ev71.1998` | 39–156 → 66, 79, 75 | no figure | in band |
@@ -165,10 +165,26 @@ Three seeds are too few to accept or reject a calibration; use at least twenty a
 | `camp.smallpox1967` | Endemic persistence: smallpox must last until surveillance and containment end it, about ten years. Two or three of six beats are reached |
 | `camp.sars2003` | Narrower spread between runs, confirmed with more seeds. All beats are reached |
 | `camp.ebola2014` | Narrower spread; one run in three ends (day 587) before the last beat at day 620 |
-| `camp.merskorea2015` | Hospital-only amplification: one superspreader in one emergency room must be possible |
 | `camp.covid2019` | Toll about a third of the present one; the last beat (day 1240) must be reachable. Not replayed beyond day 756 |
 | `camp.tw.ev71.1998` | Toll in band; the run ends around day 287, before the last beat at day 300 |
 | `camp.tw.h1n1.2009` | Severity about 20 to 50 times too high in this replay; the last beat (day 400) is missed in one run of three |
+
+### Korea 2015 (`campaigns/korea-mers.js`)
+
+The long-form replay: nineteen chapters over 83 days, day 0 = 20 May 2015 (first confirmation), played from Korea on its
+six regions with the neutral wording of the abroad campaign.
+
+- **Clusters follow decisions.** The recorded clusters (first hospital, Daejeon, the emergency room, later chains) are era
+  pulses. A pulse with `by: '<flag>'` is scaled in the player's line by a story flag (100 = prevented, negative = larger);
+  the no-action line always gets the recorded size. Choices write flags with hints of the form `'flag:mers.er': 30`.
+- **Replay of what was done** (five seeds): 154–175 reported cases and 28–40 reported deaths against 186 and 38. The most
+  careful choices end near 40–70 cases, the worst double the deaths of the careful ones or more.
+- **Named endings** (`endings`, `coda`): eight, told by accumulated flags and the share of the no-action toll. The verdict
+  against the record is shown unchanged on the next page. The endings' scenes are invented, except the case of 2018.
+- **Invented**: every option history did not take, the desk, the nurse, the intern, all quoted remarks, and the size of the
+  dialysis cluster (in reality none followed; the pulse stands for what the unit risked).
+- **Not named on purpose**: hospitals, the village, the mayor, clinicians and patients.
+- **Sources** were read partly through search extracts and summaries: see the `grade` of each row in `factcheck.js`.
 
 ## 4. Era gating
 
@@ -188,7 +204,7 @@ Three seeds are too few to accept or reject a calibration; use at least twenty a
 | `camp.sars2003` | global | Superspreading events, hospital amplifier, late-disclosure penalty |
 | `camp.h1n12009` | global | Uncertain severity, vaccine allocation and equity, adverse-event news |
 | `camp.ebola2014` | regional draft, runs as global | A regional mode, community trust, safe burial, health-worker mortality, ring trial |
-| `camp.merskorea2015` | national | Real national content for Korea: hospital-only spread, hospital shopping, naming hospitals |
+| `camp.merskorea2015` | national | Done: played on the Korean focus world, clusters scaled by decisions |
 | `camp.covid2019` | global | Variants, mask shortage, vaccine equity, long-term burden |
 | `camp.tw.sars2003` | national | Hospital zoning, sealing a hospital and its consequences, isolation-bed construction |
 | `camp.tw.ev71.1998` | national | Paediatric ICU network, class suspension, building surveillance from zero |

@@ -76,7 +76,7 @@ const obj3 = (v) => (v && typeof v === 'object' && v.zh ? v : null);
  * (`hist.<verdict>`), not by the engine's bookkeeping. → { title: {zh,en,ja} | null, titleKey: string | null }
  */
 export function endingTitleOf(s) {
-  const o = s?.override; const m = o?.model; const h = /^hist\.(lost|within|lower|higher|nofigure)$/.exec(String(o?.endingId ?? s?.endingId ?? '')); if (h) return { title: null, titleKey: `history.end.${h[1]}.title` };
+  const o = s?.override; const m = o?.model; const h = /^hist\.(lost|within|lower|higher|nofigure)$/.exec(String(o?.endingId ?? s?.endingId ?? '')); if (h && obj3(m?.named?.title)) return { title: obj3(m.named.title), titleKey: null }; if (h) return { title: null, titleKey: `history.end.${h[1]}.title` };
   if (m?.kind === 'history' || m?.campaignId === 'abroad') return { title: null, titleKey: null };
   if (o && !m) return { title: null, titleKey: null };   // named by the campaign's own list (modes.js)
   const own = m?.endingTitle ?? m?.title ?? s?.title; return { title: obj3(own), titleKey: typeof own === 'string' ? own : typeof s?.titleKey === 'string' ? s.titleKey : null };

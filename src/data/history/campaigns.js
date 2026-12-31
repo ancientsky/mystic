@@ -5,13 +5,15 @@ import { buildCampaignEvents } from './events.js';
 import { BASIS, targetBandOf } from './basis.js';
 import { HISTORICAL_POLICY } from './policy.js';
 import { FLU_1918, FLU_1957, FLU_1968 } from './campaigns/world-flu.js';
-import { SMALLPOX_1967, SARS_2003, H1N1_2009, EBOLA_2014, MERS_KOREA_2015, COVID_2019 } from './campaigns/world-other.js';
+import { SMALLPOX_1967, SARS_2003, H1N1_2009, EBOLA_2014, COVID_2019 } from './campaigns/world-other.js';
+import { MERS_KOREA_2015 } from './campaigns/korea-mers.js';
 import { TW_SARS_2003, TW_EV71_1998, TW_H1N1_2009, TW_DENGUE_2015, TW_COVID_2021 } from './campaigns/taiwan.js';
 
 /** Campaigns whose balance has been checked by playing them with a scripted strategy to a non-degenerate end. */
 const PLAYABLE = new Set([
   'camp.flu1918', 'camp.flu1957', 'camp.h1n12009',           // run with tests/sim/bot.mjs sensibleBot to the historical span
   'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021',  // run with natbot playNational('eliminate')
+  'camp.merskorea2015',                                      // run on the Korean focus world with the historical, best and worst choices (tests/campaign-history/korea.test.mjs)
 ]);
 
 const PRE_GENOMIC = { ebs: 1, sentinel: 1, labnet: 1, genomics: 0, wastewater: 0, border: 1 };
@@ -37,8 +39,8 @@ const TABLE = [
     { travel: { air: 0.75, land: 1 }, info: { delay: 2, asc: 0.6 }, health: { beds: 1, care: 0.95, ipc: 0.8, trace: 0.9, vaxCap: 0.8 }, surv: { wastewater: 0, genomics: 2 }, vaccine: 200, therapeutic: 0, dx: true, speed: 0.8 }],
   [EBOLA_2014, { tags: ['viral', 'hemorrhagic', 'zoonotic'], novel: false, ifrPoor: 0.65, mut: 0.1, susc: { mode: 'network' }, origins: [['GIN', null]] },
     { travel: { air: 0.85, land: 1 }, info: { delay: 7, asc: 0.5 }, health: { beds: 1, care: 0.8, ipc: 0.6, trace: 0.8, vaxCap: 0.8 }, surv: { wastewater: 0, genomics: 2 }, vaccine: 452, therapeutic: false, dx: true, speed: 0.8 }],
-  [MERS_KOREA_2015, { tags: ['respiratory', 'viral', 'zoonotic'], novel: false, ifrPoor: 0.35, mut: 0.05, susc: { mode: 'network' }, origins: [['KOR', 'Seoul']] },
-    { travel: { air: 0.9, land: 1 }, info: { delay: 1, asc: 0.9, censor: 0.2 }, health: { beds: 1, care: 1, ipc: 0.5, trace: 1, vaxCap: 1 }, surv: { wastewater: 0 }, vaccine: false, therapeutic: false, dx: true, speed: 0.9 }],
+  [MERS_KOREA_2015, { tags: ['respiratory', 'viral', 'zoonotic'], novel: false, ifrPoor: 0.16, mut: 0.05, susc: { mode: 'network' }, origins: [['KR-CAP', null]] },
+    { travel: { air: 0.9, land: 1 }, info: { delay: 1, asc: 3, censor: 0 }, health: { beds: 1, care: 1, ipc: 0.5, trace: 1, vaxCap: 1 }, surv: { wastewater: 0 }, vaccine: false, therapeutic: false, dx: true, speed: 0.9 }],
   [COVID_2019, { tags: ['respiratory', 'viral', 'novel', 'zoonotic'], ifrPoor: 0.011, origins: [['CHN', 'Wuhan']] },
     { travel: { air: 1, land: 1 }, info: { delay: 2, asc: 0.7, censor: 0.3 }, health: {}, surv: {}, vaccine: 366, therapeutic: 400, dx: false, speed: 1.2 }],
   [TW_SARS_2003, { tags: ['respiratory', 'viral', 'novel'], ifrPoor: 0.15, mut: 0.1, season: { amp: 0, mode: 'none' }, waning: 0, origins: [['TW-TPE', null]] },
@@ -85,6 +87,7 @@ function build([c, extra, e]) {
   const national = c.mode === 'national';
   const sim = { mode: national ? 'national' : 'global', startISO: c.origin.startDate, scenario, era };
   if (national) sim.home = c.nation || c.origin.country;
+  if (national && sim.home !== 'TWN') { sim.focus = sim.home; sim.nationalCore = false; }   // a focus-country world (SIM_API §17.1)
   if (wired.events.length) sim.extraEvents = wired.events;
   return { ...c, beats, status: PLAYABLE.has(c.id) ? 'playable' : 'draft', historicalOutcome: { ...c.historicalOutcome, numeric: past }, historicalPolicy: HISTORICAL_POLICY[c.id], targetBand: targetBandOf(c.id), sim };
 }

@@ -4,6 +4,7 @@ import { HISTORY_CASEFILES as CASES, HISTORY_CAMPAIGNS as CAMPS } from '../../sr
 import { validateCaseFile, validateCampaign } from '../../src/data/history/validate.js';
 import { validateScenarioDef, validateEraDef, createGame, step, resolveDecision, getView, ACTION_CATALOG, NATIONAL_ACTIONS, TECH_TREE } from '../../src/sim/index.js';
 import { bestWorld } from '../sim/fixture.mjs';
+import { koreaWorld } from '../sim/koreaworld.mjs';
 import { taiwanWorld } from '../sim/natbot.mjs';
 
 const ids = (x) => (Array.isArray(x) ? x.map((y) => y.id) : Object.keys(x));
@@ -35,7 +36,7 @@ for (const c of CAMPS) {
   });
   test(`campaign ${c.id}: loads and runs in the engine`, async () => {
     assert.deepEqual(validateScenarioDef(c.sim.scenario).errors, []); assert.deepEqual(validateEraDef(c.sim.era).errors, []);
-    const world = c.sim.home === 'TWN' ? (await taiwanWorld()).world : await bestWorld();
+    const world = c.sim.home === 'TWN' ? (await taiwanWorld()).world : c.sim.home === 'KOR' ? await koreaWorld() : await bestWorld();
     const st = createGame(world, { seed: 'history', ...c.sim });
     for (let d = 0; d < 30 && !st.ended; d++) {
       for (const p of [...st.pendingDecisions]) resolveDecision(st, world, p.id, getView(st, world).pendingDecisions.find((x) => x.id === p.id).choices.find((x) => x.available).id);

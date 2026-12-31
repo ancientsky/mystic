@@ -4,7 +4,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, doc, table, epi, links
 export default {
   id: 'cf.mers-korea-2015', kind: 'historical', structure: 'gate',
   era: { year: 2015, place: T('韓國首爾與京畿道', 'Seoul and Gyeonggi, Republic of Korea', '韓国・ソウルと京畿道'), lat: 37.5665, lon: 126.978 },
-  title: T('急診室的四十八小時', 'Forty-eight Hours in the Emergency Room', '救急室の四十八時間'),
+  title: T('走廊上的推床', 'The Trolley in the Corridor', '廊下のストレッチャー'),
   subtitle: T('2015 年韓國 MERS', 'MERS in the Republic of Korea, 2015', '2015年 韓国のMERS'),
   teaser: T(
     '一個人在急診室走廊上待了兩天，之後有八十幾人因此感染。病毒沒有變，變的是它進入了一個「逛醫院」與陪病文化的醫療體系。',
@@ -81,9 +81,9 @@ export default {
       'There was no community epidemic. Almost every infection happened inside a health facility. The levers were therefore at the door, in the corridor and at the carer\'s bedside, not across society. Korea afterwards built a system letting hospitals check a patient\'s recent visits, and reorganised emergency triage.',
       'この流行に市中感染の拡大はありませんでした。感染のほとんどが医療機関内で起きています。したがって要点は入り口、廊下、付き添いの寝床にあり、社会全体にあるのではありません。韓国はその後、受診歴を病院間で照会できる仕組みと、救急のトリアージ体制を整えました。'), 'n.schools'),
     'n.schools': scene(T(
-      '六月中，全國近三千所學校停課，口罩在藥局缺貨，觀光客取消行程。可是你的資料顯示：沒有任何一例是在學校感染的。\n\n校長們問你，什麼時候可以復課。',
+      '六月中，全國兩千多所學校停課，口罩在藥局缺貨，觀光客取消行程。可是你的資料顯示：沒有任何一例是在學校感染的。\n\n校長們問你，什麼時候可以復課。',
       'By mid-June nearly three thousand schools are closed, masks are out of stock and tourists have cancelled. Yet your data show that not one case was acquired at a school.\n\nThe principals ask when they may reopen.',
-      '六月半ば、全国で三千近い学校が休校し、薬局のマスクは品切れ、観光客は予約を取り消しました。しかしあなたのデータでは、学校で感染した例は一つもありません。\n\n校長たちが、いつ再開できるのかと尋ねてきます。'),
+      '六月半ば、全国で二千を超える学校が休校し、薬局のマスクは品切れ、観光客は予約を取り消しました。しかしあなたのデータでは、学校で感染した例は一つもありません。\n\n校長たちが、いつ再開できるのかと尋ねてきます。'),
     [
       pick('reopen', 'n.hcw', T('依資料建議復課，並說明理由與監測方式', 'Advise reopening on the evidence, and explain the reasoning and the monitoring', 'データに基づき再開を勧め、理由と監視方法を説明する'), { add: { open: 2 } }),
       pick('keep', 'n.hcw', T('維持停課，以免被指責', 'Keep them closed, to avoid being blamed', '非難を避けるため休校を続ける'), { add: { open: -1 } }),

@@ -7,6 +7,7 @@ export const CASE_LINKS = {
   'camp.flu1918': [{ id: 'cf.influenza-parade-1918', file: 'influenza-parade-1918', at: 1 }],
   'camp.flu1957': [],
   'camp.h1n12009': [{ id: 'cf.tw-h1n1-2009', file: 'tw-h1n1-2009', at: 2 }],
+  'camp.merskorea2015': [{ id: 'cf.mers-korea-2015', file: 'mers-korea-2015', at: 16 }],
   'camp.tw.sars2003': [{ id: 'cf.sars-metropole-2003', file: 'sars-metropole-2003', at: 0 }, { id: 'cf.tw-sars-heping-2003', file: 'tw-sars-heping-2003', at: 2 }],
   'camp.tw.dengue.2015': [{ id: 'cf.tw-dengue-kaohsiung-2014', file: 'tw-dengue-kaohsiung-2014', at: 0 }, { id: 'cf.tw-dengue-tainan-2015', file: 'tw-dengue-tainan-2015', at: 3 }],
   'camp.tw.covid.2021': [{ id: 'cf.tw-hospital-2021', file: 'tw-hospital-2021', at: 0 }, { id: 'cf.tw-wave-2021', file: 'tw-wave-2021', at: 3 }],
@@ -14,8 +15,11 @@ export const CASE_LINKS = {
 /** Why each draft is still locked (HISTORY_BIBLE "Calibration warning"). */
 export const DRAFT_REASON = {
   'camp.flu1968': 'early', 'camp.smallpox1967': 'early', 'camp.ebola2014': 'early', 'camp.tw.h1n1.2009': 'early',
-  'camp.sars2003': 'worse', 'camp.tw.ev71.1998': 'worse', 'camp.merskorea2015': 'easier', 'camp.covid2019': 'long',
+  'camp.sars2003': 'worse', 'camp.tw.ev71.1998': 'worse', 'camp.covid2019': 'long',
 };
+/** The focus-country definition (src/data/abroad) of a national replay outside Taiwan. */
+const FOCUS = { KOR: 'kr' };
+export const focusOf = (c) => FOCUS[c.sim.home] || null;
 const SLUG = (id) => id.replace(/^camp\./, '').replace(/\./g, '_');
 
 let packPromise = null;
@@ -32,7 +36,7 @@ export async function loadCaseFile(link) { const m = await import(`../../data/hi
 
 /** Cards for the select screen: playable ones first by year, then the locked drafts by year. */
 export function catalogOf(campaigns) {
-  const row = (c) => ({ id: c.id, year: c.era.year, eraLabel: c.era.label, title: c.title, subtitle: c.subtitle, briefing: c.briefing, mode: c.sim.mode, playable: c.status === 'playable',
+  const row = (c) => ({ id: c.id, year: c.era.year, eraLabel: c.era.label, title: c.title, subtitle: c.subtitle, briefing: c.briefing, mode: c.sim.mode, home: c.sim.home || null, playable: c.status === 'playable',
     reason: DRAFT_REASON[c.id] || 'draft', beats: c.beats.filter((b) => b.trigger.day >= 0).length, span: spanOf(c), origin: originOf(c), cases: (CASE_LINKS[c.id] || []).length, numeric: c.historicalOutcome?.numeric || null });
   const list = campaigns.map(row);
   return [...list.filter((x) => x.playable).sort((a, b) => a.year - b.year), ...list.filter((x) => !x.playable).sort((a, b) => a.year - b.year)];
@@ -71,6 +75,7 @@ export async function buildHistoryContent(campaignId) {
   const tb = c.targetBand?.deaths;
   if (sim.era?.historicalOutcome && tb && Number.isFinite(tb.low) && Number.isFinite(tb.high)) sim.era.historicalOutcome = { ...sim.era.historicalOutcome, band: { low: tb.low, high: tb.high, count: tb.count === 'reported' ? 'reported' : 'actual' } };
   const config = { ...sim, coreEvents: false, maxDays: Math.max(60, span + 45), ...content };
+  if (focusOf(c)) config.keyMap = { ...(await import('../abroad/engine.js')).KEY_MAP };
   const text = pack.buildHistoryText([c]);
   const strings = { 'zh-TW': {}, en: {}, ja: {} };
   for (const [k, v] of Object.entries(text)) { strings['zh-TW'][k] = String(v.zh ?? v.en ?? ''); strings.en[k] = String(v.en ?? v.zh ?? ''); strings.ja[k] = String(v.ja ?? v.en ?? ''); }

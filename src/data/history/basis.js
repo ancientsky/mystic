@@ -69,8 +69,8 @@ export const BASIS = {
       '疑い例・可能性例・確定例の合計です。低い値はギニア、リベリア、シエラレオネの三か国（28,616例・死亡11,310例）、高い値は他国の症例を含みます（28,652例・11,325例）。報告は不完全で、実際の数はさらに多くなります。'),
   },
   'camp.merskorea2015': {
-    record: { deaths: 38, low: 36, high: 39, cases: 186, days: 60 },
-    band: { widen: 2, untilDay: 250, cases: 'reported' },
+    record: { deaths: 38, low: 36, high: 39, cases: 186, days: 69 },
+    band: { widen: 1.5, untilDay: 83, cases: 'reported' },
     basis: T(
       '實驗室確定病例 186 例，含 1 例輸出至中國。死亡數依統計時點而異：2015 年的更新資料為 36 人，世界衛生組織的總結為 38 人，部分韓國資料為 39 人。',
       'Laboratory-confirmed cases: 186, including one exported to China. Deaths depend on the date of the count: 36 in updates during 2015, 38 in the WHO summary, 39 in some Korean accounts.',

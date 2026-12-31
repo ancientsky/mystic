@@ -19,6 +19,7 @@ import { loadLibrary } from '../../src/casefile/library.js';
 import { hasKey, setLang } from '../../src/i18n/index.js';
 import { SCENARIOS, DOCTRINES, DIFFICULTIES } from '../../src/sim/index.js';
 import { bestWorld } from '../sim/fixture.mjs';
+import { koreaWorld } from '../sim/koreaworld.mjs';
 import { passiveBot, sensibleBot, runGame } from '../sim/bot.mjs';
 
 const list = (o) => (Array.isArray(o) ? o : Object.entries(o).map(([id, v]) => ({ id, ...v }))); const catalogs = { scenarios: list(SCENARIOS), doctrines: list(DOCTRINES), difficulties: list(DIFFICULTIES) };
@@ -117,7 +118,7 @@ test('grade and abilities agree in every mode: they rise together, and a top gra
   const add = (mode, s) => { const x = scoreAbilities(mode === 'global' ? s : { ...s, config: { ...s.config, campaign: { id: mode } } }); inRange(x); const v = ABILITIES.map((id) => x[id].score).filter((n) => n != null); runs[mode].push({ s, x, n: v.length, mean: v.reduce((a, n) => a + n, 0) / v.length }); };
   for (const sc of ['mers', 'ebola', 'measles']) for (const b of [passiveBot, sensibleBot]) add('global', runGame(world, { seed: 'c1', scenarioId: sc, difficulty: 'officer' }, b()).summary);
   for (const sc of ['tw.sc.white_coat', 'tw.sc.twenty_one_days', 'tw.sc.southern_summer', 'tw.sc.quiet_rooms']) { const { config } = await SC.buildTaiwanContent({ scenarioId: sc }); for (const k of ['passive', 'open', 'mitigate', 'eliminate']) add('taiwan', N.playNational(nat, { ...config, seed: 'c1' }, k, { days: 400, pick: k === 'passive' ? (o) => o.at(-1) : null }).summary); }
-  for (const id of ['camp.merskorea2015', 'camp.tw.sars2003', 'camp.tw.h1n1.2009']) { const c = H.HISTORY_CAMPAIGNS.find((x) => x.id === id); for (const k of ['passive', 'policy', 'competent']) add('history', sim.summarize(Hb.playHistory(c, c.sim?.mode === 'national' ? nat : world, k, { cap: 500 }).st, c.sim?.mode === 'national' ? nat : world)); }
+  for (const id of ['camp.merskorea2015', 'camp.tw.sars2003', 'camp.tw.h1n1.2009']) { const c = H.HISTORY_CAMPAIGNS.find((x) => x.id === id); const w = c.sim.home === 'KOR' ? await koreaWorld() : c.sim?.mode === 'national' ? nat : world; for (const k of ['passive', 'policy', 'competent']) add('history', sim.summarize(Hb.playHistory(c, w, k, { cap: 500 }).st, w)); }
   for (const p of ['a', 'd']) for (const k of ['passive', 'sound', 'quarantine']) add('unknown', My.playMystery(world, p, k).summary); for (const p of ['a', 'd']) for (const k of ['passive', 'sound', 'alarmed']) add('phantom', Cy.playCyber(world, p, k).summary);
   for (const [mode, l] of Object.entries(runs)) {
     const mx = l.reduce((a, r) => a + r.s.score, 0) / l.length; const my = l.reduce((a, r) => a + r.mean, 0) / l.length; const c = l.reduce((a, r) => a + (r.s.score - mx) * (r.mean - my), 0) / Math.sqrt(l.reduce((a, r) => a + (r.s.score - mx) ** 2, 0) * l.reduce((a, r) => a + (r.mean - my) ** 2, 0)); assert.ok(c > 0.5, `${mode}: r = ${c}`);

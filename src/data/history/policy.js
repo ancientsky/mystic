@@ -107,15 +107,15 @@ export const HISTORICAL_POLICY = {
   },
   'camp.merskorea2015': {
     steps: [
-      apx(9, 'nat.trace.hire', {}, 'First case confirmed on 20 May 2015; contact tracing begins, at first with a definition that was too narrow.'),
-      doc(27, 'nat.brief', { stance: 'candid' }, 'The names of 24 hospitals are published on 7 June 2015; one later study dates the disclosure to 5 June.'),
-      apx(27, 'nat.trace.mobilise', {}, 'Tracing and quarantine expand sharply; about 16,700 people are quarantined in all.'),
-      apx(28, 'npi.recommend', { scope: HOME, npi: 'schools', level: 1 }, 'Several hundred to a few thousand schools closed for some days in June, by local decision.'),
-      apx(30, 'hs.ppe', { country: 'KOR' }, 'Infection control reinforced around the joint mission of June 2015.'),
-      apx(32, 'nat.iso.compensate', { on: true }, 'Livelihood support for people in quarantine.'),
+      apx(1, 'nat.trace.hire', {}, 'First case confirmed on 20 May 2015; contact tracing begins, at first with a definition that was too narrow.'),
+      doc(18, 'nat.brief', { stance: 'candid' }, 'The names of 24 hospitals are published on 7 June 2015; one later study dates the disclosure to 5 June.'),
+      apx(18, 'nat.trace.mobilise', {}, 'Tracing and quarantine expand sharply; more than 16,000 people are quarantined in all.'),
+      apx(20, 'npi.recommend', { scope: HOME, npi: 'schools', level: 1 }, 'More than 2,000 schools closed for some days in June, by local decision.'),
+      apx(24, 'hs.ppe', { country: 'KR-CAP' }, 'Infection control reinforced around the joint mission of June 2015.'),
+      apx(25, 'nat.iso.compensate', { on: true }, 'Livelihood support for people in quarantine.'),
     ],
-    choices: { 'b.disclose': 'disclose' },
-    gaps: ['Partial closure of a single hospital, and hospital-shopping between named facilities, have no engine action.'],
+    choices: { 'b.contact': 'rule', 'b.list': 'keep', 'b.camel': 'print', 'b.er': 'wait', 'b.daejeon': 'cohort', 'b.678': 'wait', 'b.map': 'rumour', 'b.text': 'again', 'b.names': 'publish', 'b.schools': 'local', 'b.village': 'cordon', 'b.dialysis': 'cohort', 'b.close': 'partial', 'b.zero': 'two', 'b.after': 'reform' },
+    gaps: ['Partial closure of a single hospital, ward quarantine and the dialysis unit are decisions in the beats, not engine actions.', 'Beats without an entry (the flight, the night press conference, the Geneva call, the nurse) mix real events with an invented decision.'],
   },
   'camp.covid2019': {
     steps: [

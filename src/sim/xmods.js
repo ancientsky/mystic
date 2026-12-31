@@ -92,20 +92,22 @@ HOOKS.sim = (state, world, e, ci) => {
 
 // ------------------------------------------------------------------------------------------------ era: scripted pulses & beats
 /** Scripted importation pulses (troop ships, pilgrimages…): infections placed directly, in both world lines. */
-function pulse(core, world, wc, p, day) {
+function pulse(core, world, wc, p, day, mul = 1) {
   const ci = resolveNode(world, p.to, p.city);
   if (ci < 0) return 0;
   const span = p.days || 1;
   if (day < p.day || day >= p.day + span) return 0;
   let k = 0; for (let q = 1; q < core.strains.length; q++) if (!core.strains[q].agent && core.strains[q].tot > core.strains[k].tot) k = q;
-  const x = Math.min(Math.max(0, core.S[ci] - core.NS[ci]), Math.floor(p.x / span) + (rndBinom(core.rng, 1, (p.x / span) % 1)));
+  const x = Math.min(Math.max(0, core.S[ci] - core.NS[ci]), Math.floor((p.x * mul) / span) + (rndBinom(core.rng, 1, ((p.x * mul) / span) % 1)));
   if (x > 0) { core.S[ci] -= x; core.E[k][ci] += x; core.C[k][ci] += x; core.cum[ci] += x; }
   return x;
 }
+/** A pulse with `by` is a cluster the player can prevent: the flag it names (0 = as recorded, 100 = prevented, negative = worse) scales it in the player's own line only. */
+const pulseScale = (state, p) => (p.by ? clamp(1 - (Number(state.flags[p.by]) || 0) / 100, 0.08, 2.5) : 1);
 export function stepEra(state, world, env) {
   const era = state.era; if (!era) return;
   const day = state.day;
-  for (const p of era.pulses) { pulse(state.main, world, env.wc, p, day); if (state.shadow !== state.main) pulse(state.shadow, world, env.wc, p, day); }
+  for (const p of era.pulses) { pulse(state.main, world, env.wc, p, day, pulseScale(state, p)); if (state.shadow !== state.main) pulse(state.shadow, world, env.wc, p, day); }
   if (!era.scriptedBeats.length) return;
   const done = state.eraBeats || (state.eraBeats = {});
   for (const b of era.scriptedBeats) {

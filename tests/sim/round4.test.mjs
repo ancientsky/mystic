@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as sim from '../../src/sim/index.js';
 import { bestWorld } from './fixture.mjs';
+import { koreaWorld } from './koreaworld.mjs';
 import { resolveAll, sensibleBot } from './bot.mjs';
 import { taiwanWorld, taiwanConfig, playNational } from './natbot.mjs';
 import { playHistory, counted } from './histbot.mjs';
@@ -194,7 +195,7 @@ test('history calibration: the pack\'s own "what was done" script lands in its r
   const small = /sars|mers|ebola/;                        // small-number outbreaks: judge the median of three seeds
   for (const c of H.HISTORY_CAMPAIGNS) {
     if (c.id === 'camp.smallpox1967' || !c.targetBand || !c.targetBand.deaths) continue;   // smallpox: not calibrated (needs demography)
-    const w = c.sim.mode === 'national' && c.sim.home === 'TWN' ? tw : world;
+    const w = c.sim.mode === 'national' && c.sim.home === 'TWN' ? tw : c.sim.home === 'KOR' ? await koreaWorld() : world;
     const runs = (small.test(c.id) ? ['h1', 'h2', 'h3'] : ['h1']).map((seed) => playHistory(c, w, 'policy', { seed, cap: 800 }));
     for (const r of runs) assert.ok(!LOSS.has(r.trigger), `${c.id}: lost by ${r.trigger} on day ${r.day}`);
     const b = c.targetBand.deaths, x = median(runs.map((r) => counted(c, r)));

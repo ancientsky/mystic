@@ -261,6 +261,7 @@ export function validateEventDef(def) {
   for (const k of Object.keys(def)) if (BAD_KEYS.has(k)) errs.push(`forbidden key ${k}`);
   if (typeof def.id !== 'string' || !/^[a-z0-9_.-]{2,64}$/i.test(def.id)) errs.push('id must be a short string [a-z0-9_.-]');
   else if (BAD_KEYS.has(def.id)) errs.push('forbidden id');
+  if (def.onTime !== undefined && typeof def.onTime !== 'boolean') errs.push('onTime must be a boolean');
   if (typeof def.titleKey !== 'string') errs.push('titleKey required');
   if (typeof def.bodyKey !== 'string') errs.push('bodyKey required');
   for (const k of ['weight', 'cooldown', 'minDay', 'maxDay']) if (def[k] !== undefined && !(typeof def[k] === 'number' && def[k] >= 0)) errs.push(`${k} must be a non-negative number`);
@@ -469,13 +470,14 @@ function eligible(state, world, def, ignoreCooldown) {
 export function stepEvents(state, world, coreDefs) {
   const ev = state.events, opt = state.evOpt || null, max = opt ? opt.max : 1;
   if (state.pendingDecisions.length && !(opt && opt.overlap)) return;
-  if (state.day < (ev.holdUntil || 0)) return;            // round 6: pace.hold — due follow-ups wait, nothing is lost
+  const held = state.day < (ev.holdUntil || 0);           // round 6: pace.hold — due follow-ups wait, nothing is lost
   let fired = 0;
   for (let i = 0; i < ev.queue.length; i++) {
     const q = ev.queue[i];
     if (q.day > state.day) continue;
-    ev.queue.splice(i, 1);
     const def = getEventDef(state, q.id, coreDefs);
+    if (held && !(def && def.onTime)) continue;            // `onTime`: a dated chapter keeps its day (the UI's gate then holds the clock)
+    ev.queue.splice(i, 1);
     if (def && eligible(state, world, def, true)) {
       let ci = -1;
       if (def.target) {                                     // keep the inherited target unless it fails this event's own filter
@@ -486,7 +488,7 @@ export function stepEvents(state, world, coreDefs) {
     }
     i--;
   }
-  if (fired || state.pendingDecisions.length || state.day < ev.nextAt) return;
+  if (held || fired || state.pendingDecisions.length || state.day < ev.nextAt) return;
   const core = state.coreEv ? coreDefs.filter((d) => state.coreEv.includes(d.id)) : coreDefs;
   const xev = xevOf(state);
   const defs = xev.length ? core.concat(xev) : core;

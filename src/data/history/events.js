@@ -169,6 +169,9 @@ const HINT_OPS = {
   vaccineLeadDays: { flag: 'hist.stockpile' },
 };
 
+/** `'flag:mers.er': 30` adds 30 to the story flag `mers.er` (cluster scaling, conditional choices, named endings). */
+export const FLAG_HINT = 'flag:';
+
 const COST = { high: { funds: 30, pc: 6 }, medium: { funds: 15, pc: 3 }, low: { funds: 5, pc: 1 } };
 const clampX = (x) => Math.max(-3, Math.min(3, Math.round(x * 100) / 100));
 
@@ -176,7 +179,7 @@ const clampX = (x) => Math.max(-3, Math.min(3, Math.round(x * 100) / 100));
 export function unmappedHints(campaigns) {
   const out = new Set();
   for (const c of campaigns) for (const b of c.beats || []) for (const o of b.choices || []) {
-    for (const k of Object.keys(o.effects || {})) if (k !== 'cost' && !HINT_OPS[k]) out.add(k);
+    for (const k of Object.keys(o.effects || {})) if (k !== 'cost' && !k.startsWith(FLAG_HINT) && !HINT_OPS[k]) out.add(k);
   }
   return [...out].sort();
 }
@@ -186,10 +189,11 @@ export function effectsOf(hints) {
   const out = [];
   for (const [k, raw] of Object.entries(hints || {})) {
     if (k === 'cost') continue;
-    const m = HINT_OPS[k]; if (!m) continue;
+    const flag = k.startsWith(FLAG_HINT); const m = HINT_OPS[k]; if (!m && !flag) continue;
     const v = raw === true ? 1 : raw === false ? 0 : Number(raw);
     if (!Number.isFinite(v) || v === 0) continue;
-    if (m.hook) { const x = clampX(v * m.k * (m.sign ?? 1)); if (x) out.push({ op: 'sim', hook: m.hook, x }); }
+    if (flag) out.push({ op: 'flag', name: k.slice(FLAG_HINT.length), x: Math.round(v), add: true });
+    else if (m.hook) { const x = clampX(v * m.k * (m.sign ?? 1)); if (x) out.push({ op: 'sim', hook: m.hook, x }); }
     else if (m.meter) { const x = clampX(v * m.k); if (x) out.push({ op: 'add', v: m.meter, x }); }
     else if (m.pc) { const x = clampX(v * m.pc); if (x) out.push({ op: 'add', v: 'pc', x }); }
     else if (m.income) out.push({ op: 'income', mode: v > 0 ? 'boost' : 'cut', days: Math.min(180, Math.round(Math.abs(v) * 30)) });
@@ -213,15 +217,16 @@ export function buildCampaignEvents(camp) {
     const choices = (b.choices || []).slice(0, 4);
     if (choices.length < 2) continue;                                  // a beat without a decision stays a plain beat
     text[`${key}.title`] = b.title; text[`${key}.body`] = b.body;
-    const free = choices.find((o) => !(o.effects || {}).cost) || choices[choices.length - 1];
+    const free = choices.find((o) => !(o.effects || {}).cost && !o.requires) || choices[choices.length - 1];
     const def = {
       id: `${short(camp.id)}.${b.id.replace(/^b\./, '')}`.toLowerCase().slice(0, 64),
-      titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true,
+      titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true, ...(camp.longForm ? { onTime: true } : {}),
       modes: [camp.mode === 'national' ? 'national' : 'global'],
       choices: choices.map((o) => {
         const labelKey = `${key}.${o.id}`;
         text[labelKey] = o.label;
         const c = { id: o.id, labelKey, effects: effectsOf(o.effects) };
+        if (o.requires) c.requires = o.requires;
         const cost = (o.effects || {}).cost;
         if (cost && COST[cost] && o !== free) c.cost = { ...COST[cost] };
         return c;

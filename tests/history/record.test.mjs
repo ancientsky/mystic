@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { HISTORY_CAMPAIGNS as CAMPS, HISTORY_CASEFILES as CASES, FACTCHECK, factcheckSummary } from '../../src/data/history/index.js';
 import * as sim from '../../src/sim/index.js';
 import { bestWorld } from '../sim/fixture.mjs';
+import { koreaWorld } from '../sim/koreaworld.mjs';
 import { taiwanWorld } from '../sim/natbot.mjs';
 
 const ROOT = new URL('../../src/data/history/', import.meta.url);
@@ -52,7 +53,7 @@ test('fact-check claims are trilingual and verified ones name their page', () =>
 });
 
 test('historicalPolicy is a valid, dated script in the engine vocabulary', async () => {
-  const worlds = { global: await bestWorld(), TWN: (await taiwanWorld()).world };
+  const worlds = { global: await bestWorld(), TWN: (await taiwanWorld()).world, KOR: await koreaWorld() };
   const catalog = new Map([...sim.ACTION_CATALOG, ...sim.NATIONAL_ACTIONS].map((a) => [a.id, a]));
   for (const c of CAMPS) {
     const P = c.historicalPolicy, world = worlds[c.sim.home] || worlds.global, mode = c.mode === 'national' ? 'national' : 'global';
@@ -103,7 +104,7 @@ test('grade refines confidence, and originals are only claimed for hosts that we
 });
 
 test('every playable campaign has all the debrief needs', () => {
-  for (const id of ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021']) {
+  for (const id of ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.merskorea2015', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021']) {
     const c = CAMPS.find((x) => x.id === id), fc = FACTCHECK.filter((f) => f.caseId === id);
     tri(c.historicalOutcome.numeric.basisText, id);
     assert.ok(['actual', 'reported'].includes(c.targetBand.deaths.count), id);

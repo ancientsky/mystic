@@ -245,68 +245,6 @@ export const EBOLA_2014 = {
   ],
 };
 
-export const MERS_KOREA_2015 = {
-  id: 'camp.merskorea2015', mode: 'national', era: { year: 2015, label: T('高度發展的醫療體系', 'A highly developed health system', '高度に発達した医療体制') },
-  title: T('2015：一個病人，四家醫療機構', '2015: One Patient, Four Facilities', '2015年：一人の患者、四つの医療機関'),
-  subtitle: T('韓國中東呼吸症候群冠狀病毒疫情', 'The MERS coronavirus outbreak in the Republic of Korea', '韓国におけるMERSコロナウイルスの流行'),
-  briefing: T(
-    '一位從中東返國的旅客發燒。他在九天之內走過四家醫療機構，才被診斷出來。\n\n這個國家有世界一流的醫療設備、充足的病床與高度可近性——而這些優點，在這場疫情裡全部反過來傷害了它。急診室擁擠、多人病房、陪病與探病文化、「逛醫院」尋求第二意見的習慣，讓一種原本不易人傳人的病毒，在醫院裡接連引爆。\n\n你的主要戰場不在社區，而在急診室與病房。真正的防線是：旅遊史詢問、及早分流、單人隔離、接觸者追蹤，以及決定要不要公布醫院名稱——這個決定會同時影響疫情控制與數以千計的人的生計。\n\n這場疫情最終以近兩百例、數十人死亡、上萬人被隔離收場，並促成整個國家的感染管制改革。',
-    'A traveller returning from the Middle East has a fever. He passes through four health facilities in nine days before anyone makes the diagnosis.\n\nThis country has first-class equipment, ample beds and remarkable accessibility, and in this outbreak every one of those strengths turns against it. Crowded emergency departments, multi-bed rooms, the custom of family members staying and visiting, the habit of shopping between hospitals for a second opinion: all of it lets a virus that does not transmit easily between people detonate repeatedly inside hospitals.\n\nYour battlefield is not the community but the emergency room and the ward. The real defences are asking about travel, early triage, single-room isolation, contact tracing, and the decision whether to name the hospitals, which affects both control of the outbreak and the livelihoods of thousands.\n\nIt ends with nearly two hundred cases, dozens of deaths, more than sixteen thousand quarantined, and a national reform of infection control.',
-    '中東から帰国した旅行者が発熱します。診断がつくまでの九日間に、四つの医療機関を回っていました。\n\nこの国には世界有数の設備と十分な病床、高い受診のしやすさがあります。そしてこの流行では、その長所のすべてが裏目に出ます。混雑した救急、多床室、家族が付き添い見舞う文化、第二の意見を求めて病院を渡り歩く習慣。これらが、本来ヒトからヒトへはうつりにくいウイルスを、病院のなかで次々に爆発させました。\n\n主戦場は地域ではなく、救急外来と病棟です。本当の防衛線は、渡航歴の聴取、早期のトリアージ、個室隔離、接触者追跡、そして病院名を公表するかどうかの判断です。その判断は流行の制御と、数千人の生計の双方に関わります。\n\n最終的に二百例近く、数十人の死亡、一万六千人を超える隔離を経て、国全体の感染管理改革につながりました。'),
-  pathogen: {
-    name: T('MERS 冠狀病毒', 'MERS coronavirus', 'MERSコロナウイルス'),
-    r0: 0.8, r0Range: [0.4, 1.3], latent: 3, incub: 5, infectious: 9, serial: 7, presym: 0.05, asymp: 0.2,
-    hosp: 0.75, hospDays: 18, ifr: 0.2, ifrRange: [0.15, 0.4], ageSkew: 1,
-    routes: { resp: 0.45, air: 0.1, contact: 0.45, fecal: 0, vector: 0, fluid: 0 },
-    season: { amp: 0, mode: 'none' }, waning: 0, noso: 0.85, disp: 1.3,
-    note: T('在社區幾乎不傳播，在醫院卻能大規模擴散；本役的有效再生數幾乎完全由感染管制決定。', 'It barely spreads in the community and spreads widely in hospitals; here the effective reproduction number is set almost entirely by infection control.', '地域ではほとんど伝播せず、病院では大きく広がります。本シナリオの実効再生産数は、ほぼ感染管理のみで決まります。'),
-    sources: ['Korea Centers for Disease Control and Prevention. Osong Public Health Res Perspect, 2015', 'Cowling BJ et al. Euro Surveill, 2015'],
-  },
-  origin: { country: 'KOR', city: 'Seoul metropolitan area', startDate: '2015-05-11', seedInf: 1, preDays: 9,
-    note: T('指標個案有中東旅遊史，確診前曾於多家醫療機構就醫。', 'The index case had travelled in the Middle East and attended several facilities before diagnosis.', '指標症例は中東への渡航歴があり、診断前に複数の医療機関を受診していました。') },
-  eraRules: {
-    unavailable: ['vx.mrna', 'vx.vector', 'vx.inact', 'vax.campaign', 'tx.antiviral'],
-    weakened: { 'tx.mab': 0.2, 'rd.start': 0.3 },
-    travelScale: 0.9, travelMode: 'jet-air', infoSpeedDays: 0.3,
-    special: { nosocomialDominant: true, hospitalShopping: { enabled: true, effect: +0.4 },
-      caregiverCulture: { enabled: true, effect: +0.3, note: T('陪病與探病人數是可調整的參數，也是最敏感的社會介入。', 'The number of family carers and visitors is an adjustable parameter and the most socially sensitive intervention.', '付き添いと見舞いの人数は調整可能な変数であり、社会的に最も繊細な介入点です。') },
-      disclosure: { hospitalNames: 'player-decision' } },
-    note: T('沒有疫苗、沒有特效藥：本役的全部槓桿在偵測速度與感染管制。', 'No vaccine and no specific treatment: every lever here is speed of detection and infection control.', 'ワクチンも特効薬もありません。本シナリオの梃子はすべて、探知の速さと感染管理にあります。'),
-  },
-  victory: { primary: T('在 60 天內終止傳播，且院內感染占比低於歷史值。', 'End transmission within 60 days, with a lower nosocomial share than historically.', '60日以内に伝播を終息させ、院内感染の割合を史実より低く抑えること。'),
-    secondary: [T('沒有任何醫院因疫情而完全關閉。', 'No hospital closes completely because of the outbreak.', '流行により完全に閉鎖される病院が一つもないこと。'),
-      T('隔離人數低於歷史值的一半，且隔離者獲得支持。', 'Fewer than half as many people are quarantined as historically, and those quarantined are supported.', '隔離人数を史実の半分未満に抑え、隔離された人を支援すること。')],
-    fail: T('病毒進入長期照護機構或產生社區傳播鏈。', 'The virus enters a long-term care facility or establishes a community chain.', 'ウイルスが長期療養施設に入るか、地域での伝播鎖が成立すること。') },
-  historicalOutcome: { cases: T('186 例確診', '186 confirmed cases', '確定186例'),
-    deaths: T('38 例死亡', '38 deaths', '38例の死亡'),
-    duration: T('2015 年 5 月至 7 月；超過 16,000 人被隔離', 'May to July 2015; more than 16,000 people quarantined', '2015年5月〜7月。16,000人を超える隔離'),
-    uncertainty: T('院內感染占比極高，但各醫院的個別貢獻與隔離措施的邊際效益難以精確拆分。', 'The nosocomial share was very high, but the contribution of individual hospitals and the marginal benefit of quarantine are hard to separate precisely.', '院内感染の割合は極めて高いものの、各病院の寄与や隔離の限界的効果を正確に分けることは困難です。'),
-    sources: ['KCDC. Osong Public Health Res Perspect, 2015', 'WHO. MERS-CoV situation reports, Republic of Korea, 2015'] },
-  beats: [
-    beat('b.travel', day(9), T('沒有被問的問題', 'The Question Not Asked', '問われなかった質問'), T('病人四度就醫，沒有人問他去過哪裡。旅遊史是一個不花錢的檢驗項目，但必須有人記得問。', 'The patient attends four times and nobody asks where he has been. Travel history is a free diagnostic test, and somebody has to remember to take it.', '患者は四度受診しましたが、どこへ行ったかを誰も尋ねませんでした。渡航歴は費用のかからない検査ですが、誰かが問うことを覚えていなければなりません。'), { choices: [
-      opt('mandate', T('全國急診強制詢問並記錄旅遊史，納入病歷欄位', 'Make travel history compulsory and recorded in every emergency department', '全国の救急で渡航歴の聴取と記録を義務づけ、カルテ項目に組み込む'), { detectionDelay: -5, cost: 'low' }),
-      opt('remind', T('發函提醒', 'Send a reminder circular', '注意喚起の文書を出す'), { detectionDelay: -1 })] }),
-    beat('b.er', day(17), T('急診室的那一天', 'That Day in the Emergency Department', '救急外来のあの日'), T('一位已經發病的病人在擁擠的急診待了將近三天。那間急診後來產生數十例感染。', 'A patient already ill waits nearly three days in a crowded emergency department. Dozens of infections later trace to that room.', '発病済みの患者が、混雑した救急で三日近く待ちます。その場からのちに数十例の感染が生じました。'), { choices: [
-      opt('triage', T('建立呼吸道症狀分流區與單人隔離空間', 'Create a respiratory triage area and single isolation rooms', '呼吸器症状のトリアージ区域と個室隔離の空間を設ける'), { nosocomial: -0.5, cost: 'high' }),
-      opt('later', T('等確診後再隔離', 'Isolate after diagnosis', '確定後に隔離する'), { nosocomial: +0.4 })] }),
-    beat('b.disclose', day(27), T('要不要公布醫院名稱', 'Whether to Name the Hospitals', '病院名を公表するか'), T('不公布，去過那些醫院的人不知道自己該監測；公布，醫院門可羅雀，員工與病人同時受害。\n\n而資訊會在社群上先流出去，往往是錯的版本。', 'Without names, people who were there do not know to watch themselves. With names, the hospitals empty and both staff and patients suffer.\n\nAnd the information will leak online first, usually in a wrong version.', '公表しなければ、そこにいた人は自分を観察すべきと分かりません。公表すれば病院から人が消え、職員も患者も打撃を受けます。\n\nそして情報は先にネットへ流れます。多くは誤った形で。'), { choices: [
-      opt('disclose', T('公布名單並同步說明風險期間與該怎麼做', 'Publish the list, with the risk period and what to do', '名簿を公表し、該当期間と取るべき行動も併せて示す'), { detection: +3, trust: +2, hospitalEconomy: -3 }),
-      opt('withhold', T('不公布', 'Withhold', '公表しない'), { rumor: +3, detection: -2, trust: -3 })] }),
-    beat('b.quarantine', day(32), T('一萬六千人', 'Sixteen Thousand People', '一万六千人'), T('接觸者隔離規模迅速擴大。隔離有效，但必須配套：送餐、薪資補償、醫療諮詢、心理支持。', 'The number quarantined grows fast. Quarantine works, and it requires support: food, lost wages, medical advice, counselling.', '隔離の対象が急速に膨らみます。隔離は有効ですが、支えが要ります。食事、休業補償、医療相談、心理的支援。'), { choices: [
-      opt('support', T('全面配套支持', 'Provide the full package of support', '支援を全面的に整える'), { adherence: +3, cost: 'high' }),
-      opt('bare', T('只下隔離命令', 'Issue the orders only', '隔離の命令のみを出す'), { adherence: -2, violations: +3 })] }),
-    beat('b.shopping', day(30), T('逛醫院', 'Hospital Shopping', '病院の渡り歩き'), T('有病人在被匡列後仍前往其他醫院求診。要限制就醫自由，是極為敏感的決定。', 'A contact under monitoring goes to another hospital for a second opinion. Restricting access to care is an extremely sensitive decision.', '観察対象となった人が、別の病院へ受診に行きます。受診の自由を制限するのは、きわめて繊細な判断です。'), { choices: [
-      opt('link', T('建立就醫時可即時查詢的接觸者與旅遊史資訊系統', 'Build a system so that contact and travel information is visible at the point of care', '受診時に接触者情報と渡航歴を即時照会できる仕組みを作る'), { detection: +3, privacyConcern: +2 }),
-      opt('ask', T('僅以勸導處理', 'Rely on advice alone', '勧奨にとどめる'), { leakChains: +2 })] }),
-    beat('b.close', day(34), T('關閉一家醫院', 'Closing a Hospital', 'ある病院を閉じる'), T('一家大型醫院內部已有多條傳播鏈。全面關閉可以阻斷，但數千名病人要轉出，其中有人等不起。', 'A large hospital has several internal chains. Closing it would interrupt them, but thousands of patients must be transferred and some cannot wait.', '大規模病院の内部に複数の伝播鎖があります。閉鎖すれば断ち切れますが、数千人の患者を転院させねばならず、待てない人もいます。'), { choices: [
-      opt('cohort', T('分區分流、分艙分流，保留必要醫療', 'Cohort and zone within the hospital, keeping essential care running', '院内を区画・分離し、必要な医療は維持する'), { chains: -0.4, continuity: +2 }),
-      opt('shut', T('全面關閉', 'Close it entirely', '全面的に閉鎖する'), { chains: -0.5, patientHarm: +3 })] }),
-    beat('b.reform', day(80), T('之後', 'Afterwards', 'そののち'), T('疫情結束。現在要決定：把急診分流、陪病制度、病房密度與感染管制人力的改革寫進制度，還是讓它回到原狀。', 'The outbreak ends. Now to decide whether to write triage, carer policy, ward density and infection control staffing into the system, or let things return as they were.', '流行が終わります。救急のトリアージ、付き添いの制度、病床密度、感染管理の人員を制度に書き込むか、元に戻すかを決めるときです。'), { choices: [
-      opt('reform', T('立法與投資，建立感染管制常設能量', 'Legislate and invest, with permanent infection control capacity', '法制化と投資を行い、感染管理の常設能力を築く'), { futureReadiness: +4, cost: 'high' }),
-      opt('return', T('回到原狀', 'Return to normal', '元に戻す'), { futureReadiness: -3 })] }),
-  ],
-};
-
 export const COVID_2019 = {
   id: 'camp.covid2019', mode: 'global', era: { year: 2019, label: T('基因體時代', 'The genomic age', 'ゲノムの時代') },
   title: T('2019：全部一起來', '2019: Everything at Once', '2019年：すべてが一度に'),

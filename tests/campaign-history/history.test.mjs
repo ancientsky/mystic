@@ -1,4 +1,4 @@
-// 「歷史重演」 History, headless: the six playable campaigns against the real engine with a scripted player.
+// 「歷史重演」 History, headless: the seven playable campaigns against the real engine with a scripted player.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { worlds, sim, createSession, nationalBot, globalBot, checkTables } from '../campaign-tw/harness.mjs';
@@ -10,15 +10,16 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as SHIPPED_EVENTS_EN from '../../src/i18n/locales/en/events.js';
 const SHIPPED_EVENT_TEXT = SHIPPED_EVENTS_EN.default || Object.values(SHIPPED_EVENTS_EN)[0] || {};
 
-const PLAYABLE = ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021'];
+import { koreaWorld } from '../sim/koreaworld.mjs';
+const PLAYABLE = ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.merskorea2015', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021'];
 const src = (dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(new URL(dir + f, import.meta.url), 'utf8')).join('\n');
 
-test('history: catalogue has six playable replays and eight locked drafts', async () => {
+test('history: catalogue has seven playable replays and seven locked drafts', async () => {
   const pack = await loadHistoryPack();
   const rows = catalogOf(pack.campaigns);
   assert.deepEqual(rows.filter((r) => r.playable).map((r) => r.id).sort(), [...PLAYABLE].sort());
   const locked = rows.filter((r) => !r.playable);
-  assert.equal(locked.length, 8);
+  assert.equal(locked.length, 7);
   for (const r of locked) { assert.ok(DRAFT_REASON[r.id], `reason for ${r.id}`); assert.ok(HISTORY_STRINGS.en[`history.locked.${r.reason}`]); await assert.rejects(() => buildHistoryContent(r.id), /history\.error\.locked/); }
   for (const r of rows) { assert.ok(r.title.zh && r.title.en && r.title.ja); assert.ok(r.span >= 60); }
 });
@@ -47,7 +48,7 @@ for (const id of PLAYABLE) {
     const { base, world: natWorld } = await worlds();
     const built = await buildHistoryContent(id);
     const national = built.campaign.sim.mode === 'national';
-    const world = national ? natWorld : base; const bot = national ? nationalBot : globalBot;
+    const world = built.campaign.sim.home === 'KOR' ? await koreaWorld() : national ? natWorld : base; const bot = national ? nationalBot : globalBot;
     assert.equal(built.config.coreEvents, false);
     assert.equal(built.span, spanOf(built.campaign));
     checkTables(built.strings, `HISTORY_TEXT ${id}`);

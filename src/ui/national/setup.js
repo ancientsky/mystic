@@ -140,7 +140,7 @@ export function runHistorySetup(app, { rows, initial, focus }) {
           h('h2', { class: 'ns-detail-title' }, tl(r.title)),
           r.subtitle ? h('p', { class: 'ns-detail-tag' }, tl(r.subtitle)) : null,
           h('div', { class: 'ns-facts' },
-            h('span', null, icon(r.mode === 'national' ? 'shield' : 'globe'), h('span', null, T(r.mode === 'national' ? 'history.setup.fact.national' : 'history.setup.fact.global'))),
+            h('span', null, icon(r.mode === 'national' ? 'shield' : 'globe'), h('span', null, T(r.mode === 'national' ? (r.home === 'KOR' ? 'history.setup.fact.korea' : 'history.setup.fact.national') : 'history.setup.fact.global'))),
             h('span', null, icon('clock'), h('span', null, T('history.setup.fact.span', { n: r.span }))),
             h('span', null, icon('flag'), h('span', null, T('history.setup.fact.beats', { n: r.beats }))),
             r.cases ? h('span', null, icon('book'), h('span', null, T('history.setup.fact.cases', { n: r.cases }))) : null),

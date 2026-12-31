@@ -18,6 +18,7 @@ export const HISTORY_STRINGS = tables({
   'history.setup.group.workshop': ['檔案整理中（{n}）', 'In the archive workshop ({n})', '資料室で整理中（{n}）'],
   'history.setup.workshop': ['檔案整理中', 'In the archive workshop', '資料室で整理中'],
   'history.setup.fact.national': ['台灣指揮桌', 'Taiwan command table', '台湾の指揮テーブル'],
+  'history.setup.fact.korea': ['韓國指揮桌', 'Korean command desk', '韓国の指揮席'],
   'history.setup.fact.global': ['全球地球儀', 'World globe', '世界の地球儀'],
   'history.setup.fact.span': ['{n} 天', '{n} days', '{n}日間'],
   'history.setup.fact.beats': ['{n} 個章節', '{n} chapters', '{n}章'],

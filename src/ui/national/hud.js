@@ -16,7 +16,7 @@ const keyOr = (key, fallback) => (hasKey(word(key)) ? t(key) : fallback);
 function meter(id, icon0, labelKey, read, good = 'high') {
   let prev = null; let prevDay = null; let d = 0;
   return {
-    id: `nat-${id}`, labelKey, icon: icon0, tipKey: hasKey(`national.meter.${id}.tip`) ? `national.meter.${id}.tip` : undefined,
+    id: `nat-${id}`, labelKey: word(labelKey), icon: icon0, tipKey: word(labelKey) === labelKey && hasKey(`national.meter.${id}.tip`) ? `national.meter.${id}.tip` : undefined,
     read(view) {
       const raw = Number(read(view)); if (!Number.isFinite(raw)) return { value: 0, text: '–', trend: 'flat', good: null, tone: 'cyan' };
       if (prevDay !== view.day) { d = prev === null ? 0 : raw - prev; prev = raw; prevDay = view.day; }

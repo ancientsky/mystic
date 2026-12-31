@@ -97,8 +97,8 @@ function versus(m) {
     chart(m.series, t('history.versus.title')));
 }
 const HISTORY = {
-  ending: (m) => h('div', { class: 'db-page db-ending' }, h('div', { class: 'db-kicker' }, T('history.debrief.kicker', { year: m.year, day: m.days })), h('h1', { class: 'db-title' }, T(`history.end.${m.lost ? 'lost' : m.verdict}.title`)), h('div', { class: 'db-rule', 'aria-hidden': 'true' }),
-    h('div', { class: 'db-prose' }, h('p', null, T(`history.end.${m.lost ? 'lost' : m.verdict}.text`)), m.lost && m.engineTitle ? h('p', { class: 'nd-sub' }, txt(m.engineTitle)) : null),
+  ending: (m) => h('div', { class: 'db-page db-ending' }, h('div', { class: 'db-kicker' }, T('history.debrief.kicker', { year: m.year, day: m.days })), h('h1', { class: 'db-title' }, m.named ? txt(m.named.title) : T(`history.end.${m.lost ? 'lost' : m.verdict}.title`)), h('div', { class: 'db-rule', 'aria-hidden': 'true' }),
+    h('div', { class: 'db-prose' }, ...(m.named ? txt(m.named.text).split('\n\n').map((p) => h('p', null, p)) : [h('p', null, T(`history.end.${m.lost ? 'lost' : m.verdict}.text`))]), m.named?.coda ? h('p', { class: 'nd-sub' }, txt(m.named.coda)) : null, m.lost && m.engineTitle ? h('p', { class: 'nd-sub' }, txt(m.engineTitle)) : null),
     h('p', { class: 'nd-sub' }, `${txt(m.title)} · ${txt(m.eraLabel)}`)),
   versus,
   choices: (m) => h('div', { class: 'db-page' }, h('div', { class: 'db-kicker' }, T('history.debrief.choices.kicker')), h('h2', null, T('history.debrief.choices.title')),
@@ -114,7 +114,7 @@ const HISTORY = {
           m.eraNote ? prose(m.eraNote, 'cprose') : null, h('p', { class: 'db-real' }, T('history.debrief.closing')),
           h('h3', { class: 'nd-gap' }, T('history.debrief.sourcesList')), h('ul', { class: 'nd-sources' }, m.record.sources.map((s) => h('li', null, String(s))))),
         h('div', null, h('h3', null, T('history.debrief.factcheck', { n: m.factcheck.total })),
-          h('ul', { class: 'nd-fc' }, m.factcheck.entries.slice(0, 14).map((f) => h('li', { dataset: { confidence: f.confidence } }, h('span', { class: 'tag' }, T(`history.fc.${f.confidence}`)), h('span', null, f.claimText ? txt(f.claimText) : String(f.claim || f.field || ''))))),
+          h('ul', { class: 'nd-fc' }, m.factcheck.entries.slice(0, 30).map((f) => h('li', { dataset: { confidence: f.confidence } }, h('span', { class: 'tag' }, T(`history.fc.${f.confidence}`)), h('span', null, f.claimText ? txt(f.claimText) : String(f.claim || f.field || ''))))),
           h('p', { class: 'nd-model' }, T('history.debrief.factcheckNote')))));
   },
 };

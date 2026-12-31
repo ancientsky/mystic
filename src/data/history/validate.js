@@ -299,7 +299,7 @@ export function analyzeCaseFile(cf) {
 }
 
 /** Structural check of one HISTORY_CAMPAIGNS entry (engine definitions are checked separately with the sim's validators). */
-export function validateCampaign(c, { minBeats = 6, maxBeats = 12 } = {}) {
+export function validateCampaign(c, { minBeats = 6, maxBeats = c?.longForm ? 20 : 12 } = {}) {
   const e = [], at = (c && c.id) || 'campaign';
   if (!c || typeof c !== 'object') return ['campaign must be an object'];
   if (!/^camp\.[a-z0-9.]+$/.test(c.id || '')) e.push(`${at}: bad id`);
@@ -324,5 +324,7 @@ export function validateCampaign(c, { minBeats = 6, maxBeats = 12 } = {}) {
     if (!Array.isArray(b.choices) || b.choices.length < 2) e.push(`${w}: a dilemma needs at least two choices`);
     for (const o of b.choices || []) checkText(o.label, `${w}.${o.id}`, e);
   }
+  for (const x of c.endings || []) { checkText(x.title, `${at}.endings.${x.id}.title`, e); checkText(x.text, `${at}.endings.${x.id}.text`, e); if (!TONES.includes(x.tone) || typeof x.when !== 'function') e.push(`${at}.endings.${x.id}: tone and when required`); }
+  if (c.coda) checkText(c.coda.text, `${at}.coda`, e);
   return e;
 }

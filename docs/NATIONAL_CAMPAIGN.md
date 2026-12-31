@@ -74,12 +74,14 @@ click on a county selects the node.
 
 ## 3. History
 
-**Flow.** Campaign select → the archive (six playable replays, eight locked entries "in the archive workshop"
+**Flow.** Campaign select → the archive (seven playable replays, seven locked entries "in the archive workshop"
 with the reason each is still a draft) → cold open and orders (what the year asks, which tools do not exist yet) →
 chapters → after-action.
 
 Playable: 1918, 1957, 2009 H1N1 (world globe, standard HUD plus a chapter card), Taiwan 2003 SARS, 2015 dengue,
-the 2021 wave (Taiwan table and the national HUD).
+the 2021 wave (Taiwan table and the national HUD), and Korea 2015 (MERS; the national HUD in neutral wording over
+the six Korean regions on the globe, no table). A replay may define named `endings`; the debrief, the epilogue title and
+the result page then show that ending's name, while `endingId` stays `hist.<verdict>`.
 
 **Chapters.** The engine emits each pack beat as a `beat` event and fires its decision a day later; the plugin
 shows the beat as a chapter title card with narration and records the choice. `HISTORY_TEXT` for the chosen

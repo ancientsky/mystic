@@ -708,7 +708,7 @@ infections). `agents: [{tr, sev, node, seed, day?}]` adds a second unrelated age
 { year, label?, tech?: { deny?: string[], speed?, cost? }, actions?: { deny?: string[], costMul? },
   surveillance?: { max?: { program: level } }, travel?: { air?, land? }, info?: { delay?, asc?, censor? },
   health?: { beds?, care?, ipc?, trace?, vaxCap? }, baseline?: { vaccine?: false|day, therapeutic?: false|day, diagnostics?: bool },
-  pulses?: [{ day, to, x, days?, city? }], scriptedBeats?: [{ id, day?|when?, at?, effects?, titleKey|title, bodyKey|body }],
+  pulses?: [{ day, to, x, days?, city?, by? }], scriptedBeats?: [{ id, day?|when?, at?, effects?, titleKey|title, bodyKey|body }],
   historicalOutcome?: { deaths?, cases?, days?, note?, source? }, maxDays? }
 ```
 
@@ -1079,6 +1079,9 @@ lowers the starting immunity but does not give persistence.
 
 - `EraDef.detectDay`: the outbreak is recognised on that day at the latest (orders that need detection stop being refused).
 - `EraDef.pulses` are now the tool for scripted super-spreading (hospital clusters) as well as importation.
+- A pulse with `by: '<flag>'` is a cluster the player can influence: in the main line its size is `x × clamp(1 − flag/100, 0.08, 2.5)`;
+  the no-action line always gets `x`. Without `by` nothing changes.
+- `EventDef.onTime: true`: a queued follow-up of this event is not delayed by `pace.hold`; for dated story chapters.
 - Baseline vaccine supply follows the era: rate and stock × `health.vaxCap`, commercial scale-up capped at × `vaxCap²`.
 - A research project no longer requires a prerequisite that the era denies (a 1957 vaccine needs no sequencing).
 - `vax.campaign` with `country: 'home'` (or the home country's id) in a national game covers every home node.

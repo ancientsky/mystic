@@ -8,7 +8,8 @@ export async function playEpilogue(app, model, extra = {}) {
     const id = `epilogue:${end}`;
     if (!app.cine.has(id)) return false;
     const num = (x) => (Number.isFinite(x) ? x : undefined);
-    const ctx = { title: model.title && typeof model.title === 'object' ? { zh: String(model.title.zh ?? ''), en: String(model.title.en ?? ''), ja: String(model.title.ja ?? '') } : undefined,
+    const own = model.named?.title ?? model.title;             // a replay with named endings shows the ending, else the campaign
+    const ctx = { title: own && typeof own === 'object' ? { zh: String(own.zh ?? ''), en: String(own.en ?? ''), ja: String(own.ja ?? '') } : undefined,
       tone: typeof model.tone === 'string' ? model.tone : undefined, days: num(model.days), year: num(extra.year), lat: num(extra.lat), lon: num(extra.lon), summary: extra.summary };
     await Promise.race([Promise.resolve(app.cine.play(id, ctx)), new Promise((r) => setTimeout(r, 75000))]);
     return true;
