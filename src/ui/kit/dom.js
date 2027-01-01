@@ -137,8 +137,11 @@ export function trapFocus(root, { initial } = {}) {
   return () => { off(); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
 }
 
-/** Arrow-key movement between items of a group. `keys`: 'vertical' | 'horizontal' | 'both'. */
-export function arrowNav(root, selector, { keys = 'vertical', wrap = true } = {}) {
+/**
+ * Arrow-key movement between items of a group. `keys`: 'vertical' | 'horizontal' | 'both'. `select`: a radio group, where the
+ * item reached is chosen at once (one that is aria-disabled takes the focus, so that it can be read, but is not chosen).
+ */
+export function arrowNav(root, selector, { keys = 'vertical', wrap = true, select = false } = {}) {
   const prevKeys = keys === 'vertical' ? ['ArrowUp'] : keys === 'horizontal' ? ['ArrowLeft'] : ['ArrowUp', 'ArrowLeft'];
   const nextKeys = keys === 'vertical' ? ['ArrowDown'] : keys === 'horizontal' ? ['ArrowRight'] : ['ArrowDown', 'ArrowRight'];
   return on(root, 'keydown', (ev) => {
@@ -150,7 +153,7 @@ export function arrowNav(root, selector, { keys = 'vertical', wrap = true } = {}
     if (i < 0) return;
     let j = edge !== null ? (edge + items.length) % items.length : i + dir;
     if (wrap) j = (j + items.length) % items.length;
-    if (items[j]) { ev.preventDefault(); items[j].focus(); }
+    if (items[j]) { ev.preventDefault(); items[j].focus(); if (select && items[j].getAttribute('aria-disabled') !== 'true') items[j].click(); }
   });
 }
 

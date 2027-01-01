@@ -256,7 +256,8 @@ export function revoke(state, axisId) {
  */
 export function checkpoint(state, act = state.act) {
   const s = scoreBoard(state.board, state.pkg);
-  const entry = { act: actNo(act), points: s.points, perAxis: s.perAxis, drift: null };
+  // `points` and `perAxis` know the truth: they are kept for the review and must never be shown before the reveal
+  const entry = { act: actNo(act), points: s.points, perAxis: s.perAxis, drift: null, evidence: state.evidence.length, committed: Object.keys(state.commits).length, axes: AXIS_IDS.length };
   const drift = !state.commits.route ? BOARD_RULES.drift[actKey(act)] : null;
   if (drift) { entry.drift = { ...drift }; for (const [k, x] of Object.entries(drift)) addMeter(state, k, x); }
   state.checkpoints.push(entry);

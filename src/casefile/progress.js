@@ -42,8 +42,8 @@ export function createProgress(profile) {
       });
     },
     clearRun(id) { if (read().runs[id]) write((p) => { delete p.runs[id]; }); },
-    /** Record a finished play. → { newEnding, newBest } */
-    record(result, { now = Date.now() } = {}) {
+    /** Record a finished play. `keepRun`: it was played inside a campaign, so a half-finished run of the archive stays. → { newEnding, newBest } */
+    record(result, { now = Date.now(), keepRun = false } = {}) {
       const before = read().cases[result.caseId]; const rank = (g) => GRADES.length - GRADES.indexOf(g);
       const newEnding = !before?.endings.includes(result.endingId);
       const newBest = !before?.best || rank(result.grade) > rank(before.best.grade) || (result.grade === before.best.grade && result.score > before.best.score);
@@ -51,7 +51,7 @@ export function createProgress(profile) {
         const c = p.cases[result.caseId] ?? { plays: 0, endings: [], best: null, last: 0 };
         c.plays += 1; c.last = now; if (newEnding) c.endings.push(result.endingId);
         if (newBest) c.best = { grade: result.grade, score: result.score, max: result.maxScore, tone: result.tone };
-        p.cases[result.caseId] = c; delete p.runs[result.caseId];
+        p.cases[result.caseId] = c; if (!keepRun) delete p.runs[result.caseId];
         if (!p.unlocked.includes(result.caseId)) p.unlocked.push(result.caseId);
       });
       return { newEnding, newBest };

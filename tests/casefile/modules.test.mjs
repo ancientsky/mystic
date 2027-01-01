@@ -23,6 +23,11 @@ test('progress records endings, best grade and unlocks', () => {
   assert.deepEqual(p.record(result({ endingId: 'e2', grade: 'A', score: 9 })), { newEnding: true, newBest: true });
   const c = p.caseOf('cf.a'); assert.equal(c.plays, 3); assert.deepEqual(c.endings, ['e1', 'e2']); assert.equal(c.best.grade, 'A'); assert.ok(p.isUnlocked('cf.a'));
 });
+test('a case finished inside a campaign leaves the half-finished run of the archive alone', () => {
+  const p = createProgress(fakeProfile()); p.saveRun({ v: 1, caseId: 'cf.a', node: 'a', init: null, history: [] }, { seconds: 42 });
+  p.record(result(), { keepRun: true }); assert.equal(p.runOf('cf.a').seconds, 42); assert.equal(p.caseOf('cf.a').plays, 1);
+  p.record(result()); assert.equal(p.runOf('cf.a'), null);
+});
 test('malformed progress is dropped, not trusted', () => {
   const p = normalizeProgress(JSON.parse('{"v":1,"cases":{"__proto__":{"plays":3},"x":7,"y":{"plays":-2,"endings":"no","best":{"grade":"Z"}}},"runs":{"q":{}},"unlocked":[1,"cf.a","cf.a"]}'));
   assert.deepEqual(Object.keys(p.cases), ['y']); assert.equal(p.cases.y.plays, 0); assert.equal(p.cases.y.best, null); assert.deepEqual(p.runs, {}); assert.deepEqual(p.unlocked, ['cf.a']);

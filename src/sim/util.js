@@ -15,6 +15,9 @@ export function emit(state, ev) {
   return ev;
 }
 
+/** Does this order close or restrict borders? Lifting a measure (level 0) does not. `a`: an action or its timeline entry. */
+export const closesBorders = (a) => (a.npi === 'border' && a.level !== 0) || a.posture === 'lockdown' || (a.type === 'travel.advisory' && a.level > 1);
+
 /** Append to the decision timeline (kept for the AAR). */
 export function logT(state, kind, data) {
   const e = { day: state.day, kind, ...(data || {}) };

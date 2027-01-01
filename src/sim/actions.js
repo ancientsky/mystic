@@ -3,7 +3,7 @@ import { rnd } from './rng.js';
 import { SURV_PROGRAMS, SURV_IDS, TASK_IDS, POSTURES, NPI_IDS, NPI_INDEX, NPI_COUNT, VAX_POLICIES, NPIS } from './catalogs.js';
 import { TECH_TREE, TECH_BY_ID, techBlocked, techStartCost, researchSlots, activeResearch, inEra, techInEra } from './tech.js';
 import { wcache } from './worldcache.js';
-import { clamp, clamp01, emit, logT, countryParam } from './util.js';
+import { clamp, clamp01, closesBorders, emit, logT, countryParam } from './util.js';
 import { forkShadow } from './cf.js';
 import { travelDays, resolveSignal } from './player.js';
 import { authority, HOOKS, evalCondition, applyEffects } from './events.js';
@@ -469,6 +469,7 @@ export function applyAction(state, world, action) {
   const entry = { type: action.type };
   for (const p of ev.def.params) { const v = p.type === 'scope' ? scopeKey(action.scope) : action[p.name]; if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) entry[p.name] = v; }
   logT(state, 'action', entry);
+  if (closesBorders(entry)) state.stats.borders = (state.stats.borders || 0) + 1;   // the timeline drops its middle in a long mission; this does not
   if (state.flagPrefix) state.flags[state.flagPrefix + '.f.act_' + action.type] = (state.flags[state.flagPrefix + '.f.act_' + action.type] || 0) + 1;
   return { ok: true, result };
 }

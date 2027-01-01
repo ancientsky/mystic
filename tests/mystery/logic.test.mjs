@@ -90,7 +90,7 @@ test('waiting costs: an uncommitted route drifts at each checkpoint, and drifts 
   const s = L.createCampaignState('t', { pkg: 'b' }); const costs = [];
   for (const act of ['act1', 'act2', 'act3', 'act4']) { const before = s.meters.believed + s.meters.pc + s.meters.trust; s.act = act; L.checkpoint(s); costs.push(before - (s.meters.believed + s.meters.pc + s.meters.trust)); }
   assert.ok(costs[costs.length - 1] > 0 && costs[costs.length - 1] >= costs[1], `drift ${costs}`);
-  assert.equal(s.checkpoints.length, 4);
+  assert.equal(s.checkpoints.length, 4); for (const c of s.checkpoints) assert.deepEqual([c.evidence, c.committed, c.axes], [s.evidence.length, 0, L.AXIS_IDS?.length ?? c.axes]);   // what an act report may show without giving the answer away
   const c = L.createCampaignState('t', { pkg: 'b' }); c.act = 'act2';
   L.setAllocation(c, 'route', chipsOn('route', 'p2p-resp', 8)); L.commit(c, 'route', 'p2p-resp');
   assert.equal(L.checkpoint(c).drift, null, 'a committed route does not drift');

@@ -93,7 +93,7 @@ function createPlayer(app, cf, opts, finish) {
   /* ---------- Playing ---------- */
   function step(next) {
     const before = state; state = next; app.audio.stopSpeech(); score.release(); if (state === before) return;
-    if (state.phase === 'ended') { result = { ...E.resultOf(cf, state), seconds: Math.round(seconds) }; news = progress.record(result); opts.onProgress?.(E.compactRun(state)); } else { if (!embedded) progress.saveRun(state, { seconds }); opts.onProgress?.(E.compactRun(state)); }
+    if (state.phase === 'ended') { result = { ...E.resultOf(cf, state), seconds: Math.round(seconds) }; news = progress.record(result, { keepRun: embedded }); opts.onProgress?.(E.compactRun(state)); } else { if (!embedded) progress.saveRun(state, { seconds }); opts.onProgress?.(E.compactRun(state)); }
     if (state.phase === 'timeout') dissolve(timeoutCard); else if (state.phase === 'ended') dissolve(endingCard); else if (state.phase === 'feedback') render(false); else dissolve(() => { if (view !== 'play') setView('play'); render(false); });
   }
   function gauges() {

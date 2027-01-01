@@ -209,6 +209,7 @@ html[lang='ja-JP'] .wordmark-sub { letter-spacing: .13em; margin-right: -.13em; 
 .specs-order .spec:first-child { border-top: 0; }
 .wiz-actions { display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); }
 .wiz-actions .btn-ghost[hidden] + .btn { grid-column: 1 / -1; }
+.wiz-brief { display: none; }
 
 .doctrine-list { display: grid; grid-auto-rows: 1fr; gap: var(--s-3); min-height: 100%; }
 .doctrine-card { display: grid; grid-template-columns: 4rem minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: var(--s-4); padding: var(--s-4) var(--s-5) var(--s-4) var(--s-4); transition: border-color var(--t-fast), background var(--t-med); }
@@ -328,6 +329,10 @@ html:is([lang='zh-TW'], [lang='ja-JP']) .prose { line-height: 1.9; font-size: 1.
   .wiz-rail { display: contents; }
   .wiz-dossier { flex: none; }
   .wiz-actions { position: sticky; bottom: 0; z-index: 3; padding: var(--s-3) 0 0; background: linear-gradient(180deg, transparent, rgb(3 6 13 / .95) 35%); }
+  .page-wizard .page-body { scroll-padding-bottom: 10rem; }
+  .wiz-brief:not([hidden]) { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-4); min-height: 44px; text-align: left; color: var(--ink-1); background: rgb(7 12 23 / .96); border: 1px solid var(--line); border-radius: var(--r-2, 8px); }
+  .wiz-brief b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wiz-brief span { grid-column: 1; color: var(--ink-2); font-size: var(--fs-sm); } .wiz-brief em { grid-area: 1 / 2 / span 2; font-style: normal; color: var(--cyan); }
+  .wiz-dossier { scroll-margin-top: var(--s-3); outline: none; }
   .scenario-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 8.6rem; min-height: 0; gap: var(--s-2); }
   .card-title { font-size: var(--fs-md); }
   .command-fields { grid-template-columns: 1fr; }

@@ -124,3 +124,8 @@ const site = mkdtempSync(join(tmpdir(), 'ost-')); mkdirSync(join(site, 'assets/s
   const { shell, media } = listFiles(site); const names = [...Object.keys(shell), ...Object.keys(media)]; rmSync(site, { recursive: true });
   assert.deepEqual(names, ['assets/soundtrack/cover.jpg']);
 });
+
+test('an album ends where it ends, and a hidden page stops even a piece that is still loading', async () => {
+  const { r, el, run } = rig(); r.play('off-shift'); await run(3); assert.equal(r.info().phase, 'on'); el.on.ended(); await run(3); assert.equal(r.info().id, null, 'the last piece of one album is not followed by the first of another');
+  r.play('tin-roof'); r.setActive(false); assert.ok(el.paused); await run(30); assert.ok(el.paused); assert.equal(r.info().id, 'tin-roof'); r.setActive(true); await run(3); assert.equal(r.info().phase, 'on'); assert.ok(!el.paused);
+});

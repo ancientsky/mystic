@@ -81,6 +81,9 @@ export default {
   'ui.portrait': '將裝置轉為橫向，或改用較大的螢幕，就能看到完整的指揮畫面。',
 
   'ui.new.dossier': '任務檔案',
+  'ui.new.details': '看說明',
+  'ui.new.newDay': '換日了，每日挑戰已更新',
+  'ui.new.newDayHint': '現在是 {date}（UTC）的任務，請確認後再開始。',
   'ui.new.step.scenario': '病原體',
   'ui.new.step.doctrine': '指揮準則',
   'ui.new.step.command': '指揮設定',

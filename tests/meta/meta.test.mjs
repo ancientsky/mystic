@@ -4,7 +4,7 @@ import { RANK_XP, MAX_RANK, rankOf, rankProgress, xpForRun, perkSlots } from '..
 import { isOpen, newlyOpen, ladder, UNLOCK_RANK } from '../../src/meta/unlocks.js';
 import { emptyMeta, normalize, cleanRun, MAX_RUNS } from '../../src/meta/schema.js';
 import { ACHIEVEMENTS, evaluate, GLOBAL_ENDINGS } from '../../src/meta/achievements.js';
-import { challengeFor, dailyDateOf, isoOf, streaks, mergeDaily, oathKept, OATHS } from '../../src/meta/daily.js';
+import { challengeFor, dailyDateOf, isoOf, streaks, mergeDaily, oathKept, bordersUsed, OATHS } from '../../src/meta/daily.js';
 import { coachNotes } from '../../src/meta/coach.js';
 import { applyRun } from '../../src/meta/record.js';
 import { STEPS, advance } from '../../src/meta/tutorial.js';
@@ -69,3 +69,19 @@ test('tutorial steps wait for their moment and complete by doing', () => {
   for (const lang of ['zh-TW', 'en', 'ja']) { setLang(lang); for (const s of STEPS) for (const k of ['t', 'b']) assert.ok(hasKey(`meta.tut.${s.id}.${k}`), s.id); }
 });
 test('series helpers', () => { assert.equal(thin([1, 2, 3]).step, 1); const r = thin(Array.from({ length: 1000 }, () => 2)); assert.ok(r.data.length <= 260 && r.data.every((v) => v === 2)); assert.equal(weekMean({ d: [1, 2, 3], x: [3, 3, 3] }, 'x', 2), 3); assert.equal(weekMean({}, 'x', 2), null); });
+
+test('the best daily result keeps the mode it was played in', () => {
+  const day = '2027-03-02'; const meme = { score: 80, grade: 'A', meme: 1 }; const plain = { score: 70, grade: 'B' };
+  assert.equal(mergeDaily(mergeDaily({}, day, meme), day, plain)[day].meme, 1);
+  assert.equal(mergeDaily(mergeDaily({}, day, { ...plain, score: 80 }), day, { ...meme, score: 70 })[day].meme, undefined);
+  assert.equal(mergeDaily(mergeDaily({}, day, meme), day, { ...plain, score: 80 })[day].meme, 1, 'a tie keeps the first');
+  assert.equal(mergeDaily(mergeDaily({}, day, meme), day, { ...plain, score: 90 })[day].meme, undefined);
+});
+
+test('the border oath: lifting is not closing, and a long mission does not forget', () => {
+  const act = (x) => ({ stats: {}, timeline: [{ kind: 'action', ...x }] });
+  assert.equal(bordersUsed(act({ type: 'npi.recommend', npi: 'border', level: 0 })), false);
+  assert.equal(bordersUsed(act({ type: 'npi.recommend', npi: 'border', level: 2 })), true);
+  assert.equal(bordersUsed(act({ type: 'npi.posture', posture: 'lockdown' })), true);
+  assert.equal(bordersUsed({ stats: { borders: 1 }, timeline: [] }), true, 'the entry has left the timeline');
+});

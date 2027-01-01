@@ -22,7 +22,7 @@ export default {
       pick('calls', 'n.three', T('打三通電話：急診、消防、以及報案的鄰居', 'Make three calls: the emergency department, the fire service, and the neighbour who rang', '三本かける。救急外来、消防、そして通報した隣人'), { add: { trust: 15, proof: 2 }, cost: { time: 1 }, points: 5 }),
       pick('kit', 'n.three', T('準備採檢與防護裝備', 'Prepare swabs and protective equipment', '検体採取と防護具を準備する'), { cost: { time: 1 } }),
     ], { mood: 'tension' }),
-    'n.three': deduce('multi', T('到達前，哪三個問題最能分辨「不是傳染病」？（可複選）', 'Before arriving, which questions best separate "not an infection"? (Choose all that apply)', '到着前に、「感染症ではない」を見分けるのに最も効く問いは。（複数選択）'), [
+    'n.three': deduce('multi', T('到達前，哪三個問題最能分辨「不是傳染病」？（可複選）', 'Before arriving, which three questions best separate "not an infection" from an infection? (Choose all that apply)', '到着前に、「感染症ではない」を見分けるのに最も効く問いは。（複数選択）'), [
       ['indoor', '症狀是不是都在室內發生', 'Did the symptoms all begin indoors?', '症状はすべて屋内で始まったか'],
       ['better', '離開那個空間會不會好轉', 'Do people improve when they leave the space?', 'その場を離れると楽になるか'],
       ['fever', '有沒有人發燒', 'Does anyone have a fever?', '熱のある人はいるか'],
@@ -49,7 +49,7 @@ export default {
     ], { mood: 'calm', show: ['x.diff'] }),
     'n.where': deduce('single', T('同一棟樓逐戶量測時，應該優先去哪一種住戶？', 'When measuring the whole building, which households come first?', '建物を一戸ずつ測るとき、優先すべき住戸は。'), [
       ['top', '最高樓層', 'The top floor', '最上階'],
-      ['risk', '獨居長者、嬰幼兒、以及已外推加窗的住戶', 'People living alone, infants, and flats where the balcony has been enclosed', '独居の高齢者、乳幼児、そしてベランダを囲った住戸'],
+      ['risk', '獨居長者、嬰幼兒、以及已外推加窗的住戶', 'Older people living alone, infants and young children, and flats where the balcony has been enclosed', '独居の高齢者、乳幼児、そしてベランダを囲った住戸'],
       ['order', '依門牌順序', 'In the order of the house numbers', '番地の順番'],
     ], 'risk', T('一氧化碳不會依門牌順序走，它跟著結構與使用習慣走。獨居者的另一個風險是：沒有人會在他睡著之後叫他。', 'Carbon monoxide does not follow house numbers; it follows structure and habit. The other risk for someone living alone is that no one will wake them once they fall asleep.', '一酸化炭素は番地の順には動かず、構造と使い方に従います。独居のもう一つの危険は、眠ってしまったあと、起こしてくれる人がいないことです。'), 'n.family'),
     'n.why': deduce('single', T('一氧化碳中毒最常見的結構原因是什麼？', 'What is the commonest structural cause of carbon monoxide poisoning?', '一酸化炭素中毒の、最も多い構造的な原因は。'), [
@@ -65,7 +65,7 @@ export default {
       pick('skip', 'n.block', T('不回答，繼續工作', 'Do not answer, and get on with the work', '答えず、作業を続ける'), { add: { trust: -15 }, cost: { time: 1 } }),
     ], { mood: 'elegy' }),
     'n.block': scene(T('整棟十二戶，量到第七戶時，又有一戶超標，裡面是一對夫妻和一個三歲的孩子，他們說「只是最近比較累」。\n\n里長來了，問：「要不要廣播？會不會嚇到人？」他手上有全里的鑰匙圈，也有一本住戶名冊，名冊上有二十一位獨居長者。',
-      'Of the twelve flats, the seventh also reads high. Inside are a couple and a three-year-old, who say they have "just been tired lately."\n\nThe borough warden arrives. "Should we announce it? Will it frighten people?" He has a ring of keys for the whole borough, and a register. On the register are twenty-one people who live alone.',
+      'Of the twelve flats, the seventh also reads high. Inside are a couple and a three-year-old, who say they have "just been tired lately."\n\nThe borough warden arrives. "Should we announce it? Will it frighten people?" He has a ring of keys for the whole borough, and a register. On the register are twenty-one older people who live alone.',
       '十二戸を測っていくと、七戸目も基準を超えました。中にいたのは夫婦と三歳の子で、「このところ疲れているだけ」と言います。\n\n里長が来ました。「放送しますか。かえって不安になりませんか」。手には里じゅうの鍵束と、住民名簿。名簿には、一人暮らしの高齢者が二十一人います。'), [
       pick('twentyone', 'n.message', T('今晚就把那二十一戶看完', 'Visit all twenty-one tonight', '今夜じゅうに、その二十一戸を回る'), { requires: [gte('proof', 6)], add: { trust: 20, proof: 1 }, cost: { time: 3 }, points: 5 }),
       pick('broadcast', 'n.message', T('廣播並發簡訊，請民眾自己檢查', 'Broadcast and send messages asking people to check for themselves', '放送と一斉送信で、各自の確認を呼びかける'), { add: { trust: 10 }, cost: { time: 1 }, points: 3 }),

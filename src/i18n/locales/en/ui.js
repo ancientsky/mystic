@@ -81,6 +81,9 @@ export default {
   'ui.portrait': 'Turn your device sideways, or use a larger screen, for the full command view.',
 
   'ui.new.dossier': 'Mission dossier',
+  'ui.new.details': 'Details',
+  'ui.new.newDay': 'A new day: the daily challenge has changed',
+  'ui.new.newDayHint': 'This is now the operation for {date} (UTC). Check it before you begin.',
   'ui.new.step.scenario': 'Pathogen',
   'ui.new.step.doctrine': 'Doctrine',
   'ui.new.step.command': 'Command',

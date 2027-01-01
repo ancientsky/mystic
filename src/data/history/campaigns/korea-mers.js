@@ -128,9 +128,9 @@ export const MERS_KOREA_2015 = {
       locked(opt('crowd', T('請畫地圖的那群人一起校對，他們找錯字的速度比公文快', 'Ask the people who drew the map to proofread. They find errors faster than any memo', '地図を描いた人たちに校正を頼む。間違いを見つけるのは公文書より速い'), { credibility: +2, trust: +3, 'flag:mers.late': 20, 'flag:mers.open': 2 }), { flag: 'mers.map' }),
       opt('publish', T('準時公布，錯了再改', 'Publish on time and correct it later', '予定どおり公表し、誤りはあとで直す'), { detection: +1, credibility: -2, confusion: +1, 'flag:mers.late': 5 })] }),
     beat('b.schools', day(20), T('兩千所沒有鐘聲的學校', 'Two Thousand Schools Without a Bell', 'チャイムの鳴らない二千校'), T(
-      '停課的學校超過兩千所。你的疫調表上，沒有一條感染鏈經過教室。\n\n校長們不是不懂，他們是接了太多電話。家長問的是同一句話：萬一呢？',
-      'More than two thousand schools are closed. On your charts not one chain of infection runs through a classroom.\n\nIt is not that the principals do not understand. They have answered too many phone calls, and every parent asks the same thing: but what if?',
-      '休校は二千校を超えました。あなたの調査票では、教室を通った感染の連鎖は一つもありません。\n\n校長たちは分かっていないのではありません。電話を受けすぎたのです。保護者の問いはどれも同じです。もしものことがあったら。'), { choices: [
+      '停課的學校超過兩千所，而且還在增加。你的疫調表上，至今沒有一條感染鏈經過教室。\n\n校長們不是不懂，他們是接了太多電話。家長問的是同一句話：萬一呢？',
+      'More than two thousand schools are closed, and the number is still rising. So far, on your charts, not one chain of infection runs through a classroom.\n\nIt is not that the principals do not understand. They have answered too many phone calls, and every parent asks the same thing: but what if?',
+      '休校は二千校を超え、なお増えています。あなたの調査票では、これまでのところ、教室を通った感染の連鎖は一つもありません。\n\n校長たちは分かっていないのではありません。電話を受けすぎたのです。保護者の問いはどれも同じです。もしものことがあったら。'), { choices: [
       opt('reopen', T('拿出感染鏈的圖，請學校復課，並派人到校門口回答問題', 'Show the transmission charts, ask schools to reopen, and post someone at the gate to answer questions', '感染の連鎖図を示して再開を求め、校門に質問に答える人を置く'), { trust: +2, economy: +1, cost: 'low', 'flag:mers.open': 1, 'flag:mers.city': -1 }),
       opt('local', T('尊重各校決定，提供判斷標準', 'Leave it to each school and give them criteria', '各校の判断に委ね、目安だけを示す'), { trust: +1 }),
       opt('close', T('乾脆全國停課一週，大家安心', 'Close every school for a week, so that everyone can relax', 'いっそ全国で一週間休校にし、安心してもらう'), { economy: -2, socialCost: +2, panic: +1, 'flag:mers.city': 2 })] }),

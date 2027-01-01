@@ -104,6 +104,7 @@ with the live score, streamed through one `<audio>` element into the music volum
   `playMelody` and the stingers `badnews`, `loss`, `reveal` bring the orchestra back at once. Other stingers are dropped while a piece is on.
 - A piece outlasts a change of mood by 25 s, so a day of tension does not cut it. A decision pauses it (24 s at most).
 - If the file fails or the browser refuses to start it, the live score goes on.
+- Played by hand, a piece is followed by the next one of the same album; after the last one the orchestra comes back. A hidden page stops a piece even while it is loading.
 
 Page: `src/ui/screens/soundtrack.js`; words: `src/ui/soundtrack/strings.js`. The MP3s are not precached; the two ZIPs are made by the workflow.
 How the pieces were made: `dev/soundtrack-build/README.md`.

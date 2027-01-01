@@ -21,7 +21,11 @@ class Stopped extends Error {}
 let running = null;
 export const isDemo = () => !!running;
 /** startDemo(app, { program, pace, loop, seed }) → demo { stop(), pause(), resume(), done } */
-export function startDemo(app, opts = {}) { running?.stop(); running = createDemo(app, opts); return running; }
+export function startDemo(app, opts = {}) {
+  // One at a time: the holds of a second demo must not be laid over those of a first that is still leaving.
+  if (running) return running.stop().then(() => startDemo(app, opts));
+  running = createDemo(app, opts); return running;
+}
 
 function createDemo(app, { program: first = 'global', pace: paceId = 'full', loop = false, seed = null }) {
   registerDemoStrings();
@@ -206,7 +210,8 @@ function createDemo(app, { program: first = 'global', pace: paceId = 'full', loo
 
   async function mission(p, n) {
     program = p; memo = createMemo(); casesTaken = 0; caseNow = null; say('demo.now.start');
-    const session = await app.startGame({ config: configOf(p, seed ? `${seed}-${n}` : `demo-${Date.now().toString(36)}`) });
+    starting = app.startGame({ config: configOf(p, seed ? `${seed}-${n}` : `demo-${Date.now().toString(36)}`) });
+    let session; try { session = await starting; } finally { starting = null; }
     if (!session) throw new Error('the mission did not start');
     // over when the title is back; a mission in two parts (境外起源) changes sessions on the way
     for (let idle = 0; idle < 8;) { if (app.session || document.documentElement.dataset.cine === 'on' || app.ui.router.current() !== 'title') { idle = 0; unstick(); await step(); } else { idle++; await wait(0.25); } }
@@ -223,7 +228,7 @@ function createDemo(app, { program: first = 'global', pace: paceId = 'full', loo
       end(); app.ui.toasts.show({ tone: 'success', title: T('demo.over'), message: T('demo.over.note') });
     } catch (e) {
       if (e instanceof Stopped) return;
-      console.error('[demo]', e); end(); app.ui.toasts.show({ tone: 'warning', title: T('demo.failed') }); if (app.session) app.quitToTitle();
+      console.error('[demo]', e); await leave(); app.ui.toasts.show({ tone: 'warning', title: T('demo.failed') });
     }
   }
   /** Put everything back. The title is drawn again so that it shows the real career and the real saves. */
@@ -233,9 +238,16 @@ function createDemo(app, { program: first = 'global', pace: paceId = 'full', loo
     for (const f of release) f(); if (running === demo) running = null;
     app.bus.emit('ui:resize', { w: innerWidth, h: innerHeight }); if (!app.session && app.ui.router.current() === 'title') app.ui.router.reset('title');
   }
-  /** Leave at once. The session is closed first: its last autosave still belongs to the demo. */
-  async function stop() {
-    if (over || demo.leaving) return; demo.leaving = true; bar.busy();
+  /**
+   * The one way out while a mission may be open, whether somebody pressed Stop or something broke. The session is closed
+   * first: its last autosave still belongs to the demo. Only then are the real career and the real saves let go.
+   */
+  let leaving = null; let starting = null;
+  const leave = () => (leaving ??= close());
+  async function stop() { if (!over) await leave(); }
+  async function close() {
+    bar.busy();
+    await starting?.catch?.(() => {});   // a mission still being set up would otherwise open after the saves are let go
     app.cine?.skip?.(); $('[data-campaign="beat-skip"]')?.click();
     for (const m of $$('.modal-backdrop')) m.inert = true;
     try { await app.quitToTitle(); } finally { for (const m of $$('.modal-backdrop, .cf, .debrief, .rv-layer')) m.remove(); end(); }

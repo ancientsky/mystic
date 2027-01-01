@@ -117,11 +117,12 @@ export function createStage(app, { onSkip, onNext, skippable = true } = {}) {
       const canvas = h('canvas', { class: 'cine-insert-canvas', 'aria-hidden': 'true' });
       const node = h('figure', { class: ['cine-insert', `at-${place}`, `cine-insert-${size}`] }, caption && h('figcaption', { class: 'cine-kicker' }, caption), canvas,
         legend && h('div', { class: 'cine-legend' }, legend.map((x) => h('span', null, h('i', { class: ['cine-key', `cine-key-${x.color}`, x.dash && 'is-dash'] }), x.label))));
-      let g; let w = 0; let hh = 0; let frozen = false;
+      let g; let w = 0; let hh = 0; let dpr = 0; let frozen = false;
       add(`insert-${place}`, node, { tick(t) {
-        if (frozen) return;
-        if (!g || canvas.clientWidth !== w) { w = canvas.clientWidth; hh = canvas.clientHeight; const dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.max(1, w * dpr); canvas.height = Math.max(1, hh * dpr); g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
-        g.clearRect(0, 0, w, hh); draw(g, w, hh, reduced() ? data.still ?? 30 : t, data, pal); if (reduced() && w && !data.project) frozen = true;
+        const d = Math.min(2, devicePixelRatio || 1); const fresh = !g || canvas.clientWidth !== w || canvas.clientHeight !== hh || d !== dpr;
+        if (frozen && !fresh && reduced()) return;   // a still picture is drawn again only when its frame changes
+        if (fresh) { w = canvas.clientWidth; hh = canvas.clientHeight; dpr = d; canvas.width = Math.max(1, w * dpr); canvas.height = Math.max(1, hh * dpr); g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+        g.clearRect(0, 0, w, hh); draw(g, w, hh, reduced() ? data.still ?? 30 : t, data, pal); frozen = reduced() && !!w && !data.project;
       } });
     },
     /** Known / unknown dossier: rows of { label, value | null } — null renders as a redaction bar. */
