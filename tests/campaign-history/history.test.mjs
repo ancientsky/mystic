@@ -100,3 +100,18 @@ for (const id of PLAYABLE) {
     assert.doesNotThrow(() => JSON.stringify(plugin.serialize()));
   });
 }
+
+for (const id of PLAYABLE) {
+  test(`history: ${id} puts every chapter's decision on its date, however long the pacing breather holds the rest back`, async () => {
+    const { base, world: natWorld } = await worlds(); const built = await buildHistoryContent(id); const C = built.campaign;
+    const world = C.sim.home === 'KOR' ? await koreaWorld() : C.sim.mode === 'national' ? natWorld : base;
+    const st = sim.createGame(world, { seed: 'dates', ...built.config }); const bot = C.sim.mode === 'national' ? nationalBot() : globalBot(); const asked = {};
+    while (!st.ended && st.day < built.span) {
+      sim.pace.hold(st, 14); bot.act(st, world); sim.step(st, world); sim.drainOutbox(st);
+      for (const p of [...st.pendingDecisions]) { asked[p.eventId] ??= st.day; sim.resolveDecision(st, world, p.id, sim.getView(st, world).pendingDecisions.find((x) => x.id === p.id).choices.find((c) => c.available).id); }
+    }
+    let n = 0;
+    for (const b of C.beats.filter((x) => x.trigger.day >= 0 && x.choices && x.trigger.day + 2 <= st.day)) { const d = asked[`${built.slug}.${b.id.replace(/^b\./, '')}`]; assert.ok(d >= b.trigger.day && d <= b.trigger.day + 2, `${b.id}: due day ${b.trigger.day}, asked day ${d}`); n++; }
+    assert.ok(n >= 4, `${n} chapters checked`);
+  });
+}

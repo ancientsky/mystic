@@ -13,7 +13,7 @@ import { T, beat, opt, day } from './_dsl.js';
 const locked = (o, requires) => ({ ...o, requires });
 
 export const MERS_KOREA_2015 = {
-  id: 'camp.merskorea2015', mode: 'national', longForm: true,          // up to 20 chapters; each keeps its date (EventDef.onTime)
+  id: 'camp.merskorea2015', mode: 'national', longForm: true,          // up to 20 chapters
   pace: { secondsPerDay: 5 },                                               // 83 days: a chapter every few days, so a day lasts longer than the usual 1.5 s
   era: { year: 2015, label: T('高度發展的醫療體系', 'A highly developed health system', '高度に発達した医療体制') },
   title: T('2015：急診室的五十八小時', '2015: Fifty-eight Hours in the Emergency Room', '2015年：救急外来の五十八時間'),

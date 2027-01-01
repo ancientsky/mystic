@@ -8,12 +8,13 @@ import * as sim from '../../src/sim/index.js';
 import { readFileSync } from 'node:fs';
 import { sensibleBot } from '../sim/bot.mjs';
 import { worlds, nationalBot, globalBot } from '../campaign-tw/harness.mjs';
+import { koreaWorld } from '../sim/koreaworld.mjs';
 import { runMeter } from './meter.mjs';
 import { meterHosted, meterSession } from './story-meter.mjs';
 import { GLOBAL_EVENTS } from '../../src/data/events/index.js';
 
 export const MODES = ['global', 'taiwan', 'unknown', 'phantom', 'history', 'abroad1', 'abroad2'];
-export const HISTORY = ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021'];
+export const HISTORY = ['camp.flu1918', 'camp.flu1957', 'camp.h1n12009', 'camp.tw.sars2003', 'camp.tw.dengue.2015', 'camp.tw.covid.2021', 'camp.merskorea2015'];
 const geo = JSON.parse(readFileSync(new URL('../../assets/geo/taiwan.json', import.meta.url), 'utf8'));
 const still = { pick: (open) => open.at(-1) };          // gives no orders, answers what is put to it with the last option
 const handed = new Map();                               // seed → the hand-over of its phase 1, for phase 2
@@ -30,8 +31,8 @@ export async function play(id, { seed = 1, mode = 'standard', reader = 'steady',
   }
   if (id === 'history') {
     const { buildHistoryContent, loadCaseFile } = await import('../../src/campaign/history/catalog.js'); const { createHistoryPlugin } = await import('../../src/campaign/history/plugin.js');
-    const which = HISTORY[seed % HISTORY.length]; const nat = /^camp\.tw\./.test(which); const built = await buildHistoryContent(which);
-    return meterSession(createHistoryPlugin({ built, seed: `h${seed}`, world: nat ? tw : null, loadCase: loadCaseFile }), nat ? tw : base, { ...o, bot: idle ? still : nat ? nationalBot() : globalBot() });
+    const which = HISTORY[seed % HISTORY.length]; const kr = which === 'camp.merskorea2015'; const nat = kr || /^camp\.tw\./.test(which); const nw = kr ? await koreaWorld() : tw; const built = await buildHistoryContent(which);
+    return meterSession(createHistoryPlugin({ built, seed: `h${seed}`, world: nat ? nw : null, loadCase: loadCaseFile }), nat ? nw : base, { ...o, bot: idle ? still : nat ? nationalBot() : globalBot() });
   }
   const E = await import('../../src/campaign/abroad/engine.js'); const P = await import('../../src/campaign/abroad/plugin.js'); const { composeTaiwan } = await import('../../src/campaign/taiwan/world.js');
   const { loadAll } = await import('../../src/data/abroad/index.js'); const { POLICY } = await import('../campaign-abroad/policies.mjs');

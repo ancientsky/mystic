@@ -98,13 +98,14 @@ export async function meterSession(plugin, world, { kind, seed = 1, mode, reader
   q.beat = (b) => { meter.scene('beat'); return beat0(b); }; q.titleCard = (c) => { meter.scene('title'); return title0(c); };
   q.card = (c) => { meter.screen('card'); return card0(c); }; q.caseFile = (def, o) => { meter.screen('case'); return case0(def, o); };
   const onDay = plugin.onDay; plugin.onDay = function day(c, events) { meter.events(events); return onDay.call(this, c, events); };
+  let perDay; s.ctx.clock.setSecondsPerDay = (x) => { perDay = x; };      // a campaign may set its own pace (ctx.clock)
   let lastAct = -99;
   const player = {
     act(st, w) { const a0 = st.stats.actions; bot?.act?.(st, w); if (st.stats.actions > a0 && meter.at() - lastAct >= ACT_EVERY) { lastAct = meter.at(); meter.action(); } },
     pick(open, v) { meter.screen('decision', v); return bot?.pick ? bot.pick(open, v) : open[0]; },
   };
   await s.start();
-  for (let i = 0; i < days && !s.finished && meter.at() < minutes * 60; i++) { meter.day(); if (!(await s.step(player))) break; }
+  for (let i = 0; i < days && !s.finished && meter.at() < minutes * 60; i++) { meter.day({ secondsPerDay: perDay }); if (!(await s.step(player))) break; }
   if (s.log.error) throw s.log.error;
   return { ...meter.stats(), finished: s.finished, days: s.state.day };
 }

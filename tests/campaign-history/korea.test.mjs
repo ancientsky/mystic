@@ -40,12 +40,6 @@ test('korea: the phone call needs the wide contact list; each beat keeps a free,
   for (const e of built.content.extraEvents) if (e.id.startsWith(`${built.slug}.`)) assert.ok(e.choices.some((c) => !c.requires && !c.cost), e.id);
 });
 
-test('korea: a chapter keeps its date while the pacing breather holds everything else back', () => {
-  const st = sim.createGame(world, { seed: 'hold', ...built.config }); const day = {};
-  for (let i = 0; i < 12; i++) { sim.pace.hold(st, 10); sim.step(st, world); for (const p of [...st.pendingDecisions]) { day[p.eventId] = st.day; sim.resolveDecision(st, world, p.id, sim.getView(st, world).pendingDecisions.find((x) => x.id === p.id).choices.find((c) => c.available).id); } }
-  for (const b of C.beats.filter((x) => x.trigger.day < 10)) { const d = day[`${built.slug}.${b.id.slice(2)}`]; assert.ok(d >= b.trigger.day && d <= b.trigger.day + 2, `${b.id}: day ${d}`); }
-});
-
 test('korea: every named ending can be reached by real choices, and any run gets one or the plain verdict', () => {
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; const seen = {}; let none = 0; const N = 6000;
   for (let i = 0; i < N; i++) {

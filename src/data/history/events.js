@@ -220,7 +220,7 @@ export function buildCampaignEvents(camp) {
     const free = choices.find((o) => !(o.effects || {}).cost && !o.requires) || choices[choices.length - 1];
     const def = {
       id: `${short(camp.id)}.${b.id.replace(/^b\./, '')}`.toLowerCase().slice(0, 64),
-      titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true, ...(camp.longForm ? { onTime: true } : {}),
+      titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true, onTime: true,
       modes: [camp.mode === 'national' ? 'national' : 'global'],
       choices: choices.map((o) => {
         const labelKey = `${key}.${o.id}`;
