@@ -4,6 +4,7 @@ import { T, beat, opt, day, when } from './_dsl.js';
 
 export const TW_SARS_2003 = {
   id: 'camp.tw.sars2003', mode: 'national', nation: 'TWN', era: { year: 2003, label: T('和平醫院封院前後', 'Around the sealing of Heping Hospital', '和平病院封鎖の前後') },
+  pace: { secondsPerDay: 2.5 },                                             // chapters only days apart: each decision keeps its date without the next one queueing behind it
   title: T('2003：那一年的三月到七月', '2003: From March to July That Year', '2003年：あの年の三月から七月'),
   subtitle: T('台灣 SARS 疫情', 'SARS in Taiwan', '台湾のSARS流行'),
   briefing: T(

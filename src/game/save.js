@@ -123,13 +123,15 @@ export function cleanCampaign(c) {
  * - onDay(day): saves when `interval` days have passed since the last save.
  * - flush(reason): saves immediately when something changed since the last save (pause, tab hidden, unload).
  * - touch(): marks the state dirty (player action without a day passing).
+ * `report({ ok, failures, lastDay, lastAt })` is called when saving starts to fail, when it gives up, and when it works again.
  */
-export function createAutosaver({ interval, save, startDay = 0 }) {
-  let lastDay = startDay; let dirty = false; let failures = 0;
+export function createAutosaver({ interval, save, startDay = 0, report = () => {}, now = () => Date.now() }) {
+  let lastDay = startDay; let dirty = false; let failures = 0; let goodDay = null; let goodAt = null;
+  const good = (day) => { const was = failures; failures = 0; if (day !== undefined) goodDay = day; goodAt = now(); if (was) report({ ok: true, failures: 0, lastDay: goodDay, lastAt: goodAt }); };
   const run = (reason, day) => {
     let ok = false;
     try { ok = save(reason) !== false; } catch { ok = false; }
-    if (ok) { dirty = false; failures = 0; if (day !== undefined) lastDay = day; } else failures++;
+    if (ok) { dirty = false; if (day !== undefined) lastDay = day; good(day); } else { failures++; if (failures === 1 || failures === 3) report({ ok: false, failures, lastDay: goodDay, lastAt: goodAt }); }
     return ok;
   };
   return {
@@ -142,7 +144,9 @@ export function createAutosaver({ interval, save, startDay = 0 }) {
     touch() { dirty = true; },
     flush(reason = 'flush', day) { return dirty && (Number(interval()) || 0) > 0 ? run(reason, day) : false; },
     /** A manual save also counts as the latest checkpoint. */
-    markSaved(day) { dirty = false; if (day !== undefined) lastDay = day; },
+    markSaved(day) { dirty = false; if (day !== undefined) lastDay = day; good(day); },
+    /** Try now, whatever the interval and however often it has failed. */
+    retry(day) { return run('retry', day); },
     isDirty: () => dirty, lastDay: () => lastDay,
   };
 }

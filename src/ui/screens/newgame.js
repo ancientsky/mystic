@@ -27,7 +27,7 @@ const artKind = (s) => artKindFor(`${s.id} ${(s.tags ?? []).join(' ')}`.replace(
 
 export function NewGameScreen(app) {
   const { scenarios, doctrines, difficulties } = app.catalogs;
-  const daily = dailyChallenge(app.catalogs);
+  let daily = dailyChallenge(app.catalogs);
   const unlocked = (id) => app.isUnlocked(id, 'scenario');
   const sel = {
     scenario: scenarios.find((s) => unlocked(s.id)) ?? scenarios[0],
@@ -43,7 +43,9 @@ export function NewGameScreen(app) {
   const stepper = h('ol', { class: 'stepper' });
   const nextBtn = Button({ label: T('ui.new.next'), variant: 'primary', size: 'lg', block: true, iconEnd: 'arrowRight', onClick: () => (step < 2 ? setStep(step + 1) : launch()) });
   const prevBtn = Button({ label: T('ui.new.prev'), variant: 'ghost', onClick: () => setStep(step - 1), sound: 'ui.close' });
-  const rail = h('div', { class: 'wiz-rail' }, dossier, h('div', { class: 'wiz-actions' }, prevBtn, nextBtn));
+  // On a phone the dossier is below fourteen cards: what was chosen is summed up beside the button, with a way down to the rest.
+  const brief = h('button', { type: 'button', class: 'wiz-brief', on: { click: () => { uiSound('ui.click'); dossier.scrollIntoView({ block: 'start', behavior: app.settings.isReducedMotion() ? 'auto' : 'smooth' }); dossier.tabIndex = -1; dossier.focus({ preventScroll: true }); } } });
+  const rail = h('div', { class: 'wiz-rail' }, dossier, h('div', { class: 'wiz-actions' }, brief, prevBtn, nextBtn));
   const page = Page({ app, title: T('ui.menu.new'), class: 'page-wizard', extra: stepper, onBack: () => (step ? setStep(step - 1) : app.ui.router.back()) }, stage, rail);
 
   /** Radio-style card. */
@@ -60,7 +62,7 @@ export function NewGameScreen(app) {
         artCanvas(artKind(s), 'card-art'), h('span', { class: 'card-shade' }), locked && h('span', { class: 'card-lock' }, icon('lock', { label: T('ui.new.locked') })),
         h('span', { class: 'card-text' }, h('span', { class: 'card-title' }, nameOf('sc', s)), Stars(s.difficulty ?? 3)));
     }));
-    stepScope.add(arrowNav(group, '.card', { keys: 'both' }));
+    stepScope.add(arrowNav(group, '.card', { keys: 'both', select: true }));
     return group;
   }
   const bonusTexts = (d) => {
@@ -77,13 +79,13 @@ export function NewGameScreen(app) {
         h('span', { class: 'doctrine-text' }, h('span', { class: 'card-title' }, nameOf('doc', d)), h('span', { class: 'card-desc' }, descOf('doc', d))),
         bonuses.length ? h('span', { class: 'doctrine-bonus' }, bonuses.map((b) => h('span', null, b))) : null);
     }));
-    stepScope.add(arrowNav(group, '.card', { keys: 'both' }));
+    stepScope.add(arrowNav(group, '.card', { keys: 'both', select: true }));
     return group;
   }
   function commandStep() {
     const group = h('div', { class: 'difficulty-grid', role: 'radiogroup', 'aria-label': T('ui.new.difficulty') }, difficulties.map((d, i) => card({ cls: 'difficulty-card panel', selected: d === sel.difficulty, onPick: (el) => { if (sel.daily && d.id !== daily.difficulty) { sel.daily = false; dailyToggle.set(false); syncSeed(); } sel.difficulty = d; markSelected(group, el); drawDossier(); } },
       h('span', { class: 'difficulty-rank', 'aria-hidden': 'true' }, Array.from({ length: i + 1 }, () => h('i'))), h('span', { class: 'card-title' }, nameOf('diff', d)), h('span', { class: 'card-desc' }, descOf('diff', d)))));
-    stepScope.add(arrowNav(group, '.card', { keys: 'both' }));
+    stepScope.add(arrowNav(group, '.card', { keys: 'both', select: true }));
     const name = TextField({ label: T('ui.new.commander'), value: sel.commander, maxLength: MAX_NAME, placeholder: T('ui.new.commanderPh'), sanitize: cleanName, onInput: (v) => { sel.commander = v; drawDossier(); }, attrs: { name: 'commander' } });
     const seed = TextField({ label: T('ui.new.seed'), value: sel.seed, maxLength: 32, placeholder: T('ui.new.seedPh'), hint: T('ui.new.seedHint'), sanitize: cleanSeed, onInput: (v) => { sel.typed = !!v; sel.seed = v; drawDossier(); }, attrs: { name: 'seed' } });
     const dice = IconButton({ icon: 'dice', label: T('ui.new.seedRoll'), onClick: () => { sel.typed = false; sel.seed = randomSeed(); seed.set(sel.seed); drawDossier(); } });
@@ -117,6 +119,8 @@ export function NewGameScreen(app) {
         step === 0 && s.strategyKey && hasKey(s.strategyKey) ? h('div', { class: 'dossier-note' }, h('h3', null, T('ui.new.strategy')), h('p', null, T(s.strategyKey))) : null,
         step > 0 ? h('dl', { class: 'specs specs-order' }, spec(T('ui.new.step.doctrine'), nameOf('doc', sel.doctrine)),
           step > 1 ? [spec(T('ui.new.difficulty'), nameOf('diff', sel.difficulty)), spec(T('ui.new.commander'), sel.commander || T('ui.new.commanderPh')), spec(T('ui.new.seed'), sel.daily ? daily.seed : sel.seed || T('ui.new.seedPh'))] : null) : null)]);
+    brief.hidden = step !== 0;
+    brief.replaceChildren(h('b', null, nameOf('sc', s)), h('span', null, T(() => (hidden ? t('ui.new.unknown') : [`${t('ui.new.r0')} ${fmtNum(s.r0Range[0], 1)}–${fmtNum(s.r0Range[1], 1)}`, `${t('ui.new.ifr')} ${fmtPct(s.ifr, 2)}`].join(' · ')))), h('em', null, T('ui.new.details')));
     if (swap) animate(dossier.querySelector('.dossier-hero'), [{ opacity: 0.25 }, { opacity: 1 }], { duration: 300 });
   }
 
@@ -129,9 +133,18 @@ export function NewGameScreen(app) {
     prevBtn.el.hidden = n === 0; nextBtn.setLabel(T(n === 2 ? 'ui.new.launch' : 'ui.new.next')); drawDossier();
     (content.querySelector('.card[aria-checked="true"]') ?? page.el.querySelector('h1')).focus({ preventScroll: true });
   }
+  /** Midnight UTC has passed: today's challenge is another one. True when the player had the old one chosen and has to look again. */
+  function newDay() {
+    const next = dailyChallenge(app.catalogs); if (next.day === daily.day) return false;
+    daily = next; const chosen = sel.daily;
+    if (chosen) { sel.scenario = scenarios.find((s) => s.id === daily.scenarioId); sel.difficulty = difficulties.find((d) => d.id === daily.difficulty); app.ui.toasts.show({ tone: 'info', icon: 'calendar', title: T('ui.new.newDay'), message: T('ui.new.newDayHint', { date: daily.day }) }); }
+    if (chosen || step === 2) setStep(step);
+    return chosen;
+  }
+  const dayTimer = setInterval(() => { if (!launching) newDay(); }, 20000);
   let launching = false;
   async function launch() {
-    if (launching) return; launching = true; nextBtn.setDisabled(true);
+    if (launching || newDay()) return; launching = true; nextBtn.setDisabled(true);
     sel.commander = cleanName(sel.commander);
     try { app.profile.update({ commander: sel.commander }); } catch { /* a full profile must not block play */ }
     const config = { seed: sel.daily ? daily.seed : sel.seed || randomSeed(), seedTyped: !!sel.typed && !!sel.seed, scenarioId: sel.scenario.id, doctrine: sel.doctrine.id, difficulty: sel.difficulty.id, commander: sel.commander, daily: sel.daily };
@@ -139,5 +152,5 @@ export function NewGameScreen(app) {
     launching = false; nextBtn.setDisabled(false);
   }
   setStep(0);
-  return { el: page.el, onEnter: () => stage.querySelector('.card[aria-checked="true"]')?.focus({ preventScroll: true }), destroy() { stepScope.destroy(); } };
+  return { el: page.el, onEnter: () => stage.querySelector('.card[aria-checked="true"]')?.focus({ preventScroll: true }), destroy() { clearInterval(dayTimer); stepScope.destroy(); } };
 }

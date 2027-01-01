@@ -85,6 +85,15 @@ test('autosave fires every N days, on flush only when dirty, and gives up after 
   assert.equal(n, 3, 'stops hammering storage after three failures');
 });
 
+test('autosave says when it fails, when it gives up and when it works again', () => {
+  let broken = false; const heard = []; const a = createAutosaver({ interval: () => 7, now: () => 1000, save: () => { if (broken) throw new Error('quota'); }, report: (r) => heard.push(r) });
+  for (let d = 1; d <= 14; d++) a.onDay(d); assert.deepEqual(heard, [], 'silence while it works');
+  broken = true; for (let d = 15; d <= 60; d++) a.onDay(d);
+  assert.deepEqual(heard, [{ ok: false, failures: 1, lastDay: 14, lastAt: 1000 }, { ok: false, failures: 3, lastDay: 14, lastAt: 1000 }]);
+  assert.equal(a.retry(60), false); broken = false; assert.equal(a.retry(60), true); assert.equal(heard.at(-1).ok, true); assert.equal(heard.at(-1).lastDay, 60);
+  const calls = heard.length; a.onDay(66); assert.equal(a.onDay(67), true, 'the interval runs again'); assert.equal(heard.length, calls);
+});
+
 test('log is bounded, filterable, serialisable and survives a round trip', () => {
   const log = createLog(); const heard = []; log.onAdd((e) => heard.push(e));
   for (let i = 0; i < LOG_MAX + 50; i++) log.add({ type: i % 5 === 0 ? 'alert' : 'news', key: 'sim.news.first_case', day: i, sev: 'info', ci: 1, params: { n: i } });

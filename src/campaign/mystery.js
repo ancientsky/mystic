@@ -9,6 +9,8 @@ import { srcLabel, actRoman, seenList, rememberSeen, STORY_FILTER, toneMeter } f
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const ACT_KEY = (a) => (typeof a === 'number' ? `act${a}` : a === 'prologue' ? 'act1' : a);
+/** What a checkpoint may say before the reveal: how far the work has come, never whether it is right. The score itself would give the answer away. */
+const progressOf = (e) => ({ n: e.evidence, c: e.committed, a: e.axes });
 const actDef = (id) => P.ACTS.find((a) => a.id === id);
 
 export async function createMysteryCampaign(app, { seed, options = {}, state } = {}) {
@@ -60,7 +62,7 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
     reports() {
       return story().reports().map((r) => {
         const a = actDef(r.act); const e = r.entry || {};
-        const lines = [{ tone: e.points >= 40 ? 'good' : e.points < 10 ? 'bad' : '', text: t('campaign.report.calibration', { n: e.points ?? 0 }) }];
+        const lines = Number.isFinite(e.evidence) ? [{ text: t('campaign.report.progress', progressOf(e)) }] : [];
         if (e.drift?.cred) lines.push({ tone: 'bad', text: t('campaign.report.drift', { n: Math.abs(e.drift.cred) }) });
         lines.push({ text: t('campaign.report.sealed') });
         return { title: t('campaign.report.title', { act: a ? locNow(a.name) : '' }), sub: a ? t('campaign.dayN', { n: a.days[1] }) : '', lines };
@@ -130,7 +132,7 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
         const a = actDef(c.act); const e = c.entry || {}; const name = a ? locNow(a.name) : '';
         ctx.hud.log({ key: 'campaign.log.checkpoint', params: { act: name }, sev: 'info', type: 'news' });
         ctx.queue.card({ kicker: loc('campaign.report.kicker'), title: loc(() => t('campaign.report.title', { act: a ? locNow(a.name) : '' })), skin: 'report', size: 'sm',
-          body: [loc('campaign.report.calibration', { n: e.points ?? 0 }), e.drift?.cred ? loc('campaign.report.drift', { n: Math.abs(e.drift.cred) }) : null, loc('campaign.report.sealed')] });
+          body: [Number.isFinite(e.evidence) ? loc('campaign.report.progress', progressOf(e)) : null, e.drift?.cred ? loc('campaign.report.drift', { n: Math.abs(e.drift.cred) }) : null, loc('campaign.report.sealed')] });
       },
     },
     conclude,

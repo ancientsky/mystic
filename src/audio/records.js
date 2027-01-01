@@ -4,7 +4,7 @@
 // Rules: the caller must allow records for the moment (setState({ records: true })), so a cutscene, an ending or a
 // scripted cue always gets the live score. Crisis is always live. A decision stops the record like it stops the
 // orchestra. A file that will not load, or a browser that will not start it, simply means that the live score goes on.
-import { TRACKS, markHeard, pickTrack, trackById } from './soundtrack.js';
+import { TRACKS, albumOf, markHeard, pickTrack, trackById } from './soundtrack.js';
 import { glide, soon } from './util.js';
 
 const GAPS = { mix: [70, 130], more: [6, 14] };   // seconds of live score between two records
@@ -35,7 +35,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
     el = makeElement(); if (!el) return false;
     el.preload = 'auto';
     node = ctx.createMediaElementSource(el); gain = ctx.createGain(); gain.gain.value = 0; node.connect(gain);
-    el.addEventListener('playing', () => { stall = 0; fails = 0; if (phase === 'loading') ready(); });
+    el.addEventListener('playing', () => { stall = 0; fails = 0; if (phase === 'loading') { if (active) ready(); else el.pause(); } });
     el.addEventListener('waiting', () => { stall = stall || clock || 0.001; });
     el.addEventListener('ended', () => { if (phase === 'on') finish(); });
     el.addEventListener('error', () => { if (phase !== 'idle') fail(); });
@@ -69,7 +69,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
   function fail(quiet = false) { fails++; failed = track?.id ?? null; idle(); if (!quiet) gap *= 2 ** Math.min(fails, 4); }
   function finish() {
     const t = track;
-    if (manual) { const next = TRACKS[TRACKS.indexOf(t) + 1]; if (next) { start(next, true); return; } }
+    if (manual) { const next = TRACKS[TRACKS.indexOf(t) + 1]; if (next && albumOf(next) === albumOf(t)) { start(next, true); return; } }   // an album ends where it ends
     idle();
   }
   /** Fade what is playing, then do `then` (default: give the music back to the orchestra). `cut`: the orchestra comes in at once, over the fade. */
@@ -101,7 +101,11 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
     /** Something else needs the floor for a moment: a musical signal, a tune in the scene. */
     yield(seconds = 0.8) { waited = 0; if (phase !== 'idle') out(seconds, { cut: true }); },
     hold(on) { if (on) held ||= Math.max(clock, 0.001); else held = 0; if (held && phase !== 'on' && phase !== 'idle' && phase !== 'out') idle(); follow(); },
-    setActive(on) { active = on; if (phase === 'on' && !on) { ramp(0, 0.1); el.pause(); stopAt = 0; } else follow(); },
+    setActive(on) {
+      active = on;
+      if (phase === 'loading') { if (on) { since = clock; spin(); } else if (manual) el.pause(); else idle(); return; }   // nothing goes on loading behind a hidden page; a piece asked for by hand is picked up again
+      if (phase === 'on' && !on) { ramp(0, 0.1); el.pause(); stopAt = 0; } else follow();
+    },
     setAudible(on) { audible = on; follow(); },
     /** A press or a key: browsers that refused to start a record will take it now. */
     gesture() {
@@ -116,7 +120,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
       if (phase === 'idle') {
         if (!welcome()) return; waited += dt; if (waited < gap) return;
         const t = pickTrack(want.mood, heard, rnd); if (t) start(t, false); else { waited = 0; gap = 40; }
-      } else if (phase === 'loading') { if (age > PATIENCE) fail(); }
+      } else if (phase === 'loading') { if (active && age > PATIENCE) fail(); }
       else if (phase === 'breath') { if (age >= (manual ? 0.5 : BREATH)) needle(); }
       else if (phase === 'on') {
         if (!manual && odd && clock - odd > GRACE) out(4);

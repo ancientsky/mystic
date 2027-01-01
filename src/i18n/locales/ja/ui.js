@@ -81,6 +81,9 @@ export default {
   'ui.portrait': '端末を横向きにするか、大きな画面を使うと、指揮画面全体を表示できます。',
 
   'ui.new.dossier': '作戦ファイル',
+  'ui.new.details': '詳細',
+  'ui.new.newDay': '日付が変わり、デイリーチャレンジが更新されました',
+  'ui.new.newDayHint': '{date}（UTC）の任務になりました。確認してから始めてください。',
   'ui.new.step.scenario': '病原体',
   'ui.new.step.doctrine': '指揮方針',
   'ui.new.step.command': '指揮設定',

@@ -5,7 +5,7 @@ import { T } from '../ui/kit/dom.js';
 import { Modal } from '../ui/kit/overlay.js';
 import { Button } from '../ui/kit/controls.js';
 import { h, icon } from '../ui/hud/util.js';
-import { getLang, t, tl, fmtDate, hasKey, setKeyMap } from '../i18n/index.js';
+import { getLang, t, tl, fmtDate, fmtNum, hasKey, setKeyMap } from '../i18n/index.js';
 import { createDirector, beatOfEvent, paceProfile, paceModeOf } from './director.js';
 import { pickMicroTask, tailOf, microTarget } from './microtasks.js';
 import { registerPacingStrings } from './pacing-strings.js';
@@ -128,9 +128,18 @@ export async function startGame(app, { config, save, campaign } = {}) {
   hud.advisor.setMuted(!pref('advisors'));
   offs.push(app.settings.onChange?.((k, v) => { if (k === 'advisors') hud.advisor.setMuted(!v); }) || (() => {}));
 
-  const autosaver = createAutosaver({ interval: () => (ended && endStarted ? 0 : app.settings.get('autosave')), startDay: view.day, save: (reason) => { writeSave(app.storage.AUTOSAVE_SLOT, { fresh: reason === 'quit' || reason === 'sitrep' }); return true; } });   // a new picture only where time stands still anyway
+  const autosaver = createAutosaver({ interval: () => (ended && endStarted ? 0 : app.settings.get('autosave')), startDay: view.day, save: (reason) => { writeSave(app.storage.AUTOSAVE_SLOT, { fresh: reason === 'quit' || reason === 'sitrep' }); return true; }, report: saveReport });   // a new picture only where time stands still anyway
 
   // ------------------------------------------------------------------ saving
+  let saveNotice = null;
+  /** Autosave has begun to fail, has given up, or works again. The notice stays until it is answered or saving works. */
+  function saveReport({ ok, failures, lastDay, lastAt }) {
+    saveNotice?.(); saveNotice = null; if (destroyed) return;
+    if (ok) { app.ui.toasts.show({ tone: 'success', icon: 'save', title: T('hud.save.back') }); return; }
+    const last = () => (lastAt == null ? t('hud.save.lastNone') : t('hud.save.last', { day: fmtNum(lastDay ?? 0), time: new Intl.DateTimeFormat(getLang(), { hour: '2-digit', minute: '2-digit' }).format(lastAt) }));
+    saveNotice = app.ui.toasts.show({ tone: 'warning', icon: 'save', timeout: 0, title: T(failures >= 3 ? 'hud.save.stopped' : 'hud.save.failed'), message: T(() => `${last()} ${t('hud.save.advice')}`),
+      action: { label: T('hud.save.retry'), onClick: () => { if (!destroyed && !autosaver.retry(view.day)) saveReport({ ok: false, failures: 3, lastDay, lastAt }); } } });
+  }
   function getSaveData({ fresh = true } = {}) {
     ui.speed = clock.getSpeed(); ui.layer = render.getLayer(); ui.selected = selected; ui.originCi = render.getOrigin(); ui.camera = render.camera(); ui.beats = [...seen].slice(-64);
     const summary = view.ended ? safe(() => sim.summarize(state, world)) : null;
@@ -825,7 +834,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
     clearInterval(paceTimer); delete document.documentElement.dataset.phase; setKeyMap(null);
     if (destroyed) return;
     safe(() => { if (!ended) autosaver.flush('quit', view.day); });
-    destroyed = true;
+    destroyed = true; saveNotice?.(); saveNotice = null;
     if (targeting) { const tg = targeting; targeting = null; tg.resolve(null); }
     safe(() => meta?.tutorial?.stop?.()); safe(() => cine?.skip?.()); safe(() => host?.destroy());
     safe(() => briefModal?.close?.());

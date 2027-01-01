@@ -23,9 +23,9 @@ export const ENDINGS = [
     id: 'e.long-night', tone: 'catastrophic', packages: 'all', when: [V('deathsRatio', '>=', 1), V('toll', '>=', 1000)],
     title: T('長夜', 'The Long Night', '長い夜'),
     text: T(
-      '事後檢討報告的第一頁有一張圖：兩條曲線。一條是實際發生的事；另一條，是如果MYSTIC什麼都沒做。\n\n第二條比較低。\n\n你讀了那張圖很多次。資源被送到錯的地方，信任花在錯的命令上，而真正需要的東西，從來沒有被提出來。',
-      'The first page of the after-action review carries one figure: two curves. One is what happened. The other is what would have happened had MYSTIC done nothing at all.\n\nThe second is lower.\n\nYou have read that figure many times. Resources went to the wrong places; trust was spent on the wrong orders; and the thing that was needed was never proposed.',
-      '事後検証報告書の1ページ目に、図が一つある。二本の曲線。一本は実際に起きたこと。もう一本は、MYSTICが何もしなかった場合。\n\n二本目の方が低い。\n\nあなたはその図を何度も読んだ。資源は誤った場所に送られ、信頼は誤った命令に費やされ、本当に必要だったものは、ついに提案されなかった。'),
+      '事後檢討報告的第一頁有一張圖：兩條曲線。一條是實際發生的事；另一條，是如果MYSTIC什麼都沒做。\n\n第二條並沒有比較高。\n\n你讀了那張圖很多次。資源被送到錯的地方，信任花在錯的命令上，而真正需要的東西，從來沒有被提出來。',
+      'The first page of the after-action review carries one figure: two curves. One is what happened. The other is what would have happened had MYSTIC done nothing at all.\n\nThe second is no higher.\n\nYou have read that figure many times. Resources went to the wrong places; trust was spent on the wrong orders; and the thing that was needed was never proposed.',
+      '事後検証報告書の1ページ目に、図が一つある。二本の曲線。一本は実際に起きたこと。もう一本は、MYSTICが何もしなかった場合。\n\n二本目の方が高い、ということはなかった。\n\nあなたはその図を何度も読んだ。資源は誤った場所に送られ、信頼は誤った命令に費やされ、本当に必要だったものは、ついに提案されなかった。'),
   },
   {
     id: 'e.wrong-war', tone: 'catastrophic', packages: ['g'], when: [V('flag.attributed_wrong', '>=', 1)],
@@ -87,41 +87,41 @@ export const ENDINGS = [
     id: 'e.cassandra', tone: 'grim', packages: 'all', when: [V('board.axesCorrect', '>=', 3), V('board.routeCommitAct', '>=', 1), V('board.routeCommitAct', '<=', 3), V('believed', '<', 35)],
     title: T('卡珊德拉', 'Cassandra', 'カサンドラ'),
     text: T(
-      '你在第三幕就說對了。會議紀錄上寫得清清楚楚，日期、時間、你的原話。\n\n沒有人採取行動。有人說證據不足，有人說時機不對，有人什麼都沒說。\n\n兩年後的調查報告稱你的評估「具有先見之明」。這幾個字印在第兩百一十四頁。你把報告闔上，放回書架。對，從來不是重點。',
-      'You had it right by the third act. The minutes are clear: date, hour, your exact words.\n\nNobody acted. Some said the evidence was thin, some that the moment was wrong, some said nothing.\n\nThe inquiry two years later called your assessment "prescient". The word is on page 214. You closed the report and put it back on the shelf. Being right was never the point.',
-      'あなたは第三幕の時点で正しかった。議事録には明確に残っている。日付、時刻、あなたの言葉そのまま。\n\n誰も動かなかった。証拠が薄いと言う者、時期が悪いと言う者、何も言わない者。\n\n2年後の調査報告書は、あなたの評価を「先見的」と記した。その言葉は214ページにある。あなたは報告書を閉じ、棚に戻した。正しかったかどうかは、最初から問題ではなかった。'),
+      '你早就說對了，那時第四幕都還沒開始。會議紀錄上寫得清清楚楚，日期、時間、你的原話。\n\n沒有人採取行動。有人說證據不足，有人說時機不對，有人什麼都沒說。\n\n兩年後的調查報告稱你的評估「具有先見之明」。這幾個字印在第兩百一十四頁。你把報告闔上，放回書架。對，從來不是重點。',
+      'You had it right before the fourth act began. The minutes are clear: date, hour, your exact words.\n\nNobody acted. Some said the evidence was thin, some that the moment was wrong, some said nothing.\n\nThe inquiry two years later called your assessment "prescient". The word is on page 214. You closed the report and put it back on the shelf. Being right was never the point.',
+      'あなたは第四幕が始まる前に、すでに正しかった。議事録には明確に残っている。日付、時刻、あなたの言葉そのまま。\n\n誰も動かなかった。証拠が薄いと言う者、時期が悪いと言う者、何も言わない者。\n\n2年後の調査報告書は、あなたの評価を「先見的」と記した。その言葉は214ページにある。あなたは報告書を閉じ、棚に戻した。正しかったかどうかは、最初から問題ではなかった。'),
   },
   {
     id: 'e.hold-the-line', tone: 'bittersweet', packages: ['g'], when: [V('board.route.correct', '==', 1), V('flag.referred_ivm', '>=', 1)],
     title: T('不歸因', 'No Name Given', '名指しせず'),
     text: T(
-      '你找到了三個場館，找到了所有在場的人，把藥送到他們手上。然後你站上講台，說了一句全世界都不想聽的話：「這不是我能回答的問題。」\n\n證據移交給獨立查證機制。十四個月後，他們的結論是：行為者無法確認。\n\n沒有人被指認。沒有戰爭。有人想寄一封信，而你拒絕替他投遞。',
-      'You found the three venues, found everyone who had been inside them, and put the medicine in their hands. Then you stood at a lectern and said the one thing the world did not want to hear: "That is not a question I can answer."\n\nThe evidence went to the Independent Verification Mechanism. Fourteen months later it concluded that the actor could not be established.\n\nNobody was named. There was no war. Someone had wanted a letter delivered, and you declined to carry it.',
-      'あなたは三つの会場を突き止め、そこにいた全員を見つけ出し、薬を手渡した。そして演壇に立ち、世界が最も聞きたくない一言を述べた。「それは、私が答えられる問いではありません」\n\n証拠は独立検証メカニズムに引き渡された。14か月後の結論は「行為者は特定できない」。\n\n誰も名指しされなかった。戦争は起きなかった。誰かが手紙を届けさせようとし、あなたは配達を断った。'),
+      '你看出了這場疫情是怎麼傳開的，三個場館的名單也交給了負責追蹤的人。然後你站上講台，說了一句全世界都不想聽的話：「這不是我能回答的問題。」\n\n證據移交給獨立查證機制。十四個月後，他們的結論是：行為者無法確認。\n\n沒有人被指認。沒有戰爭。有人想寄一封信，而你拒絕替他投遞。',
+      'You worked out how it had spread, and the lists for the three venues went to the people who do the tracing. Then you stood at a lectern and said the one thing the world did not want to hear: "That is not a question I can answer."\n\nThe evidence went to the Independent Verification Mechanism. Fourteen months later it concluded that the actor could not be established.\n\nNobody was named. There was no war. Someone had wanted a letter delivered, and you declined to carry it.',
+      'あなたは感染がどう広がったのかを見抜き、三つの会場の名簿は追跡の担当者に渡った。そして演壇に立ち、世界が最も聞きたくない一言を述べた。「それは、私が答えられる問いではありません」\n\n証拠は独立検証メカニズムに引き渡された。14か月後の結論は「行為者は特定できない」。\n\n誰も名指しされなかった。戦争は起きなかった。誰かが手紙を届けさせようとし、あなたは配達を断った。'),
   },
   {
     id: 'e.thaw', tone: 'bittersweet', packages: ['e'], when: [V('board.route.correct', '==', 1), V('board.source.correct', '==', 1)],
     title: T('融冰', 'Thaw', '融解'),
     text: T(
-      '每一個接觸過岩芯的人都找到了，都吃完了六十天的藥。十一個機構的冷凍庫貼上了封條。就這場疫情而言，你贏了。\n\n策策格從北方寄來一張照片：苔原上一個新塌陷的坑，邊緣還在滴水。背面只寫了座標和一個日期。\n\n你把照片釘在證據板上，沒有連任何線。它不屬於這個案子。它屬於下一個。',
-      'Everyone who had touched the cores was found, and each finished sixty days of medicine. Freezers in eleven institutions carry seals. As far as this outbreak goes, you won.\n\nTsetseg sent a photograph from the north: a newly slumped crater in the tundra, its rim still dripping. On the back, only coordinates and a date.\n\nYou pinned it to the Evidence Board and drew no thread from it. It does not belong to this case. It belongs to the next.',
-      'コアに触れた者は全員見つかり、全員が60日分の薬を飲み終えた。11機関の冷凍庫に封印が貼られた。この流行に限って言えば、あなたは勝った。\n\nツェツェグが北から写真を一枚送ってきた。ツンドラに新しくできた陥没孔。縁からはまだ水が滴っている。裏には座標と日付だけ。\n\nあなたはそれをエビデンスボードに留め、糸は一本も引かなかった。これはこの事件のものではない。次の事件のものだ。'),
+      '你找對了源頭：那批岩芯。十一個機構收到了封存冷凍庫的通知，接觸過岩芯的人開始逐一被聯絡。就這場疫情的謎題而言，你解開了。\n\n策策格從北方寄來一張照片：苔原上一個新塌陷的坑，邊緣還在滴水。背面只寫了座標和一個日期。\n\n你把照片釘在證據板上，沒有連任何線。它不屬於這個案子。它屬於下一個。',
+      'You found the right source: the cores. Eleven institutions have been told to seal their freezers, and the people who handled the cores are being called one by one. As far as the riddle of this outbreak goes, you solved it.\n\nTsetseg sent a photograph from the north: a newly slumped crater in the tundra, its rim still dripping. On the back, only coordinates and a date.\n\nYou pinned it to the Evidence Board and drew no thread from it. It does not belong to this case. It belongs to the next.',
+      'あなたは正しい発生源を突き止めた。あのコアだ。11機関に冷凍庫の封印が通知され、コアに触れた人への連絡が一人ずつ始まった。この流行の謎に限って言えば、あなたは解いた。\n\nツェツェグが北から写真を一枚送ってきた。ツンドラに新しくできた陥没孔。縁からはまだ水が滴っている。裏には座標と日付だけ。\n\nあなたはそれをエビデンスボードに留め、糸は一本も引かなかった。これはこの事件のものではない。次の事件のものだ。'),
   },
   {
     id: 'e.first-light', tone: 'triumphant', packages: 'all', when: [V('board.axesCorrect', '>=', 3), V('board.routeCommitAct', '>=', 1), V('board.routeCommitAct', '<=', 3), V('proof', '>=', 3), V('deathsRatio', '<=', 0.45)],
     title: T('天光', 'First Light', '夜明け'),
     text: T(
-      '你在還沒有把握的時候說了「我有七成把握」，在有把握的時候說了「我確定」，兩次都說對了。\n\n曲線在第四幕轉折。那不是勝利——名單上的名字沒有一個會回來——但那條與「什麼都不做」之間的落差，是你的。\n\n恩沃蘇把最後一份報告放在你桌上。封面沒有標題，只有一行手寫：「下一次，我們會從這裡開始。」窗外，天快亮了。',
-      'When you were not sure, you said "seventy per cent". When you were sure, you said so. Both times you were right.\n\nThe curve turned in the fourth act. It was not a victory: no name on the list comes back. But the gap between that curve and the one where nothing was done is yours.\n\nNwosu left the final report on your desk. No title on the cover, one line in her hand: "Next time we start from here." Outside, it was getting light.',
-      '確信がなかった時、あなたは「確度7割」と言った。確信した時、「確実だ」と言った。二度とも正しかった。\n\n曲線は第四幕で折れた。勝利ではない。名簿の名前は一つも戻らない。だが、「何もしなかった場合」の曲線との差は、あなたのものだ。\n\nンウォスが最終報告書をあなたの机に置いた。表紙に題はなく、手書きの一行だけ。「次は、ここから始める」。窓の外が、白み始めていた。'),
+      '還沒有把握的時候，你留了餘地；有把握的時候，你把話說定了。最要緊的那一句，你說對了，而且說得夠早。\n\n曲線比「什麼都不做」低了一大截。那不是勝利——名單上的名字沒有一個會回來——但那段落差，是你的。\n\n恩沃蘇把最後一份報告放在你桌上。封面沒有標題，只有一行手寫：「下一次，我們會從這裡開始。」窗外，天快亮了。',
+      'While you were not sure, you left room for doubt. Once you were, you committed. On the question that mattered most you were right, and early enough.\n\nThe curve ran far below the one where nothing was done. It was not a victory: no name on the list comes back. But that gap is yours.\n\nNwosu left the final report on your desk. No title on the cover, one line in her hand: "Next time we start from here." Outside, it was getting light.',
+      '確信がなかった間、あなたは余地を残した。確信した時には、言い切った。最も大事な問いについて、あなたは正しく、しかも十分に早かった。\n\n曲線は「何もしなかった場合」を大きく下回った。勝利ではない。名簿の名前は一つも戻らない。だが、その差はあなたのものだ。\n\nンウォスが最終報告書をあなたの机に置いた。表紙に題はなく、手書きの一行だけ。「次は、ここから始める」。窓の外が、白み始めていた。'),
   },
   {
     id: 'e.late-dawn', tone: 'bittersweet', packages: 'all', when: [V('board.axesCorrect', '>=', 3), V('board.routeCommitAct', '>=', 4)],
     title: T('遲來的答案', 'The Answer, Late', '遅れて来た答え'),
     text: T(
-      '答案是對的。它在第一百七十一天抵達。\n\n在那之前的每一天，資源都流向了一個合理但錯誤的方向。你不是沒有看到線索；你是在等它們變得更確定。它們後來確實變得更確定了。\n\n檢討報告的結論寫得很公允：「判斷正確，時機已失。」你在那一行底下畫了線，然後在旁邊寫下一個日期——你其實已經知道的那一天。',
-      'The answer was right. It arrived on day one hundred and seventy-one.\n\nOn every day before that, resources flowed in a reasonable and mistaken direction. It was not that you failed to see the clues. You were waiting for them to become more certain. In time they did.\n\nThe review was fair: "Judgment correct; moment lost." You underlined it, and wrote a date in the margin: the day you had, in truth, already known.',
-      '答えは正しかった。それが届いたのは171日目だった。\n\nそれまでの毎日、資源は妥当で、しかし誤った方向へ流れ続けた。手がかりが見えていなかったのではない。もっと確かになるのを待っていたのだ。そして実際、後に確かになった。\n\n検証報告の結論は公平だった。「判断は正確。時機は失われた」。あなたはその行に線を引き、余白に日付を書いた。本当はもう分かっていた、あの日の日付を。'),
+      '答案是對的。它來得太晚。\n\n在那之前的每一天，資源都流向了一個合理但錯誤的方向。你不是沒有看到線索；你是在等它們變得更確定。它們後來確實變得更確定了。\n\n檢討報告的結論寫得很公允：「判斷正確，時機已失。」你在那一行底下畫了線，然後在旁邊寫下一個日期——你其實已經知道的那一天。',
+      'The answer was right. It came late.\n\nOn every day before that, resources flowed in a reasonable and mistaken direction. It was not that you failed to see the clues. You were waiting for them to become more certain. In time they did.\n\nThe review was fair: "Judgment correct; moment lost." You underlined it, and wrote a date in the margin: the day you had, in truth, already known.',
+      '答えは正しかった。ただ、届くのが遅すぎた。\n\nそれまでの毎日、資源は妥当で、しかし誤った方向へ流れ続けた。手がかりが見えていなかったのではない。もっと確かになるのを待っていたのだ。そして実際、後に確かになった。\n\n検証報告の結論は公平だった。「判断は正確。時機は失われた」。あなたはその行に線を引き、余白に日付を書いた。本当はもう分かっていた、あの日の日付を。'),
   },
   {
     id: 'e.reckoning', tone: 'bittersweet', packages: 'all', when: [V('board.axesCorrect', '>=', 3), V('proof', '>=', 3)],

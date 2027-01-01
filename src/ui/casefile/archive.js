@@ -4,12 +4,13 @@ import { Button, Segmented, Select, Stars, TextField } from '../kit/controls.js'
 import { icon } from '../kit/icons.js';
 import { uiSound } from '../kit/sound.js';
 import { Page } from '../screens/chrome.js';
-import { fmtNum, onLangChange } from '../../i18n/index.js';
+import { fmtNum, onLangChange, tl } from '../../i18n/index.js';
 import { endingsOf, restoreRun } from '../../casefile/engine.js';
 import { createProgress } from '../../casefile/progress.js';
 import { loadLibrary, SHELVES } from '../../casefile/library.js';
 import { L, C, tc, eraOf } from './text.js';
 import { leaseCamera } from './stage.js';
+import { seenList } from '../../campaign/shared.js';
 
 const memory = { shelf: 'all', status: 'any', sort: 'shelf', query: '', focus: null };
 const SEARCH = (cf) => [cf.title, cf.subtitle, cf.era.place, cf.teaser].flatMap((o) => (o ? [o.zh, o.en, o.ja] : [])).concat(cf.tags, String(cf.era.year)).join(' ').toLowerCase();
@@ -25,6 +26,17 @@ function ArchiveScreen(app, params) {
   const scope = createScope(); const progress = createProgress(app.profile); const release = leaseCamera(app); scope.add(release);
   let lib = null; let snap = progress.read(); let selected = null; let gone = false; let flyTimer = 0; let pickTimer = 0; scope.add(() => { clearTimeout(flyTimer); clearTimeout(pickTimer); });
   const locked = (c) => c.shelf === 'mystery' && !snap.unlocked.includes(c.cf.id);
+  // Chapters of 「未明」 read differently under each of its eight truths. Only truths the player has already had revealed are named.
+  const versions = new Map(); let truths = null;
+  const forks = (c) => c.shelf === 'mystery' && Object.hasOwn(c.cf.vars ?? {}, 'pkg.a') && JSON.stringify(c.cf.nodes).includes('"pkg.');
+  const metTruths = () => (truths ? seenList(app, 'unknown').filter((id) => truths.PACKAGE_BY_ID[id]) : []);
+  const versionOf = (c) => { const met = metTruths(); const run = snap.runs[c.cf.id]?.init; const open = run && met.find((id) => run[`pkg.${id}`] === 1); return versions.get(c.cf.id) ?? open ?? met.at(-1) ?? null; };
+  function versionRow(c, running) {
+    if (!forks(c) || !truths) return null; const met = metTruths(); const at = versionOf(c);
+    if (!at) return h('p', { class: 'arc-version' }, C('arc.versionStock'));
+    const name = (id) => T(() => tl(truths.PACKAGE_BY_ID[id].name));
+    return h('div', { class: 'arc-version' }, met.length > 1 && !running ? Select({ label: C('arc.version'), value: at, options: met.map((id) => ({ value: id, label: name(id) })), onChange: (v) => { versions.set(c.cf.id, v); } }) : h('p', null, C('arc.version'), ' ', h('b', null, name(at))), h('p', { class: 'muted' }, C('arc.versionNote')));
+  }
   const statusOf = (c) => (snap.runs[c.cf.id] ? 'open' : snap.cases[c.cf.id]?.plays ? 'done' : 'new');
   const list = h('div', { class: 'arc-list' }, h('p', { class: 'arc-none' }, C('arc.loading'))); const dossier = h('section', { class: ['arc-dossier', 'panel'], 'aria-live': 'polite', hidden: true });
   const count = h('span', { class: 'arc-count num' });
@@ -74,12 +86,13 @@ function ArchiveScreen(app, params) {
       h('h2', null, L(cf.title)), cf.subtitle && h('p', { class: 'arc-sub' }, L(cf.subtitle)), h('p', { class: 'arc-teaser' }, L(cf.teaser)),
       h('dl', { class: 'arc-facts' }, h('div', null, h('dt', null, C('arc.youAre')), h('dd', null, L(cf.pov))), h('div', null, h('dt', null, C('arc.difficulty')), h('dd', null, Stars(cf.difficulty), h('span', null, C('arc.minutes', { n: cf.minutes })))),
         h('div', null, h('dt', null, C('arc.endingsShort')), h('dd', null, dots(selected, true), h('span', { class: 'num' }, `${n.filter((e) => p?.endings.includes(e.id)).length} / ${n.length}`))), p?.best && h('div', null, h('dt', null, C('arc.best')), h('dd', null, h('b', { class: ['arc-grade', `is-${p.best.tone}`] }, p.best.grade), h('span', null, C('arc.plays', { n: p.plays }))))),
+      versionRow(selected, !!run),
       h('div', { class: 'arc-acts' }, Button({ label: C(run ? 'arc.resume' : p?.plays ? 'arc.reopen' : 'arc.open'), variant: 'primary', iconEnd: 'arrowRight', onClick: () => open(selected, false) }), run && Button({ label: C('arc.restart'), variant: 'ghost', onClick: () => open(selected, true) }))));
   }
   let playing = false;
   async function open(c, restart) {
     if (playing) return; playing = true; clearTimeout(flyTimer); if (restart) progress.clearRun(c.cf.id);
-    try { const { playCaseFile } = await import('../../casefile/index.js'); await playCaseFile(app, c.cf); } catch (e) { console.warn('[archive]', e); app.ui.toasts.show({ tone: 'critical', title: C('arc.packMissing') }); }
+    try { const { playCaseFile } = await import('../../casefile/index.js'); const at = forks(c) ? versionOf(c) : null; await playCaseFile(app, c.cf, at ? { vars: truths.logic.packageVars(at) } : {}); } catch (e) { console.warn('[archive]', e); app.ui.toasts.show({ tone: 'critical', title: C('arc.packMissing') }); }
     playing = false; if (gone) return; snap = progress.read(); enter(); fill(); selected = null; select(c); list.querySelector(`[data-id="${CSS.escape(c.cf.id)}"]`)?.focus({ preventScroll: false });
   }
   const shift = () => { if (!gone && !playing) app.renderer.setViewOffset?.(innerWidth > 1000 ? 0.27 : 0, innerWidth > 1000 ? 0.24 : 0); };
@@ -91,7 +104,7 @@ function ArchiveScreen(app, params) {
     const to = { ArrowRight: () => cards[i + 1], ArrowLeft: () => cards[i - 1], ArrowDown: () => near((r) => r.top > cur.top + 4), ArrowUp: () => near((r) => r.top < cur.top - 4) }[ev.key]?.(); if (to) { ev.preventDefault(); to.focus(); to.scrollIntoView({ block: 'nearest' }); }
   });
   loadLibrary().then((r) => {
-    if (gone) return; lib = r; for (const e of r.errors) console.info(`[casefile] ${e.pack}: ${e.message}`); if (!r.cases.some((c) => c.shelf === memory.shelf)) memory.shelf = 'all'; tabs();
+    if (gone) return; lib = r; if (r.cases.some(forks) && seenList(app, 'unknown').length) import('../../data/mystery/index.js').then((m) => { truths = m; if (!gone && selected && forks(selected)) paintDossier(); }, () => { /* the stock version stays */ }); for (const e of r.errors) console.info(`[casefile] ${e.pack}: ${e.message}`); if (!r.cases.some((c) => c.shelf === memory.shelf)) memory.shelf = 'all'; tabs();
     selected = r.cases.find((c) => c.cf.id === memory.focus) ?? null; if (selected) { const c = selected; selected = null; select(c); } fill(); announce(`${tc('arc.title')}, ${tc('arc.count', { n: r.cases.length })}`);
   });
   return {
