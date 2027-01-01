@@ -513,7 +513,7 @@ export async function startGame(app, { config, save, campaign } = {}) {
         audio.sfx(d.urgent && !hush ? 'alert.critical' : 'decision.open'); if (d.urgent && !hush) safe(() => app.audio.holdMusic?.(true));   // the score holds its breath either way
         app.bus.emit('game:decision', { decision: d }); noteRecent(app.profile, d.eventId);
         director.beat('decision', { cat: String(d.category || d.cat || d.speaker || 'event') }); director.modal(true, { asked: pass === 'asked' }); hud.pacing.dismiss();
-        await hud.decision(d, { index: n, total, resolve: (choiceId) => {
+        await hud.decision(d, { index: n, total, reason: (why) => sim.noteReason?.(state, d.eventId, why), resolve: (choiceId) => {
           collect = [];
           let r;
           try { r = sim.resolveDecision(state, world, d.id, choiceId); } catch (e) { collect = null; simFailure(e); return { ok: false, reason: 'hud.error.generic' }; }

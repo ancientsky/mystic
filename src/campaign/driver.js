@@ -73,7 +73,7 @@ export function createRunnerCampaign(app, o) {
       case 'triggerEvent': ctx.sim.triggerEvent(c.id, { delay: c.delay || 0 }); break;
       case 'applyHook': ctx.sim.applyHook({ hook: c.hook, strength: c.strength }); break;
       case 'action': ctx.sim.apply(c.action, { soft: true }); break;
-      case 'checkpoint': { const rep = JSON.parse(JSON.stringify(c)); if (!rep.board) { try { rep.board = JSON.parse(JSON.stringify(runner.view().board)); } catch { /* no snapshot */ } } mem.reports.push(rep); } if (mem.reports.length > 12) mem.reports.shift(); o.present?.checkpoint?.(ctx, c, api); break;
+      case 'checkpoint': { const rep = JSON.parse(JSON.stringify(c)); if (!rep.board) { try { rep.board = JSON.parse(JSON.stringify(runner.view().board)); } catch { /* no snapshot */ } } try { rep.recap = JSON.parse(JSON.stringify(o.recap?.(c) ?? null)); } catch (e) { rep.recap = null; console.warn(`[campaign:${o.id}] recap`, e); } mem.reports.push(rep); c = rep; } if (mem.reports.length > 12) mem.reports.shift(); o.present?.checkpoint?.(ctx, c, api); break;
       case 'incident': o.present?.incident?.(ctx, c, api); break;
       case 'incidentClosed': o.present?.incidentClosed?.(ctx, c, api); break;
       case 'statement': o.present?.statement?.(ctx, c, api); break;

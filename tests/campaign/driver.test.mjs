@@ -53,6 +53,8 @@ for (const id of ['unknown', 'phantom']) {
       for (const a of m.axes) assert.ok(a.options.some((o) => o.id === a.truth), `${tag} axis ${a.id} names its truth`);
       assert.ok(m.replay.length >= 1 && m.fates.length >= 1 && m.stats.length >= 1, `${tag} debrief content`);
       assert.ok(m.story.length >= 3 && m.story.length <= 5 && m.story.every((n) => n.truthName && n.axis) && m.story.some((n) => n.who?.name), `${tag} has the decisions of the run`);
+      assert.ok(m.story.every((n) => n.missed.every((e) => e.why?.key)), `${tag} says why a clue was never had`);
+      const told = r.plugin.story.reports(); assert.ok(told.length >= 2, `${tag} acts told back: ${told.length}`); for (const x of told) assert.ok(x.recap?.rows.length === m.axes.length && x.recap.memory?.line, `${tag} every act is told back`);
       assert.ok(Number.isFinite(m.score.calibration));
       assert.ok(r.record.chapters.length >= 5, `${tag} chapters played: ${r.record.chapters.length}`);
       assert.ok(r.record.beats.length >= 5 && r.record.decisions >= 5, `${tag} beats ${r.record.beats.length} decisions ${r.record.decisions}`);
@@ -72,6 +74,7 @@ for (const id of ['unknown', 'phantom']) {
     const half = (await playTruth(id, truthId, { stopDay })).r;
     assert.ok(!half.finished && half.days >= stopDay);
     const save = half.save(); const block = JSON.parse(save.campaign);
+    const kept = block.state.reports.map((x) => x.recap); assert.ok(kept.length >= 1 && kept.every((x) => x?.rows?.length), 'the words between acts are saved'); const before = half.plugin.story.reports().map((x) => x.recap); assert.deepEqual(kept, JSON.parse(JSON.stringify(before)));
     assert.equal(block.id, id); assert.ok(block.state?.runner, 'runner state is in the save');
     assert.ok(save.campaign.length < 400_000, `campaign block ${save.campaign.length} chars`);
     const text0 = save.campaign;

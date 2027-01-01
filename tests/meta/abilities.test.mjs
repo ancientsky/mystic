@@ -6,6 +6,7 @@ import { emptyMeta, normalize, META_VERSION } from '../../src/meta/schema.js';
 import { applyRun, applyCase, MAX_FIELD_XP } from '../../src/meta/record.js';
 import { buildResult, buildCaseResult, knowledgeMet, gapOf, baselineOf } from '../../src/meta/result.js';
 import { ACHIEVEMENTS, CATEGORIES, categoryOf, evaluate, nearMisses, progressOf, GLOBAL_ENDINGS } from '../../src/meta/achievements.js';
+import { outlook, reasonOutcome } from '../../src/meta/outlook.js';
 import { createGoals, readRun, GOAL_IDS, HALF_TIME, FIELD_CAP, xpForEvent, isGrim } from '../../src/meta/goals.js';
 import { modeOf, loadModes, registerMode, endingCount } from '../../src/meta/modes.js';
 import { exportCareer, importCareer } from '../../src/meta/careerfile.js';
@@ -95,6 +96,21 @@ test('goals: visible progress, capped experience, never a repeat within reach, o
   const good = { ...view, day: 14, global: { ...view.global, rt: 0.9, hospitalsOverloaded: 0 }, meters: { trust: 0.7, infodemic: 0.1 } }; const done = g.update(readRun(good, { timeline: [act(12, 'hs.surge'), act(12, 'comms.briefing'), act(12, 'team.deploy'), act(13, 'team.deploy')], panels: { a: 1, b: 1, c: 1 } })); assert.ok(done.length >= 1); assert.ok(g.drain().total > 0); assert.equal(g.drain().total, 0);
   for (let i = 0; i < 100; i++) g.award({ id: 'x', ability: 'comms', amount: 50 }); assert.equal(g.state.bank, FIELD_CAP); assert.ok(FIELD_CAP <= MAX_FIELD_XP); assert.equal(g.award({ amount: NaN }), 0); assert.equal(g.halfTimeDue(60), false); assert.equal(g.halfTimeDue(HALF_TIME.from + 1), true); g.markHalfTime(); assert.equal(g.halfTimeDue(HALF_TIME.from + 1), false);
   assert.equal(xpForEvent(null), null); assert.ok(isGrim({ key: 'sim.news.hospital_collapse' })); assert.ok(!isGrim({ key: 'sim.news.country_cleared' })); assert.equal(applyRun(emptyMeta(), sum(), { now: NOW, catalogs, hour: 12, bonus: 1e9 }).result.items.find((x) => x.id === 'field').xp, MAX_FIELD_XP);
+});
+
+test('goals pay for what an order led to, not for giving it', () => {
+  const base = { day: 10, mode: 'global', global: { detected: true, countriesAffected: 4, rt: 1.6, hospitalsOverloaded: 2, newCases7: 100 }, meters: { trust: 0.5, infodemic: 0.1, confidence: 0.5, economy: 0.9 }, resources: { teamsIdle: 2, researchSlots: 2 }, signals: [] };
+  const at = (day, o = {}) => ({ ...base, day, global: { ...base.global, ...o.global }, meters: { ...base.meters, ...o.meters } }); assert.ok(!GOAL_IDS.includes('desks') && !GOAL_IDS.includes('decide'), 'nothing for opening panels or for answering alone');
+  const follow = (id, orders, after) => { const g = createGoals({ seed: 's' }); g.update(readRun(at(10))); g.state.list = [{ id, ability: 'comms', xp: 10, base: 0, max: 2, start: 10, value: 0, done: false }];
+    g.update(readRun(at(11), { timeline: orders })); const mid = g.state.list.find((x) => x.id === id); assert.equal(mid.value, 1, `${id}: the order is only half of it`); assert.ok(!mid.done); g.update(readRun(at(30, after), { timeline: orders })); return g.state.list.find((x) => x.id === id); };
+  assert.ok(follow('brief', [act(11, 'comms.briefing')], { meters: { trust: 0.52 } }).done); const lost = follow('brief', [act(11, 'comms.briefing')], { meters: { trust: 0.3 } }); assert.ok(!lost.done && lost.value === 0, 'trust fell: wait for the next one');
+  assert.ok(follow('support', [act(11, 'hs.surge')], { global: { hospitalsOverloaded: 1 } }).done); assert.ok(!follow('support', [act(11, 'hs.surge')], { global: { hospitalsOverloaded: 5 } }).done);
+  const why = [{ kind: 'decision', day: 11, event: 'x', why: 'lives' }]; assert.ok(follow('reason', why, { global: { newCases7: 60 } }).done); assert.ok(!follow('reason', why, { global: { newCases7: 600 } }).done);
+});
+test('looking back: the trend of the day beside what was reported, and the reason beside its own figure', () => {
+  const n = 80; const rep = Array.from({ length: n }, (_, i) => (i <= 30 ? 10 * Math.exp(0.05 * i) : 40)); const hist = { d: rep.map((_, i) => i), w: rep.map(() => 1), rep, tru: rep.map((_, i) => (i < 40 ? 0.6 : 0.5)) };
+  const o = outlook(hist, 30, n); assert.ok(o.expected > 150 && o.expected < 180, String(o.expected)); assert.equal(o.actual, 40); assert.equal(outlook(hist, 60, n), null, 'the mission ended before'); assert.equal(outlook(hist, 5, n), null, 'no trend to read yet');
+  const w = reasonOutcome(hist, 30, n, 'trust'); assert.ok(Math.abs(w.from - 0.6) < 1e-9 && Math.abs(w.to - 0.5) < 1e-9); assert.equal(reasonOutcome(hist, 30, n, '__proto__'), null);
 });
 
 // How each achievement can be earned: a context that satisfies it. This is the table in docs/META_API.md, executed.

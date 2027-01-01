@@ -39,7 +39,7 @@ const PAGES = {
   },
   // decision, evidence, consequence, a colleague's answer: the run's own record, opened one exhibit at a time
   story(model) {
-    const exhibits = (key, list) => (list.length ? h('div', { class: 'rc-ev', dataset: { k: key } }, h('h4', null, T(`campaign.recap.${key}`)), list.map((e) => h('details', null, h('summary', null, gradeChip(e.grade), h('span', null, loc(e.title))), e.text ? h('p', null, loc(e.text)) : null))) : null);
+    const exhibits = (key, list) => (list.length ? h('div', { class: 'rc-ev', dataset: { k: key } }, h('h4', null, T(`campaign.recap.${key}`)), list.map((e) => h('details', null, h('summary', null, gradeChip(e.grade), h('span', null, loc(e.title))), e.text ? h('p', null, loc(e.text)) : null, e.why ? h('p', { class: 'rc-why' }, T(() => t(`campaign.recap.miss.${e.why.key}`, { name: e.why.name ? locNow(e.why.name) : '' }))) : null))) : null);
     return h('div', { class: 'db-page db-story' }, h('div', { class: 'db-kicker' }, T('campaign.recap.kicker')), h('h2', null, T('campaign.recap.title')),
       h('ol', { class: 'rc-list' }, model.story.map((n) => h('li', { dataset: { verdict: n.verdict } },
         h('p', { class: 'rc-when' }, n.act ? T('campaign.recap.act', { act: ['', 'I', 'II', 'III', 'IV', 'V'][n.act] ?? n.act }) : T('campaign.recap.never'), ' · ', loc(n.name)),

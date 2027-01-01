@@ -1,5 +1,6 @@
 // Small things the runner campaigns share: source labels, act numerals, the list of truths already met, the news filter.
 import { t, hasKey } from '../i18n/index.js';
+import { locNow } from './loc.js';
 
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 /** 'act3' | 3 → 'III'. */
@@ -10,6 +11,21 @@ export function srcLabel(src) {
   const head = String(src || '').split(':')[0];
   const key = `campaign.src.${head}`;
   return hasKey(key) ? t(key) : t('campaign.src.other');
+}
+
+/** Chapters the deputy was sent to, from the flags both stories set ('ch4_delegated'). */
+export const delegatedOf = (flags, ids) => ids.filter((id) => { const n = /-0*(\d+)-/.exec(id)?.[1]; return n && Number(flags?.[`ch${n}_delegated`]) > 0; });
+/** The last act a run closed, as a number. */
+export const reachedAct = (reports) => Math.max(0, ...reports.map((r) => Number(String(r.act).replace(/\D/g, '')) || 0)) || null;
+
+/** The act just closed, told back (recap.js interlude): what was settled, what stands, what is open, and a colleague who remembers. */
+export function recapLines(r) {
+  return (r?.rows || []).map((x) => ({ tone: '', text: x.state === 'open' ? t('campaign.recap.row.open', { axis: locNow(x.name) }) : t(`campaign.recap.row.${x.state}`, { axis: locNow(x.name), option: locNow(x.optionName), act: actRoman(x.since), pro: x.pro, con: x.con }) }));
+}
+export function recapVoice(r) {
+  const m = r?.memory; if (!m) return null;
+  const line = t(m.line, { axis: locNow(m.name), option: m.optionName ? locNow(m.optionName) : '', evidence: m.evidence ? locNow(m.evidence) : '', act: actRoman(m.since ?? r.act) });
+  return m.who ? `${line}\n\n${locNow(m.who.name)}${t('campaign.recap.by')}${locNow(m.who.role)}` : line;
 }
 
 /** Engine news a story campaign keeps out of the feed: the engine's own verdicts and evidence notices (the campaign

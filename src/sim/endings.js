@@ -454,7 +454,7 @@ export function summarize(state, world) {
   if (d.chk.team >= 0 && d.detectDay >= 0 && d.chk.team - d.detectDay <= 3) medals.push('first_responder');
   if (me.sol >= 0.8) medals.push('multilateralist');
   const keyDecisions = state.timeline.filter((x) => x.kind === 'decision' && x.major).slice(-12)
-    .map((x) => ({ day: x.day, event: x.event, choice: x.choice, titleKey: x.titleKey, labelKey: x.labelKey, country: x.ci >= 0 ? world.countries[x.ci].id : null }));
+    .map((x) => ({ day: x.day, event: x.event, choice: x.choice, titleKey: x.titleKey, labelKey: x.labelKey, ...(x.hintKey ? { hintKey: x.hintKey } : {}), ...(x.why ? { why: x.why } : {}), country: x.ci >= 0 ? world.countries[x.ci].id : null }));
   for (const x of state.timeline) if (x.kind === 'action' && ['gov.pheic', 'vax.policy', 'npi.coordinate', 'travel.advisory', 'comms.transparency'].includes(x.type) && keyDecisions.length < 18)
     keyDecisions.push({ day: x.day, action: x.type, titleKey: `sim.action.${x.type}.name`, labelKey: x.policy ? `sim.vaxpol.${x.policy}.name` : x.posture ? `sim.posture.${x.posture}` : null, country: null });
   keyDecisions.sort((a, b) => a.day - b.day);

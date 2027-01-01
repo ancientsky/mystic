@@ -1,14 +1,15 @@
 // 「幽靈疫情」 PHANTOM OUTBREAK as a campaign plugin (docs/CAMPAIGN_API.md): binds the cyber pack's runner to the generic
 // driver. The hidden variant is read here only to rebuild the engine content and to settle the epilogue. Everything
 // the panels show comes from runner.view(): assessed states, never a system's true state or what a response was worth.
-import { storyNodes } from './recap.js';
+import { storyNodes, interlude } from './recap.js';
 import * as P from '../data/cyber/index.js';
 import { t } from '../i18n/index.js';
 import { createRunnerCampaign } from './driver.js';
 import { registerStrings, loc, locNow } from './loc.js';
-import { srcLabel, actRoman, seenList, rememberSeen, STORY_FILTER, toneMeter } from './shared.js';
+import { recapLines, recapVoice, delegatedOf, reachedAct, srcLabel, actRoman, seenList, rememberSeen, STORY_FILTER, toneMeter } from './shared.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const VOICES = () => ['mensah', 'hung', 'onodera'].map((id) => { const { name, role } = P.CAST_BY_ID[id]; return { name, role }; });
 const actDef = (id) => P.ACTS.find((a) => a.id === id);
 const sysDef = (id) => P.SYSTEMS.find((s) => s.id === id);
 const CHANNEL = Object.fromEntries(P.CHANNELS.map((c) => [c.id, c]));
@@ -85,7 +86,8 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
       if (lines.length >= 14) break;
     }
     if (!lines.length) lines.push({ text: t('campaign.report.nothing') });
-    return { title: t('campaign.report.title', { act: a ? locNow(a.name) : '' }), sub: t('campaign.dayN', { n: r.day ?? a?.days[1] ?? 0 }), lines };
+    const voice = recapVoice(r.recap); const told = recapLines(r.recap);
+    return { title: t('campaign.report.title', { act: a ? locNow(a.name) : '' }), sub: t('campaign.dayN', { n: r.day ?? a?.days[1] ?? 0 }), lines: [...lines, ...told, ...(voice ? [{ text: voice.replace(/\n+/g, ' ') }] : [])], worth: lines, told, voice };
   }
 
   // ---- the cyber-specific model (levers, integrity, incidents, statements, curves)
@@ -157,7 +159,8 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
         fingerprint: Object.entries(r.truth.fingerprint || {}).map(([k, text]) => ({ labelKey: `campaign.fp.${k}`, text })) },
       revealed: true,
       axes,
-      story: storyNodes({ axes, commits: Object.fromEntries(axes.map((a) => [a.id, commits.find((x) => x.axis === a.id) || live[a.id]]).filter(([, c]) => c?.option)), found: runner.view().evidence.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), missed: r.missed.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), rules: P.BOARD_RULES.commit, speakers: ['mensah', 'hung', 'onodera'].map((id) => P.CAST_BY_ID[id]) }),
+      story: storyNodes({ axes, commits: Object.fromEntries(axes.map((a) => [a.id, commits.find((x) => x.axis === a.id) || live[a.id]]).filter(([, c]) => c?.option)), found: runner.view().evidence.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), missed: r.missed.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), rules: P.BOARD_RULES.commit, speakers: VOICES(),
+        reached: reachedAct(reports), delegated: delegatedOf(runner.state.campaign.flags, Object.keys(P.CHAPTER_BY_ID)), chapters: Object.fromEntries(Object.values(P.CHAPTER_BY_ID).map((x) => [x.id, x.title])) }),
       chips: P.BOARD_RULES.chips,
       replay: reports.filter((x) => x.board).map((x) => ({ label: actDef(x.act)?.name, board: x.board, points: null })),
       score: { calibration: r.board.calibration, points: r.score, wrongCommits: r.board.wrongCommits },
@@ -187,7 +190,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
     checkpoint(ctx, c) {
       const rep = reportOf(c);
       ctx.hud.log({ key: 'campaign.log.checkpoint', params: { act: locNow(actDef(c.act)?.name) }, sev: 'info', type: 'news' });
-      ctx.queue.card({ kicker: loc('campaign.report.kicker'), title: rep.title, skin: 'report', size: 'md', body: [{ report: rep.lines }, loc('campaign.report.worthNote')] });
+      ctx.queue.card({ kicker: loc('campaign.report.kicker'), title: rep.title, skin: 'report', size: 'md', body: [{ report: rep.worth }, loc('campaign.report.worthNote'), rep.told.length ? { report: rep.told } : null, rep.voice] });
     },
     incident(ctx, c) {
       const d = P.INCIDENT_BY_ID[c.id]; if (!d) return;
@@ -211,6 +214,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
   };
 
   plugin = createRunnerCampaign(app, {
+    recap: (c) => { const v = runner.view(); return interlude({ axes: P.HYPOTHESIS_AXES, commits: v.commits, found: v.evidence.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), act: c.act, speakers: VOICES() }); },
     // the hijacked page is the first thing the player meets; the real cases are found on foot (act III)
     setBefore: (id) => { const o = (() => { try { const w = app.game?.world; const i = w?.countryIndex?.TWN ?? w?.countries?.findIndex((x) => x.id === 'TWN'); return i >= 0 && i != null ? { ci: i } : { lat: 25.04, lon: 121.52 }; } catch { return { lat: 25.04, lon: 121.52 }; } })(); return id === 'beat.two-curves' ? { id: 'set:hijacked-site', ctx: o } : id === 'beat.on-foot' ? { id: 'set:real-cases', ctx: o } : null; },
     id: 'phantom', kind: 'cyber', runner, config: built.config, content: built.content, state,

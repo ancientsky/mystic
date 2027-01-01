@@ -10,6 +10,7 @@ import { tooltip } from '../ui/kit/overlay.js';
 import { t, tl, fmtNum, fmtCompact, fmtPct, fmtDate, hasKey } from '../i18n/index.js';
 import { sunFor } from '../cine/lib.js';
 import { coachNotes } from './coach.js';
+import { outlook, reasonOutcome } from './outlook.js';
 import { rankProgress, insignia } from './progression.js';
 import { ACHIEVEMENTS } from './achievements.js';
 import { shareCard, exportReport } from './share.js';
@@ -88,12 +89,18 @@ export function openAAR(app, s, truth, result, { onReplayEnding, live = null, is
   const techName = (id) => (hasKey(`sim.tech.${id}.name`) ? t(`sim.tech.${id}.name`) : id);
   const tlText = (e) => { const k = `meta.aar.tl.${e.kind}`; if (e.kind === 'objective') return T(() => t(e.ok ? 'meta.aar.tl.objDone' : 'meta.aar.tl.objFail', { name: hasKey(`sim.obj.${e.tpl}.title`) ? t(`sim.obj.${e.tpl}.title`) : '' })); if (e.kind === 'decision') return T(() => `${t(e.titleKey, { country: text(countryName(app, e.ci)) })} → ${t(e.labelKey, { country: text(countryName(app, e.ci)) })}`); if (!hasKey(k)) return null; return T(() => t(k, { country: text(countryName(app, e.ci)), tech: e.tech ? techName(e.tech) : '' })); };
   const TL_ICON = { start: 'play', detected: 'radar', identified: 'microscope', variant: 'virus', tech_done: 'check', tech_failed: 'close', stage_passed: 'syringe', objective: 'target', decision: 'scales', end: 'flag' };
+  /** Under a key decision: what was said at the time, where the reported figures were heading, and how the thing that mattered most went. */
+  function lookBack(d) {
+    const n = (v) => (v < 100000 ? fmtNum(Math.round(v)) : fmtCompact(v)); const o = outlook(hist, d.day, s.days); const w = reasonOutcome(hist, d.day, s.days, d.why); const show = (v) => (d.why === 'lives' ? n(v) : fmtPct(v, 0)); const p = { country: text(countryName(app, d.country)) };
+    return [d.hintKey && hasKey(d.hintKey) && h('p', { class: 'key-look' }, T(() => t('meta.aar.look.hint', { hint: text(T(d.hintKey, p)) }))), o && h('p', { class: 'key-look' }, T(() => t('meta.aar.look.trend', { a: n(o.expected), b: n(o.actual) }))),
+      d.why && h('p', { class: 'key-look' }, T(() => t(w ? (d.why === 'lives' ? 'meta.aar.look.whyCases' : 'meta.aar.look.why') : 'meta.aar.look.whyOnly', { what: t(`hud.dec.why.${d.why}`), ...(w ? { a: show(w.from), b: show(w.to) } : {}) })))];
+  }
   function decisionsTab() {
     const f = (v) => (v == null ? '—' : v < 100000 ? fmtNum(Math.round(v)) : fmtCompact(v)); const key = (s.keyDecisions ?? []).filter((d) => d.titleKey && hasKey(d.titleKey));
     const cards = key.map((d, i) => { const a = weekMean(hist, 'inf', d.day); const b = weekMean(hist, 'inf', Math.min(d.day + 28, s.days)); const dir = a == null || b == null || (a < 1 && b < 1) ? '' : b > a * 1.1 ? 'up' : b < a * 0.9 ? 'down' : 'flat'; const p = { country: text(countryName(app, d.country)) };
-      return h('li', { class: 'key-card', style: { '--i': String(i) } }, h('span', { class: 'key-day' }, T('ui.dayN', { n: fmtNum(d.day) })), h('div', null, h('span', { class: 'key-title' }, T(d.titleKey, p)), d.labelKey && hasKey(d.labelKey) && h('b', null, T(d.labelKey, p)), dir && d.day + 28 <= s.days && h('p', { class: ['key-after', `is-${dir}`] }, icon(dir === 'up' ? 'arrowUp' : dir === 'down' ? 'arrowDown' : 'arrowRight'), T(() => t('meta.aar.after', { a: f(a), b: f(b) }))))); });
+      return h('li', { class: 'key-card', style: { '--i': String(i) } }, h('span', { class: 'key-day' }, T('ui.dayN', { n: fmtNum(d.day) })), h('div', null, h('span', { class: 'key-title' }, T(d.titleKey, p)), d.labelKey && hasKey(d.labelKey) && h('b', null, T(d.labelKey, p)), dir && d.day + 28 <= s.days && h('p', { class: ['key-after', `is-${dir}`] }, icon(dir === 'up' ? 'arrowUp' : dir === 'down' ? 'arrowDown' : 'arrowRight'), T(() => t('meta.aar.after', { a: f(a), b: f(b) }))), ...lookBack(d))); });
     const all = (s.timeline ?? []).map((e) => [e, e.kind === 'action' ? null : tlText(e)]).filter((x) => x[1]).slice(-160);
-    return h('div', { class: 'rv-grid m-rv-decisions' }, h('section', null, h('h2', { class: 'section-title' }, T('meta.aar.key')), cards.length ? h('ol', { class: 'key-list' }, cards) : h('p', { class: 'muted' }, T('meta.aar.keyNone'))),
+    return h('div', { class: 'rv-grid m-rv-decisions' }, h('section', null, h('h2', { class: 'section-title' }, T('meta.aar.key')), cards.length ? [h('ol', { class: 'key-list' }, cards), h('p', { class: 'muted key-note' }, T('meta.aar.look.note'))] : h('p', { class: 'muted' }, T('meta.aar.keyNone'))),
       h('section', { class: 'panel tl-panel' }, h('h2', { class: 'chart-title' }, T('meta.aar.timelineAll')), h('ol', { class: 'tl-list', tabIndex: 0 }, all.map(([e, label]) => h('li', { class: [`tl-${e.kind}`, e.kind === 'objective' && !e.ok && 'is-bad'] }, h('span', { class: 'tl-day' }, fmtNum(e.day)), icon(TL_ICON[e.kind] ?? 'info'), h('span', null, label))))));
   }
 

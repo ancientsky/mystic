@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { storyNodes } from '../../src/campaign/recap.js';
+import { storyNodes, interlude } from '../../src/campaign/recap.js';
 import '../../src/campaign/strings.js';
 import { setLang, hasKey, t } from '../../src/i18n/index.js';
 
@@ -17,4 +17,16 @@ test('two ways through the same case tell two different stories, from the run\'s
 });
 test('every answer a colleague can give is written in three languages', () => {
   for (const k of ['early', 'late', 'against', 'thin', 'unsaid', 'open']) for (const n of [1, 2]) for (const l of ['zh-TW', 'en', 'ja']) { setLang(l); const key = `campaign.recap.say.${k}.${n}`; assert.ok(hasKey(key) && t(key) !== key, `${l} ${key}`); }
+});
+
+test('between acts a colleague remembers the commitment, and the truth plays no part in it', () => {
+  const at = (act, commits, truth = 'air') => interlude({ axes: axes.map((a) => ({ ...a, truth })), commits, found, act, speakers: [{ name: 'N' }, { name: 'H' }] });
+  const doubt = at('act2', { route: { option: 'air', act: 1 } }); assert.deepEqual([doubt.memory.line, doubt.memory.since, doubt.memory.evidence], ['campaign.recap.mem.doubt', 1, 'e2']); assert.deepEqual(doubt, at('act2', { route: { option: 'air', act: 1 } }, 'hand'));
+  assert.deepEqual(doubt.rows.map((r) => [r.axis, r.state, r.pro, r.con]), [['route', 'held', 1, 1], ['source', 'open', 0, 0]], 'evidence of later acts is not counted');
+  assert.equal(at('act2', { route: { option: 'hand', act: 2 } }).memory.line, 'campaign.recap.mem.thin'); assert.equal(at('act1', { route: { option: 'air', act: 1 } }).memory.line, 'campaign.recap.mem.firm');
+  assert.equal(at('act1', {}).memory.line, 'campaign.recap.mem.open'); assert.equal(at('act2', {}).memory.line, 'campaign.recap.mem.stillOpen'); assert.equal(at('act3', { route: { option: 'air', act: 1 } }).memory.line, 'campaign.recap.mem.held');
+});
+test('a clue that never came says why', () => {
+  const clue = (src, act = 2) => [{ ...ev('m', act, { source: { bat: 2 } }), src }]; const why = (src, o = {}, act) => storyNodes({ axes, missed: clue(src, act), reached: 3, chapters: { 'cf.x-04-y': 'Y' }, ...o }).find((n) => n.axis === 'source').missed[0].why;
+  assert.deepEqual(why('chapter:cf.x-04-y'), { key: 'chapter', name: 'Y' }); assert.equal(why('chapter:cf.x-04-y', { delegated: ['cf.x-04-y'] }).key, 'delegated'); assert.equal(why('lab', {}, 4).key, 'late'); assert.equal(why('surv:ebs').key, 'surv'); assert.equal(why('??').key, 'other');
 });

@@ -47,3 +47,16 @@
 /* the flat map's list of places keeps clear of the drawers on a phone held sideways */
 @media (max-width: 1000px) and (max-height: 500px) { .map2d-bar { left: .5rem; bottom: 5.4rem; } .map2d-pick { max-width: 8rem; } }
 .pace-foot .is-ghost { white-space: nowrap; flex: none; }
+
+/* before a decision that matters: three plain lines; after it, one optional tap */
+.dec-brief { margin: 0; display: grid; gap: .3rem; padding: .7rem .9rem; background: rgb(14 19 24 / .82); } .dec-brief div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .7rem; line-height: 1.5; } .dec-brief dt { color: #a9b3bd; } .dec-brief dd { margin: 0; color: #e9edf1; }
+.dec.is-told .dec-brief { display: none; } .dec-why, .dec-foot { grid-column: 1 / -1; } .dec-why { margin-top: .9rem; } .dec-why p { margin: 0 0 .45rem; color: var(--ink-2); } .dec-why > div { display: flex; flex-wrap: wrap; gap: .5rem; } .dec-why-said { min-height: 1.5em; margin-top: .45rem !important; font-size: var(--fs-sm); }
+.dec-why-chip { min-height: 44px; padding: .3rem 1rem; font: inherit; color: var(--ink-1); background: rgb(14 19 24 / .82); border: 1px solid #4a5560; border-radius: 4px; cursor: pointer; } .dec-why-chip[aria-pressed='true'] { border-color: var(--ink-1); background: #2a333c; } .dec-why-chip:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.key-look { margin: .25rem 0 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.55; } .key-note { margin-top: 1rem; max-width: 46rem; line-height: 1.6; } .rc-ev details .rc-why { color: #b3aea6; }
+@media (max-width: 760px) { .dec-brief { padding: .55rem .7rem; font-size: .92rem; } .dec-brief div { grid-template-columns: 4rem minmax(0, 1fr); gap: .5rem; } }
+/* a phone on its side: the review keeps its height, and the decision's last button stays in view */
+@media (max-height: 480px) and (min-width: 600px) {
+  .rv-foot { padding-top: .35rem; gap: .5rem; overflow-x: auto; } .rv-foot > div { flex-wrap: nowrap; gap: .35rem; flex: none; } .rv-foot .btn { white-space: nowrap; padding-inline: .6rem; }
+  .rv-foot > div:last-child { order: -1; flex-direction: row-reverse; }
+  .dec.is-told .dec-meta { display: none; } .dec-why { margin-top: .3rem; }
+}

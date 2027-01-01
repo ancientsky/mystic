@@ -11,7 +11,7 @@ import { ACTION_CATALOG, applyAction as applyActionImpl, listActions as listActi
 import { recomputeEffects, stepTeams, stepSignals, stepKnowledge, stepResources, stepBaseline, rollBiases } from './player.js';
 import { stepNews, newHistory, recordHistory } from './news.js';
 import { stepObjectives, OBJECTIVE_IDS } from './objectives.js';
-import { stepEvents, resolveDecision as resolveImpl, validateEventDef, evalCondition, authority,
+import { stepEvents, noteReason, resolveDecision as resolveImpl, validateEventDef, evalCondition, authority,
   EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS } from './events.js';
 import { CORE_EVENTS } from './events-core.js';
 import { checkEnd, summarize as summarizeImpl, classifyEnding, ENDINGS, INFO_ENDINGS, CODAS, MEDAL_IDS } from './endings.js';
@@ -39,7 +39,7 @@ import { validateCondition, validateEffects, EVENT_HOME_VARS, EVENT_NAT_VARS, EV
 import { withVars, fireNow, applyEffectsFrom, pace } from './events.js';
 
 export { SCENARIOS, DOCTRINES, DIFFICULTIES, PERKS, ACTION_CATALOG, TECH_TREE, NPIS, SURV_PROGRAMS, POSTURES, TEAM_TASKS, VAX_POLICIES,
-  ENDINGS, INFO_ENDINGS, CODAS, MEDAL_IDS, OBJECTIVE_IDS, CORE_EVENTS, EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS,
+  noteReason, ENDINGS, INFO_ENDINGS, CODAS, MEDAL_IDS, OBJECTIVE_IDS, CORE_EVENTS, EVENT_GLOBAL_VARS, EVENT_TARGET_VARS, EVENT_WRITE_GLOBAL, EVENT_WRITE_TARGET, EVENT_EFFECT_OPS,
   validateEventDef, evalCondition, authority, classifyEnding, getView, getTruth, serialize, SAVE_VERSION, corePopulation,
   // since round 2
   validateInfoConfig, openIncident, INFO_ACTIONS, FEED_ROLES, INCIDENT_KINDS, INTEGRITY_EVENTS, NARRATIVE_KEYS, STATEMENT_STANCES, PHANTOM_MODES, ASSESSED, FEED_DEFAULT_ROLE,

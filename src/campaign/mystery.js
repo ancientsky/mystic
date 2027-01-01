@@ -1,18 +1,19 @@
 // 「未明」 UNKNOWN as a campaign plugin (docs/CAMPAIGN_API.md): binds the mystery pack's runner to the generic driver.
 // The hidden package id is read here only to rebuild the engine content and to settle the epilogue; it is never put
 // into anything the HUD renders before the debrief.
-import { storyNodes } from './recap.js';
+import { storyNodes, interlude } from './recap.js';
 import * as P from '../data/mystery/index.js';
 import { t } from '../i18n/index.js';
 import { createRunnerCampaign } from './driver.js';
 import { registerStrings, loc, locNow } from './loc.js';
-import { srcLabel, actRoman, seenList, rememberSeen, STORY_FILTER, toneMeter } from './shared.js';
+import { recapLines, recapVoice, delegatedOf, reachedAct, srcLabel, actRoman, seenList, rememberSeen, STORY_FILTER, toneMeter } from './shared.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const ACT_KEY = (a) => (typeof a === 'number' ? `act${a}` : a === 'prologue' ? 'act1' : a);
 /** What a checkpoint may say before the reveal: how far the work has come, never whether it is right. The score itself would give the answer away. */
 const progressOf = (e) => ({ n: e.evidence, c: e.committed, a: e.axes });
 const actDef = (id) => P.ACTS.find((a) => a.id === id);
+const VOICES = () => ['nwosu', 'hsu', 'haddad'].map((id) => { const { name, role } = P.CAST_BY_ID[id]; return { name, role }; });
 
 export async function createMysteryCampaign(app, { seed, options = {}, state } = {}) {
   registerStrings(P.MYSTERY_TEXT);
@@ -65,6 +66,7 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
         const a = actDef(r.act); const e = r.entry || {};
         const lines = Number.isFinite(e.evidence) ? [{ text: t('campaign.report.progress', progressOf(e)) }] : [];
         if (e.drift?.cred) lines.push({ tone: 'bad', text: t('campaign.report.drift', { n: Math.abs(e.drift.cred) }) });
+        lines.push(...recapLines(r.recap)); const voice = recapVoice(r.recap); if (voice) lines.push({ text: voice.replace(/\n+/g, ' ') });
         lines.push({ text: t('campaign.report.sealed') });
         return { title: t('campaign.report.title', { act: a ? locNow(a.name) : '' }), sub: a ? t('campaign.dayN', { n: a.days[1] }) : '', lines };
       });
@@ -87,7 +89,8 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
       // "proved": the decisive tool hit, or the proof ladder reached its top rung (the pack's flag covers only the first)
       revealed: !!r.revealed || (r.meters?.proof ?? 0) >= P.BOARD_RULES.proofLevels.length - 1,
       axes,
-      story: storyNodes({ axes, commits: r.board.commits, found: runner.state.campaign.evidence.map((id) => P.EVIDENCE_BY_ID[id]).filter(Boolean), missed: full(r.missed), rules: P.BOARD_RULES.commit, speakers: ['nwosu', 'hsu', 'haddad'].map((id) => P.CAST_BY_ID[id]) }),
+      story: storyNodes({ axes, commits: r.board.commits, found: runner.state.campaign.evidence.map((id) => P.EVIDENCE_BY_ID[id]).filter(Boolean), missed: full(r.missed), rules: P.BOARD_RULES.commit, speakers: VOICES(),
+        reached: reachedAct(reports), delegated: delegatedOf(runner.state.campaign.flags, P.CHAPTERS.map((x) => x.id)), chapters: Object.fromEntries(P.CHAPTERS.map((x) => [x.id, x.title])) }),
       chips: P.BOARD_RULES.chips,
       replay: reports.filter((x) => x.board).map((x) => ({ label: actDef(x.act)?.name, board: x.board, points: x.entry?.points ?? null })),
       score: { calibration: r.board.calibration, points: r.board.score.points, max: r.board.score.max, wrongCommits: r.board.wrongCommits },
@@ -105,6 +108,7 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
   }
 
   plugin = createRunnerCampaign(app, {
+    recap: (c) => interlude({ axes: P.HYPOTHESIS_AXES, commits: runner.state.campaign.commits, found: runner.state.campaign.evidence.map((id) => P.EVIDENCE_BY_ID[id]).filter(Boolean), act: c.act, speakers: VOICES() }),
     setBefore: (id) => (id === 'beat.reveal' ? { id: 'set:reveal' } : null),
     id: 'unknown', kind: 'mystery', runner, config: built.config, content: built.content, state,
     chapters: (id) => P.CHAPTER_BY_ID[id], beats: P.BEATS, acts: P.ACTS, titleKey: 'campaign.unknown.title',
@@ -135,8 +139,8 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
       checkpoint(ctx, c) {
         const a = actDef(c.act); const e = c.entry || {}; const name = a ? locNow(a.name) : '';
         ctx.hud.log({ key: 'campaign.log.checkpoint', params: { act: name }, sev: 'info', type: 'news' });
-        ctx.queue.card({ kicker: loc('campaign.report.kicker'), title: loc(() => t('campaign.report.title', { act: a ? locNow(a.name) : '' })), skin: 'report', size: 'sm',
-          body: [Number.isFinite(e.evidence) ? loc('campaign.report.progress', progressOf(e)) : null, e.drift?.cred ? loc('campaign.report.drift', { n: Math.abs(e.drift.cred) }) : null, loc('campaign.report.sealed')] });
+        ctx.queue.card({ kicker: loc('campaign.report.kicker'), title: loc(() => t('campaign.report.title', { act: a ? locNow(a.name) : '' })), skin: 'report', size: 'md',
+          body: [Number.isFinite(e.evidence) ? loc('campaign.report.progress', progressOf(e)) : null, e.drift?.cred ? loc('campaign.report.drift', { n: Math.abs(e.drift.cred) }) : null, c.recap ? { report: recapLines(c.recap) } : null, recapVoice(c.recap), loc('campaign.report.sealed')] });
       },
     },
     conclude,

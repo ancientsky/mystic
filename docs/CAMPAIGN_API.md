@@ -272,6 +272,8 @@ when the engine has it), `epilogue`. Unknown command types are logged once and i
 driver: `begin`, `tick`, `onClock`, `onSimEvents`, `onDecision`, `onChapterResult`, `skipChapter` / `delegateChapter`,
 `view`, `conclude`, and `state` for saves.
 
+At a `checkpoint` the driver calls the campaign's `recap(command)` (see `interlude()` in `src/campaign/recap.js`) and keeps the answer with the report, so it is saved and can be read again on the board. It works from commitments and evidence only, never from the hidden truth.
+
 ## 7a Additions since the first version (all optional, nothing above changed)
 
 * `hud.widgets[].slot` also takes `'right-top'` (above the objectives).

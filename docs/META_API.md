@@ -76,6 +76,10 @@ lists both; the career counts days and deaths of both (weekly scenarios × 7). `
 
 Offered three at a time, urgent ones first, then fields not yet touched. They expire silently after 45 days. Working in five fields within 21 days pays a variety bonus (at most every 45 days). Toasts are batched and wait for `rewards.calm()`.
 
+An order is half a goal. `teams`, `brief`, `support`, `partners`, `fair` and `reason` pay when the figure they were given for has held 7 or 14 days later; if it slipped, the goal goes back to the start and waits for the next order. Opening a panel earns nothing.
+
+`outlook.js` (pure) gives the review its comparison: `outlook(hist, day, days)` carries the reported trend of that day 28 days on beside what was reported, `reasonOutcome(hist, day, days, why)` the figure behind the reason the player gave (`sim.noteReason(state, eventId, why)`, `why` one of `REASONS`). Neither claims that a decision caused the gap.
+
 ## 5. Stored data
 
 `profile.meta`, version 2. New: `abil`, `cases` (120), `dex`, `goals`, and `camp`, `ab` on runs. Versions 0 and 1 load; old runs keep everything and show "abilities not measured then". The Statistics tab exports `{ format: 'mystic.career', version, meta }`; import is capped at 1 MB, parsed with `safeParse`, normalised, and asks before it replaces anything. Game-save export (`src/core/storage.js`) is separate.

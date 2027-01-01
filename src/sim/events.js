@@ -605,7 +605,15 @@ export function describeDecision(state, world, dec, coreDefs) {
     const reason = c.id === fb ? undefined : choiceBlock(state, world, dec, c) || undefined;
     return { ...(c.id === fb && choiceBlock(state, world, dec, c) ? { fallback: true } : {}), id: c.id, labelKey: c.labelKey, hintKey: c.hintKey || null, cost: { funds: c.cost?.funds || 0, pc: c.cost?.pc || 0 }, available: !reason, reason };
   });
-  return { ...dec, country: dec.ci >= 0 ? world.countries[dec.ci].id : null, choices };
+  return { ...dec, major: !!def?.major, country: dec.ci >= 0 ? world.countries[dec.ci].id : null, choices };
+}
+
+export const REASONS = Object.freeze(['lives', 'trust', 'economy', 'partners']);
+/** What the player says mattered most in the decision just taken. Kept with it for the review; it changes nothing in the model. */
+export function noteReason(state, eventId, why) {
+  if (!REASONS.includes(why)) return false;
+  for (let i = state.timeline.length - 1; i >= 0; i--) { const e = state.timeline[i]; if (e.kind === 'decision' && e.event === eventId) { if (e.day !== state.day) return false; e.why = why; return true; } }
+  return false;
 }
 
 export function resolveDecision(state, world, decisionId, choiceId, coreDefs) {
@@ -628,7 +636,7 @@ export function resolveDecision(state, world, decisionId, choiceId, coreDefs) {
   state.events.choices[dec.eventId] = choiceId;
   state.stats.decisions++;
   state.lastActionDay = state.day;
-  logT(state, 'decision', { event: dec.eventId, choice: choiceId, ci: dec.ci, titleKey: def.titleKey, labelKey: ch.labelKey, major: def.major ? 1 : 0 });
+  logT(state, 'decision', { event: dec.eventId, choice: choiceId, ci: dec.ci, titleKey: def.titleKey, labelKey: ch.labelKey, ...(ch.hintKey ? { hintKey: ch.hintKey } : {}), major: def.major ? 1 : 0 });
   emit(state, { type: 'decisionResult', key: ch.resultKey || ch.labelKey, params: dec.params, event: dec.eventId, choice: choiceId, sev: 'info' });
   return { ok: true };
 }
