@@ -125,6 +125,7 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - v0.5.2：手機文字放大到 200% 時，選單各頁與「新任務」三步的按鈕不再超出畫面（#23）。`styles/matter.css` 末段用 `@container (max-width: 17rem)` 判斷「一行放得下幾個字」，不是看像素寬度；直向手機頂列高度改由 `--bar-h` 決定（`--bar` 是過場黑邊，勿混用）。遊戲進行中的指揮列、底部功能列在 200% 下仍擁擠，需左右滑動。
 - v0.5.3（#28–#32）：前台彩蛋卡片只在標題畫面出現，離開標題就收起；手機上排在選單下方，不浮在內容上（`src/ui/campaign/eggs.js` 的 `onTitle`、`inPage`）。手機直向的分頁列換行，其他情形放不下時在邊緣淡出（`Tabs` 的 `more-before`／`more-after`）。日文統一用「万華」「劇場」，不用「招集力」。
 - v0.5.4（#33）：「未明」與「幻影」的劇情決策加上 `onTime: true`，不再被喘息時間（`director` 的 `defer` → `sim.pace.hold`）壓在佇列裡；太密時由 `slot()` 在門口停住時鐘。舊存檔裡壓了超過一天的決策讀檔時移出佇列，仍在日期區間內的由 `runner.withdraw` 重新安排。由 `tests/pacing/on-time.test.mjs` 把關。新寫的、有日期的劇情事件都要標 `onTime`。
+- v0.5.5：載入卡在開機圖示時會自動修復（`src/boot-guard.js`，見 `docs/OFFLINE.md` 的 When the game does not start）。起因是使用者的 Windows Chrome 停在該畫面、無痕視窗正常；同樣的畫面可用損壞的離線檔案重現，但**那台電腦的實際原因沒有證實**。
 - 配樂仍需真人實聽；英日文新字串未經母語審閱；沒有在真機試過。
 
 **尚未處理**

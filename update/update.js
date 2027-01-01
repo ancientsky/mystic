@@ -55,7 +55,8 @@ async function fill(files) {
     for (const [path, hash] of it) {
       if (stop) return; const url = new URL(`../${path}`, location.href).href;
       try {
-        let hit = null; for (const c of [cache, ...old]) { const r = await c.match(url); if (r?.headers.get(HASH) === hash) { hit = c === cache ? cache : r; break; } }
+        let hit = null; for (const c of [cache, ...old]) { const r = await c.match(url).catch(() => null); if (r?.headers.get(HASH) === hash && await hex(await r.clone().arrayBuffer()) === hash) { // a damaged copy is fetched again
+          hit = c === cache ? cache : r; break; } }
         if (hit !== cache) await cache.put(url, hit ?? await download(path, hash));
       } catch (e) { stop ??= e; return; }
       if (++done % 10 === 0 || done === list.length) show('load', `${t('load_')}\n${done} / ${list.length}`);

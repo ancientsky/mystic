@@ -37,6 +37,20 @@ where the worker finds it. If that fails it shows the reason and offers the game
 To test locally: copy the site as the workflow does, run `build-sw.mjs` on the copy, and serve its parent folder with
 `scripts/serve.mjs`.
 
+## When the game does not start (`src/boot-guard.js`)
+
+`src/main.js` imports about ninety files before it runs. If one is damaged, missing, blocked or from another version, none of
+them run and only the `#preboot` picture is left. A plain script in the head watches for that: a module error, or 20 seconds
+without any new file. It repairs in steps, one per page load, counted in `sessionStorage` so that it can never loop:
+
+1. The page came from the service worker: unregister it and reload. The caches stay, and the next start installs it again.
+2. Fetch the start files again with `cache: 'reload'`, which also replaces the browser's own copies, and reload.
+3. Show the file that failed, and a button to try again.
+
+Nothing is touched without a connection, and saves never are. The worker also goes to the network when CacheStorage fails or does not
+answer within 5 seconds, and it checks the content of a stored file before it carries it over to a new version (so does `update/`).
+Tests: `tests/core/boot-guard.test.mjs`.
+
 ## Loading
 
 The boot screen shows four parts, a weighted percentage and the megabytes that really came over the network. When the

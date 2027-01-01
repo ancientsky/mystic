@@ -56,7 +56,7 @@ test('every literal ui.* key used by the shell exists; index.html keeps the stri
   const html = readFileSync(new URL('index.html', root), 'utf8');
   assert.match(html, /default-src 'self'; script-src 'self'; style-src 'self';/);
   assert.ok(!/\sstyle="|\son\w+="|(src|href)="\//.test(html));
-  assert.equal((html.match(/<script/g) || []).length, 1);
+  assert.deepEqual(html.match(/<script[^>]*>[^<]*/g), ['<script src="./src/boot-guard.js">', '<script type="module" src="./src/main.js">'], 'two files, nothing inline');
 });
 
 test('idle stories are short, complete, never address the player, and come from historical files only', () => {

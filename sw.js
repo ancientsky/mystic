@@ -21,12 +21,19 @@ async function store(cache, path, hash, mode) {
   await cache.put(url(path), new Response(body, { headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'application/octet-stream', 'Content-Length': String(body.byteLength), [HASH]: hash } }));
 }
 async function pool(list, n, work) { const it = list[Symbol.iterator](); await Promise.all(Array.from({ length: n }, async () => { for (const x of it) await work(x); })); }
+/** A stored file that is readable and undamaged. The browser's own storage can fail: then the file counts as missing. */
+async function sound(cache, path, hash) { try { const hit = await cache.match(url(path)); return hit?.headers.get(HASH) === hash && await digest(await hit.clone().arrayBuffer()) === hash ? hit : null; } catch { return null; } }
+/** From the shell, or from the network when the storage fails or does not answer: one unreadable file would keep the whole game from starting. */
+async function fromShell(request, path) {
+  const hit = await Promise.race([caches.open(SHELL).then((c) => c.match(url(path))).catch(() => null), new Promise((ok) => { setTimeout(ok, 5000); })]);
+  return hit ?? fetch(request);
+}
 const shellCaches = async () => (await caches.keys()).filter((k) => k.startsWith('mystic-shell-') && k !== SHELL);
 
 async function install() {
   const cache = await caches.open(SHELL); const old = await Promise.all((await shellCaches()).map((k) => caches.open(k)));
   await pool(Object.entries(FILES.shell), 6, async ([path, hash]) => {
-    for (const c of [cache, ...old]) { const hit = await c.match(url(path)); if (hit?.headers.get(HASH) === hash) { if (c !== cache) await cache.put(url(path), hit); return; } }
+    for (const c of [cache, ...old]) { const hit = await sound(c, path, hash); if (hit) { if (c !== cache) await cache.put(url(path), hit); return; } }
     await store(cache, path, hash, 'no-cache');
   });
 }
@@ -56,7 +63,7 @@ self.addEventListener('fetch', (ev) => {
   const { request } = ev; const u = new URL(request.url);
   if (!FILES || request.method !== 'GET' || u.origin !== BASE.origin || !u.pathname.startsWith(BASE.pathname) || request.headers.has('range') || request.cache === 'no-store') return;
   let path; try { path = decodeURIComponent(u.pathname.slice(BASE.pathname.length)) || 'index.html'; } catch { return; }
-  if (Object.hasOwn(FILES.shell, path)) ev.respondWith(caches.open(SHELL).then((c) => c.match(url(path))).then((hit) => hit ?? fetch(request)));
+  if (Object.hasOwn(FILES.shell, path)) ev.respondWith(fromShell(request, path));
   else if (/^assets\/voice\/[\w-]+\/\w+\.mp3$/.test(path) && !u.search) ev.respondWith(fromVoice(ev));
   else if (Object.hasOwn(FILES.media, path)) ev.respondWith(fromMedia(ev, path, FILES.media[path]));
 });

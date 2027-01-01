@@ -39,7 +39,7 @@ export function createPwa({ canSwap = () => false, canUpdate, onUpdate, onOfflin
     lastCheck = Date.now();
     const watch = () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') check(); }); };
     reg.addEventListener('updatefound', watch); watch(); check();
-    if (nav.serviceWorker.controller) reg.update().catch(() => {});
+    if (nav.serviceWorker.controller || reg.active) reg.update().catch(() => {});
     setInterval(check, 4000); // cutscenes and closing curtains end at their own pace
     win.document?.addEventListener('visibilitychange', check);
     return reg;

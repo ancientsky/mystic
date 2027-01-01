@@ -26,6 +26,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preload" href="./assets/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fonts/orbitron-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="./src/boot-guard.js"></script>
 <link rel="stylesheet" href="./styles/tokens.css">
 <link rel="stylesheet" href="./styles/fonts-cjk.css">
 <link rel="stylesheet" href="./styles/campaign-tokens.css">
@@ -60,10 +61,24 @@
     <p lang="en">This game needs JavaScript and WebGL 2. Please enable them and reload.</p>
     <p lang="ja">このゲームには JavaScript と WebGL 2 が必要です。有効にしてから再読み込みしてください。</p>
   </noscript>
-  <div class="preboot-help">
-    <p lang="zh-TW">載入時間比預期久。請使用最新版 Chrome、Edge、Firefox 或 Safari，並重新整理頁面。</p>
-    <p lang="en">This is taking longer than expected. Use a current version of Chrome, Edge, Firefox or Safari, then reload.</p>
-    <p lang="ja">読み込みに時間がかかっています。最新の Chrome、Edge、Firefox、Safari で再読み込みしてください。</p>
+  <div class="preboot-help" role="status">
+    <div data-state="slow">
+      <p lang="zh-TW">載入時間比預期久，請再等一下。真的壞掉時，遊戲會自己修復。</p>
+      <p lang="en">This is taking longer than expected. Please wait a little. If something is broken, the game repairs itself.</p>
+      <p lang="ja">読み込みに時間がかかっています。もう少しお待ちください。不具合があれば自動で修復します。</p>
+    </div>
+    <div data-state="repair" hidden>
+      <p lang="zh-TW">有檔案沒有載入成功，正在重新下載。存檔不受影響。</p>
+      <p lang="en">A file did not load. Downloading it again. Your saves are not affected.</p>
+      <p lang="ja">読み込めなかったファイルをダウンロードし直しています。セーブデータはそのままです。</p>
+    </div>
+    <div data-state="failed" hidden>
+      <p lang="zh-TW">遊戲還是無法載入。請確認網路連線與瀏覽器版本，並暫時關閉會阻擋內容的擴充功能，再試一次。存檔不受影響。</p>
+      <p lang="en">The game still cannot load. Check your connection and browser version, turn off extensions that block content, then try again. Your saves are not affected.</p>
+      <p lang="ja">まだ読み込めません。接続とブラウザのバージョンを確認し、コンテンツをブロックする拡張機能を一時的にオフにして、もう一度お試しください。セーブデータはそのままです。</p>
+      <p><button type="button" id="preboot-again">再試一次 / Try again / もう一度</button></p>
+    </div>
+    <p id="preboot-why" hidden></p>
   </div>
 </div>
 <script type="module" src="./src/main.js"></script>

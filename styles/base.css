@@ -52,9 +52,15 @@ html[lang='ja-JP'] { word-break: auto-phrase; }
 html[data-motion='reduced'] *, html[data-motion='reduced'] *::before, html[data-motion='reduced'] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; scroll-behavior: auto !important; }
 
 /* Pre-boot markup in index.html, visible before any script runs */
-#preboot { position: fixed; inset: 0; z-index: var(--z-fatal); display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-5); background: radial-gradient(circle at 50% 42%, #0b1830, var(--bg-0) 62%); text-align: center; }
+#preboot { position: fixed; inset: 0; z-index: var(--z-fatal); display: grid; overflow-y: auto; place-content: center; place-content: safe center; justify-items: center; gap: var(--s-4); padding: var(--s-5); background: radial-gradient(circle at 50% 42%, #0b1830, var(--bg-0) 62%); text-align: center; }
 #preboot img { width: 6rem; height: 6rem; animation: preboot-pulse 2.4s ease-in-out infinite; }
 #preboot .preboot-help { max-width: 34rem; color: var(--ink-2); opacity: 0; animation: preboot-help 1s 12s forwards; }
+#preboot.is-told .preboot-help { animation: none; opacity: 1; }
+#preboot .preboot-help p + p { margin-top: var(--s-2); }
+#preboot [hidden] { display: none; }
+#preboot-again { min-height: 2.75rem; margin-top: var(--s-3); padding: 0 var(--s-5); border: 1px solid currentColor; border-radius: .4rem; background: none; color: var(--ink-1); font: inherit; cursor: pointer; }
+#preboot-again:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#preboot-why { font-size: .8rem; overflow-wrap: anywhere; opacity: .75; }
 #preboot noscript { color: var(--ink-1); max-width: 34rem; display: block; }
 @keyframes preboot-pulse { 50% { opacity: .45; } }
 @keyframes preboot-help { to { opacity: 1; } }
