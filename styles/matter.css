@@ -60,3 +60,9 @@
   .rv-foot > div:last-child { order: -1; flex-direction: row-reverse; }
   .dec.is-told .dec-meta { display: none; } .dec-why { margin-top: .3rem; }
 }
+
+/* a phone's first notes: under the menu, in the page; passing notes let a tap through to what lies beneath */
+.title-notes { display: grid; gap: .4rem; margin-top: .2rem; pointer-events: auto; } .title-note { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr) auto; gap: .6rem; align-items: start; padding: .5rem .2rem .5rem .6rem; border-left: 2px solid #6b7783; font-size: var(--fs-sm); line-height: 1.45; color: var(--ink-2); }
+.title-note b { color: var(--ink-1); font-weight: 600; } .title-note p { margin: .15rem 0 0; } .title-note-act { min-height: 44px; padding: 0; font: inherit; color: var(--cyan); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+@media (max-height: 520px) and (orientation: landscape), (max-width: 640px) { html:not(.in-game) .toast { pointer-events: none; } html:not(.in-game) .toast button { pointer-events: auto; } }
+@media (max-width: 350px) { .title-top .lang-switch { flex-wrap: nowrap; } .title-top .lang-switch .seg { padding-inline: .3rem; font-size: .8rem; } .title-top .lang-switch .seg span { white-space: nowrap; } }

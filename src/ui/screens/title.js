@@ -79,10 +79,21 @@ export function TitleScreen(app) {
   const full = FullscreenButton(app);
   if (full) { scope.use(full); scope.add(tooltip(full.el, T('ui.help.fullscreen'), { placement: 'bottom' })); full.el.removeAttribute('title'); }
 
+  const told = notes(); if (told) menu.append(told);   // last in the menu's own column, which scrolls
   const el = h('main', { class: ['title', !opened && 'is-opening'] },
     h('div', { class: 'title-top' }, lang, mute, full, help),
     h('div', { class: 'title-column' }, Wordmark({ heading: 'h1', size: 'title', mark: false }), h('i', { class: 'title-horizon', 'aria-hidden': 'true' }), h('p', { class: 'title-tagline' }, T('ui.tagline')), menu),
     h('footer', { class: 'title-foot' }, h('span', null, T('ui.disclaimerShort')), h('span', { class: 'mono' }, `v${app.version}`)));
+  /** What a phone is told once at the start (flat map, turning the device): in the flow of the page, so that it covers nothing. */
+  function notes() {
+    const list = app.bootNotes ?? []; if (!list.length) return null;
+    const box = h('div', { class: 'title-notes' }, list.map((n) => {
+      const row = h('div', { class: 'title-note' }, icon(n.icon ?? 'warning'), h('div', null, h('b', null, n.title), n.message && h('p', null, n.message), n.action && h('button', { type: 'button', class: 'title-note-act', on: { click: n.action.onClick } }, n.action.label)),
+        IconButton({ icon: 'close', label: T('ui.dismiss'), size: 'sm', onClick: () => { list.splice(list.indexOf(n), 1); row.remove(); menu.querySelector('.menu-item')?.focus(); } }));
+      return row;
+    }));
+    return box;
+  }
   const idle = createIdle(app, el); scope.add(() => idle.destroy());
   return {
     el, idle,

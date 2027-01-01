@@ -473,8 +473,8 @@ export default {
   "sim.obj.identify.desc": "在 {days} 天內鑑定出病原體。",
   "sim.obj.sequence.title": "公布基因序列",
   "sim.obj.sequence.desc": "在 {days} 天內完成病原體基因定序。",
-  "sim.obj.seven17.title": "達成 7-1-7 目標",
-  "sim.obj.seven17.desc": "在 {days} 天內完成初期應變行動（派遣隊伍、實驗室檢驗、風險溝通、協調聯繫）。",
+  "sim.obj.seven17.title": "達成 7-1-7（遊戲指標）",
+  "sim.obj.seven17.desc": "偵測後 {days} 天內，完成四項初期應變行動中的三項（派遣隊伍、實驗室檢驗、風險溝通、協調聯繫）。",
   "sim.obj.committee.title": "召集專家",
   "sim.obj.committee.desc": "在 {days} 天內召開緊急委員會。",
   "sim.obj.rt.title": "壓平曲線",
@@ -709,7 +709,7 @@ export default {
   "sim.coda.legacy": "尾聲。為這場疫情建立的網絡持續運作著。十一個月後，一名分析人員在例行資料流中注意到一起不尋常的群聚，當天就有隊伍搭上飛機。結果是虛驚一場。這套系統，正是為此而存在。",
   "sim.coda.reckoning": "尾聲。調查委員會將運作多年。他們的報告會詳盡周延，而建議事項，將與上一場疫情之後歸檔、然後被遺忘的那些如出一轍。",
   // --- sim.medal
-  "sim.medal.seven17.name": "7-1-7 達標",
+  "sim.medal.seven17.name": "7-1-7 達標（遊戲指標）",
   "sim.medal.seven17.desc": "7 天內偵測、1 天內通報、7 天內完成初期應變。",
   "sim.medal.zero_overload.name": "不拒收任何病人",
   "sim.medal.zero_overload.desc": "沒有任何國家的醫療體系陷入崩潰。",
@@ -763,7 +763,7 @@ export default {
   "sim.branch.log": "物流",
   // --- sim.score
   "sim.score.lives": "挽救生命",
-  "sim.score.speed": "應變速度（7-1-7）",
+  "sim.score.speed": "應變速度（7-1-7 遊戲指標）",
   "sim.score.economy": "經濟",
   "sim.score.trust": "民眾信任",
   "sim.score.equity": "公平性",

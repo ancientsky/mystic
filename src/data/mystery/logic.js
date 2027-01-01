@@ -235,7 +235,7 @@ export function commit(state, axisId, optionId, act = state.act) {
   if (chips < BOARD_RULES.commit.minChips) return { ok: false, reason: 'confidence' };
   const full = Object.fromEntries(Object.keys(state.board[axisId]).map((k) => [k, k === optionId ? BOARD_RULES.chips : 0]));
   state.board[axisId] = full;
-  state.commits[axisId] = { option: optionId, act: actNo(act) };
+  state.commits[axisId] = { option: optionId, act: actNo(act), had: state.evidence.length };   // evidence is kept in the order it came: the first `had` were on the table
   return { ok: true, unlocked: TARGETED_ACTIONS.filter((a) => a.axis === axisId && a.option === optionId).map((a) => a.id) };
 }
 

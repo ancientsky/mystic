@@ -19,7 +19,7 @@ export default {
     'n.port': scene(T(
       '五月下旬。前鎮區漁港附近，兩名工人先後發病確診登革熱，兩人在同一處工作。這比往年提早了約兩個月。\n\n你到現場，看到的是：廢棄的魚池、大型水桶、翻過來的底盤、堆在牆邊的廢棄漁具，每一樣都裝著水，而且已經有孑孓。',
       'Late May. Near the fishing port in Cianjhen district, two workers fall ill and are confirmed with dengue; both work at the same place. This is some two months earlier in the year than usual.\n\nOn site you find abandoned fish ponds, large water drums, upturned saucers, discarded fishing gear stacked against a wall. Every one of them holds water, and larvae are already in it.',
-      '五月下旬。前鎮区の漁港付近で、同じ場所で働く作業員二人が相次いで発病し、デング熱と確定します。例年より二か月ほど早い動きです。\n\n現場に着くと、廃棄された養魚池、大型の水槽、ひっくり返った受け皿、壁際に積まれた漁具。どれも水をたたえ、すでに孑孑がいます。'),
+      '五月下旬。前鎮区の漁港付近で、同じ場所で働く作業員二人が相次いで発病し、デング熱と確定します。例年より二か月ほど早い動きです。\n\n現場に着くと、廃棄された養魚池、大型の水槽、ひっくり返った受け皿、壁際に積まれた漁具。どれも水をたたえ、すでにボウフラがいます。'),
     [
       pick('clear', 'n.early', T('立刻清除並要求業者負責後續維持，同時擴大周邊的孳生源巡查', 'Clear them now, make the operators responsible for keeping them clear, and widen the search around', 'ただちに除去し、以後の維持を事業者の責任とし、周辺の蚊の発生源の点検も広げる'), { add: { source: 2, access: 1 } }),
       pick('spray', 'n.early', T('先在周邊噴藥，孳生源之後再處理', 'Spray around the site first and deal with the breeding places later', 'まず周辺に薬剤を散布し、発生源は後で処理する'), { add: { source: -1 } }),

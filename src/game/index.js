@@ -803,7 +803,9 @@ export async function startGame(app, { config, save, campaign } = {}) {
 
   // ------------------------------------------------------------------ public surface
   const session = {
-    getSaveData: () => { const d = getSaveData(); autosaver.markSaved(view.day); return d; },
+    getSaveData: () => getSaveData(),
+    /** The shell has written that data to a slot: only now does it count as a checkpoint. */
+    saved(day) { autosaver.markSaved(day); },
     pause() { clock.pause('menu'); safe(() => autosaver.flush('pause', view.day)); },
     resume() { clock.resume('menu'); },
     destroy,

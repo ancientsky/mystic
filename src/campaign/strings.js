@@ -315,6 +315,7 @@ const S = {
   'campaign.recap.did.wrong': ['你認定是「{option}」。答案是「{truth}」。', 'You settled on "{option}". It was "{truth}".', 'あなたは「{option}」と結論した。答えは「{truth}」だった。'],
   'campaign.recap.did.open': ['你沒有下定論，傾向「{option}」。答案是「{truth}」。', 'You never settled it, leaning towards "{option}". It was "{truth}".', '結論は出さず、「{option}」に傾いていた。答えは「{truth}」だった。'],
   'campaign.recap.did.unsaid': ['你傾向「{option}」，答案也是它。但你一直沒有正式表態。', 'You leaned towards "{option}", and it was. You never put it on record.', '「{option}」に傾いていて、答えもそれだった。ただ、正式には結論を示さなかった。'],
+  'campaign.recap.later': ['決定之後才拿到的證據', 'Evidence that came after the decision', '決めた後に届いた証拠'], 'campaign.recap.basisAct': ['這份存檔沒有記下決定當時的桌面。以下是截至那一幕結束已取得的證據。', 'This save did not record what was on the table at the time. Listed here is what you held by the end of that act.', 'この記録には、決めた時点の証拠が残っていません。以下は、その幕の終わりまでに得た証拠です。'],
   'campaign.recap.before': ['支持這個判斷的證據', 'Evidence for it', 'その判断を支えた証拠'], 'campaign.recap.against': ['指向別處的證據', 'Evidence pointing elsewhere', '別の答えを指していた証拠'], 'campaign.recap.missed': ['你沒有拿到的線索', 'Clues you never had', '手に入らなかった手がかり'],
   'campaign.recap.cred': ['表態後，公信力 {n}', 'Credibility after committing: {n}', '結論を示した後の信頼性：{n}'],
   'campaign.recap.note': ['這裡只列出你的紀錄：當時有什麼證據、你怎麼決定。疫情數字受許多事影響，不能算在單一決定上。', 'This lists only your own record: what evidence you had and what you decided. The figures of an outbreak have many causes and cannot be put down to a single decision.', 'ここに並ぶのは、あなたの記録だけです。その時どんな証拠があり、どう決めたか。流行の数字には多くの要因があり、一つの判断のせいにはできません。'],

@@ -4,6 +4,7 @@ import { h, T, t, icon, txt, cls, data, fmtNum, fmtPct, fmtCompact, big, dateOf,
 import { Plot, projection, growthRates } from './charts.js';
 import { Segmented } from '../kit/controls.js';
 import { createScope } from '../kit/dom.js';
+import { tooltip } from '../kit/overlay.js';
 import { uiSound } from '../kit/sound.js';
 import { fmtDate } from '../../i18n/index.js';
 
@@ -49,7 +50,9 @@ export function Situation(ctx) {
     const value = h('div', { class: 'tile-value num' }); const note = h('div', { class: 'tile-note num' }); const label = h('div', { class: 'tile-label' }, T(`hud.sit.${id}`));
     return { el: h('div', { class: 'tile', dataset: { tile: id } }, label, value, note), value, note, label };
   }
-  const tiles = { rt: Tile('rt'), doubling: Tile('doubling'), cfr: Tile('cfr'), cases7: Tile('cases7'), deaths7: Tile('deaths7'), countries: Tile('countries') };
+  /** CFR is short on the tile; its name, and whose deaths over whose cases, are said in full to a screen reader and on a tap or hover. */
+  function CfrTile() { const x = Tile('cfr'); x.label.setAttribute('aria-hidden', 'true'); x.el.prepend(h('span', { class: 'sr-only' }, T('hud.sit.cfrFull'))); tooltip(x.el, T('hud.sit.cfrFull')); return x; }
+  const tiles = { rt: Tile('rt'), doubling: Tile('doubling'), cfr: CfrTile(), cases7: Tile('cases7'), deaths7: Tile('deaths7'), countries: Tile('countries') };
   const rtBand = h('span', { class: 'ci-band' }); const rtMark = h('span', { class: 'ci-mark' });
   addKids(tiles.rt.el, h('div', { class: 'ci', 'aria-hidden': 'true' }, h('span', { class: 'ci-one' }), rtBand, rtMark));
   const stats = h('section', { class: 'sit-stats', dataset: { hud: 'estimates' } }, Object.values(tiles).map((x) => x.el));
@@ -67,7 +70,7 @@ export function Situation(ctx) {
   const step = (id) => { const st = h('span', { class: 'seven-state num' }); const el = h('div', { class: 'seven-step', dataset: { state: 'wait' } }, h('span', { class: 'seven-n num' }, id === 'notify' ? '1' : '7'), h('div', null, h('div', { class: 'seven-name' }, T(`hud.seven.${id}`)), st)); return { el, st }; };
   const seven = { detect: step('detect'), notify: step('notify'), respond: step('respond') };
   const checks = ['team', 'lab', 'comms', 'coord'].map((id) => { const el = h('li', { class: 'seven-check' }, h('span', { class: 'seven-box' }, icon('check')), T(`hud.seven.chk.${id}`)); return { id, el }; });
-  const paneSeven = h('div', { class: 'sit-pane', hidden: true }, h('p', { class: 'pane-intro' }, T('hud.seven.intro')), h('div', { class: 'seven-steps' }, seven.detect.el, seven.notify.el, seven.respond.el), h('ul', { class: 'seven-checks' }, checks.map((c) => c.el)));
+  const paneSeven = h('div', { class: 'sit-pane', hidden: true }, h('p', { class: 'pane-intro' }, T('hud.seven.intro')), h('p', { class: 'pane-intro' }, T('hud.seven.formal')), h('p', { class: 'pane-intro' }, T('hud.seven.game')), h('div', { class: 'seven-steps' }, seven.detect.el, seven.notify.el, seven.respond.el), h('ul', { class: 'seven-checks' }, checks.map((c) => c.el)));
   const paneVariants = h('div', { class: 'sit-pane', hidden: true });
   const panes = { countries: paneCountries, seven: paneSeven, variants: paneVariants };
   function setTab(id) { tab = id; for (const b of tabBtns) b.setAttribute('aria-selected', String(b.dataset.tab === id)); for (const k of TABS) panes[k].hidden = k !== id; if (view) updateTab(view); }

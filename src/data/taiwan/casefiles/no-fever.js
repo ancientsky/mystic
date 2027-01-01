@@ -22,7 +22,7 @@ export default {
       pick('calls', 'n.three', T('打三通電話：急診、消防、以及報案的鄰居', 'Make three calls: the emergency department, the fire service, and the neighbour who rang', '三本かける。救急外来、消防、そして通報した隣人'), { add: { trust: 15, proof: 2 }, cost: { time: 1 }, points: 5 }),
       pick('kit', 'n.three', T('準備採檢與防護裝備', 'Prepare swabs and protective equipment', '検体採取と防護具を準備する'), { cost: { time: 1 } }),
     ], { mood: 'tension' }),
-    'n.three': deduce('multi', T('到達前，哪三個問題最能分辨「不是傳染病」？（可複選）', 'Before arriving, which three questions best separate "not an infection" from an infection? (Choose all that apply)', '到着前に、「感染症ではない」を見分けるのに最も効く問いは。（複数選択）'), [
+    'n.three': deduce('multi', T('到達前，哪三個問題最能分辨「不是傳染病」？（可複選）', 'Before arriving, which three questions best separate "not an infection" from an infection? (Choose all that apply)', '到着前に、「感染症ではない」を見分けるのに最も役立つ三つの問いは。（複数選択）'), [
       ['indoor', '症狀是不是都在室內發生', 'Did the symptoms all begin indoors?', '症状はすべて屋内で始まったか'],
       ['better', '離開那個空間會不會好轉', 'Do people improve when they leave the space?', 'その場を離れると楽になるか'],
       ['fever', '有沒有人發燒', 'Does anyone have a fever?', '熱のある人はいるか'],

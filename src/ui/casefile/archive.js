@@ -27,12 +27,12 @@ function ArchiveScreen(app, params) {
   let lib = null; let snap = progress.read(); let selected = null; let gone = false; let flyTimer = 0; let pickTimer = 0; scope.add(() => { clearTimeout(flyTimer); clearTimeout(pickTimer); });
   const locked = (c) => c.shelf === 'mystery' && !snap.unlocked.includes(c.cf.id);
   // Chapters of 「未明」 read differently under each of its eight truths. Only truths the player has already had revealed are named.
-  const versions = new Map(); let truths = null;
+  const versions = new Map(); let truths = null; let waiting = seenList(app, 'unknown').length > 0;   // waiting: a version will be named as soon as the truths are here
   const forks = (c) => c.shelf === 'mystery' && Object.hasOwn(c.cf.vars ?? {}, 'pkg.a') && JSON.stringify(c.cf.nodes).includes('"pkg.');
   const metTruths = () => (truths ? seenList(app, 'unknown').filter((id) => truths.PACKAGE_BY_ID[id]) : []);
   const versionOf = (c) => { const met = metTruths(); const run = snap.runs[c.cf.id]?.init; const open = run && met.find((id) => run[`pkg.${id}`] === 1); return versions.get(c.cf.id) ?? open ?? met.at(-1) ?? null; };
   function versionRow(c, running) {
-    if (!forks(c) || !truths) return null; const met = metTruths(); const at = versionOf(c);
+    if (!forks(c) || waiting) return null; const met = metTruths(); const at = versionOf(c);
     if (!at) return h('p', { class: 'arc-version' }, C('arc.versionStock'));
     const name = (id) => T(() => tl(truths.PACKAGE_BY_ID[id].name));
     return h('div', { class: 'arc-version' }, met.length > 1 && !running ? Select({ label: C('arc.version'), value: at, options: met.map((id) => ({ value: id, label: name(id) })), onChange: (v) => { versions.set(c.cf.id, v); } }) : h('p', null, C('arc.version'), ' ', h('b', null, name(at))), h('p', { class: 'muted' }, C('arc.versionNote')));
@@ -104,7 +104,7 @@ function ArchiveScreen(app, params) {
     const to = { ArrowRight: () => cards[i + 1], ArrowLeft: () => cards[i - 1], ArrowDown: () => near((r) => r.top > cur.top + 4), ArrowUp: () => near((r) => r.top < cur.top - 4) }[ev.key]?.(); if (to) { ev.preventDefault(); to.focus(); to.scrollIntoView({ block: 'nearest' }); }
   });
   loadLibrary().then((r) => {
-    if (gone) return; lib = r; if (r.cases.some(forks) && seenList(app, 'unknown').length) import('../../data/mystery/index.js').then((m) => { truths = m; if (!gone && selected && forks(selected)) paintDossier(); }, () => { /* the stock version stays */ }); for (const e of r.errors) console.info(`[casefile] ${e.pack}: ${e.message}`); if (!r.cases.some((c) => c.shelf === memory.shelf)) memory.shelf = 'all'; tabs();
+    if (gone) return; lib = r; if (r.cases.some(forks) && seenList(app, 'unknown').length) import('../../data/mystery/index.js').then((m) => { truths = m; }, () => { /* the stock version stays */ }).then(() => { waiting = false; if (!gone && selected && forks(selected)) paintDossier(); }); for (const e of r.errors) console.info(`[casefile] ${e.pack}: ${e.message}`); if (!r.cases.some((c) => c.shelf === memory.shelf)) memory.shelf = 'all'; tabs();
     selected = r.cases.find((c) => c.cf.id === memory.focus) ?? null; if (selected) { const c = selected; selected = null; select(c); } fill(); announce(`${tc('arc.title')}, ${tc('arc.count', { n: r.cases.length })}`);
   });
   return {

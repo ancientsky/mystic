@@ -473,8 +473,8 @@ export default {
   "sim.obj.identify.desc": "{days}日以内に病原体を同定する。",
   "sim.obj.sequence.title": "ゲノムを公開する",
   "sim.obj.sequence.desc": "{days}日以内に病原体のゲノム解析を完了する。",
-  "sim.obj.seven17.title": "7-1-7目標を達成する",
-  "sim.obj.seven17.desc": "{days}日以内に初動対応（チーム派遣・検査・コミュニケーション・調整）を完了する。",
+  "sim.obj.seven17.title": "7-1-7を達成する（ゲーム内指標）",
+  "sim.obj.seven17.desc": "{days}日以内に、初動対応の四項目（チーム派遣・検査・コミュニケーション・調整）のうち三つを完了する。",
   "sim.obj.committee.title": "専門家を招集する",
   "sim.obj.committee.desc": "{days}日以内に緊急委員会を招集する。",
   "sim.obj.rt.title": "流行曲線を下向きに",
@@ -709,7 +709,7 @@ export default {
   "sim.coda.legacy": "終章。この流行のために築かれたネットワークは、稼働を続けている。11か月後、ある分析官が定例データの中に異常な集積を見つけ、その日のうちにチームが機上の人となる。結局、何でもなかった。そのためにこそ、この仕組みはある。",
   "sim.coda.reckoning": "終章。調査委員会は何年も続く。報告書は綿密なものになり、勧告は前回の流行の後に提出され、そして忘れ去られたものと同じになるだろう。",
   // --- sim.medal
-  "sim.medal.seven17.name": "7-1-7達成",
+  "sim.medal.seven17.name": "7-1-7達成（ゲーム内指標）",
   "sim.medal.seven17.desc": "7日以内に探知、1日以内に通報、7日以内に初動対応を完了。",
   "sim.medal.zero_overload.name": "一床も断らず",
   "sim.medal.zero_overload.desc": "どの国の医療体制も一度も崩壊しなかった。",
@@ -763,7 +763,7 @@ export default {
   "sim.branch.log": "物流",
   // --- sim.score
   "sim.score.lives": "救われた命",
-  "sim.score.speed": "迅速性（7-1-7）",
+  "sim.score.speed": "迅速性（7-1-7・ゲーム内指標）",
   "sim.score.economy": "経済",
   "sim.score.trust": "市民の信頼",
   "sim.score.equity": "公平性",

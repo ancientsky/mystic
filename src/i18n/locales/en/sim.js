@@ -473,8 +473,8 @@ export default {
   "sim.obj.identify.desc": "Identify the pathogen within {days} {days|day|days}.",
   "sim.obj.sequence.title": "Publish the genome",
   "sim.obj.sequence.desc": "Complete pathogen sequencing within {days} {days|day|days}.",
-  "sim.obj.seven17.title": "Meet the 7-1-7 target",
-  "sim.obj.seven17.desc": "Complete early response actions (team, laboratory, communication, coordination) within {days} {days|day|days}.",
+  "sim.obj.seven17.title": "Meet 7-1-7 (game measure)",
+  "sim.obj.seven17.desc": "Within {days} {days|day|days}, complete three of the four early response actions (team, laboratory, communication, coordination).",
   "sim.obj.committee.title": "Convene the experts",
   "sim.obj.committee.desc": "Convene the Emergency Committee within {days} {days|day|days}.",
   "sim.obj.rt.title": "Bend the curve",
@@ -709,7 +709,7 @@ export default {
   "sim.coda.legacy": "CODA. The networks built for this outbreak stay switched on. Eleven months later an analyst notices an unusual cluster in a routine feed, and a team is on a plane within the day. It turns out to be nothing. That is what the system is for.",
   "sim.coda.reckoning": "CODA. The commissions of inquiry will sit for years. Their reports will be thorough, and their recommendations will be the same ones that were filed, and forgotten, after the last outbreak.",
   // --- sim.medal
-  "sim.medal.seven17.name": "7-1-7",
+  "sim.medal.seven17.name": "7-1-7 (game measure)",
   "sim.medal.seven17.desc": "Detected within 7 days, notified within 1, early response completed within 7.",
   "sim.medal.zero_overload.name": "No Bed Refused",
   "sim.medal.zero_overload.desc": "No national health system was ever overwhelmed.",
@@ -763,7 +763,7 @@ export default {
   "sim.branch.log": "Logistics",
   // --- sim.score
   "sim.score.lives": "Lives saved",
-  "sim.score.speed": "Speed (7-1-7)",
+  "sim.score.speed": "Speed (7-1-7, game measure)",
   "sim.score.economy": "Economy",
   "sim.score.trust": "Public trust",
   "sim.score.equity": "Equity",

@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as sim from '../../src/sim/index.js';
 import { makeSyntheticWorld } from '../sim/fixture.mjs';
+import { readFileSync } from 'node:fs';
+import { shim } from '../core/helpers.mjs';
 import { buildSaveMeta, packSave, unpackSave, createAutosaver, cleanUi, cleanCommander, isoDate, GAME_SAVE_FORMAT } from '../../src/game/save.js';
 import { createLog, toEntry, classify, sanitizeLog, LOG_MAX, LOG_SAVED } from '../../src/game/log.js';
 
@@ -106,4 +108,14 @@ test('log is bounded, filterable, serialisable and survives a round trip', () =>
   const again = createLog(sanitizeLog(JSON.parse(JSON.stringify(saved)))); assert.equal(again.size(), saved.length);
   assert.equal(classify({ type: 'news', sev: 'critical' }), 'alert'); assert.equal(classify({ type: 'tech' }), 'ops'); assert.equal(classify({ type: 'decisionResult' }), 'decision');
   assert.equal(toEntry({ type: 'news', key: 'k', sev: 'nope', day: 2.7 }).s, 'info');
+});
+
+test('a manual save that fails changes nothing: the warning stays, the last good day stays, the old slot stays', () => {
+  const box = shim(); const kept = 'old'; box.setItem('slot', kept); let full = false; const heard = [];
+  const write = () => { if (full) throw new Error('quota'); box.setItem('slot', 'new'); }; const a = createAutosaver({ interval: () => 1, now: () => 5, save: write, report: (r) => heard.push(r) });
+  a.onDay(1); box.setItem('slot', kept); full = true; a.onDay(2); a.onDay(3); a.onDay(4);
+  const manual = (day) => { write(); a.markSaved(day); };   // the order main.js keeps: write first, then session.saved()
+  assert.throws(() => manual(4)); assert.ok(a.isDirty()); assert.ok(!heard.some((r) => r.ok)); assert.equal(heard.at(-1).lastDay, 1); assert.equal(box.getItem('slot'), kept);
+  full = false; manual(4); assert.ok(!a.isDirty()); assert.deepEqual(heard.at(-1), { ok: true, failures: 0, lastDay: 4, lastAt: 5 });
+  const main = readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8'); assert.ok(main.indexOf('storage.writeSave(slotId') < main.indexOf('session?.saved?.(')); const game = readFileSync(new URL('../../src/game/index.js', import.meta.url), 'utf8'); assert.ok(!/getSaveData:[^\n]*markSaved/.test(game), 'handing out the data is not a save');
 });

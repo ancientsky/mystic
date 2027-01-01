@@ -375,7 +375,7 @@ export function setAllocation(state, axisId, alloc) {
 /** Commit publicly to one option. Needs at least commit.minChips on it. Unlocks the levers in COMMIT_UNLOCKS. */
 export function commit(state, axisId, optionId) {
   if ((state.board.alloc[axisId]?.[optionId] ?? 0) < BOARD_RULES.commit.minChips) throw new Error('cyber: not enough chips to commit');
-  const s = clone(state); s.board.commits[axisId] = { option: optionId, act: s.act, day: s.day }; return s;
+  const s = clone(state); s.board.commits[axisId] = { option: optionId, act: s.act, day: s.day, had: s.evidence.length }; return s;   // evidence is kept in the order it came: the first `had` were on the table
 }
 
 export function revoke(state, axisId) {

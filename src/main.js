@@ -10,9 +10,10 @@ import { createShortcuts } from './core/shortcuts.js';
 import { setLang, getLang, getLangInfo, detectLang, t, hasKey, onLangChange } from './i18n/index.js';
 import { h, T, text, animate } from './ui/kit/dom.js';
 import { setUiSound } from './ui/kit/sound.js';
-import { createToasts, createSubtitles, readingTime, isModalOpen, Modal, confirmDialog } from './ui/kit/overlay.js';
+import { COMPACT, createToasts, createSubtitles, readingTime, isModalOpen, Modal, confirmDialog } from './ui/kit/overlay.js';
 import { createRouter } from './ui/kit/router.js';
 import { buildCatalogs } from './ui/screens/catalog.js';
+import { rememberStage } from './ui/screens/stage-memory.js';
 import { createFallbackRenderer, createSilentAudio, hasWebGL2 } from './ui/screens/stage-fallback.js';
 import { startAttract, frame as frameGlobe } from './ui/screens/attract.js';
 import { BootScreen } from './ui/screens/boot.js';
@@ -28,7 +29,7 @@ import { SoundtrackScreen } from './ui/screens/soundtrack.js';
 import { createNowPlaying } from './ui/soundtrack/nowplaying.js';
 import { PauseMenu, HelpOverlay, MissingModuleScreen, openPanel, showFatal } from './ui/screens/pause.js';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 const FREE_SCENARIOS = 3;
 const $ = (id) => document.getElementById(id);
 const root = $('ui-root');
@@ -64,9 +65,11 @@ function frame(now) {
 }
 function resize() { app.renderer?.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); bus.emit('ui:resize', { w: innerWidth, h: innerHeight }); }
 const fallbackStage = { places: () => app.world?.countries ?? [], still: () => !!settings.isReducedMotion?.() };
+let stageMemory = null;   // what the globe was last told, for the flat map that may have to take over
 function useFallbackStage() {
+  const replay = stageMemory?.take(); stageMemory = null;
   try { app.renderer?.dispose?.(); } catch { /* already broken */ }
-  app.renderer = createFallbackRenderer(canvas, fallbackStage); app.webgl = false; app.renderer.setPalette(html.dataset.palette); bus.emit('renderer:changed', app.renderer);
+  app.renderer = createFallbackRenderer(canvas, fallbackStage); app.webgl = false; app.renderer.setPalette(html.dataset.palette); replay?.(app.renderer); resize(); bus.emit('renderer:changed', app.renderer);
 }
 
 /* ---------- Settings → subsystems ---------- */
@@ -201,7 +204,7 @@ async function endSession() {
 async function saveGame(slotId) {
   const data = await app.session?.getSaveData?.();
   if (!data) throw Object.assign(new Error('nothing to save'), { code: 'invalid' });
-  const out = storage.writeSave(slotId, data); app.audio.sfx('save'); return out;
+  const session = app.session; const out = storage.writeSave(slotId, data); session?.saved?.(data.meta?.day); app.audio.sfx('save'); return out;
 }
 async function quitToTitle() {
   if (app.session) { await curtain(true); await endSession(); }
@@ -267,7 +270,7 @@ async function boot() {
       app.webgl = hasWebGL2();
       const m = app.webgl ? await optional(() => import('./render/index.js'), 'renderer') : null;
       if (m) tiers = (await optional(() => import('./render/quality.js'), 'quality tiers'))?.TIERS ?? null;
-      if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: resolveQuality(settings.get('quality')), assetsBase: './assets/', onProgress: (p, key) => step('render', Math.min(0.98, p), hasKey(key ?? '') ? key : 'ui.boot.stage.globe') }); gateDof(app.renderer); } catch (e) { console.warn('[boot] renderer failed', e); } }
+      if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: resolveQuality(settings.get('quality')), assetsBase: './assets/', onProgress: (p, key) => step('render', Math.min(0.98, p), hasKey(key ?? '') ? key : 'ui.boot.stage.globe') }); gateDof(app.renderer); stageMemory = rememberStage(app.renderer); } catch (e) { console.warn('[boot] renderer failed', e); } }
       if (!app.renderer) app.renderer = createFallbackRenderer(canvas, fallbackStage);
       step('render', 1);
     })(),
@@ -285,11 +288,14 @@ async function boot() {
   screen.destroy(); wrap.inert = true;
   animate(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).then(() => wrap.remove());
   if (!settings.get('calibrated')) await new Promise((done) => { app.ui.router.reset('calibrate', { first: true, done }); });
+  const notes = [];
+  if (!app.webgl) notes.push({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.body'), timeout: 12000 });
+  else if (app.renderer.isFallback) notes.push({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.failed'), timeout: 0, action: { label: T('ui.reload'), onClick: () => location.reload() } });
+  if (innerWidth <= 760 && innerHeight > innerWidth) notes.push({ title: T('ui.portrait'), icon: 'refresh', timeout: 9000 });
+  const small = matchMedia(COMPACT).matches; if (small) app.bootNotes = notes;   // on a phone they stand under the title's menu, never over it
   app.ui.router.reset('title');
   wide.then((ok) => { if (ok === false) app.ui.toasts.show({ title: T('ui.fs.offer'), icon: 'expand', timeout: 12000, action: { label: T('ui.fs.enter'), onClick: () => app.fullscreen.enter() } }); });
-  if (!app.webgl) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.body'), timeout: 12000 });
-  else if (app.renderer.isFallback) app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.title'), message: T('ui.webgl.failed'), timeout: 0, action: { label: T('ui.reload'), onClick: () => location.reload() } });
-  if (innerWidth <= 760 && innerHeight > innerWidth) app.ui.toasts.show({ title: T('ui.portrait'), icon: 'refresh', timeout: 9000 });
+  if (!small) for (const n of notes) app.ui.toasts.show(n);
   bus.emit('app:ready', app);
   app.ui.router.onChange(() => app.pwa.check()); bus.on('session:end', () => app.pwa.check());
   (globalThis.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 3000))(() => app.pwa.start());

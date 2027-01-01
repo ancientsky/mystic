@@ -4,7 +4,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, visited, doc, table, e
 export default {
   id: 'cf.broad-street-1854', kind: 'historical', structure: 'threshold',
   era: { year: 1854, place: T('英國倫敦蘇活區', 'Soho, London, United Kingdom', 'イギリス・ロンドン、ソーホー地区'), lat: 51.5133, lon: -0.1367 },
-  title: T('寬街的水泵', 'The Pump on Broad Street', 'ブロード・ストリートの井戸'),
+  title: T('寬街的水泵', 'The Pump on Broad Street', 'ブロード・ストリートのポンプ'),
   subtitle: T('1854 年倫敦霍亂', 'London cholera, 1854', '1854年 ロンドンのコレラ'),
   teaser: T(
     '十天之內，倫敦蘇活區幾條街上死了五百多人。人人都說是空氣的錯。你手上只有一份死亡名冊、一張地圖，和一個沒有人相信的想法。',
@@ -20,13 +20,13 @@ export default {
       'Sunday, 3 September 1854. There are not enough hearses; some of the dead leave by handcart. The shutters on Broad Street are closed, and the families who could go have gone.\n\nYou have studied cholera for years and believe it is swallowed, not inhaled. The authorities disagree. They are spreading chloride of lime in the gutters to hold down the miasma. You live a few streets away.',
       '1854年9月3日、日曜日。霊柩馬車が足りず、手押し車で運ばれる遺体もあります。ブロード・ストリートの鎧戸は閉ざされ、逃げられる家族はもう町を離れました。\n\nあなたは長年コレラを研究し、この病は吸い込むのではなく飲み込むものだと考えています。当局の見方は違います。「瘴気」を抑えるため、側溝に塩化石灰をまいています。あなたの住まいは、ここからほんの数本先の通りです。'),
     [
-      pick('pump', 'n.pump', T('先去看寬街的公用水泵', 'Go to the public pump on Broad Street first', 'まずブロード・ストリートの共同ポンプ井戸を見に行く')),
+      pick('pump', 'n.pump', T('先去看寬街的公用水泵', 'Go to the public pump on Broad Street first', 'まずブロード・ストリートの共同ポンプを見に行く')),
       pick('registrar', 'n.registrar', T('先向戶籍總署索取死亡登記', 'Ask the General Register Office for the death returns first', 'まず総登録局（General Register Office）で死亡登録を請求する'), { add: { evidence: 1 } }),
     ], { mood: 'crisis' }),
     'n.pump': scene(T(
       '你打了一瓶水對著光看。水很清澈，只有幾點白色絮狀物。附近的人說這口井的水比別處好喝，有人專程繞路來取。\n\n你的顯微鏡看不出決定性的東西。以 1854 年的儀器，水本身不會招供。',
       'You draw a bottle and hold it to the light. The water is clear, with a few small white flecks. People nearby say it tastes better than other pumps, and some walk out of their way for it.\n\nYour microscope shows nothing decisive. With the instruments of 1854, the water will not confess.',
-      '瓶に水を汲み、光にかざします。水は澄んでいて、白い綿のようなものがわずかに浮いているだけです。近所の人によれば、ここの水はほかの井戸よりおいしく、わざわざ遠回りして汲みに来る人もいるそうです。\n\n顕微鏡でも決定的なものは見えません。1854年の器具では、水そのものは何も語ってくれないのです。'),
+      '瓶に水を汲み、光にかざします。水は澄んでいて、白い綿のようなものがわずかに浮いているだけです。近所の人によれば、ここの水はほかのポンプの水よりおいしく、わざわざ遠回りして汲みに来る人もいるそうです。\n\n顕微鏡でも決定的なものは見えません。1854年の器具では、水そのものは何も語ってくれないのです。'),
     go('n.registrar', T('既然水不說話，就去問死者', 'If the water will not speak, ask the dead', '水が語らないなら、死者に尋ねる'))),
     'n.registrar': scene(T(
       '書記官抄給你截至 9 月 2 日那一週、本區登記的霍亂死亡：83 人，集中在三天內。你帶著名單挨家挨戶敲門，只問一個問題：他們喝哪裡的水？',
@@ -34,17 +34,17 @@ export default {
       '書記官は、9月2日までの一週間にこの地区で登録されたコレラ死亡83件を書き写してくれました。三日間に集中しています。あなたは名簿を手に一軒ずつ扉をたたき、ひとつだけ尋ねます。どこの水を飲んでいましたか、と。'),
     go('d.first'), { show: ['x.interviews'] }),
     'd.first': deduce('single', T('從訪查結果看，哪一個說法最站得住腳？', 'Which statement do the interviews best support?', '聞き取り結果から最も確かに言えることはどれでしょうか。'), [
-      ['proof', '水泵已被證明是死因', 'The pump is proven to be the cause of death', '井戸が死因だと証明された'],
-      ['assoc', '死亡集中在喝這口井的人，連住得較遠的死者也多半與它有關', 'Deaths concentrate among people who used this pump, and most of the distant deaths also link back to it', '死亡はこの井戸の利用者に集中し、離れた場所の死者の多くも井戸と結びつく'],
+      ['proof', '水泵已被證明是死因', 'The pump is proven to be the cause of death', 'ポンプの水が死因だと証明された'],
+      ['assoc', '死亡集中在喝這口井的人，連住得較遠的死者也多半與它有關', 'Deaths concentrate among people who used this pump, and most of the distant deaths also link back to it', '死亡はこのポンプの利用者に集中し、離れた場所の死者の多くもポンプと結びつく'],
       ['near', '住得近就會死，所以是當地的空氣', 'Living nearby is what kills, so it is the local air', '近くに住むこと自体が危険なので、原因は地域の空気である'],
     ], 'assoc', T(
       '這是強烈的關聯，但還不是證明。關鍵在那 10 位住得離別的水泵更近的死者：其中 8 位仍查得出與寬街井水有關。若原因是空氣，距離應該說明一切；事實上說明一切的是水。',
       'This is a strong association, not yet proof. The telling group is the ten who lived nearer another pump: eight of them can still be tied to Broad Street water. If air were the cause, distance would explain everything. What explains it is the water.',
-      '強い関連ですが、まだ証明ではありません。注目すべきは、別の井戸のほうが近かった10人です。そのうち8人は、それでもブロード・ストリートの水とのつながりが確認できます。原因が空気なら距離ですべて説明できるはずですが、実際に説明するのは水でした。'), 'n.map'),
+      '強い関連ですが、まだ証明ではありません。注目すべきは、別のポンプのほうが近かった10人です。そのうち8人は、それでもブロード・ストリートの水とのつながりが確認できます。原因が空気なら距離ですべて説明できるはずですが、実際に説明するのは水でした。'), 'n.map'),
     'n.map': scene(T(
       '你把死亡一戶一戶點在街道圖上。黑點沿著寬街堆積起來，在水泵旁最密。\n\n但反對你的人也會看地圖。他們會說：瘴氣不就是從一個中心散開的嗎？要說服他們，你需要的不是更多黑點，而是那些「應該有黑點卻沒有」的地方。',
       'You mark the deaths on a street plan, house by house. The black marks pile up along Broad Street and are thickest beside the pump.\n\nYour opponents can read a map too. Does miasma not also spread from a centre? To persuade them you do not need more marks. You need the places where there ought to be marks and are none.',
-      '死亡を一軒ずつ街路図に記していきます。黒い印はブロード・ストリートに沿って積み重なり、井戸のそばで最も密になります。\n\nしかし反対派も地図は読めます。瘴気だって中心から広がるではないか、と。説得に必要なのは、印を増やすことではありません。印があるはずなのに、ない場所です。'),
+      '死亡を一軒ずつ街路図に記していきます。黒い印はブロード・ストリートに沿って積み重なり、ポンプのそばで最も密になります。\n\nしかし反対派も地図は読めます。瘴気だって中心から広がるではないか、と。説得に必要なのは、印を増やすことではありません。印があるはずなのに、ない場所です。'),
     [
       pick('workhouse', 'n.workhouse', T('走進波蘭街的濟貧院', 'Go into the workhouse on Poland Street', 'ポーランド・ストリートの救貧院に入る'), { add: { evidence: 1 } }),
       pick('brewery', 'n.brewery', T('去寬街上的啤酒廠', 'Visit the brewery on Broad Street', 'ブロード・ストリートの醸造所を訪ねる'), { add: { evidence: 1 } }),
@@ -78,7 +78,7 @@ export default {
     'n.brewery': scene(T(
       '啤酒廠就在水泵旁邊。老闆數了數，七十多名工人，沒有一個死於霍亂。\n\n「廠裡每天發給他們一份麥酒，」他說，「我想他們根本不喝水。真要喝，廠內有深井。」他看著你的筆，有點得意：「所以醫生，啤酒能治霍亂？」',
       'The brewery stands almost beside the pump. The proprietor counts: more than seventy men, and not one dead of cholera.\n\n"They get an allowance of malt liquor every day," he says. "I do not believe they drink water at all. If they did, we have a deep well." He eyes your pen with some pride. "So, Doctor. Beer cures cholera?"',
-      '醸造所は井戸のすぐ隣です。主人が数えると、七十人余りの働き手のうち、コレラで死んだ者は一人もいません。\n\n「毎日、麦芽酒を支給していますからね」と主人は言います。「水なんて飲まないと思いますよ。飲むとしても、うちには深井戸があります」。そしてあなたのペンを見て、少し得意げに続けます。「先生、ビールはコレラに効くんですか」'),
+      '醸造所はポンプのすぐ隣です。主人が数えると、七十人余りの働き手のうち、コレラで死んだ者は一人もいません。\n\n「毎日、麦芽酒を支給していますからね」と主人は言います。「水なんて飲まないと思いますよ。飲むとしても、うちには深井戸があります」。そしてあなたのペンを見て、少し得意げに続けます。「先生、ビールはコレラに効くんですか」'),
     [
       pick('explain', 'd.outliers', T('整理：哪些例外真正考驗了你的假說？', 'Take stock: which exceptions really test your hypothesis?', '整理する。仮説を本当に試す例外はどれか')),
     ]),
@@ -86,8 +86,8 @@ export default {
       '下列觀察中，哪些能區分「水」與「空氣」兩種解釋？（可複選）',
       'Which of these observations can separate the water explanation from the air explanation? (Select all that apply)',
       '「水」説と「空気」説を区別できる観察はどれでしょうか（複数選択）。'), [
-      ['brew', '緊鄰水泵的啤酒廠無人死亡，工人不喝井水', 'No deaths at the brewery beside the pump, where men did not drink from it', '井戸の隣の醸造所では死者がなく、働き手は井戸水を飲んでいなかった'],
-      ['dense', '水泵周圍死亡最密集', 'Deaths are densest around the pump', '井戸の周囲で死亡が最も密である'],
+      ['brew', '緊鄰水泵的啤酒廠無人死亡，工人不喝井水', 'No deaths at the brewery beside the pump, where men did not drink from it', 'ポンプの隣の醸造所では死者がなく、働き手はその水を飲んでいなかった'],
+      ['dense', '水泵周圍死亡最密集', 'Deaths are densest around the pump', 'ポンプの周囲で死亡が最も密である'],
       ['far', '遠處的死者曾特地飲用寬街井水', 'People who died far away had deliberately drunk Broad Street water', '遠方の死者がわざわざブロード・ストリートの水を飲んでいた'],
       ['smell', '附近下水道氣味難聞', 'The local sewers smell bad', '近くの下水道が悪臭を放っている'],
     ], ['brew', 'far'], T(
@@ -105,7 +105,7 @@ export default {
     'n.widow': scene(T(
       '死者的兒子接待你。母親以前住在寬街，搬走多年，還是愛那口井的味道。每天有一輛馬車從寬街來，順道替她帶一大瓶水。\n\n水是 8 月 31 日星期四送到的。她當晚喝了，隔天也喝，星期六去世。來探望她的姪女也喝了，回到伊斯林頓後同樣死於霍亂。那兩個地區當時都沒有別的霍亂病例。',
       'Her son receives you. His mother had once lived near Broad Street and, years after moving, still liked the taste of that pump. A cart went out from Broad Street daily and brought her a large bottle.\n\nThe water came on Thursday, 31 August. She drank it that evening and on Friday, and died on Saturday. A visiting niece drank it too, went home to Islington, and also died of cholera. Neither district had any other case.',
-      '応対してくれたのは息子です。母親は以前ブロード・ストリートの近くに住み、引っ越して何年たっても、あの井戸の味を好んでいました。毎日ブロード・ストリートから来る荷車が、大きな瓶に入れて届けてくれていたのです。\n\n水が届いたのは8月31日の木曜日。母親はその晩と翌日に飲み、土曜日に亡くなりました。見舞いに来た姪も同じ水を飲み、イズリントンに戻ってからコレラで亡くなりました。どちらの地区にも、ほかの患者はいませんでした。'),
+      '応対してくれたのは息子です。母親は以前ブロード・ストリートの近くに住み、引っ越して何年たっても、あのポンプの水の味を好んでいました。毎日ブロード・ストリートから来る荷車が、大きな瓶に入れて届けてくれていたのです。\n\n水が届いたのは8月31日の木曜日。母親はその晩と翌日に飲み、土曜日に亡くなりました。見舞いに来た姪も同じ水を飲み、イズリントンに戻ってからコレラで亡くなりました。どちらの地区にも、ほかの患者はいませんでした。'),
     go('d.widow'), { mood: 'elegy', show: ['x.widow'] }),
     'd.widow': deduce('single', T(
       '為什麼這兩位婦人的死，比寬街上的一百個黑點更有說服力？',
@@ -132,7 +132,7 @@ export default {
       'One of the guardians asks: "Doctor, if you are mistaken, will removing the handle kill anybody?"\n\nThe room goes quiet. It is the best question of the evening.',
       '一人の委員が尋ねます。「先生、もしあなたが間違っていたとして、取っ手を外したせいで誰か死にますか」\n\n部屋が静まり返ります。今夜いちばんの質問でした。'),
     [
-      pick('persuaded', 'n.handle', T('「不會。附近還有別的水泵。」', '"No. There are other pumps close by."', '「いいえ。近くにほかの井戸があります」'), { requires: [gte('evidence', 2)] }),
+      pick('persuaded', 'n.handle', T('「不會。附近還有別的水泵。」', '"No. There are other pumps close by."', '「いいえ。近くにほかのポンプがあります」'), { requires: [gte('evidence', 2)] }),
       pick('thin', 'n.handle', T('「不會。我的資料還不完整，但等待有代價。」', '"No. My figures are incomplete, but waiting has a price."', '「いいえ。資料はまだ不完全ですが、待つことには代償があります」'), { requires: [lt('evidence', 2), gte('tact', 1)] }),
       pick('lost', 'e.refused', T('繼續爭辯學說', 'Go on arguing the theory', '学説の議論を続ける'), { requires: [lt('evidence', 2), lt('tact', 1)] }),
     ], { mood: 'tension' }),
@@ -152,7 +152,7 @@ export default {
     'n.cesspool': scene(T(
       '起初反對你的教區助理牧師懷海德花了幾個月挨家查訪，反而一步步證實了你的說法。他找到寬街 40 號一名女嬰：她在流行爆發前就生病，母親把洗尿布的水倒進屋前的化糞池，那個池子離井不到一公尺，磚壁已經朽壞。\n\n可是委員會已打算把水泵恢復使用。',
       'The curate Henry Whitehead set out to disprove you. Months of house-to-house questioning turned him, step by step, into your strongest witness. He finds a baby girl at 40 Broad Street who fell ill before the outbreak. Her mother rinsed the napkins into a cesspool in front of the house, less than a metre from the well, its brickwork decayed.\n\nMeanwhile the parish is preparing to put the pump back into use.',
-      '教区の副牧師ホワイトヘッドは、当初あなたの説を否定するつもりでした。しかし何か月も戸別訪問を重ねるうちに、最も強力な証人に変わっていきます。彼はブロード・ストリート40番地で、流行の前に発病した女の赤ちゃんを見つけました。母親はおむつを洗った水を家の前の汚水溜めに捨てており、そこは井戸から1メートルと離れておらず、れんがの壁は朽ちていました。\n\nその一方で、教区は井戸を再び使う準備を進めています。'),
+      '教区の副牧師ホワイトヘッドは、当初あなたの説を否定するつもりでした。しかし何か月も戸別訪問を重ねるうちに、最も強力な証人に変わっていきます。彼はブロード・ストリート40番地で、流行の前に発病した女の赤ちゃんを見つけました。母親はおむつを洗った水を家の前の汚水溜めに捨てており、そこは井戸から1メートルと離れておらず、れんがの壁は朽ちていました。\n\nその一方で、教区はポンプを再び使う準備を進めています。'),
     [
       pick('publish', 'e.founder', T('與懷海德合作，把方法和不確定性一起發表', 'Work with Whitehead and publish the method together with its uncertainties', 'ホワイトヘッドと協力し、方法と不確実性をあわせて公表する'), { requires: [gte('evidence', 3)] }),
       pick('partial', 'e.handle', T('發表手邊的資料，雖然還有缺口', 'Publish what you have, gaps and all', '欠けがあっても、手元の資料を公表する'), { requires: [lt('evidence', 3)] }),
@@ -173,7 +173,7 @@ export default {
     'e.refused': ending('e.refused', 'grim', T('氯化石灰的氣味', 'The Smell of Chloride of Lime', '塩化石灰の匂い'), T(
       '委員們要的是一個可以採取的行動，你給了他們一場學術爭論。水泵照常使用，街上繼續灑石灰。流行最後自己平息了，所有人都相信是石灰的功勞。',
       'The guardians wanted something they could do. You gave them an academic quarrel. The pump stays in use, lime is spread in the streets, and when the epidemic burns out on its own everyone credits the lime.',
-      '委員たちが求めていたのは実行できる対策でした。あなたが渡したのは学説論争でした。井戸は使われ続け、通りには石灰がまかれ、流行が自然に収まると、誰もが石灰のおかげだと信じました。'), [fx('trust', -1), fx('clusterDetectionDays', 3)]),
+      '委員たちが求めていたのは実行できる対策でした。あなたが渡したのは学説論争でした。ポンプは使われ続け、通りには石灰がまかれ、流行が自然に収まると、誰もが石灰のおかげだと信じました。'), [fx('trust', -1), fx('clusterDetectionDays', 3)]),
     'e.late': ending('e.late', 'grim', T('等待更好的證據', 'Waiting for Better Evidence', 'より良い証拠を待って'), T(
       '你說得很誠實，也很安全。一個月後你有了完整的表格，教區則多了一批新墳。沒有人責怪你，那正是最難受的部分。',
       'What you said was honest, and it was safe. A month later you have a complete table and the parish has more graves. Nobody blames you. That is the hardest part.',
@@ -182,26 +182,26 @@ export default {
   exhibits: {
     'x.interviews': table(T('逐戶訪查：83 名死者的飲水來源', 'House-to-house enquiry: water source of 83 deaths', '戸別調査：死者83人の飲料水'),
       [T('分組', 'Group', '区分'), T('人數', 'Deaths', '人数'), T('結果', 'Finding', '結果')], [
-        [T('住在寬街水泵附近', 'Lived near the Broad Street pump', 'ブロード・ストリートの井戸の近くに居住'), 73, T('61 人確知飲用該井水；6 人未飲；6 人不明', '61 known to drink from it; 6 did not; 6 unknown', '61人が飲用と判明、6人は飲まず、6人は不明')],
-        [T('住得離其他水泵更近', 'Lived nearer another pump', '別の井戸のほうが近い'), 10, T('5 人的家庭固定到寬街取水；3 名兒童上學途中會經過', '5 were in families that always sent to Broad Street; 3 were children at school nearby', '5人の家庭は常にブロード・ストリートから取水、3人は近くの学校に通う児童')],
+        [T('住在寬街水泵附近', 'Lived near the Broad Street pump', 'ブロード・ストリートのポンプの近くに居住'), 73, T('61 人確知飲用該井水；6 人未飲；6 人不明', '61 known to drink from it; 6 did not; 6 unknown', '61人が飲用と判明、6人は飲まず、6人は不明')],
+        [T('住得離其他水泵更近', 'Lived nearer another pump', '別のポンプのほうが近い'), 10, T('5 人的家庭固定到寬街取水；3 名兒童上學途中會經過', '5 were in families that always sent to Broad Street; 3 were children at school nearby', '5人の家庭は常にブロード・ストリートから取水、3人は近くの学校に通う児童')],
       ], T('資料取自斯諾 1855 年著作。', 'From Snow\'s 1855 monograph.', 'スノウの1855年の著書による。')),
     'x.map': map(T('蘇活區死亡分布（示意）', 'Deaths in Soho (schematic)', 'ソーホーの死亡分布（模式図）'), [51.5133, -0.1367], 0.4, [
-      [51.5133, -0.1367, 'source', T('寬街水泵', 'Broad Street pump', 'ブロード・ストリートの井戸')],
+      [51.5133, -0.1367, 'source', T('寬街水泵', 'Broad Street pump', 'ブロード・ストリートのポンプ')],
       [51.5135, -0.1362, 'death', T('寬街東段', 'Broad Street, east', 'ブロード・ストリート東側'), 40], [51.5131, -0.1373, 'death', T('寬街西段', 'Broad Street, west', 'ブロード・ストリート西側'), 35],
       [51.5128, -0.1360, 'death', T('劍橋街一帶', 'Cambridge Street area', 'ケンブリッジ・ストリート周辺'), 22], [51.5139, -0.1358, 'death', T('波特蘭街一帶', 'Portland Street area', 'ポートランド・ストリート周辺'), 16],
       [51.5143, -0.1372, 'site', T('濟貧院：535 人，5 死', 'Workhouse: 535 inmates, 5 deaths', '救貧院：535人中5人死亡')],
       [51.5134, -0.1356, 'site', T('啤酒廠：0 死', 'Brewery: no deaths', '醸造所：死者なし')],
-      [51.5116, -0.1385, 'control', T('另一口水泵', 'Another pump', '別の井戸')],
+      [51.5116, -0.1385, 'control', T('另一口水泵', 'Another pump', '別のポンプ')],
     ]),
     'x.sites': table(T('同一條街，不同的水', 'Same street, different water', '同じ通り、違う水'),
       [T('地點', 'Place', '場所'), T('人數', 'People', '人数'), T('霍亂死亡', 'Cholera deaths', 'コレラ死亡'), T('飲水', 'Water', '飲料水')], [
         [T('波蘭街濟貧院', 'Poland Street workhouse', 'ポーランド・ストリートの救貧院'), 535, 5, T('自有水井與自來水', 'Own well and piped supply', '専用井戸と水道')],
-        [T('雷管工廠', 'Percussion-cap factory', '雷管工場'), T('約 200', 'about 200', '約200'), 18, T('寬街井水', 'Broad Street pump', 'ブロード・ストリートの井戸')],
+        [T('雷管工廠', 'Percussion-cap factory', '雷管工場'), T('約 200', 'about 200', '約200'), 18, T('寬街井水', 'Broad Street pump', 'ブロード・ストリートのポンプ')],
       ]),
     'x.widow': doc(T('訪談筆記：漢普斯特德', 'Interview notes: Hampstead', '聞き取りメモ：ハムステッド'), T(
       '死者：寡婦，曾居寬街附近。\n距蘇活區：數英里，數月未曾前往。\n飲水：每日由馬車送達的寬街井水一大瓶。\n8 月 31 日（四）送達，當晚及翌日飲用；9 月 2 日（六）死亡。\n姪女：同飲，返回伊斯林頓後死亡。\n當地其他病例：無。',
       'Deceased: widow, formerly of the Broad Street neighbourhood.\nDistance from Soho: several miles; had not been there for months.\nWater: a large bottle from the Broad Street pump, carted daily.\nDelivered Thu 31 Aug, drunk that evening and next day; died Sat 2 Sept.\nNiece: drank the same water, died after returning to Islington.\nOther local cases: none.',
-      '死亡者：未亡人、以前ブロード・ストリート付近に居住。\nソーホーとの距離：数マイル。数か月訪れていない。\n飲料水：毎日荷車で届くブロード・ストリートの井戸水、大瓶一本。\n8月31日（木）到着、当夜と翌日に飲用。9月2日（土）死亡。\n姪：同じ水を飲み、イズリントンに帰宅後死亡。\n現地のほかの患者：なし。')),
+      '死亡者：未亡人、以前ブロード・ストリート付近に居住。\nソーホーとの距離：数マイル。数か月訪れていない。\n飲料水：毎日荷車で届くブロード・ストリートのポンプの水、大瓶一本。\n8月31日（木）到着、当夜と翌日に飲用。9月2日（土）死亡。\n姪：同じ水を飲み、イズリントンに帰宅後死亡。\n現地のほかの患者：なし。')),
     'x.curve': epi(T('每日發病數（死亡個案）', 'Daily onsets among fatal attacks', '日別発病数（死亡例）'), 'day', '1854-08-30', [8, 56, 143, 116, 54, 46, 36, 20, 28, 12, 11, 5, 5, 1], [
       [2, T('高峰', 'Peak', 'ピーク')], [9, T('拆除把手', 'Handle removed', '取っ手を撤去')]]),
     'x.cesspool': doc(T('井與化糞池開挖紀錄', 'Excavation of the well and cesspool', '井戸と汚水溜めの掘削記録'), T(

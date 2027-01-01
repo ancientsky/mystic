@@ -201,3 +201,11 @@ test('summary shape', () => {
   assert.ok(Array.isArray(s.timeline) && s.history.d.length > 0);
   assert.equal(typeof s.deaths.counterfactual, 'number');
 });
+
+test('7-1-7, the game measure: day 7 is in time and day 8 is late; what never happened is missing, not zero; any three of four complete it', () => {
+  const st = sim.createGame(world, cfg({ scenarioId: 'ebola', seed: '717b' })); const at = (d) => { Object.assign(st.detect, { emergeDay: 0, detectDay: 7, notifyDay: 8, respondDay: 14 }, d); return sim.summarize(st, world).sevenOneSeven; };
+  assert.deepEqual(at({}).met, { detect: true, notify: true, respond: true }); assert.deepEqual(at({ detectDay: 8, notifyDay: 10, respondDay: 16 }).met, { detect: false, notify: false, respond: false });
+  const none = at({ detectDay: -1, notifyDay: -1, respondDay: -1 }); assert.deepEqual([none.detectDays, none.notifyDays, none.respondDays], [null, null, null]); assert.deepEqual(none.met, { detect: false, notify: false, respond: false }); assert.equal(at({ respondDay: -1 }).respondDays, null);
+  const run = (done) => { const s = sim.createGame(world, cfg({ scenarioId: 'ebola', seed: '717c' })); for (let d = 0; d < 200 && s.detect.detectDay < 0; d++) { for (const p of sim.getView(s, world).pendingDecisions) sim.resolveDecision(s, world, p.id, (p.choices.find((c) => c.available) ?? p.choices[0]).id); sim.step(s, world); } assert.ok(s.detect.detectDay >= 0); s.detect.respondDay = -1; s.detect.chk = { team: -1, lab: -1, comms: -1, coord: -1 }; for (const k of done) s.detect.chk[k] = s.day; for (const p of sim.getView(s, world).pendingDecisions) sim.resolveDecision(s, world, p.id, (p.choices.find((c) => c.available) ?? p.choices[0]).id); sim.step(s, world); return s.detect.respondDay >= 0; };
+  assert.equal(run(['team', 'comms']), false, 'two are not enough'); assert.equal(run(['team', 'comms', 'coord']), true, 'the fourth may be left out');
+});

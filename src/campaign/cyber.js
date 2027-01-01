@@ -159,7 +159,7 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
         fingerprint: Object.entries(r.truth.fingerprint || {}).map(([k, text]) => ({ labelKey: `campaign.fp.${k}`, text })) },
       revealed: true,
       axes,
-      story: storyNodes({ axes, commits: Object.fromEntries(axes.map((a) => [a.id, commits.find((x) => x.axis === a.id) || live[a.id]]).filter(([, c]) => c?.option)), found: runner.view().evidence.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), missed: r.missed.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), rules: P.BOARD_RULES.commit, speakers: VOICES(),
+      story: storyNodes({ axes, commits: Object.fromEntries(axes.map((a) => [a.id, commits.some((x) => x.axis === a.id) ? { ...commits.find((x) => x.axis === a.id), had: live[a.id]?.had } : live[a.id]]).filter(([, c]) => c?.option)), found: runner.view().evidence.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), missed: r.missed.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), rules: P.BOARD_RULES.commit, speakers: VOICES(),
         reached: reachedAct(reports), delegated: delegatedOf(runner.state.campaign.flags, Object.keys(P.CHAPTER_BY_ID)), chapters: Object.fromEntries(Object.values(P.CHAPTER_BY_ID).map((x) => [x.id, x.title])) }),
       chips: P.BOARD_RULES.chips,
       replay: reports.filter((x) => x.board).map((x) => ({ label: actDef(x.act)?.name, board: x.board, points: null })),

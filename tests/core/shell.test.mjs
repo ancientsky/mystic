@@ -78,3 +78,11 @@ test('save titles prefer the campaign label, then the scenario, then the stored 
   assert.equal(text(saveTitle(cat, { scenarioId: 'custom-x', label: 'Old save' })), 'Old save');
   assert.equal(text(saveTitle(cat, { scenarioId: 'custom-x' })), 'custom-x');
 });
+
+test('a flat map that takes over in mid-game hears what the globe was last told', async () => {
+  const { rememberStage } = await import('../../src/ui/screens/stage-memory.js'); const old = { setActiveLayer() {}, setCountryValues() {}, setSelected() {}, setInteractive() {}, setHotspots() {}, setTheaterSelected() {}, setMood() {}, setSunTime() {}, async enterTheater() { return true; }, async exitTheater() { return true; }, isTheater: () => false, getCameraPose: () => ({ lat: 1, lon: 2, distance: 3 }) };
+  const memory = rememberStage(old); old.setCountryValues('infection', { JPN: 0.1 }); old.setCountryValues('infection', { JPN: 0.4 }); old.setCountryValues('deaths', { JPN: 0.2 }); old.setActiveLayer('infection'); old.setSelected('JPN'); old.setInteractive(false); old.setInteractive(true); old.setHotspots([1]); old.setSunTime(9);
+  const heard = []; const next = Object.fromEntries(['setActiveLayer', 'setCountryValues', 'setSelected', 'setInteractive', 'setHotspots', 'flyTo', 'setSunTime'].map((k) => [k, (...a) => heard.push([k, ...a])])); next.enterTheater = async (id) => { heard.push(['enterTheater', id]); return true; };
+  await memory.take()(next); assert.deepEqual(heard, [['setCountryValues', 'infection', { JPN: 0.4 }], ['setCountryValues', 'deaths', { JPN: 0.2 }], ['setActiveLayer', 'infection'], ['setSelected', 'JPN'], ['setInteractive', true], ['setHotspots', [1]], ['flyTo', { lat: 1, lon: 2, distance: 3, seconds: 0 }]]);
+  await old.enterTheater('TWN'); heard.length = 0; await memory.take()(next); assert.deepEqual(heard.slice(-2), [['enterTheater', 'TWN'], ['setHotspots', [1]]], 'the table, then its own lists'); await old.exitTheater(); heard.length = 0; await memory.take()(next); assert.ok(!heard.some((x) => x[0] === 'enterTheater'));
+});

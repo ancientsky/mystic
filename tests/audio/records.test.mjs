@@ -129,3 +129,14 @@ test('an album ends where it ends, and a hidden page stops even a piece that is 
   const { r, el, run } = rig(); r.play('off-shift'); await run(3); assert.equal(r.info().phase, 'on'); el.on.ended(); await run(3); assert.equal(r.info().id, null, 'the last piece of one album is not followed by the first of another');
   r.play('tin-roof'); r.setActive(false); assert.ok(el.paused); await run(30); assert.ok(el.paused); assert.equal(r.info().id, 'tin-roof'); r.setActive(true); await run(3); assert.equal(r.info().phase, 'on'); assert.ok(!el.paused);
 });
+
+test('a hidden page is silent in every phase, and only one piece goes on afterwards', async () => {
+  const at = async (phase) => { const x = rig(); x.r.play('tin-roof'); if (phase !== 'loading') await x.run(phase === 'breath' ? 0.3 : 3); if (phase === 'out') { x.r.play('all-clear'); } return x; };
+  for (const phase of ['breath', 'on', 'out']) {
+    const x = await at(phase); assert.equal(x.r.info().phase, phase); x.r.setActive(false); assert.equal(x.el.paused, true, `${phase}: paused at once`);
+    let started = 0; const play = x.el.play; x.el.play = function () { started++; return play.call(this); }; await x.run(5); assert.equal(started, 0, `${phase}: nothing starts behind the page`); assert.equal(x.el.paused, true);
+    x.r.setActive(true); await x.run(3); assert.equal(x.r.info().phase, 'on'); assert.equal(x.r.info().id, phase === 'out' ? 'all-clear' : 'tin-roof'); assert.equal(x.el.paused, false); assert.equal(x.level(), 1);
+  }
+  const s = await at('on'); s.r.stop(); assert.equal(s.r.info().phase, 'out'); s.r.setActive(false); assert.equal(s.el.paused, true); s.r.setActive(true); await s.run(1); assert.equal(s.r.info().phase, 'idle'); assert.equal(s.taken(), false); assert.equal(s.el.paused, true);
+  const late = await at('on'); late.r.setActive(false); late.el.paused = false; late.el.on.playing(); assert.equal(late.el.paused, true, 'a start that arrives late is stopped');
+});

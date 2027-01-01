@@ -513,6 +513,8 @@ The previous files (`earth-blue-marble.jpg`, `earth-night.jpg`, `earth_clouds_10
 
 ## Flat map
 
+When the context is lost in mid-operation and does not come back, `rememberStage()` (`src/ui/screens/stage-memory.js`) replays the last call of every `set*` method, the camera and the table to the flat map before `renderer:changed` is emitted. A new stateful method must start with `set` to be carried over.
+
 Without WebGL, or when a lost context has not come back after 10 s, `createFallbackRenderer` hands the same calls to
 `createMap2D` (`src/ui/screens/map2d.js`): layers, selection, hotspots, flights, markers and the Taiwan theatre. It draws
 on a 2D canvas, and a list of places (`.map2d-pick`) selects by keyboard or screen reader. Cinematic shots, depth of field and

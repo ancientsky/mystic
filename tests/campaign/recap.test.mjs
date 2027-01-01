@@ -30,3 +30,16 @@ test('a clue that never came says why', () => {
   const clue = (src, act = 2) => [{ ...ev('m', act, { source: { bat: 2 } }), src }]; const why = (src, o = {}, act) => storyNodes({ axes, missed: clue(src, act), reached: 3, chapters: { 'cf.x-04-y': 'Y' }, ...o }).find((n) => n.axis === 'source').missed[0].why;
   assert.deepEqual(why('chapter:cf.x-04-y'), { key: 'chapter', name: 'Y' }); assert.equal(why('chapter:cf.x-04-y', { delegated: ['cf.x-04-y'] }).key, 'delegated'); assert.equal(why('lab', {}, 4).key, 'late'); assert.equal(why('surv:ebs').key, 'surv'); assert.equal(why('??').key, 'other');
 });
+
+test('only what had come before the decision counts as known then; later items are listed as later; old saves say so', () => {
+  const list = [ev('a', 2, { route: { air: 2 } }), ev('late', 2, { route: { hand: 2 } }), ev('older', 1, { route: { hand: 3 } })]; const node = (c) => storyNodes({ axes, found: list, commits: { route: { option: 'air', act: 2, ...c } } }).find((n) => n.axis === 'route');
+  const n = node({ had: 1 }); assert.deepEqual([n.before.map((e) => e.id), n.against, n.later.map((e) => e.id), n.basis], [['a'], [], ['older', 'late'], 'then']);
+  const old = node({}); assert.equal(old.basis, 'act'); assert.equal(old.against.length, 2); assert.deepEqual(old.later, []);
+  const back = JSON.parse(JSON.stringify({ had: 1 })); assert.deepEqual(node(back), n);
+  const talk = (had) => interlude({ axes, commits: { route: { option: 'air', act: 1, had } }, found: list, act: 'act2', speakers: [] }).memory.line; assert.equal(talk(1), 'campaign.recap.mem.doubt'); assert.equal(talk(3), 'campaign.recap.mem.held');
+});
+test('both stories note how much was on the table at a commitment, and it survives a save', async () => {
+  const M = await import('../../src/data/mystery/logic.js'); const s = M.createCampaignState('x'); const ax = (await import('../../src/data/mystery/index.js')).HYPOTHESIS_AXES[0]; const E = (await import('../../src/data/mystery/evidence.js')).EVIDENCE;
+  M.applyEffects(s, [{ op: 'evidence', id: E[0].id }]); M.setAllocation(s, ax.id, Object.fromEntries(ax.options.map((o, i) => [o.id, i ? 0 : 10]))); s.board[ax.id][ax.options[0].id] = 99; assert.ok(M.commit(s, ax.id, ax.options[0].id, 'act1').ok); M.applyEffects(s, [{ op: 'evidence', id: E[1].id }]);
+  const back = JSON.parse(JSON.stringify(s)); assert.equal(back.commits[ax.id].had, back.evidence.indexOf(E[0].id) + 1); assert.ok(back.evidence.length >= back.commits[ax.id].had);
+});

@@ -35,7 +35,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
     el = makeElement(); if (!el) return false;
     el.preload = 'auto';
     node = ctx.createMediaElementSource(el); gain = ctx.createGain(); gain.gain.value = 0; node.connect(gain);
-    el.addEventListener('playing', () => { stall = 0; fails = 0; if (phase === 'loading') { if (active) ready(); else el.pause(); } });
+    el.addEventListener('playing', () => { stall = 0; fails = 0; if (!active) el.pause(); else if (phase === 'loading') ready(); });   // a start that was still on its way when the page was hidden
     el.addEventListener('waiting', () => { stall = stall || clock || 0.001; });
     el.addEventListener('ended', () => { if (phase === 'on') finish(); });
     el.addEventListener('error', () => { if (phase !== 'idle') fail(); });
@@ -47,7 +47,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
     if (!wire()) return false;
     token++; failed = null; track = t; manual = byHand; paused = false; started = false; odd = 0; stall = 0; after = null;
     ramp(0, 0.05); go('loading');
-    el.src = base + t.file; spin(); tell(); return true;
+    el.src = base + t.file; if (active) spin(); tell(); return true;
   }
   /** The file is here: the orchestra stops, a breath, then the needle comes down. */
   function ready() {
@@ -104,6 +104,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
     setActive(on) {
       active = on;
       if (phase === 'loading') { if (on) { since = clock; spin(); } else if (manual) el.pause(); else idle(); return; }   // nothing goes on loading behind a hidden page; a piece asked for by hand is picked up again
+      if (phase === 'out') { if (!on) { ramp(0, 0.05); el?.pause(); fade = 0; } return; }   // a fade nobody hears is over at once; what was to follow it waits for the page
       if (phase === 'on' && !on) { ramp(0, 0.1); el.pause(); stopAt = 0; } else follow();
     },
     setAudible(on) { audible = on; follow(); },
@@ -117,10 +118,11 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
       const dt = last === null ? 0 : Math.min(2, Math.max(0, now - last)); last = now; clock += dt; const age = clock - since;
       if (held && clock - held > HOLD_LIMIT) { held = 0; follow(); }
       if (stopAt && clock >= stopAt) { stopAt = 0; if (stopped()) el.pause(); }
+      if (!active) return;   // hidden: nothing moves on, nothing starts
       if (phase === 'idle') {
         if (!welcome()) return; waited += dt; if (waited < gap) return;
         const t = pickTrack(want.mood, heard, rnd); if (t) start(t, false); else { waited = 0; gap = 40; }
-      } else if (phase === 'loading') { if (active && age > PATIENCE) fail(); }
+      } else if (phase === 'loading') { if (age > PATIENCE) fail(); }
       else if (phase === 'breath') { if (age >= (manual ? 0.5 : BREATH)) needle(); }
       else if (phase === 'on') {
         if (!manual && odd && clock - odd > GRACE) out(4);

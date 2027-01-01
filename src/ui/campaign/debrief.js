@@ -44,7 +44,7 @@ const PAGES = {
       h('ol', { class: 'rc-list' }, model.story.map((n) => h('li', { dataset: { verdict: n.verdict } },
         h('p', { class: 'rc-when' }, n.act ? T('campaign.recap.act', { act: ['', 'I', 'II', 'III', 'IV', 'V'][n.act] ?? n.act }) : T('campaign.recap.never'), ' · ', loc(n.name)),
         h('h3', null, T(() => t(`campaign.recap.did.${n.verdict}`, { option: n.optionName ? locNow(n.optionName) : '—', truth: locNow(n.truthName) }))),
-        exhibits('before', n.before), exhibits('against', n.against), exhibits('missed', n.missed),
+        n.basis === 'act' ? h('p', { class: 'rc-why' }, T('campaign.recap.basisAct')) : null, exhibits('before', n.before), exhibits('against', n.against), exhibits('later', n.later ?? []), exhibits('missed', n.missed),
         n.cred ? h('p', { class: 'rc-cost' }, T('campaign.recap.cred', { n: n.cred > 0 ? `+${n.cred}` : `−${Math.abs(n.cred)}` })) : null,
         n.who ? h('blockquote', null, h('p', null, T(n.line)), h('cite', null, loc(n.who.name), h('span', null, loc(n.who.role)))) : null))),
       h('p', { class: 'rc-note' }, T('campaign.recap.note')));
