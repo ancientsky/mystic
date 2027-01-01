@@ -81,9 +81,9 @@ export default {
       'There was no community epidemic. Almost every infection happened inside a health facility. The levers were therefore at the door, in the corridor and at the carer\'s bedside, not across society. Korea afterwards built a system letting hospitals check a patient\'s recent visits, and reorganised emergency triage.',
       'この流行に市中感染の拡大はありませんでした。感染のほとんどが医療機関内で起きています。したがって要点は入り口、廊下、付き添いの寝床にあり、社会全体にあるのではありません。韓国はその後、受診歴を病院間で照会できる仕組みと、救急のトリアージ体制を整えました。'), 'n.schools'),
     'n.schools': scene(T(
-      '六月中，全國兩千多所學校停課，口罩在藥局缺貨，觀光客取消行程。可是你的資料顯示：沒有任何一例是在學校感染的。\n\n校長們問你，什麼時候可以復課。',
-      'By mid-June nearly three thousand schools are closed, masks are out of stock and tourists have cancelled. Yet your data show that not one case was acquired at a school.\n\nThe principals ask when they may reopen.',
-      '六月半ば、全国で二千を超える学校が休校し、薬局のマスクは品切れ、観光客は予約を取り消しました。しかしあなたのデータでは、学校で感染した例は一つもありません。\n\n校長たちが、いつ再開できるのかと尋ねてきます。'),
+      '六月中，全國停課的學校與幼兒園一度將近三千所，口罩在藥局缺貨，觀光客取消行程。可是你的資料顯示：到目前為止，沒有發現任何一例是在學校感染的。\n\n校長們問你，什麼時候可以復課。',
+      'By mid-June nearly three thousand schools and kindergartens have been closed, masks are out of stock and tourists have cancelled. Yet so far your data have not linked a single case to a school.\n\nThe principals ask when they may reopen.',
+      '六月半ば、全国で休校した学校と幼稚園は一時三千近くに達し、薬局のマスクは品切れ、観光客は予約を取り消しました。しかし今のところ、あなたのデータに学校での感染と確認された例はありません。\n\n校長たちが、いつ再開できるのかと尋ねてきます。'),
     [
       pick('reopen', 'n.hcw', T('依資料建議復課，並說明理由與監測方式', 'Advise reopening on the evidence, and explain the reasoning and the monitoring', 'データに基づき再開を勧め、理由と監視方法を説明する'), { add: { open: 2 } }),
       pick('keep', 'n.hcw', T('維持停課，以免被指責', 'Keep them closed, to avoid being blamed', '非難を避けるため休校を続ける'), { add: { open: -1 } }),
@@ -97,9 +97,9 @@ export default {
       pick('quiet', 'n.end', T('私下安慰她，不對外處理', 'Comfort her privately and leave it there', '個人的に励まし、公にはしない')),
     ], { mood: 'elegy' }),
     'n.end': scene(T(
-      '七月下旬，最後一位病人之後的計數開始。總計 186 例、38 死，超過一萬六千人被隔離。沒有一例是在社區隨機感染的。\n\n監察報告要你回答一個問題：如果再來一次，哪一天會不一樣？',
-      'Late July. The count after the last patient begins. In all, 186 cases, 38 deaths and more than sixteen thousand people quarantined. Not one infection arose at random in the community.\n\nThe review asks you one question: if it happened again, which day would be different?',
-      '七月下旬、最後の患者からの計算が始まります。累計186例、死亡38人、隔離された人は一万六千人を超えました。市中で偶発的に感染した例は一つもありません。\n\n検証では、こう問われます。もう一度起きたとして、違うのはどの日か、と。'),
+      '七月下旬，最後一位病人之後的計數開始。總計 186 例、38 死，超過一萬六千人被隔離。調查沒有發現社區持續傳播的證據。\n\n監察報告要你回答一個問題：如果再來一次，哪一天會不一樣？',
+      'Late July. The count after the last patient begins. In all, 186 cases, 38 deaths and more than sixteen thousand people quarantined. The investigation found no evidence of sustained spread in the community.\n\nThe review asks you one question: if it happened again, which day would be different?',
+      '七月下旬、最後の患者からの計算が始まります。累計186例、死亡38人、隔離された人は一万六千人を超えました。調査では、市中で持続的な伝播が起きた証拠は見つかりませんでした。\n\n検証では、こう問われます。もう一度起きたとして、違うのはどの日か、と。'),
     [
       pick('a', 'e.reform', T('回答', 'Answer', '答える'), { requires: [gte('open', 3), gte('tempo', 2)] }),
       pick('b', 'e.contained', T('回答', 'Answer', '答える'), { requires: [gte('open', 0), lt('open', 3)] }),
@@ -149,8 +149,8 @@ export default {
     ],
     sources: ['Korea Centers for Disease Control and Prevention. MERS outbreak in the Republic of Korea, 2015. Osong Public Health Res Perspect, 2015', 'WHO. MERS-CoV Joint Mission to the Republic of Korea, June 2015', 'Cho SY et al. Lancet, 2016', 'Kim KH et al. J Hosp Infect, 2017'],
     dramatized: T(
-      '玩家角色為綜合人物；對話、校長的詢問與結局中的個別事件為創作。就醫路徑表與曲線為示意重建，病人編號與續發數採公開報告的量級，非逐例資料。學校停課與社區零感染的對照確有其事。',
-      'The player is a composite; dialogue, the principals\' question and individual events in the endings are invented. The care-route table and curve are illustrative; patient numbers and secondary counts follow the order of magnitude in published reports rather than case-level data. The contrast between school closures and the absence of community infection is real.',
-      'プレイヤーは合成人物で、会話、校長の問い、結末の個別の出来事は創作です。受診経路の表と曲線は模式的で、患者番号や二次感染者数は公表報告の桁に従ったもので、個票データではありません。休校と市中感染ゼロという対比は事実です。'),
+      '玩家角色為綜合人物；對話、校長的詢問與結局中的個別事件為創作。就醫路徑表與曲線為示意重建，病人編號與續發數採公開報告的量級，非逐例資料。停課學校與幼兒園在 6 月 12 日達 2,903 所（教育部統計，轉引自新聞報導）；當時調查未見社區持續傳播的證據，這個對照確有其事。',
+      'The player is a composite; dialogue, the principals\' question and individual events in the endings are invented. The care-route table and curve are illustrative; patient numbers and secondary counts follow the order of magnitude in published reports rather than case-level data. Closures reached 2,903 schools and kindergartens on 12 June (education ministry tally, as reported in the press), while investigators found no evidence of sustained community transmission: that contrast is real.',
+      'プレイヤーは合成人物で、会話、校長の問い、結末の個別の出来事は創作です。受診経路の表と曲線は模式的で、患者番号や二次感染者数は公表報告の桁に従ったもので、個票データではありません。休校した学校と幼稚園は6月12日に2,903に達し（教育部の集計、報道による）、当時の調査では市中での持続的な伝播の証拠は確認されませんでした。この対比は事実です。'),
   },
 };

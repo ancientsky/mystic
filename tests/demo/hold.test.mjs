@@ -32,3 +32,10 @@ test('the programs: named in three languages, copied for each run, and they foll
   const keys = Object.keys(DEMO_STRINGS.en).sort(); for (const l of ['zh-TW', 'ja']) assert.deepEqual(Object.keys(DEMO_STRINGS[l]).sort(), keys);
   assert.deepEqual(Object.keys(PACES.full).sort(), Object.keys(PACES.brisk).sort());
 });
+
+test('a demo that breaks, and one that is stopped while it is still setting up, close the session before the saves are let go', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../src/demo/index.js', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('async function close()'), src.indexOf('const demo = {')); const at = (s) => { const i = body.indexOf(s); assert.ok(i >= 0, s); return i; };
+  assert.ok(at('await starting') < at('await app.quitToTitle()') && at('await app.quitToTitle()') < at('end();'), 'mission settled, session closed, then released');
+  const failed = src.slice(src.indexOf("console.error('[demo]'"), src.indexOf("T('demo.failed')")); assert.ok(failed.includes('await leave()') && !/\bend\(\)/.test(failed), 'the error path leaves the same way as Stop');
+});

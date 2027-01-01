@@ -1211,7 +1211,7 @@ export default {
   "events.dis_heat.c.neighbours": "隣人に戸を叩いてもらう",
   "events.dis_heat.h.neighbours": "すべての戸を、一日二回。自分の決めた規則を一メートルほど破る。",
 
-  "events.dis_quake.title": "牆上的裂縫",
+  "events.dis_quake.title": "壁のひび割れ",
   "events.dis_quake.body": "{country}の地震は、夜勤の職員が顔を見合わせるほどの長さでした。隔離病院は建っています。手が入るほどの亀裂を残して。総合病院は、もう建っていません。二つの建物の外、同じ駐車場の、同じ照明の下に、脚を潰された人とこの病気の人が並んで横たわり、救急隊はもうどちらかを尋ねません。病棟長は、自分の建物がまだ隔離病院なのかを知りたがっています。「それとも、もう、ただの病院でしょうか」。",
   "events.dis_quake.c.all_in": "ただの病院だ",
   "events.dis_quake.h.all_in": "すべての扉を開ける。負傷者の一部は感染する。",

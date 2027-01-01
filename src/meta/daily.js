@@ -1,5 +1,6 @@
 // Daily challenge: everyone gets the same operation on the same UTC date. Pure except for the profile passed in.
 import { dailyChallenge } from '../ui/screens/newgame.js';
+import { closesBorders } from '../sim/util.js';
 
 export const OATHS = ['no_border', 'trust', 'economy', 'open', 'beds', 'equity', 'gentle', 'early', 'thrift', 'tidy'];
 /** Two words that make up the day's operation name, e.g. "Damp Umbrella". Indices into meta.code.a* / meta.code.b*. */
@@ -17,7 +18,8 @@ export function dailyDateOf(config, catalogs) {
   const m = /^DAILY-(\d{4})(\d{2})(\d{2})$/.exec(config?.seed ?? ''); if (!m) return null; const iso = `${m[1]}-${m[2]}-${m[3]}`;
   if (Number.isNaN(asDate(iso).getTime())) return null; const c = challengeFor(iso, catalogs); return c.scenarioId === config.scenarioId && c.difficulty === config.difficulty ? iso : null;
 }
-export const bordersUsed = (s) => (s.timeline ?? []).some((x) => x.kind === 'action' && (x.npi === 'border' || x.posture === 'lockdown' || x.type === 'travel.advisory' && x.level > 1));
+/** The counter covers the whole mission; the timeline answers for saves made before there was one. */
+export const bordersUsed = (s) => s.stats?.borders > 0 || (s.timeline ?? []).some((x) => x.kind === 'action' && closesBorders(x));
 export function oathKept(id, s) {
   const st = s.stats ?? {}; const m = s.meters ?? {};
   switch (id) {
@@ -32,8 +34,8 @@ export function streaks(days, today = isoOf()) {
   let best = 0; for (const iso of Object.keys(days)) { if (has(isoOf(asDate(iso).getTime() + DAY))) continue; let n = 0; let c = iso; while (has(c)) { n++; c = prev(c); } best = Math.max(best, n); }
   return { now, best };
 }
-/** Keep the best result per date; count attempts. */
+/** Keep the best result per date, with the mode it was played in; count attempts. */
 export function mergeDaily(days, iso, r) {
-  const old = days[iso]; const better = !old || r.score > old.score; const base = better ? { score: r.score, grade: r.grade, end: r.endingId ?? r.end } : { score: old.score, grade: old.grade, end: old.end };
-  return { ...days, [iso]: { ...base, oath: old?.oath || r.oath ? 1 : 0, n: (old?.n ?? 0) + 1, ...(r.meme ? { meme: 1 } : {}) } };
+  const old = days[iso]; const better = !old || r.score > old.score; const base = better ? { score: r.score, grade: r.grade, end: r.endingId ?? r.end, ...(r.meme ? { meme: 1 } : {}) } : { score: old.score, grade: old.grade, end: old.end, ...(old.meme ? { meme: 1 } : {}) };
+  return { ...days, [iso]: { ...base, oath: old?.oath || r.oath ? 1 : 0, n: (old?.n ?? 0) + 1 } };
 }
