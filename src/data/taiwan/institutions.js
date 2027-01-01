@@ -51,7 +51,7 @@ export const INSTITUTIONS = [
   I('isolation', 'field', ['居家隔離、居家檢疫與自主健康管理', 'Home isolation, home quarantine and self-health management', '在宅隔離・在宅検疫・自主健康管理'],
     '三個常被混淆的名詞。居家隔離針對確診者的接觸者，由衛生單位開立通知書；居家檢疫針對有流行地區旅遊史的入境者；自主健康管理限制較輕，通常可外出但須量測體溫、避免聚會。違反隔離或檢疫可處高額罰鍰，COVID-19 期間另有特別條例加重罰則並提供補償。',
     'Three terms often confused. Home isolation is for contacts of a confirmed case, by written order from the health authority. Home quarantine is for arrivals from affected areas. Self-health management is lighter: going out is usually allowed, with temperature checks and no gatherings. Breaching isolation or quarantine can bring heavy fines; during COVID-19 a special act raised the penalties and paid compensation.',
-    '混同されやすい三つの用語です。在宅隔離は確定患者の接触者が対象で、衛生当局が通知書を出します。在宅検疫は流行地からの入国者が対象です。自主健康管理は比較的緩やかで、通常は外出できますが、検温と集まりの回避が求められます。隔離や検疫に違反すると高額の罰金が科されることがあり、COVID-19の際は特別条例で罰則が強化され、補償も行われました。',
+    '混同されやすい三つの用語です。在宅隔離は確定患者の接触者が対象で、衛生当局が通知書を出します。在宅検疫は流行地からの入国者が対象です。自主健康管理は比較的緩やかで、通常は外出できますが、検温と集まりの回避が求められます。隔離や検疫に違反すると高額の過料が科されることがあり、COVID-19の際は特別条例で罰則が強化され、補償も行われました。',
     [ACT, 'Special Act for Prevention, Relief and Revitalization Measures for Severe Pneumonia with Novel Pathogens (2020–2023)'], ['investigation', 'efence']),
   I('efence', 'border', ['電子圍籬', 'The electronic fence', '電子フェンス'],
     'COVID-19 期間以手機基地台訊號判斷隔離者是否離開住處的系統，離開或關機會通知警政與民政人員。它省下大量人力，也會因訊號漂移而誤判。支持者認為它讓多數人維持正常生活，批評者則關心期限、目的外使用與事後刪除。',

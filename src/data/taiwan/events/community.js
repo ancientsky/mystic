@@ -175,7 +175,7 @@ export const COMMUNITY_EVENTS = [
     [
       C('visit', ['親自到現場，與居民一起排隊篩檢', 'Go there and queue for a test with the residents', '現地に赴き、住民とともに検査の列に並ぶ'], ['一張照片，抵得過一週的宣導', 'One photograph worth a week of messaging', '一枚の写真が、一週間の広報に勝ります'], 'trust+.03 asc:21@t priv-4 pc-2', { sets: 'stood_in_line' }),
       C('rename', ['停用地名稱呼群聚，改用編號', 'Stop naming clusters after places and use numbers', 'クラスターを地名で呼ぶのをやめ、番号にする'], ['晚了，但是對的', 'Late, and right', '遅くなりましたが、正しい対応です'], 'trust+.01 priv-3 data+2'),
-      C('law', ['重申歧視者最高可罰十五萬元', 'Remind everyone that discrimination can be fined up to NT$150,000', '差別には最高十五万元の罰金が科されると改めて告げる'], ['法條寫得清楚，人心寫不清楚', 'The statute is clear; hearts are not', '条文は明確でも、人の心はそうではありません'], 'priv-2 trust+.005'),
+      C('law', ['重申歧視者最高可罰十五萬元', 'Remind everyone that discrimination can be fined up to NT$150,000', '差別には最高十五万元の過料が科されると改めて告げる'], ['法條寫得清楚，人心寫不清楚', 'The statute is clear; hearts are not', '条文は明確でも、人の心はそうではありません'], 'priv-2 trust+.005'),
     ]),
 
   E('night_market', '2-5', 'respiratory enteric', { tags: 'economy', c: 'TPE NWT KEE TXG TNN KHH CYI HUA', pick: 'random', w: 1.5, speaker: 'economy' },

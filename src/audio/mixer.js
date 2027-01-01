@@ -14,7 +14,7 @@ import { ceilingCurve, db, glide, impulseResponse, soon, tanhCurve } from './uti
 /** Sliders: half way still feels like half as loud. */
 export const taper = (v) => (v <= 0 ? 0 : v ** 0.75);
 
-export const DEFAULT_VOLUMES = { master: 0.8, music: 0.6, sfx: 0.8, voice: 1, ambience: 1 };
+export const DEFAULT_VOLUMES = { master: 0.8, music: 0.6, sfx: 0.8, voice: 1, ambience: 0.8 };
 export const OUTPUT_MODES = ['cinema', 'headphones', 'night', 'small'];
 /** Trim that puts the score at -16 LUFS integrated with both sliders fully up. Measured, see docs. */
 const MUSIC_REF = db(5);
@@ -225,7 +225,7 @@ export function createMixer(ctx, rnd, { light = false } = {}) {
     glide(master.gain, muted ? 0 : taper(vols.master), t);
     glide(musicVol.gain, taper(vols.music), t);
     glide(sfxVol.gain, taper(vols.sfx), t);
-    glide(ambVol.gain, taper(vols.sfx) * taper(vols.ambience), t);
+    glide(ambVol.gain, taper(vols.ambience), t);
     glide(voiceVol.gain, taper(vols.voice), t);
   };
   apply();

@@ -22,7 +22,7 @@ Nothing throws. Volumes, music state and ambience set before `unlock()` take eff
 |---|---|
 | `prepare() → Promise` | Fetches and decodes the core orchestra. `unlock()` starts it if you do not. Until an instrument arrives, or if it fails, a plain synthesised one stands in. |
 | `unlock() → Promise<boolean>` | Creates and resumes the context. `false` means blocked or unsupported; call it again from the next gesture. |
-| `setVolumes({ master, music, sfx, voice, ambience })` | 0..1, any subset. Defaults `0.8, 0.6, 0.8, 1, 1`. Ambience follows `sfx`, scaled by the optional `ambience`. Setting `voice` or `master` to 0 stops speech. |
+| `setVolumes({ master, music, sfx, voice, ambience })` | 0..1, any subset. Defaults `0.8, 0.6, 0.8, 1, 0.8`. Ambience has its own volume: turning `sfx` down leaves it alone (until v0.3.4 it was multiplied by `sfx`; saved settings are converted once). Setting `voice` or `master` to 0 stops speech. |
 | `setMuted(bool)` | Short fade. Muting also stops speech. |
 | `setMusicState({ mood, intensity, theme, era, records })` | Any subset. `records: true` lets album pieces take turns with the live score (see The album); it is not remembered, every call decides. `mood: 'none'` fades to silence. `theme` leads with one theme (`null` = free choice). `era` is a year or a palette name. |
 | `stinger(kind) → boolean` | One scored event in the current key, on the next beat: `badnews` `loss` `discovery` `reveal` `question` `resolve`. |
@@ -177,7 +177,7 @@ its notes and main overtones away from 853 and 960 Hz.
 - `notes`: a name from `MELODIES`, or `[[midi | null, beats], …]` with `null` for a rest. Cut at 64 notes or 30 s.
 - `voice`: `'musicbox'` (default) or `'chime'`, an electronic truck chime. `tempo` in beats per minute.
 - `distance`: 0 in the room to 1 streets away (default 0.7): quieter, duller, more echo. `gain` 0..1.
-- One tune at a time; a second call returns 0. It plays on the ambience bus, so it follows the effects volume.
+- One tune at a time; a second call returns 0. It plays on the ambience bus, so it follows the ambience volume.
 
 Shipped: `furElise`, the first eight bars of Beethoven's WoO 59, public domain, checked against the CC0 Mutopia edition.
 `maidensPrayer` is Badarzewska's theme (1856), bars 5 to 8, upper line. It was read by eye from a scan of the first edition

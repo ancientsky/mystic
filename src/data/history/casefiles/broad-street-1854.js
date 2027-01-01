@@ -20,8 +20,8 @@ export default {
       'Sunday, 3 September 1854. There are not enough hearses; some of the dead leave by handcart. The shutters on Broad Street are closed, and the families who could go have gone.\n\nYou have studied cholera for years and believe it is swallowed, not inhaled. The authorities disagree. They are spreading chloride of lime in the gutters to hold down the miasma. You live a few streets away.',
       '1854年9月3日、日曜日。霊柩馬車が足りず、手押し車で運ばれる遺体もあります。ブロード・ストリートの鎧戸は閉ざされ、逃げられる家族はもう町を離れました。\n\nあなたは長年コレラを研究し、この病は吸い込むのではなく飲み込むものだと考えています。当局の見方は違います。「瘴気」を抑えるため、側溝に塩化石灰をまいています。あなたの住まいは、ここからほんの数本先の通りです。'),
     [
-      pick('pump', 'n.pump', T('先去看寬街的公用水泵', 'Go to the public pump on Broad Street first', 'まずブロード・ストリートの共同井戸を見に行く')),
-      pick('registrar', 'n.registrar', T('先向戶籍總署索取死亡登記', 'Ask the General Register Office for the death returns first', 'まず戸籍本署で死亡登録を請求する'), { add: { evidence: 1 } }),
+      pick('pump', 'n.pump', T('先去看寬街的公用水泵', 'Go to the public pump on Broad Street first', 'まずブロード・ストリートの共同ポンプ井戸を見に行く')),
+      pick('registrar', 'n.registrar', T('先向戶籍總署索取死亡登記', 'Ask the General Register Office for the death returns first', 'まず総登録局（General Register Office）で死亡登録を請求する'), { add: { evidence: 1 } }),
     ], { mood: 'crisis' }),
     'n.pump': scene(T(
       '你打了一瓶水對著光看。水很清澈，只有幾點白色絮狀物。附近的人說這口井的水比別處好喝，有人專程繞路來取。\n\n你的顯微鏡看不出決定性的東西。以 1854 年的儀器，水本身不會招供。',
@@ -123,14 +123,14 @@ export default {
       'Thursday evening, 7 September. The Board of Guardians of St James\'s parish is in session. The men around the table are exhausted; several have been to funerals this week. You are allowed to speak.',
       '9月7日、木曜日の夜。セント・ジェームズ教区の委員会が開かれています。席に着く人々は疲れきっており、今週葬儀に出た者も何人かいます。あなたは発言を許されました。'),
     [
-      pick('numbers', 'n.vote', T('只談事實：誰喝了、誰沒喝、誰死了，請他們拆掉水泵把手', 'Stay with the facts: who drank, who did not, who died. Ask them to take off the pump handle', '事実だけを語る。誰が飲み、誰が飲まず、誰が死んだか。そのうえでポンプの柄を外すよう求める'), { add: { tact: 1 } }),
+      pick('numbers', 'n.vote', T('只談事實：誰喝了、誰沒喝、誰死了，請他們拆掉水泵把手', 'Stay with the facts: who drank, who did not, who died. Ask them to take off the pump handle', '事実だけを語る。誰が飲み、誰が飲まず、誰が死んだか。そのうえでポンプの取っ手を外すよう求める'), { add: { tact: 1 } }),
       pick('theory', 'n.vote', T('從瘴氣學說的謬誤講起', 'Begin with the errors of the miasma theory', '瘴気説の誤りから説き起こす'), { add: { tact: -1 } }),
       pick('wait', 'e.late', T('承認證據不足，要求再調查一個月', 'Admit the evidence is thin and ask for another month to investigate', '証拠不足を認め、もう一か月の調査を求める'), { requires: [lt('evidence', 2)] }),
     ], { mood: 'tension' }),
     'n.vote': scene(T(
       '一位委員問：「醫師，就算您錯了，拆掉把手會害死誰嗎？」\n\n會議室安靜下來。這是今晚最好的問題。',
       'One of the guardians asks: "Doctor, if you are mistaken, will removing the handle kill anybody?"\n\nThe room goes quiet. It is the best question of the evening.',
-      '一人の委員が尋ねます。「先生、もしあなたが間違っていたとして、柄を外したせいで誰か死にますか」\n\n部屋が静まり返ります。今夜いちばんの質問でした。'),
+      '一人の委員が尋ねます。「先生、もしあなたが間違っていたとして、取っ手を外したせいで誰か死にますか」\n\n部屋が静まり返ります。今夜いちばんの質問でした。'),
     [
       pick('persuaded', 'n.handle', T('「不會。附近還有別的水泵。」', '"No. There are other pumps close by."', '「いいえ。近くにほかの井戸があります」'), { requires: [gte('evidence', 2)] }),
       pick('thin', 'n.handle', T('「不會。我的資料還不完整，但等待有代價。」', '"No. My figures are incomplete, but waiting has a price."', '「いいえ。資料はまだ不完全ですが、待つことには代償があります」'), { requires: [lt('evidence', 2), gte('tact', 1)] }),
@@ -139,10 +139,10 @@ export default {
     'n.handle': scene(T(
       '隔天，9 月 8 日，把手拆掉了。新病例很少。街坊開始說起一位醫師拆下把手、救了蘇活區的故事。\n\n你翻開自己記的發病日期，那條曲線卻讓你停下筆。',
       'The next day, 8 September, the handle is gone. New cases are few. The neighbourhood begins to tell of a doctor who took off a pump handle and saved Soho.\n\nYou open your own record of onset dates, and the curve makes you put down the pen.',
-      '翌9月8日、柄が外されました。新しい患者はわずかです。町では、井戸の柄を外してソーホーを救った医師の話が語られ始めます。\n\nあなたは自分の記録した発病日を開き、その曲線を見てペンを止めました。'),
+      '翌9月8日、取っ手が外されました。新しい患者はわずかです。町では、ポンプの取っ手を外してソーホーを救った医師の話が語られ始めます。\n\nあなたは自分の記録した発病日を開き、その曲線を見てペンを止めました。'),
     go('d.curve'), { mood: 'hope', show: ['x.curve'] }),
-    'd.curve': deduce('single', T('關於拆除把手的效果，流行曲線允許你說什麼？', 'What does the epidemic curve allow you to say about removing the handle?', '柄を外した効果について、流行曲線から言えることは何でしょうか。'), [
-      ['ended', '拆除把手終止了這場流行', 'Removing the handle ended the epidemic', '柄の撤去が流行を終わらせた'],
+    'd.curve': deduce('single', T('關於拆除把手的效果，流行曲線允許你說什麼？', 'What does the epidemic curve allow you to say about removing the handle?', '取っ手を外した効果について、流行曲線から言えることは何でしょうか。'), [
+      ['ended', '拆除把手終止了這場流行', 'Removing the handle ended the epidemic', '取っ手の撤去が流行を終わらせた'],
       ['falling', '流行在拆除前已大幅下降，拆除主要是防止再度爆發', 'The epidemic had already fallen steeply; removal mainly guarded against a second wave', '流行は撤去前に大きく下がっており、撤去の意義は主に再燃の防止にある'],
       ['useless', '拆除毫無意義', 'Removal was pointless', '撤去はまったく無意味だった'],
     ], 'falling', T(
@@ -156,20 +156,20 @@ export default {
     [
       pick('publish', 'e.founder', T('與懷海德合作，把方法和不確定性一起發表', 'Work with Whitehead and publish the method together with its uncertainties', 'ホワイトヘッドと協力し、方法と不確実性をあわせて公表する'), { requires: [gte('evidence', 3)] }),
       pick('partial', 'e.handle', T('發表手邊的資料，雖然還有缺口', 'Publish what you have, gaps and all', '欠けがあっても、手元の資料を公表する'), { requires: [lt('evidence', 3)] }),
-      pick('legend', 'e.legend', T('讓「拆把手救了蘇活區」的故事流傳下去', 'Let the story stand: the handle came off and Soho was saved', '「柄を外してソーホーを救った」という物語をそのまま広める')),
+      pick('legend', 'e.legend', T('讓「拆把手救了蘇活區」的故事流傳下去', 'Let the story stand: the handle came off and Soho was saved', '「取っ手を外してソーホーを救った」という物語をそのまま広める')),
     ], { mood: 'tension', show: ['x.cesspool'] }),
     'e.founder': ending('e.founder', 'bittersweet', T('方法留了下來', 'The Method Survives', '方法は残った'), T(
       '官方的調查委員會讀了你的報告，仍寫下「看不出理由採信」。你會在四年後去世，沒等到平反。但你留下了一套做法：數清楚死者，找出他們共有的東西，然後認真對待每一個例外。一百多年後，世界各地的疫調人員仍然從這條街開始學起。',
       'The official inquiry reads your report and sees "no reason to adopt this belief". You will die four years later, unvindicated. But you have left a way of working: count the dead, find what they shared, and take every exception seriously. More than a century later, field epidemiologists all over the world still begin on this street.',
       '公式の調査委員会は報告を読み、それでも「この見解を採る理由は見当たらない」と記しました。あなたは四年後、名誉を回復されないまま世を去ります。しかし、やり方は残りました。死者を数え、共有していたものを探し、あらゆる例外を真剣に扱うこと。百年以上たった今も、世界中の疫学調査員はこの通りから学び始めます。'), [fx('investigationSkill', 3), fx('trust', 1)]),
-    'e.handle': ending('e.handle', 'bittersweet', T('把手拆了，問題還在', 'The Handle Is Off, the Question Remains', '柄は外れたが、問いは残る'), T(
+    'e.handle': ending('e.handle', 'bittersweet', T('把手拆了，問題還在', 'The Handle Is Off, the Question Remains', '取っ手は外れたが、問いは残る'), T(
       '你的報告有理，卻缺了最關鍵的比較。對手逐一指出漏洞：濟貧院呢？漢普斯特德呢？把手拆下，後來又裝回去。要再等一次流行，才會有人願意把這條線走完。',
       'Your report is sensible, but the decisive comparisons are missing. Critics go straight to the gaps. What of the workhouse? What of Hampstead? The handle comes off, and in time it goes back on. It will take another epidemic before anyone follows the line to its end.',
-      '報告は筋が通っていますが、決め手となる比較が欠けています。批判者はその穴を突きます。救貧院はどうなのか。ハムステッドは。柄は外されましたが、やがて元に戻されました。この線を最後までたどる者が現れるには、次の流行を待たねばなりません。'), [fx('investigationSkill', 1)]),
+      '報告は筋が通っていますが、決め手となる比較が欠けています。批判者はその穴を突きます。救貧院はどうなのか。ハムステッドは。取っ手は外されましたが、やがて元に戻されました。この線を最後までたどる者が現れるには、次の流行を待たねばなりません。'), [fx('investigationSkill', 1)]),
     'e.legend': ending('e.legend', 'pyrrhic', T('一個太好的故事', 'Too Good a Story', '出来すぎた物語'), T(
       '你成了傳奇，但有人翻出曲線：高峰早在拆把手前一週就過了。原本可靠的證據，跟著誇大的故事一起被懷疑。下水道與化糞池的改革又耽擱了一季。',
       'You become a legend. Then somebody produces the curve: the peak had passed a week before the handle came off. Sound evidence is now doubted along with the inflated story, and reform of the cesspools loses another season.',
-      'あなたは伝説になりました。しかし誰かが曲線を持ち出します。ピークは柄を外す一週間も前に過ぎていたのです。確かだった証拠までもが誇張された物語とともに疑われ、汚水溜めの改善はまた一季節遅れました。'), [fx('trust', -2)]),
+      'あなたは伝説になりました。しかし誰かが曲線を持ち出します。ピークは取っ手を外す一週間も前に過ぎていたのです。確かだった証拠までもが誇張された物語とともに疑われ、汚水溜めの改善はまた一季節遅れました。'), [fx('trust', -2)]),
     'e.refused': ending('e.refused', 'grim', T('氯化石灰的氣味', 'The Smell of Chloride of Lime', '塩化石灰の匂い'), T(
       '委員們要的是一個可以採取的行動，你給了他們一場學術爭論。水泵照常使用，街上繼續灑石灰。流行最後自己平息了，所有人都相信是石灰的功勞。',
       'The guardians wanted something they could do. You gave them an academic quarrel. The pump stays in use, lime is spread in the streets, and when the epidemic burns out on its own everyone credits the lime.',
@@ -203,7 +203,7 @@ export default {
       'Deceased: widow, formerly of the Broad Street neighbourhood.\nDistance from Soho: several miles; had not been there for months.\nWater: a large bottle from the Broad Street pump, carted daily.\nDelivered Thu 31 Aug, drunk that evening and next day; died Sat 2 Sept.\nNiece: drank the same water, died after returning to Islington.\nOther local cases: none.',
       '死亡者：未亡人、以前ブロード・ストリート付近に居住。\nソーホーとの距離：数マイル。数か月訪れていない。\n飲料水：毎日荷車で届くブロード・ストリートの井戸水、大瓶一本。\n8月31日（木）到着、当夜と翌日に飲用。9月2日（土）死亡。\n姪：同じ水を飲み、イズリントンに帰宅後死亡。\n現地のほかの患者：なし。')),
     'x.curve': epi(T('每日發病數（死亡個案）', 'Daily onsets among fatal attacks', '日別発病数（死亡例）'), 'day', '1854-08-30', [8, 56, 143, 116, 54, 46, 36, 20, 28, 12, 11, 5, 5, 1], [
-      [2, T('高峰', 'Peak', 'ピーク')], [9, T('拆除把手', 'Handle removed', '柄を撤去')]]),
+      [2, T('高峰', 'Peak', 'ピーク')], [9, T('拆除把手', 'Handle removed', '取っ手を撤去')]]),
     'x.cesspool': doc(T('井與化糞池開挖紀錄', 'Excavation of the well and cesspool', '井戸と汚水溜めの掘削記録'), T(
       '寬街 40 號屋前化糞池與水井相距不足 3 英尺。池壁磚塊鬆動，池水長期滲入土中，井壁外側可見滲漏痕跡。女嬰發病早於 8 月 31 日爆發。',
       'The cesspool in front of 40 Broad Street lies less than three feet from the well. Its bricks are loose; its contents have long seeped into the soil, and there are traces of leakage towards the well lining. The infant fell ill before the outburst of 31 August.',
@@ -213,7 +213,7 @@ export default {
     history: T(
       '1854 年 8 月底至 9 月，蘇活區寬街一帶約 616 人死於霍亂。斯諾向戶籍總署取得死亡資料，訪查飲水來源，9 月 7 日向聖詹姆斯教區委員會說明，把手於 8 日拆除。當時疫情已在下降，斯諾自己也承認這一點。衛生總局的調查不接受水媒理論；牧師懷海德後來的訪查則支持了它，並指出寬街 40 號女嬰可能是源頭。1883 年，柯霍團隊在埃及與印度確認霍亂弧菌（義大利人帕齊尼早在 1854 年就已描述）。',
       'About 616 people died of cholera around Broad Street in late August and September 1854. Snow obtained the death returns, traced drinking water and addressed the St James\'s guardians on 7 September; the handle was removed on the 8th. The epidemic was already falling, as Snow himself acknowledged. The General Board of Health inquiry rejected the water theory. Whitehead\'s later enquiries supported it and pointed to the infant at number 40 as the probable source. Koch\'s team identified the bacillus in 1883; Filippo Pacini had described it in 1854.',
-      '1854年8月末から9月にかけて、ブロード・ストリート周辺で約616人がコレラにより死亡しました。スノウは死亡登録を入手して飲料水を調べ、9月7日に教区の委員会で説明し、翌8日に柄が外されました。流行がすでに下降していたことは、スノウ自身も認めています。保健総局の調査は水系感染説を退けましたが、ホワイトヘッドの後の調査はこれを支持し、40番地の乳児が発端であった可能性を示しました。コレラ菌は1883年にコッホらが同定しましたが、パチーニが1854年にすでに記載していました。'),
+      '1854年8月末から9月にかけて、ブロード・ストリート周辺で約616人がコレラにより死亡しました。スノウは死亡登録を入手して飲料水を調べ、9月7日に教区の委員会で説明し、翌8日に取っ手が外されました。流行がすでに下降していたことは、スノウ自身も認めています。保健総局の調査は水系感染説を退けましたが、ホワイトヘッドの後の調査はこれを支持し、40番地の乳児が発端であった可能性を示しました。コレラ菌は1883年にコッホらが同定しましたが、パチーニが1854年にすでに記載していました。'),
     lessons: [
       T('地圖提出假說，離群值檢驗假說。漢普斯特德的寡婦與啤酒廠比密集的點更有價值。', 'Maps raise hypotheses; outliers test them. The Hampstead widow and the brewery were worth more than the densest cluster.', '地図は仮説を生み、外れ値が仮説を試します。ハムステッドの未亡人と醸造所は、密集した点よりも価値がありました。'),
       T('不必等知道病原體才採取行動；低成本、可回復的措施門檻應該更低。', 'You need not know the agent before acting. The threshold should be lower for cheap, reversible measures.', '病原体が分からなくても対策は打てます。安価で元に戻せる措置なら、実施の敷居は低くてよいのです。'),
