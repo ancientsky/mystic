@@ -542,7 +542,7 @@ export default {
   'hud.saved.levelIdle': 'まだ命令を出していません',
   'hud.saved.levelNoise': '差は推定の誤差の範囲内です',
   'hud.sitrep.paused': '時間は停止中です。Enter か Esc で指揮席に戻ります。',
-  'hud.menu.theatre': 'シアター',
+  'hud.menu.theatre': '劇場',
   'hud.cf.kicker': '誰も対応しなかった世界との比較',
   'hud.cf.you': 'あなたの経過での死亡',
   'hud.cf.shadow': '対応がなかった場合の死亡',

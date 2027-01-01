@@ -27,6 +27,10 @@ export function Tabs({ tabs, active, onChange, label, class: cls }) {
   }, tb.icon && makeIcon(tb.icon), h('span', null, tb.label)));
   const list = h('div', { class: 'tab-list', role: 'tablist', 'aria-label': label }, buttons);
   const off = arrowNav(list, '.tab', { keys: 'both' });
+  // a row wider than its room fades out on the side where more tabs wait (#30)
+  const edges = () => { const room = list.scrollWidth - list.clientWidth; const x = Math.abs(list.scrollLeft); list.classList.toggle('more-before', x > 4); list.classList.toggle('more-after', room - x > 4); };
+  list.addEventListener('scroll', edges, { passive: true });
+  const seen = typeof ResizeObserver === 'function' ? new ResizeObserver(edges) : null; seen?.observe(list); buttons.forEach((b) => seen?.observe(b));
   function select(id) {
     if (id === cur) return;
     const i = tabs.findIndex((x) => x.id === id);
@@ -41,7 +45,7 @@ export function Tabs({ tabs, active, onChange, label, class: cls }) {
     if (had) onChange?.(id);
   }
   select(active ?? tabs[0].id);
-  return { el: h('div', { class: ['tabs', cls] }, list, panel), select, get: () => cur, destroy() { off(); child?.destroy?.(); } };
+  return { el: h('div', { class: ['tabs', cls] }, list, panel), select, get: () => cur, destroy() { off(); seen?.disconnect(); child?.destroy?.(); } };
 }
 
 /** ProgressBar({ value 0..1, label?, tone?: 'cyan'|'amber'|'red'|'green' }) */

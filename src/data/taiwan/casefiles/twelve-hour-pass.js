@@ -3,7 +3,7 @@ import { T, scene, pick, go, deduce, ending, fx, gte, lt, table, doc, timeline }
 
 export default {
   id: 'cf.twelve-hour-pass', kind: 'frontline', structure: 'clock',
-  era: { year: 2028, place: T('台北市，萬華與台北車站一帶', 'Wanhua and the Taipei Main Station area, Taipei', '台北市、萬華と台北駅周辺'), lat: 25.04, lon: 121.505 },
+  era: { year: 2028, place: T('台北市，萬華與台北車站一帶', 'Wanhua and the Taipei Main Station area, Taipei', '台北市、万華と台北駅周辺'), lat: 25.04, lon: 121.505 },
   title: T('包台十二小時', 'The Twelve-Hour Pass', '十二時間パック'),
   subtitle: T('三個沒有交集的人', 'Three people with nothing in common', '接点のない三人'),
   teaser: T('三位結核病人，菌株幾乎一模一樣。一個送外送，一個掃大樓，一個沒有地址。他們說互相不認識，而且他們說的是實話。',

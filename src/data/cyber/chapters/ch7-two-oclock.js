@@ -220,6 +220,6 @@ export default {
       'Sandman PM, Lanard J. Crisis communication: guidelines for action. American Industrial Hygiene Association, 2004',
       'Fischhoff B. Communicating uncertainty: fulfilling the duty to inform. Issues in Science and Technology 2012;28(4):63-70',
     ],
-    dramatized: T('記者會、所有人物、文件與對話均為虛構。本章刻意不揭露真相：指揮官說得對不對，由戰役在第五十六天結算。', 'The press conference and every person, document and conversation are invented. The chapter deliberately withholds the truth: whether the commander was right is settled by the campaign on day fifty-six.', '記者会見、すべての人物、文書、会話は創作である。本章は意図的に真相を明かさない。指揮官が正しかったかどうかは、キャンペーンが56日目に決算する。'),
+    dramatized: T('記者會、所有人物、文件與對話均為虛構。本章刻意不揭露真相：指揮官說得對不對，由戰役在第五十六天結算。', 'The press conference and every person, document and conversation are invented. The chapter deliberately withholds the truth: whether the commander was right is settled by the campaign on day fifty-six.', '記者会見、すべての人物、文書、会話は創作である。本章は意図的に真相を明かさない。指揮官が正しかったかどうかは、キャンペーンの56日目に決着する。'),
   },
 };

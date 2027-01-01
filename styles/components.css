@@ -83,7 +83,9 @@
 
 /* ---------- Tabs ---------- */
 .tabs { display: flex; flex-direction: column; min-height: 0; }
-.tab-list { display: flex; gap: var(--s-1); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
+.tab-list { display: flex; gap: var(--s-1); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; --fade-l: 0px; --fade-r: 0px; }
+.tab-list.more-before { --fade-l: 2.6rem; } .tab-list.more-after { --fade-r: 2.6rem; }
+.tab-list:is(.more-before, .more-after) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
 .tab { position: relative; display: inline-flex; align-items: center; gap: .5em; min-height: 2.8rem; padding: .3rem 1rem; color: var(--ink-3); font-weight: 700; white-space: nowrap; transition: color var(--t-fast); }
 .tab::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--cyan); box-shadow: 0 0 .8rem var(--cyan); transform: scaleX(0); transition: transform var(--t-med) var(--ease); }
 .tab:hover { color: var(--ink-1); }

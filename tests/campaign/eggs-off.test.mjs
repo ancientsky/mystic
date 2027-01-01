@@ -38,3 +38,22 @@ test('eggs off: no toast, no effect on the engine, no phones, an empty desk; and
     run.destroy(); assert.equal(subs.size, 0); assert.ok(shelf.gone);
   } finally { if (had === undefined) delete globalThis.document; else globalThis.document = had; }
 });
+
+test('front of house: a dated card waits for the title, and goes to the shelf when the player moves on (#28)', async () => {
+  const had = globalThis.document; const d = dom(); globalThis.document = d.doc; const realTimeout = globalThis.setTimeout; const later = [];
+  globalThis.setTimeout = (f, ms) => { later.push([f, ms]); return later.length; };
+  try {
+    const { createEggRunner } = await import('../../src/ui/campaign/eggs.js');
+    const now = new Date(); const md = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const egg = { id: 'tw.egg.first_of_month', where: ['title'], kind: 'date', clock: 'real', limit: 'day', trigger: { monthDay: [md] }, payload: { ticker: 'a', visual: 'sunrise_grade' }, text: EGG.text };
+    let screen = 'newgame'; const routes = new Set(); const go = (n) => { screen = n; for (const f of routes) f(n); };
+    const app = { settings: { get: (k) => (k === 'lang' ? 'en' : true), isReducedMotion: () => true, onChange: () => () => {} }, ui: { toasts: { show() {} }, router: { current: () => screen, onChange: (f) => { routes.add(f); return () => routes.delete(f); } } } };
+    const run = createEggRunner(app, null, { eggs: [egg], scope: 'front' }); const tick = later.find(([, ms]) => ms === 2500)[0]; const cards = () => d.made.filter((n) => /egg-card/.test(n.className) && !n.gone);
+    const shelf = d.made.find((n) => /egg-shelf/.test(n.className));
+    tick(); assert.equal(cards().length, 0, 'not over the setup screen');
+    go('title'); tick(); assert.equal(cards().length, 1, 'on the title it shows, unspent');
+    go('daily'); assert.equal(cards().length, 0, 'gone with the title'); assert.ok(shelf.classList.contains('is-away'));
+    go('title'); assert.ok(!shelf.classList.contains('is-away'));
+    run.destroy(); assert.equal(routes.size, 0);
+  } finally { globalThis.setTimeout = realTimeout; if (had === undefined) delete globalThis.document; else globalThis.document = had; }
+});

@@ -76,6 +76,7 @@
   .menu-more { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .menu-main { grid-template-columns: minmax(0, 1fr); } .menu-item { min-width: 0; max-width: 100%; } .title-menu { grid-template-columns: minmax(0, 1fr); }
   .mode-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .mode-card { min-width: 0; overflow-wrap: anywhere; }
   .th-music li, .th-forms { flex-wrap: wrap; } .th-forms { flex: 0 1 auto; }
+  .daily-hero h2, .scenario-card .card-title, .dossier-name :is(h2, h3, b, strong) { word-break: keep-all; overflow-wrap: anywhere; }   /* a name breaks at its own dot or space, not inside a word (#29) */
   .stepper { flex-wrap: wrap; min-width: 0; } .step { min-width: 0; } .page-head > * { min-width: 0; max-width: 100%; }
   .page-wizard .page-body, .wiz-stage { min-width: 0; } .wiz-stage > *, .wiz-dossier { min-width: 0; max-width: 100%; }
   .scenario-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .doctrine-list, .difficulty-grid, .command-fields { grid-template-columns: minmax(0, 1fr); } .doctrine-card, .difficulty-card, .scenario-card { min-width: 0; overflow-wrap: anywhere; }
@@ -91,6 +92,7 @@
     :is(.th-row, .theme-row, .ost-side, .perk-grid, .stat-tiles) { grid-template-columns: minmax(0, 1fr) !important; } .wordmark-sub { letter-spacing: .1em; }
     .ost-side > *, .ost-deck > * { grid-column: 1 !important; grid-row: auto !important; } .ost-cover { max-width: 60%; }
     .daily-diff, .daily-code { flex-wrap: wrap; gap: .2rem .6rem; } .daily-code b { font-size: min(1em, 6vw); } .daily-hero { padding: var(--s-3); } .page .row, .page .daily-box .row { grid-template-columns: minmax(0, 1fr) !important; } .page .segmented { flex-wrap: wrap; } .page .segmented .seg { white-space: normal; flex: 1 1 auto; max-width: 100%; } .th-music li { display: block; } .th-form { flex: 1 1 auto; } .th-head, .page :has(> .th-form) { flex-wrap: wrap; } .credits .wordmark { font-size: min(.72rem, 2.7vw); }
+    .page-career .page-foot { display: none; }   /* a passing line must not take half the screen from the record */
     .m-tip, .m-tip-line { min-width: 0; max-width: 100%; width: auto; white-space: normal; }
     .page-wizard { display: block; overflow-y: auto; } .page-wizard .page-body { overflow: visible; } .wiz-actions { gap: var(--s-2); bottom: calc(-1 * var(--s-3)); padding-block: var(--s-2); background: rgb(3 6 13 / .96); } .wiz-actions > .btn { min-height: 44px; padding: .2rem .7rem; font-size: 1rem; } .wiz-brief span { display: none; } .wiz-brief em { grid-row: 1; } .wiz-actions > .wiz-brief:not([hidden]) { min-height: 44px; padding: .2rem .5rem; }
     .doctrine-card, .difficulty-card { grid-template-columns: minmax(0, 1fr); padding: var(--s-3); } .doctrine-card > *, .difficulty-card > * { grid-column: 1 !important; grid-row: auto !important; } .scenario-grid { grid-auto-rows: 10.5rem; } .title-top .lang-switch { flex-wrap: wrap !important; } .wiz-stage fieldset, .wiz-stage section { min-width: 0; } .spec { grid-template-columns: minmax(0, 1fr); } .continue-card { grid-template-columns: minmax(0, 1fr); } .continue-pic, .continue-go { display: none; }
@@ -103,4 +105,8 @@
 /* large letters on an upright phone: the hint strip goes under the two drawer tabs instead of between them */
 @media (max-width: 640px) {
   html .hud:not([data-drawer]) .hud-coach.hud-coach, html .hud:not([data-drawer]) .hud-receipt.hud-receipt { --big: clamp(0px, (21.5rem - 100vw) * 999, 1px); left: max(.4rem, calc(var(--safe-l) + var(--tab-l) - var(--big) * 999)); right: max(.4rem, calc(var(--safe-r) + var(--tab-r) - var(--big) * 999)); top: calc(var(--top-h) + var(--pad) + var(--big) * 50); }
+}
+/* upright phones: every tab of a page is in sight at once (#30); with very large letters the row scrolls, faded at the side */
+@media (max-width: 640px) {
+  @container (min-width: 17.01rem) { .page .tab-list { flex-wrap: wrap; } .page .tab { flex: 1 1 auto; justify-content: center; padding-inline: .6rem; } }
 }

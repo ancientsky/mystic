@@ -123,6 +123,7 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - v0.5.0：幕間回顧與同事的話是 `recap.js` 的 `interlude()`，只看認定與證據，不看真相；沒拿到的線索由 `missWhy()` 說明原因。重要決定前顯示目標、資源、取捨（`src/ui/hud/decision.js`），檢討用 `src/meta/outlook.js` 對照當時走勢與實際通報；目標改成結果守住才給獎勵。
 - v0.5.1：存檔寫入成功才算存過（`session.saved()`）；3D 中途失效時由 `src/ui/screens/stage-memory.js` 把最後狀態重放給平面地圖；認定時記下當時的證據數 `had`，回顧據此分出決定前後；手機開場提示放在標題選單下方（`app.bootNotes`），不再用 toast。
 - v0.5.2：手機文字放大到 200% 時，選單各頁與「新任務」三步的按鈕不再超出畫面（#23）。`styles/matter.css` 末段用 `@container (max-width: 17rem)` 判斷「一行放得下幾個字」，不是看像素寬度；直向手機頂列高度改由 `--bar-h` 決定（`--bar` 是過場黑邊，勿混用）。遊戲進行中的指揮列、底部功能列在 200% 下仍擁擠，需左右滑動。
+- v0.5.3（#28–#32）：前台彩蛋卡片只在標題畫面出現，離開標題就收起；手機上排在選單下方，不浮在內容上（`src/ui/campaign/eggs.js` 的 `onTitle`、`inPage`）。手機直向的分頁列換行，其他情形放不下時在邊緣淡出（`Tabs` 的 `more-before`／`more-after`）。日文統一用「万華」「劇場」，不用「招集力」。
 - 配樂仍需真人實聽；英日文新字串未經母語審閱；沒有在真機試過。
 
 **尚未處理**

@@ -23,8 +23,8 @@ export default {
       pick('push', 'n.gap', T('「您確定嗎？依法必須據實陳述。」', '"Are you sure? The law requires a truthful answer."', '「確かですか。法律上、事実を述べる義務があります」'), { add: { trust: -10 }, cost: { time: 6 } }),
     ], { mood: 'calm' }),
     'n.gap': scene(T('你打給他的公司確認。總機查了很久，語氣變得小心：「他……七個月前就離職了喔。」\n\n辦公室裡安靜了一下。同事把椅子轉過來：「七個月，每天穿西裝出門？」另一個人笑了：「萬華啦。星期二下午，你去阿公店找。」',
-      'You call his company to check. The switchboard takes a long time, and the voice turns careful: "He left... seven months ago."\n\nThe office goes quiet. A colleague swivels round: "Seven months, and he still leaves home in a suit every day?" Someone else laughs. "Hostess bar. Tuesday afternoons. Go and look there."',
-      '確認のため会社に電話しました。交換台は長く調べ、声が慎重になります。「その方は……七か月前に退職されています」。\n\n事務所が一瞬静まりました。同僚が椅子を回して言います。「七か月間、毎日スーツで出かけてたってこと？」。別の誰かが笑いました。「女の人のいる店だよ。火曜の午後、行って探してみな」。'), go('n.tools'), { mood: 'tension', show: ['x.week'] }),
+      'You call his company to check. The switchboard takes a long time, and the voice turns careful: "He left... seven months ago."\n\nThe office goes quiet. A colleague swivels round: "Seven months, and he still leaves home in a suit every day?" Someone else laughs. "Wanhua. Tuesday afternoons. Go and look in the hostess bars."',
+      '確認のため会社に電話しました。交換台は長く調べ、声が慎重になります。「その方は……七か月前に退職されています」。\n\n事務所が一瞬静まりました。同僚が椅子を回して言います。「七か月間、毎日スーツで出かけてたってこと？」。別の誰かが笑いました。「万華だよ。火曜の午後、女の人のいる店を探してみな」。'), go('n.tools'), { mood: 'tension', show: ['x.week'] }),
     'n.tools': deduce('multi', T('要補足足跡，哪些做法符合必要且最小的原則？（可複選）', 'To fill the gap, which steps are necessary and no more than necessary? (Choose all that apply)', '行動の空白を埋めるため、必要最小限の原則にかなう方法はどれですか。（複数選択）'), [
       ['self', '請本人提供電子票證與消費紀錄協助回想', 'Ask him to share travel card and payment records to jog his memory', '本人に交通カードや決済の記録を出してもらい、思い出す助けにする'],
       ['group', '把他的照片傳到里民群組徵求目擊', 'Post his photograph in residents\' chat groups to find witnesses', '写真を住民のグループに流して目撃者を募る'],

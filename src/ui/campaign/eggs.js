@@ -9,6 +9,7 @@ import { eggSvg, artKeyOf, EGG_CAPTIONS, ROOM_VISUALS } from './egg-props.js';
 import { cellAlert, trembleSoft, alertEventId, clearCellAlert } from './cell-alert.js';
 
 const pickLang = (app) => { const l = app.settings?.get?.('lang') || document.documentElement.lang || 'en'; return l.startsWith('zh') ? 'zh' : l.startsWith('ja') ? 'ja' : 'en'; };
+const SMALL = '(max-height: 520px) and (orientation: landscape), (max-width: 640px)';   // as COMPACT in ../kit/overlay.js
 const ID = /^tw\.egg\.[a-z0-9_]{1,40}$/;
 
 /**
@@ -48,6 +49,10 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
     if (ROOM_VISUALS[vis] > 0) roomTimer = setTimeout(unroom, ROOM_VISUALS[vis]);
   }
   let card = null; let cardTimer = 0; let cardEgg = null;
+  // front of house: only the title has a free corner. On every other screen the card would lie over a heading or a button.
+  const onTitle = () => { try { return !app.ui?.router?.current || (app.ui.router.current() === 'title' && !document.querySelector?.('.modal')); } catch { return true; } };
+  // on a phone not even the title has one: there the card stands in the page, under the menu, and covers nothing
+  const inPage = () => { try { return front && matchMedia(SMALL).matches ? document.querySelector('.title-menu') : null; } catch { return null; } };
   function vignette(e, caption) {
     try { if (card?.isConnected && cardEgg) place(cardEgg); card?.remove(); clearTimeout(cardTimer); } catch { /* gone */ }
     cardEgg = e;
@@ -61,6 +66,7 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
       else if (SLOW_ONLY.has(vis)) { /* nothing falls for these */ }
       else { const fx = document.createElement('i'); fx.className = 'egg-vis'; fx.dataset.vis = vis; fx.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) fx.append(document.createElement('b')); card.append(fx); }
     }
+    const page = inPage(); if (page) { card.classList.add('in-page'); page.append(card); if (e.kind === 'input') card.scrollIntoView?.({ block: 'nearest' }); return; }   // stays until the player leaves the title
     root().append(card);
     cardTimer = setTimeout(() => { try { card?.classList.add('is-leaving'); const c0 = card; setTimeout(() => c0?.remove(), 600); } catch { /* gone */ } place(e); }, 9000);
   }
@@ -73,6 +79,8 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
     unroom(); clearTimeout(cardTimer); card?.remove(); card = null; if (tune) { tune = false; try { app.audio?.stopMelody?.(); } catch { /* gone */ } }
     document.documentElement.classList.remove('egg-cursor-megaphone'); if (!front) clearCellAlert(app);
   }
+  // leaving the title takes the card and the shelf along; the shelf is back with the title
+  if (front) { const offRoute = app.ui?.router?.onChange?.((name) => { if (gone) return; shelf.classList.toggle('is-away', name !== 'title'); if (name !== 'title' || card?.classList.contains('in-page')) { clearTimeout(cardTimer); card?.remove(); card = null; if (cardEgg) place(cardEgg); cardEgg = null; } }); if (typeof offRoute === 'function') offs.push(offRoute); }
   const offSetting = app.settings?.onChange?.((k) => { if (k === 'eggs' && !gone) apply(); }); if (typeof offSetting === 'function') offs.push(offSetting);
   const today = () => new Date().toISOString().slice(0, 10);
   const career = () => { try { const c = app.profile?.get?.('eggs', {}); return c && typeof c === 'object' ? c : {}; } catch { return {}; } };
@@ -83,18 +91,18 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
   };
   const spent = (e) => session.has(e.id) || (e.limit === 'run' && state.eggs.includes(e.id)) || (e.limit === 'once' && !!career()[e.id]) || (e.limit === 'day' && career()[e.id] === today());
   // quiet while the room is grieving or busy: no jokes over a death report, a cutscene or a decision
-  const quiet = () => { if (front) return gone || !enabled() || !!app.session || document.documentElement.dataset.cine === 'on'; try { const v = ctx.sim.view(); return gone || !enabled() || ctx.queue.busy() || !!v.ended || (v.national?.threat?.level ?? 0) >= 4 || (v.pendingDecisions?.length || 0) > 0; } catch { return true; } };
+  const quiet = (e) => { if (front) return gone || !enabled() || !!app.session || (e?.kind !== 'input' && !onTitle()) || document.documentElement.dataset.cine === 'on'; try { const v = ctx.sim.view(); return gone || !enabled() || ctx.queue.busy() || !!v.ended || (v.national?.threat?.level ?? 0) >= 4 || (v.pendingDecisions?.length || 0) > 0; } catch { return true; } };
   const textOf = (e, key) => { const t = e.text?.[key]; const l = pickLang(app); return t && typeof t === 'object' ? String(t[l] ?? t.en ?? '') : ''; };
 
   function show(e) {
     // spontaneous eggs keep their distance from each other; one the player asked for with their own hands answers at once
-    if (spent(e) || quiet() || (e.kind !== 'input' && Date.now() - lastShown < 20000)) return false;
+    if (spent(e) || quiet(e) || (e.kind !== 'input' && Date.now() - lastShown < 20000)) return false;
     const p = e.payload || {}; let any = false;
     const toast = typeof p.toast === 'string' ? textOf(e, p.toast) : ''; const tick = typeof p.ticker === 'string' ? textOf(e, p.ticker) : '';
-    const art = !!artKeyOf(e) && (p.prop || p.visual);
+    const art = !!artKeyOf(e) && (p.prop || p.visual) && !(front && !onTitle());   // asked for by hand on another screen: a plain line in the usual place
     const caption = toast || tick || (() => { const c = EGG_CAPTIONS[e.id.slice(7)]; return c ? c[{ zh: 0, en: 1, ja: 2 }[pickLang(app)]] : ''; })();
     if (art) { try { vignette(e, caption); any = true; } catch { /* optional */ } }
-    else if (toast) { try { (ctx?.hud?.toast || app.ui.toasts.show)({ tone: 'info', message: toast, icon: 'star' }); any = true; } catch { /* optional */ } }
+    else if (toast || (front && caption)) { try { (ctx?.hud?.toast || app.ui.toasts.show)({ tone: 'info', message: toast || caption, icon: 'star' }); any = true; } catch { /* optional */ } }
     if (tick && tick !== toast && !art) { try { app.ui?.toasts?.show?.({ tone: 'info', message: tick }); any = true; } catch { /* optional */ } }
     // the phones: a banner of our own, a soft tremble, and the engine's own (rationed) sound
     if (p.sfx === 'alert.cbs') { try { cellAlert(app, p.sfxOpts, { points: points() }); any = true; } catch { /* optional */ } }
@@ -160,10 +168,11 @@ export function createEggRunner(app, ctx, { state = {}, evalCond = () => false, 
   document.addEventListener('keydown', key); document.addEventListener('pointerdown', move);
   offs.push(() => document.removeEventListener('keydown', key), () => document.removeEventListener('pointerdown', move), () => clearInterval(timer));
   // the commander's name is compared, nothing more: it is never echoed or voiced
-  const nameTimer = setTimeout(() => {
+  let nameTimer = 0; const nameCheck = () => {
+    if (!gone && front && !onTitle()) { nameTimer = setTimeout(nameCheck, 20000); return; }   // asked again once the title is back
     if (gone || !enabled()) return; let name = ''; try { name = String(app.profile?.get?.('commander', '') || '').trim(); } catch { /* none */ }
     if (name) for (const e of list) if (e.kind === 'name' && e.trigger?.nameIs?.includes(name) && show(e)) break;
-  }, 45000);
+  }; nameTimer = setTimeout(nameCheck, 45000);
   offs.push(() => clearTimeout(nameTimer));
 
   offs.push(() => { clearTimeout(cardTimer); clearTimeout(roomTimer); roomEl?.remove(); card?.remove(); shelf.remove(); });

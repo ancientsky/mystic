@@ -112,7 +112,7 @@ export default {
   "events.sig_ai_vendor.c.buy": "独占契約に署名する",
   "events.sig_ai_vendor.h.buy": "より多く、より早く見える。そして当事者には伝えられない。",
   "events.sig_ai_vendor.c.open": "公開ライセンスを迫る",
-  "events.sig_ai_vendor.h.open": "招集力を使う。相手は単に別の客を探すかもしれない。",
+  "events.sig_ai_vendor.h.open": "呼びかける力を使う。相手は単に別の客を探すかもしれない。",
   "events.sig_ai_vendor.c.decline": "断って自前で作る",
   "events.sig_ai_vendor.h.decline": "原則は守られる。地図はどこか別の場所で光り続ける。",
   "events.sig_ai_vendor.n.opened": "感染症情報企業、警報を全保健省に公開共有することで合意。",

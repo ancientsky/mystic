@@ -140,7 +140,7 @@ export default {
   "sim.vaxpol.frontline.desc": "何よりもまず各国の医療従事者を守る。病院機能は保てるが、流行曲線を抑えるには時間がかかる。",
   // --- sim.doctrine
   "sim.doctrine.geneva.name": "ジュネーブ・ドクトリン",
-  "sim.doctrine.geneva.desc": "招集力の本部。外交と規範、そして緊急事態を宣言する権威を軸とする。",
+  "sim.doctrine.geneva.desc": "各国をまとめる力で勝つ。本部は外交と国際規範、そして緊急事態を宣言する権威を軸とする。",
   "sim.doctrine.geneva.bonus": "各国政府が勧告に従いやすい。政治資本の回復が速い。ドナー会合の拠出額が増える。緊急委員会の招集コストが低い。",
   "sim.doctrine.atlanta.name": "アトランタ・ドクトリン",
   "sim.doctrine.atlanta.desc": "現場主義。数時間で出動し、最後の感染連鎖を断つまで留まる疾病探偵たち。",

@@ -77,7 +77,7 @@ export const SUPPORT_ACTIONS = [
     'local+8 burn+1', [{ meter: 'local', by: 8 }], { cooldown: 14 }],
   ['forward_cmd', 'local', 'county', '2-5', [35, 3, 80], ['設置前進指揮所', 'Set up a forward command post', '前進指揮所の設置'],
     ['派副指揮官進駐熱區，與地方政府合署辦公。', 'Send a deputy commander to the hotspot to work under one roof with the local government.', '副指揮官を流行地域に派遣し、地方政府と同じ建物で執務します。'],
-    ['二〇二一年曾進駐萬華、新竹與苗栗等地。', 'Used in 2021 in Wanhua, Hsinchu and Miaoli, among other places.', '二〇二一年には萬華、新竹、苗栗などに置かれました。'],
+    ['二〇二一年曾進駐萬華、新竹與苗栗等地。', 'Used in 2021 in Wanhua, Hsinchu and Miaoli, among other places.', '二〇二一年には万華、新竹、苗栗などに置かれました。'],
     'asc:28@t surge:21@t local+5 comms:21@t', [{ boosts: 'tracing', by: 0.15 }]],
   ['fair_share', 'local', 'national', '1-6', [260, 2, 20], ['物資與疫苗配發公式', 'Published allocation formula', '物資・ワクチンの配分式の公開'],
     ['依人口、高齡比率與疫情公開計算配額，並補助財政較弱縣市。', 'Calculate shares openly by population, age and caseload, with extra for poorer counties.', '人口、高齢化率、感染状況から配分を公開で計算し、財政の弱い県市を補助します。'],
