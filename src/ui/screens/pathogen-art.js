@@ -1,4 +1,5 @@
-// Procedural false-colour "electron micrograph" art. Scenes are height fields built from spheres, shaded like an SEM
+// Procedural illustration in the manner of a false-colour electron micrograph. It is not a micrograph and shows no measured
+// structure: screens that feature it say so ("ui.art.note"). Scenes are height fields built from spheres, shaded like an SEM
 // image (bright edges), then mapped to a colour ramp. No image assets, deterministic per kind.
 const W = 480; const H = 300;   // scene units
 const K = 1.5; const PW = W * K; const PH = H * K; // output pixels
@@ -19,11 +20,17 @@ const PALETTES = {
   unknown: { mats: [[14, 18, 24], [112, 126, 144], [236, 244, 255]], alt: [[52, 10, 14], [236, 62, 76], [255, 206, 200]], bg: [12, 16, 24] },
 };
 
-/** Map a scenario/pathogen id or family string to an art kind. */
+/**
+ * Which drawing belongs to which pathogen: an explicit list, by id or by family name. A broad class (arbovirus, bacterial,
+ * respiratory) is not a family, and what is not listed gets the neutral drawing instead of a likeness it may not have.
+ */
+const KIND_OF = Object.freeze({
+  sarsx: 'corona', sars: 'corona', mers: 'corona', covid: 'corona', coronavirus: 'corona', fluh5: 'influenza', influenza: 'influenza', flu: 'influenza', ebola: 'filo', marburg: 'filo', filovirus: 'filo',
+  nipah: 'henipa', hendra: 'henipa', henipavirus: 'henipa', mpox: 'pox', smallpox: 'pox', orthopox: 'pox', cholera: 'vibrio', vibrio: 'vibrio', measles: 'measles', plague: 'rod', dengue: 'flavi', zika: 'flavi', yfever: 'flavi', yellowfever: 'flavi', flavivirus: 'flavi',
+});
+/** Art kind of a pathogen id, or of a string of words (id and tags): the first word on the list decides. */
 export function artKindFor(s) {
-  const x = String(s ?? '').toLowerCase();
-  const table = [['mers|sars|corona|cov', 'corona'], ['flu|influenza|h5|h7|h1n', 'influenza'], ['ebola|filo|marburg|sudan', 'filo'], ['nipah|hendra|henipa', 'henipa'], ['pox', 'pox'], ['cholera|vibrio', 'vibrio'], ['measles|morbilli', 'measles'], ['plague|yersinia|bacter|pestis', 'rod'], ['dengue|zika|arbo|flavi|yellow|chik', 'flavi']];
-  for (const [re, kind] of table) if (new RegExp(re).test(x)) return kind;
+  for (const w of String(s ?? '').toLowerCase().split(/[^a-z0-9]+/)) if (Object.hasOwn(KIND_OF, w)) return KIND_OF[w];
   return 'unknown';
 }
 

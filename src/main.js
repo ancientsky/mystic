@@ -18,6 +18,7 @@ import { startAttract, frame as frameGlobe } from './ui/screens/attract.js';
 import { BootScreen } from './ui/screens/boot.js';
 import { TitleScreen, attachPhase2 } from './ui/screens/title.js';
 import { CalibrationScreen } from './ui/screens/calibrate.js';
+import { DrillScreen } from './ui/screens/drill.js';
 import { NewGameScreen } from './ui/screens/newgame.js';
 import { SavesScreen, saveErrorKey } from './ui/screens/saves.js';
 import { SettingsScreen } from './ui/screens/settings.js';
@@ -27,7 +28,7 @@ import { SoundtrackScreen } from './ui/screens/soundtrack.js';
 import { createNowPlaying } from './ui/soundtrack/nowplaying.js';
 import { PauseMenu, HelpOverlay, MissingModuleScreen, openPanel, showFatal } from './ui/screens/pause.js';
 
-export const VERSION = '0.3.4';
+export const VERSION = '0.4.0';
 const FREE_SCENARIOS = 3;
 const $ = (id) => document.getElementById(id);
 const root = $('ui-root');
@@ -62,9 +63,10 @@ function frame(now) {
   }
 }
 function resize() { app.renderer?.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); bus.emit('ui:resize', { w: innerWidth, h: innerHeight }); }
+const fallbackStage = { places: () => app.world?.countries ?? [], still: () => !!settings.isReducedMotion?.() };
 function useFallbackStage() {
   try { app.renderer?.dispose?.(); } catch { /* already broken */ }
-  app.renderer = createFallbackRenderer(canvas); app.webgl = false; bus.emit('renderer:changed', app.renderer);
+  app.renderer = createFallbackRenderer(canvas, fallbackStage); app.webgl = false; app.renderer.setPalette(html.dataset.palette); bus.emit('renderer:changed', app.renderer);
 }
 
 /* ---------- Settings → subsystems ---------- */
@@ -226,7 +228,7 @@ function buildUi() {
     showPauseMenu: () => { if (app.session && !isModalOpen()) return PauseMenu(app); return null; },
     showHelp: () => { if (help) return; help = HelpOverlay(app); help.closed.then(() => { help = null; }); },
   };
-  for (const [name, f] of Object.entries({ title: TitleScreen, newgame: NewGameScreen, saves: SavesScreen, settings: SettingsScreen, codex: CodexScreen, credits: CreditsScreen, soundtrack: SoundtrackScreen, calibrate: CalibrationScreen, missing: MissingModuleScreen })) router.register(name, f);
+  for (const [name, f] of Object.entries({ title: TitleScreen, newgame: NewGameScreen, saves: SavesScreen, settings: SettingsScreen, codex: CodexScreen, credits: CreditsScreen, soundtrack: SoundtrackScreen, calibrate: CalibrationScreen, drill: DrillScreen, missing: MissingModuleScreen })) router.register(name, f);
 }
 function bindShortcuts() {
   const s = app.shortcuts; s.setBlocked(isModalOpen); s.attach(window);
@@ -266,13 +268,15 @@ async function boot() {
       const m = app.webgl ? await optional(() => import('./render/index.js'), 'renderer') : null;
       if (m) tiers = (await optional(() => import('./render/quality.js'), 'quality tiers'))?.TIERS ?? null;
       if (m) { try { app.renderer = await m.createRenderer(canvas, { quality: resolveQuality(settings.get('quality')), assetsBase: './assets/', onProgress: (p, key) => step('render', Math.min(0.98, p), hasKey(key ?? '') ? key : 'ui.boot.stage.globe') }); gateDof(app.renderer); } catch (e) { console.warn('[boot] renderer failed', e); } }
-      if (!app.renderer) app.renderer = createFallbackRenderer(canvas);
+      if (!app.renderer) app.renderer = createFallbackRenderer(canvas, fallbackStage);
       step('render', 1);
     })(),
   ];
   await Promise.all(jobs); await attachPhase2(app);
   screen.setProgress(1, 'ui.boot.ready');
-  app.renderer.on?.('contextlost', () => app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.lost') }));
+  let lostTimer = 0;   // a driver that does not come back within ten seconds: go on with the flat map
+  app.renderer.on?.('contextlost', () => { app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.lost') }); clearTimeout(lostTimer); lostTimer = setTimeout(() => { useFallbackStage(); app.ui.toasts.show({ tone: 'warning', title: T('ui.webgl.flat') }); }, 10000); });
+  app.renderer.on?.('contextrestored', () => clearTimeout(lostTimer));
   window.addEventListener('resize', resize); resize(); for (const k of ['quality', 'colorblind', 'reducedMotion']) applySetting(k);
   last = performance.now(); requestAnimationFrame(frame); attract(true); html.classList.add('is-live');
 

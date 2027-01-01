@@ -1,0 +1,49 @@
+/* Matter: what each of the three rooms of the game is made of. Loaded last but for the compact shell.
+   Command desk: dark matt board, plain tables. Field: lamp light and paper. Ending: a dark room, one colour for the verdict.
+   Cyan stays on the globe, the HUD and the one action to take; orange and red are kept for alarms and consequences. */
+
+/* ---- command briefing: one sheet instead of boxes in a box */
+.modal-hud.modal-sitrep { background: #0e1318; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1.4rem 3.5rem rgb(0 0 0 / .55); }
+.modal-sitrep .kicker { color: #a9b3bd; }
+.modal-sitrep .sr-tiles { gap: 0; border-block: 1px solid #323b45; }
+.modal-sitrep .sr-tile { border: 0; border-radius: 0; background: none; padding: .8rem 1rem .8rem 0; }
+.modal-sitrep .sr-tile b { color: #f2f5f7; font-size: 1.75rem; } .modal-sitrep .sr-tile .sr-level { font-size: 1.1rem; }
+.modal-sitrep .sr-k { color: #a9b3bd; font-size: .8rem; letter-spacing: .02em; } .modal-sitrep .sr-d { color: #c6ced6; }
+.modal-sitrep .sr-tile[data-tone='red'] .sr-d { color: #ff9a86; }
+.modal-sitrep .sr-stat { border-left: 0; background: #171e25; } .modal-sitrep .sr-stat .icon { color: #a9b3bd; } .modal-sitrep .sr-stat p { font-weight: 500; }
+.modal-sitrep :is(.sr-period, .ctx-h, .kv-k, .sr-paused) { color: #a9b3bd; } .modal-sitrep .ctx-h { font-size: .84rem; letter-spacing: .02em; text-transform: none; }
+
+/* ---- field and interview: the modern case files move from hologram to lamp light */
+.cf-era-holo { --cf-accent: #e6bf8c; --cf-ink: #f5efe6; --cf-ink-2: #cdc2b2; --cf-shade: 13 10 8; --cf-line: rgb(230 200 160 / .26); }
+.cf-era-holo .cf-grade::after { background: radial-gradient(ellipse 70% 80% at 20% 90%, rgb(214 150 84 / .12), transparent 70%); }
+.cf-era-holo[data-mood='crisis'] .cf-grade::before { background: radial-gradient(ellipse 60% 70% at 72% 46%, transparent 34%, rgb(46 14 12 / .8)); }
+.cf-era-holo .cf-board { background: radial-gradient(ellipse 60% 60% at 58% 40%, rgb(40 32 25 / .9), rgb(12 9 7 / .98)); }
+.cf-era-holo .x-sheet { --x-paper: #1a1816; --x-ink: #f3eee6; --x-ink-2: #c4b9a9; --x-line: #6a5f52; --x-faint: #2b2723; --x-mark: #d9ab72; --x-mark-2: #ff8a78; border: 1px solid #4a4239; background: #1a1816; box-shadow: 0 1.4rem 3rem rgb(0 0 0 / .5); }
+.cf-era-holo .x-sheet::before { display: none; }
+.cf-tray .cf-chip[aria-pressed='true'] { background: rgb(var(--cf-shade) / .92); color: var(--cf-ink); border-color: var(--cf-accent); } .cf-tray .cf-chip[aria-pressed='true'] .cf-chip-n { color: var(--cf-accent); }
+
+/* ---- ending and review: the words first, the figures second, the apparatus last */
+.debrief { background: #0a0b0d; } .debrief .db-kicker { color: #b3aea6; letter-spacing: .16em; padding-left: 0; }
+.debrief .db-foot .btn-primary { border-color: #6d6a65; } .debrief .db-foot .btn { white-space: nowrap; flex: none; }
+.modal-hud.modal-ending { background: #0c0e11; border-top: 0; } .modal-ending .kicker { letter-spacing: .12em; } .modal-ending .end-figures b { color: var(--ink-1); }
+
+/* the decisions of a run, one after another */
+.db-story h2 { max-width: 50rem; line-height: 1.35; } .rc-list { list-style: none; margin: 1.2rem 0; padding: 0; display: grid; gap: 2.4rem; max-width: 50rem; }
+.rc-when, .rc-list .rc-ev h4, .rc-cost, .rc-list cite { color: #b3aea6; font-size: var(--fs-sm); } .rc-when { margin: 0; }
+.rc-list h3 { margin: .2rem 0 .7rem; color: var(--ink-1); font-size: 1.25rem; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-transform: none; }
+.rc-list > li[data-verdict='wrong'] h3 { color: #ffb59c; } .rc-ev { margin: .8rem 0; } .rc-list .rc-ev h4 { margin: 0 0 .25rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.rc-ev details { border-bottom: 1px solid #2b2d31; } .rc-ev summary { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; list-style: none; } .rc-ev summary::-webkit-details-marker { display: none; }
+.rc-ev summary::after { content: '+'; margin-left: auto; color: #b3aea6; } .rc-ev details[open] summary::after { content: '−'; } .rc-ev details p { margin: 0 0 .8rem; line-height: 1.7; color: var(--ink-1); }
+.rc-list blockquote { margin: 1rem 0 0; } .rc-list blockquote p { margin: 0; font-size: 1.1rem; line-height: 1.7; } .rc-list cite { display: block; font-style: normal; } .rc-list cite span { margin-left: .5rem; } .rc-note { max-width: 50rem; color: #b3aea6; line-height: 1.7; }
+
+@media (max-width: 760px) {
+  .modal-sitrep .sr-tiles { grid-template-columns: 1fr 1fr; } .debrief .db-foot { gap: .5rem; padding-inline: 0; } .debrief .db-foot .btn { padding-inline: .7rem; } .debrief .db-foot > :not(.btn) { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+}
+/* a phone on its side: the story on the left, the exhibit beside it, as on a desk */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  .cf { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .cf-bar { min-height: 0; row-gap: .15rem; padding-block: .3rem; } .cf-desk { grid-area: 2 / 2; padding: .3rem .8rem .5rem .4rem; } .cf-narr { grid-area: 2 / 1; padding: .6rem 1rem .8rem 1.2rem; background: none; } .cf-hand { padding-bottom: .3rem; }
+}
+
+/* the flat map's list of places keeps clear of the drawers on a phone held sideways */
+@media (max-width: 1000px) and (max-height: 500px) { .map2d-bar { left: .5rem; bottom: 5.4rem; } .map2d-pick { max-width: 8rem; } }
+.pace-foot .is-ghost { white-space: nowrap; flex: none; }

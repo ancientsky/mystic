@@ -1,6 +1,7 @@
 // 「未明」 UNKNOWN as a campaign plugin (docs/CAMPAIGN_API.md): binds the mystery pack's runner to the generic driver.
 // The hidden package id is read here only to rebuild the engine content and to settle the epilogue; it is never put
 // into anything the HUD renders before the debrief.
+import { storyNodes } from './recap.js';
 import * as P from '../data/mystery/index.js';
 import { t } from '../i18n/index.js';
 import { createRunnerCampaign } from './driver.js';
@@ -74,16 +75,19 @@ export async function createMysteryCampaign(app, { seed, options = {}, state } =
     // settle on a copy: the live runner is not mutated, so a reload before the debrief cannot settle twice
     const r = P.createMysteryRunner({ state: clone(runner.state) }).conclude(summary);
     const reports = story().reports();
+    const axes = P.HYPOTHESIS_AXES.map((a) => {
+      const c = r.board.commits[a.id]; const top = Object.entries(r.board.final[a.id] || {}).sort((x, y) => y[1] - x[1])[0];
+      return { id: a.id, name: a.name, options: a.options, truth: r.truth.answers[a.id], commit: c ? { option: c.option, act: actRoman(c.act) } : null, lean: top ? { option: top[0], chips: top[1] } : null, final: r.board.final[a.id], points: r.board.score.perAxis?.[a.id] ?? null };
+    });
+    const full = (list) => list.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean);
     return {
       kind: 'mystery', campaignId: 'unknown', titleKey: 'campaign.unknown.title', endingId: r.ending.id, tone: r.tone, title: r.ending.title, text: r.ending.text,
       truth: { id: r.truth.id, code: r.truth.code, name: r.truth.name, logline: r.truth.logline, reveal: r.truth.reveal || [],
         fingerprint: Object.entries(r.truth.fingerprint || {}).map(([k, text]) => ({ labelKey: `campaign.fp.${k}`, text })) },
       // "proved": the decisive tool hit, or the proof ladder reached its top rung (the pack's flag covers only the first)
       revealed: !!r.revealed || (r.meters?.proof ?? 0) >= P.BOARD_RULES.proofLevels.length - 1,
-      axes: P.HYPOTHESIS_AXES.map((a) => {
-        const c = r.board.commits[a.id]; const top = Object.entries(r.board.final[a.id] || {}).sort((x, y) => y[1] - x[1])[0];
-        return { id: a.id, name: a.name, options: a.options, truth: r.truth.answers[a.id], commit: c ? { option: c.option, act: actRoman(c.act) } : null, lean: top ? { option: top[0], chips: top[1] } : null, final: r.board.final[a.id], points: r.board.score.perAxis?.[a.id] ?? null };
-      }),
+      axes,
+      story: storyNodes({ axes, commits: r.board.commits, found: runner.state.campaign.evidence.map((id) => P.EVIDENCE_BY_ID[id]).filter(Boolean), missed: full(r.missed), rules: P.BOARD_RULES.commit, speakers: ['nwosu', 'hsu', 'haddad'].map((id) => P.CAST_BY_ID[id]) }),
       chips: P.BOARD_RULES.chips,
       replay: reports.filter((x) => x.board).map((x) => ({ label: actDef(x.act)?.name, board: x.board, points: x.entry?.points ?? null })),
       score: { calibration: r.board.calibration, points: r.board.score.points, max: r.board.score.max, wrongCommits: r.board.wrongCommits },

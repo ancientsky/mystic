@@ -75,8 +75,13 @@ export default {
   'ui.fatal.continue': 'Keep playing',
   'ui.fatal.reload': 'Reload',
   'ui.webgl.lost': 'The graphics driver reset. The globe will return in a moment.',
-  'ui.webgl.title': '3D globe unavailable',
-  'ui.webgl.body': 'This browser has WebGL 2 turned off or does not support it. Turn on hardware acceleration to see the globe.',
+  'ui.webgl.title': 'No 3D globe: using a 2D map',
+  'ui.webgl.body': 'This browser does not support WebGL 2 or has it turned off. You can play as usual on the 2D map; turn on hardware acceleration to get the globe back.',
+  'ui.webgl.flat': 'The 3D display did not recover, so the map is now 2D. Reload to try again.',
+  'ui.art.note': 'Illustration',
+  'ui.map2d.tag': '2D map',
+  'ui.map2d.pick': 'Choose a place from the list',
+  'ui.map2d.none': 'Choose a place',
 
   'ui.portrait': 'Turn your device sideways, or use a larger screen, for the full command view.',
 

@@ -4,8 +4,11 @@ import { TAU, c01, smooth, mix, rnd, glow, sheet, falloff } from './pictures.js'
 
 const AMBER = '255,158,62'; const COOL = '206,228,246'; const WARM = '246,196,128';
 const poly = (g, pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
-/** Mains failing: 1, a stutter, then nothing. `u` seconds since it began. */
-const fail = (u, i) => (u < 0 ? 1 : u > 1.1 ? 0 : Math.sin(u * 41 + i * 5) * Math.sin(u * 17 + i) > u - 0.55 ? 1 : 0.06);
+/**
+ * Mains failing: 1, one sag and a recovery, then it dies away. `u` seconds since it began, `i` shifts the sag a little.
+ * Never a flicker: two falls in 1.1 s at most, each eased over a tenth of a second or more (WCAG 2.3.1 allows three flashes a second).
+ */
+export const fail = (u, i) => { if (u < 0) return 1; if (u > 1.1) return 0; const at = 0.16 + rnd(i * 1.7) * 0.14; const sag = smooth((u - at) / 0.12) * (1 - smooth((u - at - 0.16) / 0.2)); return (1 - 0.6 * sag) * (1 - smooth((u - 0.66) / 0.44)); };
 
 export const ROOMS = {
   /** A hospital district across wet ground. d.fail seconds: ward by ward the mains go, a held dark, and one light in five comes back amber. */
@@ -85,7 +88,7 @@ export const ROOMS = {
   flashes(g, w, h, t) {
     g.fillStyle = '#05070c'; g.fillRect(0, 0, w, h); let sum = 0;
     for (let i = 0; i < 26; i++) { const period = 1.7 + rnd(i) * 3.1; const u = (t + rnd(i + 9) * period) % period; const x = w * (0.04 + rnd(i + 30) * 0.92); const y = h * (0.5 + rnd(i + 60) * 0.34); const s = h * (0.012 + rnd(i + 3) * 0.018); const a = u < 0.05 ? 1 : Math.exp(-(u - 0.05) * 9); const ghost = Math.exp(-u * 1.5); g.fillStyle = 'rgba(28,34,44,.95)'; g.fillRect(x - s * 1.9, y - s * 1.1, s * 3.8, s * 2.7); g.fillStyle = `rgba(110,130,170,${0.2 + 0.25 * ghost})`; g.beginPath(); g.arc(x, y + s * 0.3, s * 0.85, 0, TAU); g.fill(); glow(g, x, y - s * 1.5, h * 0.5, '226,238,255', 0.85 * a); if (a > 0.12) { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x - s * 1.5, y - s * 2, s * 3, s); g.fillStyle = `rgba(200,222,255,${a * 0.4})`; g.fillRect(x - w * 0.16 * a, y - s * 1.55, w * 0.32 * a, 1.6); } sum += a; }
-    g.fillStyle = `rgba(205,220,245,${Math.min(0.13, sum * 0.03)})`; g.fillRect(0, 0, w, h); falloff(g, w, h, w / 2, h * 0.62, w * 0.62, 0.8);
+    g.fillStyle = `rgba(205,220,245,${Math.min(0.045, sum * 0.01)})`; g.fillRect(0, 0, w, h); falloff(g, w, h, w / 2, h * 0.62, w * 0.62, 0.8);
   },
 
   /** Morning through blinds nobody closed. */

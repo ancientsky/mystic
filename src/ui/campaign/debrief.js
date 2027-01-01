@@ -37,6 +37,18 @@ const PAGES = {
         h('section', null, h('h3', null, T('campaign.debrief.whatHappened')), h('ol', { class: 'db-reveal' }, model.truth.reveal.map((r) => h('li', null, loc(r))))),
         model.truth.fingerprint.length ? h('section', null, h('h3', null, T('campaign.debrief.fingerprint')), h('dl', { class: 'db-fp' }, model.truth.fingerprint.map((f) => h('div', null, h('dt', null, T(f.labelKey)), h('dd', null, loc(f.text)))))) : null));
   },
+  // decision, evidence, consequence, a colleague's answer: the run's own record, opened one exhibit at a time
+  story(model) {
+    const exhibits = (key, list) => (list.length ? h('div', { class: 'rc-ev', dataset: { k: key } }, h('h4', null, T(`campaign.recap.${key}`)), list.map((e) => h('details', null, h('summary', null, gradeChip(e.grade), h('span', null, loc(e.title))), e.text ? h('p', null, loc(e.text)) : null))) : null);
+    return h('div', { class: 'db-page db-story' }, h('div', { class: 'db-kicker' }, T('campaign.recap.kicker')), h('h2', null, T('campaign.recap.title')),
+      h('ol', { class: 'rc-list' }, model.story.map((n) => h('li', { dataset: { verdict: n.verdict } },
+        h('p', { class: 'rc-when' }, n.act ? T('campaign.recap.act', { act: ['', 'I', 'II', 'III', 'IV', 'V'][n.act] ?? n.act }) : T('campaign.recap.never'), ' · ', loc(n.name)),
+        h('h3', null, T(() => t(`campaign.recap.did.${n.verdict}`, { option: n.optionName ? locNow(n.optionName) : '—', truth: locNow(n.truthName) }))),
+        exhibits('before', n.before), exhibits('against', n.against), exhibits('missed', n.missed),
+        n.cred ? h('p', { class: 'rc-cost' }, T('campaign.recap.cred', { n: n.cred > 0 ? `+${n.cred}` : `−${Math.abs(n.cred)}` })) : null,
+        n.who ? h('blockquote', null, h('p', null, T(n.line)), h('cite', null, loc(n.who.name), h('span', null, loc(n.who.role)))) : null))),
+      h('p', { class: 'rc-note' }, T('campaign.recap.note')));
+  },
   board(model) {
     let step = model.replay.length;                 // last = the final board
     const stage = h('div', { class: 'db-stage' });
@@ -98,7 +110,7 @@ export function endingScore(tone, kind) {
 
 export function showDebrief(app, model, { seen = [], replay = [] } = {}) {
   return new Promise((resolve) => {
-    const order = ['ending', 'truth', 'board', 'evidence', ...(model.kind === 'cyber' && model.integrity ? ['response'] : []), 'people', 'unlocks'];
+    const order = ['ending', 'truth', ...(model.story?.length ? ['story'] : []), 'board', 'evidence', ...(model.kind === 'cyber' && model.integrity ? ['response'] : []), 'people', 'unlocks'];
     let i = 0; let done = false;
     const body = h('div', { class: 'db-body' });
     const dots = h('ol', { class: 'db-dots', 'aria-hidden': 'true' }, order.map(() => h('li')));

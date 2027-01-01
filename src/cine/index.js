@@ -169,7 +169,7 @@ export function createCine(app) {
     if (!isEnd || ctx.restoreCamera) { if (pose && r()?.setCameraPose) r().setCameraPose(pose); }
     if (touched.has('markers')) r()?.setMarkers?.([]);
     if (touched.has('flights')) r()?.setFlights?.([]);
-    if (touched.has('layer') && !inGame && !isEnd) r()?.setActiveLayer?.(null);
+    if (touched.has('layer') && !isEnd) r()?.setActiveLayer?.(inGame ? app.game?.layer?.() ?? null : null);   // the map in play keeps the layer the player chose
     if (touched.has('grid')) r()?.setGrid?.(0.01);
     if (touched.has('borders')) r()?.setBorderOpacity?.(1);
     if (touched.has('counties')) { r()?.setTheaterHighlighted?.([]); if (!inGame) for (const k of ['infection', 'trust']) r()?.setTheaterValues?.(k, {}); }

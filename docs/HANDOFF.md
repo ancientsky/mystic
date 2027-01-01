@@ -116,6 +116,12 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 
 **進行中**：無。所有工作皆已提交。
 
+**GitHub issue #2–#26（v0.3.2 至 v0.4.0 分批處理）**
+- 沒有 WebGL 時改用 `src/ui/screens/map2d.js` 的平面地圖，介面與 3D 地球相同（`docs/RENDER_API.md` 的 Flat map）。
+- 新手演練在 `src/ui/drill/`；決策回顧在 `src/campaign/recap.js`，只列紀錄，不宣稱單一決定造成多少病例。
+- 三個場景的材質在 `styles/matter.css`（在 shell-compact 之前載入）：指揮用深色霧面、外勤用暖燈與紙、結局只留一個重點色。青色留給地圖與主動作，橘紅留給警報與後果。
+- 配樂仍需真人實聽；英日文新字串未經母語審閱；沒有在真機試過。
+
 **尚未處理**
 - 台灣行動應自帶 `era` 欄位，目前靠引擎的 `ACTION_ERA` 對照。
 - 3D 畫面：手機實際幀率與發熱未量測（`dev/render-demo.html` 會顯示繪圖耗時，但資安測試規定開發頁不得公開，只能在本機開）。

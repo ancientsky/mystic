@@ -17,7 +17,7 @@ const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 export const emptyMeta = () => ({
   v: META_VERSION, xp: 0, runs: [], endings: {}, codas: {}, wins: {}, docWins: {}, legendWins: {}, ach: {}, medals: {}, daily: {}, perks: [], theme: 'aurora',
-  totals: { runs: 0, wins: 0, saved: 0, deaths: 0, days: 0, actions: 0, detectSum: 0, detectN: 0, best: 0, memeRuns: 0 }, flags: { intro: 0, tutorial: 0, meme: 0, memeSeen: 0, nightOff: 0, cineFreq: 0 }, seen: {}, reels: [],
+  totals: { runs: 0, wins: 0, saved: 0, deaths: 0, days: 0, actions: 0, detectSum: 0, detectN: 0, best: 0, memeRuns: 0 }, flags: { intro: 0, tutorial: 0, guide: 0, meme: 0, memeSeen: 0, nightOff: 0, cineFreq: 0 }, seen: {}, reels: [],
   abil: {}, cases: [], dex: {}, goals: { done: 0, variety: 0 },
 });
 /** Eight whole scores 0–100, or null where the run did not test the ability. Anything else is no reading at all. */

@@ -52,6 +52,7 @@ for (const id of ['unknown', 'phantom']) {
       assert.ok(m.axes.length >= 3);
       for (const a of m.axes) assert.ok(a.options.some((o) => o.id === a.truth), `${tag} axis ${a.id} names its truth`);
       assert.ok(m.replay.length >= 1 && m.fates.length >= 1 && m.stats.length >= 1, `${tag} debrief content`);
+      assert.ok(m.story.length >= 3 && m.story.length <= 5 && m.story.every((n) => n.truthName && n.axis) && m.story.some((n) => n.who?.name), `${tag} has the decisions of the run`);
       assert.ok(Number.isFinite(m.score.calibration));
       assert.ok(r.record.chapters.length >= 5, `${tag} chapters played: ${r.record.chapters.length}`);
       assert.ok(r.record.beats.length >= 5 && r.record.decisions >= 5, `${tag} beats ${r.record.beats.length} decisions ${r.record.decisions}`);

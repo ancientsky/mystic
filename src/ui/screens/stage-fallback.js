@@ -1,20 +1,15 @@
 // Stand-ins used when a subsystem cannot start, so the shell always works.
 import { h } from '../kit/dom.js';
+import { createMap2D } from './map2d.js';
 
-/** CSS planet + star map behind the menus; implements the whole renderer contract as no-ops. */
-export function createFallbackRenderer(canvas) {
+/** A CSS planet behind the menus and a flat data map during play (map2d.js); implements the renderer contract. */
+export function createFallbackRenderer(canvas, { places, still } = {}) {
   canvas.hidden = true;
-  const el = h('div', { class: 'stage-fallback', 'aria-hidden': 'true' }, h('div', { class: 'stage-planet' }));
-  canvas.after(el);
-  const noop = () => {};
-  const done = () => Promise.resolve();
-  return {
-    isFallback: true, resize: noop, render: noop, dispose: () => { el.remove(); canvas.hidden = false; }, setQuality: noop,
-    setCountryValues: noop, setActiveLayer: noop, setSelected: noop, setHighlighted: noop, setHotspots: noop, setFlights: noop,
-    spawnPulse: noop, spawnTransit: ({ seconds = 0 } = {}) => new Promise((r) => { setTimeout(r, seconds * 1000); }), setMarkers: noop, setSunTime: noop,
-    setAutoRotate: noop, setInteractive: noop, flyTo: done, playShots: done, stopShots: noop, on: () => noop,
-    getScreenPosition: () => ({ x: 0, y: 0, visible: false }),
-  };
+  const map = createMap2D({ places, still });
+  const el = h('div', { class: 'stage-fallback' }, h('div', { class: 'stage-planet', 'aria-hidden': 'true' }), map.el);
+  canvas.after(el); map.api.setInteractive(false); map.api.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
+  const noop = () => {}; const done = () => Promise.resolve();
+  return { isFallback: true, dispose: () => { el.remove(); canvas.hidden = false; }, setQuality: noop, setSunTime: noop, setAutoRotate: noop, playShots: done, stopShots: noop, ...map.api };
 }
 
 export function createSilentAudio() {

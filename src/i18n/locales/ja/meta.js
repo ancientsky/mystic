@@ -234,7 +234,8 @@ export default {
   // --- meta.tut
   "meta.tut.kicker": "当直長",
   "meta.tut.next": "了解",
-  "meta.tut.skip": "ヒントは不要",
+  "meta.tut.skip": "今後は不要",
+  "meta.tut.later": "次回にする",
   "meta.tut.step": "{i} / {n}",
   "meta.tut.done": "完了",
   // --- meta.gl

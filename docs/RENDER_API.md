@@ -510,3 +510,10 @@ The previous files (`earth-blue-marble.jpg`, `earth-night.jpg`, `earth_clouds_10
   pass pixels 2.48 → 1.79 M per frame, no 4× multisampling, and at most 60 / 30 frames per second instead of the
   display's 120. Tier `low`: textures 32 → 23 MB, from 2K files (1.3 MB instead of 7.2 MB to download). Computed from the
   GL calls, not measured on a phone.
+
+## Flat map
+
+Without WebGL, or when a lost context has not come back after 10 s, `createFallbackRenderer` hands the same calls to
+`createMap2D` (`src/ui/screens/map2d.js`): layers, selection, hotspots, flights, markers and the Taiwan theatre. It draws
+on a 2D canvas, and a list of places (`.map2d-pick`) selects by keyboard or screen reader. Cinematic shots, depth of field and
+quality settings have no effect there.

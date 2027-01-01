@@ -234,7 +234,8 @@ export default {
   // --- meta.tut
   "meta.tut.kicker": "Duty chief",
   "meta.tut.next": "Understood",
-  "meta.tut.skip": "No more hints",
+  "meta.tut.skip": "Never again",
+  "meta.tut.later": "Next time",
   "meta.tut.step": "{i} / {n}",
   "meta.tut.done": "Done",
   // --- meta.gl

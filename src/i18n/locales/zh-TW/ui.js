@@ -75,8 +75,13 @@ export default {
   'ui.fatal.continue': '繼續遊玩',
   'ui.fatal.reload': '重新載入',
   'ui.webgl.lost': '顯示驅動程式已重設，地球影像稍後就會恢復。',
-  'ui.webgl.title': '無法顯示 3D 地球',
-  'ui.webgl.body': '這個瀏覽器不支援或已停用 WebGL 2。請開啟硬體加速，即可顯示 3D 地球。',
+  'ui.webgl.title': '無法顯示 3D 地球，改用 2D 地圖',
+  'ui.webgl.body': '這個瀏覽器不支援或已停用 WebGL 2。你可以用 2D 地圖照常遊玩；開啟硬體加速後會恢復 3D 地球。',
+  'ui.webgl.flat': '3D 顯示沒有恢復，已改用 2D 地圖。重新載入即可再試一次。',
+  'ui.art.note': '示意圖',
+  'ui.map2d.tag': '2D 地圖',
+  'ui.map2d.pick': '從清單選擇地點',
+  'ui.map2d.none': '選擇地點',
 
   'ui.portrait': '將裝置轉為橫向，或改用較大的螢幕，就能看到完整的指揮畫面。',
 

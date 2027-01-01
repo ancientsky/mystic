@@ -9,7 +9,7 @@ Source: `src/main.js`, `src/core/**`, `src/ui/kit/**`, `src/ui/screens/**`, `sty
 
 | Member | What it is |
 |---|---|
-| `version`, `webgl` | Version string; `false` when the CSS fallback globe is in use |
+| `version`, `webgl` | Version string; `false` when the flat map (`src/ui/screens/map2d.js`) is in use |
 | `bus`, `settings`, `storage`, `profile`, `shortcuts` | Core services, section 3 |
 | `audio`, `renderer` | Real modules, or silent / CSS stand-ins that implement the same contract. Both have `isFallback: true` when they are stand-ins |
 | `world` | Result of `loadWorld()`, or `null` if it failed |

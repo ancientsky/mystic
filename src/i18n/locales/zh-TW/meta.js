@@ -234,7 +234,8 @@ export default {
   // --- meta.tut
   "meta.tut.kicker": "值班長",
   "meta.tut.next": "知道了",
-  "meta.tut.skip": "不用提示",
+  "meta.tut.skip": "不再提示",
+  "meta.tut.later": "下次再教",
   "meta.tut.step": "{i} / {n}",
   "meta.tut.done": "完成",
   // --- meta.gl

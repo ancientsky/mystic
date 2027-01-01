@@ -1,6 +1,7 @@
 // 「幽靈疫情」 PHANTOM OUTBREAK as a campaign plugin (docs/CAMPAIGN_API.md): binds the cyber pack's runner to the generic
 // driver. The hidden variant is read here only to rebuild the engine content and to settle the epilogue. Everything
 // the panels show comes from runner.view(): assessed states, never a system's true state or what a response was worth.
+import { storyNodes } from './recap.js';
 import * as P from '../data/cyber/index.js';
 import { t } from '../i18n/index.js';
 import { createRunnerCampaign } from './driver.js';
@@ -145,16 +146,18 @@ export async function createCyberCampaign(app, { seed, options = {}, state } = {
     const reports = story().reports();
     const commits = Array.isArray(r.board.commits) ? r.board.commits : Object.entries(r.board.commits || {}).map(([axis, c]) => ({ axis, ...c }));
     const live = runner.view().commits;
+    const axes = P.HYPOTHESIS_AXES.map((a) => {
+        const c = commits.find((x) => x.axis === a.id) || (live[a.id] ? { option: live[a.id].option, act: live[a.id].act } : null);
+        const fin = r.board.final[a.id] || {}; const top = Object.entries(fin).sort((x, y) => y[1] - x[1])[0];
+        return { id: a.id, name: a.name, options: a.options, truth: r.truth.answers[a.id], commit: c?.option ? { option: c.option, act: actRoman(c.act) } : null, lean: top ? { option: top[0], chips: top[1] } : null, final: fin, points: r.board.score?.axes?.[a.id]?.points ?? null };
+      });
     return {
       kind: 'cyber', campaignId: 'phantom', titleKey: 'campaign.phantom.title', endingId: r.ending.id, tone: r.tone, title: r.ending.title, text: r.ending.text,
       truth: { id: r.truth.id, code: r.truth.code, name: r.truth.name, logline: r.truth.logline, reveal: r.truth.reveal || [],
         fingerprint: Object.entries(r.truth.fingerprint || {}).map(([k, text]) => ({ labelKey: `campaign.fp.${k}`, text })) },
       revealed: true,
-      axes: P.HYPOTHESIS_AXES.map((a) => {
-        const c = commits.find((x) => x.axis === a.id) || (live[a.id] ? { option: live[a.id].option, act: live[a.id].act } : null);
-        const fin = r.board.final[a.id] || {}; const top = Object.entries(fin).sort((x, y) => y[1] - x[1])[0];
-        return { id: a.id, name: a.name, options: a.options, truth: r.truth.answers[a.id], commit: c?.option ? { option: c.option, act: actRoman(c.act) } : null, lean: top ? { option: top[0], chips: top[1] } : null, final: fin, points: r.board.score?.axes?.[a.id]?.points ?? null };
-      }),
+      axes,
+      story: storyNodes({ axes, commits: Object.fromEntries(axes.map((a) => [a.id, commits.find((x) => x.axis === a.id) || live[a.id]]).filter(([, c]) => c?.option)), found: runner.view().evidence.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), missed: r.missed.map((e) => P.EVIDENCE_BY_ID[e.id]).filter(Boolean), rules: P.BOARD_RULES.commit, speakers: ['mensah', 'hung', 'onodera'].map((id) => P.CAST_BY_ID[id]) }),
       chips: P.BOARD_RULES.chips,
       replay: reports.filter((x) => x.board).map((x) => ({ label: actDef(x.act)?.name, board: x.board, points: null })),
       score: { calibration: r.board.calibration, points: r.score, wrongCommits: r.board.wrongCommits },

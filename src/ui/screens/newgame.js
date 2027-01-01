@@ -23,7 +23,7 @@ export function dailyChallenge(catalogs, now = new Date()) {
 }
 
 const DOCTRINE_ICON = { geneva: 'handshake', atlanta: 'search', stockholm: 'radar', tokyo: 'microscope', taipei: 'shield' };
-const artKind = (s) => artKindFor(`${s.id} ${(s.tags ?? []).join(' ')}`.replace(/^(\w+).*$/, (all, id) => (artKindFor(id) !== 'unknown' ? id : all)));
+const artKind = (s) => artKindFor([s.id, ...(s.tags ?? [])].join(' '));
 
 export function NewGameScreen(app) {
   const { scenarios, doctrines, difficulties } = app.catalogs;
@@ -107,7 +107,7 @@ export function NewGameScreen(app) {
     const s = sel.scenario; const hidden = s.randomized || !s.r0Range; const c = s.counter;
     const routes = ROUTES.filter((k) => s.routes?.[k] >= 0.1).sort((a, b) => s.routes[b] - s.routes[a]);
     clear(dossier).append(...[
-      h('div', { class: 'dossier-hero' }, artCanvas(artKind(s), 'card-art'), h('span', { class: 'card-shade' }), h('div', { class: 'dossier-name' }, h('h2', null, nameOf('sc', s)), s.agentKey && hasKey(s.agentKey) ? h('p', null, T(s.agentKey)) : null)),
+      h('div', { class: 'dossier-hero' }, artCanvas(artKind(s), 'card-art'), h('span', { class: 'card-shade' }), h('small', { class: 'art-note' }, T('ui.art.note')), h('div', { class: 'dossier-name' }, h('h2', null, nameOf('sc', s)), s.agentKey && hasKey(s.agentKey) ? h('p', null, T(s.agentKey)) : null)),
       h('div', { class: 'dossier-body' },
         step === 0 ? h('p', { class: 'dossier-desc' }, descOf('sc', s)) : null,
         h('dl', { class: 'specs' },

@@ -49,7 +49,7 @@ export function createTutorial(app, { career, setFlag, onFinish }) {
       mark(false); current = step; if (!step) { card.hidden = true; lead.hidden = true; return; }
       mark(true); const p = step.params?.(context()); const i = STEPS.indexOf(step) + 1; const last = step.id === 'farewell';
       clear(card).append(...[h('header', null, icon('user'), h('span', { class: 'kicker' }, T('meta.tut.kicker')), h('span', { class: 'coach-n' }, T('meta.tut.step', { i: fmtNum(i), n: fmtNum(STEPS.length) }))), h('h3', null, T(`meta.tut.${step.id}.t`)), h('p', null, T(`meta.tut.${step.id}.b`, p)), step.term ? h('p', { class: 'coach-term' }, icon('book'), Term(step.term)) : null,
-        h('footer', null, last ? null : Button({ label: T('meta.tut.skip'), size: 'sm', variant: 'ghost', onClick: () => end() }).el, Button({ label: T(last ? 'meta.tut.done' : 'meta.tut.next'), size: 'sm', variant: 'primary', onClick: () => { done.add(step.id); if (last) { end(); onFinish?.(); } else update(); } }).el)].filter(Boolean));
+        h('footer', null, last ? null : Button({ label: T('meta.tut.skip'), size: 'sm', variant: 'ghost', onClick: () => end() }).el, last ? null : Button({ label: T('meta.tut.later'), size: 'sm', variant: 'ghost', onClick: () => later() }).el, Button({ label: T(last ? 'meta.tut.done' : 'meta.tut.next'), size: 'sm', variant: 'primary', onClick: () => { done.add(step.id); if (last) { end(); onFinish?.(); } else update(); } }).el)].filter(Boolean));
       card.hidden = false; card.classList.remove('is-in'); void card.offsetWidth; card.classList.add('is-in'); place(); announce(`${t(`meta.tut.${step.id}.t`)} ${t(`meta.tut.${step.id}.b`, p)}`); app.audio?.sfx?.('radio', { gain: 0.4 });
     }
     function update() { if (!run) return; const before = done.size; const next = advance(STEPS, done, context()); if (next !== current) { if (done.size > before && current && done.has(current.id)) app.audio?.sfx?.('tick'); show(next); } else { if (!anchor?.isConnected && current?.at) mark(true); place(); } }
@@ -61,6 +61,10 @@ export function createTutorial(app, { career, setFlag, onFinish }) {
   }
   function stop() { run?.stop(); run = null; }
   /** Finished or dismissed for good. */
-  function end() { setFlag('tutorial', Date.now()); stop(); }
-  return { shouldRun: (config) => { const m = career(); return !m.flags.tutorial && m.totals.runs + (m.totals.memeRuns ?? 0) < 2 && !/^DAILY-/.test(config?.seed ?? '') && (config?.mode ?? 'global') === 'global'; }, start, stop, end, isRunning: () => !!run, step: () => run?.step ?? null };
+  function end() { setFlag('tutorial', Date.now()); setFlag('guide', 0); stop(); }
+  /** Not now: this operation goes on without the chief, the next one starts with the chief again. */
+  function later() { request(); stop(); }
+  /** Ask for the guide in the next operation, however many have been played (the exercise's last button). */
+  function request() { setFlag('tutorial', 0); setFlag('guide', Date.now()); }
+  return { shouldRun: (config) => { const m = career(); return !m.flags.tutorial && (!!m.flags.guide || m.totals.runs + (m.totals.memeRuns ?? 0) < 2) && !/^DAILY-/.test(config?.seed ?? '') && (config?.mode ?? 'global') === 'global'; }, start, stop, end, later, request, isRunning: () => !!run, step: () => run?.step ?? null };
 }

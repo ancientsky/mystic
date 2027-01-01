@@ -2,6 +2,7 @@
 import '../../campaign/strings.js';
 import { registerDemoStrings } from '../../demo/strings.js';
 import '../soundtrack/strings.js';
+import '../drill/strings.js';
 import { h, T, setText, arrowNav, createScope } from '../kit/dom.js';
 import { icon } from '../kit/icons.js';
 import { uiSound } from '../kit/sound.js';
@@ -47,6 +48,7 @@ export function TitleScreen(app) {
     { key: 'continue', rank: 1, card: () => ContinueCard(app, latest), run: () => app.startGame(latest.slotId), hidden: !latest },
     { key: 'new', rank: 1, icon: 'globe', run: go('newgame'), note: T('ui.title.newNote') },
     { key: 'campaigns', rank: 1, label: 'campaign.menu', icon: 'film', note: T('ui.title.campaignNote'), run: () => import('../campaign/select.js').then((m) => m.openCampaignSelect(app)) },
+    { key: 'drill', label: 'drill.menu', icon: 'flag', note: T('drill.menu.note'), run: go('drill') },
     { key: 'demo', label: 'demo.menu', icon: 'play', note: T('demo.menu.note'), run: () => import('../demo/picker.js').then((m) => m.openDemoPicker(app)) },
     app.meta && { key: 'daily', label: 'meta.title.daily', icon: 'calendar', run: go('daily'), note: app.meta.dailyNote() },
     app.meta && { key: 'career', label: 'meta.title.career', icon: 'award', run: go('career'), note: app.meta.careerNote() },

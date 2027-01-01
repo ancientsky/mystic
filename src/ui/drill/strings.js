@@ -1,0 +1,48 @@
+// The five-minute exercise. [zh-TW, en, ja]
+import { addStrings } from '../../i18n/index.js';
+
+const S = {
+  'drill.menu': ['新手訓練', 'Training exercise', '入門訓練'],
+  'drill.menu.note': ['約 5 分鐘，三個決定', 'About five minutes, three decisions', '約5分、三つの判断'],
+  'drill.kicker': ['不計分、不存檔，隨時可以重來', 'No score, nothing saved, repeat as often as you like', '採点も記録もなし。何度でもやり直せます'],
+  'drill.step': ['決定 {i} / {n}', 'Decision {i} of {n}', '判断 {i} / {n}'],
+  'drill.intro.t': ['你今天接手全球指揮中心', 'You take over the global command centre today', '今日から、あなたが世界の指揮センターを預かります'],
+  'drill.intro.b': ['你要在疫情看不清楚的時候，用有限的經費和政治資本做三個決定。時間停著，慢慢讀。做完後，你會看到自己的選擇和其他選擇各帶來什麼結果。', 'You will make three decisions with limited funds and political capital, while the outbreak is still hard to see. The clock is stopped, so take your time. At the end you will see what your choices led to, and what the others would have.', '流行の姿がまだよく見えないなか、限られた資金と政治資本で三つの判断をします。時計は止まっています。ゆっくり読んでください。最後に、あなたの選択と、ほかの選択がそれぞれ何をもたらしたかを見られます。'],
+  'drill.start': ['開始', 'Start', '始める'],
+  'drill.goal': ['目標', 'Goal', '目標'], 'drill.have': ['手上有', 'You have', '手元にあるもの'], 'drill.cost': ['代價', 'Cost', '代償'], 'drill.tension': ['取捨', 'Trade-off', '得失'], 'drill.expect': ['預期', 'You expect', '見込み'],
+  'drill.free': ['不花錢', 'No cost', '費用なし'], 'drill.funds': ['經費 US$ {n}M', 'US${n}M', '資金 US$ {n}M'], 'drill.pc': ['政治資本 {n}', '{n} political capital', '政治資本 {n}'],
+  'drill.prepare.t': ['第 0 天：什麼都還沒發生', 'Day 0: nothing has happened yet', '0日目：まだ何も起きていない'],
+  'drill.prepare.b': ['沒有警報，也沒有病例。這時候花的錢，沒有人看得到成果。', 'No alarm and no cases. Money spent now has no result anyone can see.', '警報も患者もない。いま使うお金の成果は、誰の目にも見えません。'],
+  'drill.prepare.g': ['早一點發現下一場疫情', 'See the next outbreak sooner', '次の流行を早く見つける'],
+  'drill.surv.t': ['強化疫情監測與檢驗網', 'Strengthen event surveillance and laboratories', '流行の監視と検査網を強化する'], 'drill.surv.x': ['花掉一筆預備金，換取可能更早的警報', 'Spend part of the reserve for a warning that may come sooner', '予備費を使い、早い警報の可能性を買う'], 'drill.surv.e': ['更早發現', 'Earlier detection', '早い探知'],
+  'drill.border.t': ['強化邊境衛生措施', 'Strengthen border health measures', '国境の衛生対策を強化する'], 'drill.border.x': ['花費較少，但只看得到正在移動的人', 'Cheaper, but it only sees people who travel', '安いが、見えるのは移動する人だけ'], 'drill.border.e': ['在機場攔下病例', 'Cases caught at airports', '空港で患者を見つける'],
+  'drill.save.t': ['先把錢留著', 'Keep the money', 'お金は残しておく'], 'drill.save.x': ['保留彈性，代價是繼續看不見', 'Keep your options, and stay blind for longer', '余力は残るが、見えないままになる'], 'drill.save.e': ['需要時有錢可用', 'Money when you need it', '必要なときに使える資金'],
+  'drill.respond.t': ['第 {day} 天：{country}出現不明肺炎', 'Day {day}: unexplained pneumonia in {country}', '{day}日目：{country}で原因不明の肺炎'],
+  'drill.respond.b': ['目前只確認到一例。你不知道實際有多少人感染，實驗室也還說不出病原體是什麼。', 'One case is confirmed. You do not know how many people are really infected, and the laboratory cannot name the pathogen yet.', '確認された患者は1人だけ。本当の感染者数は分からず、検査室も病原体をまだ特定できていません。'],
+  'drill.respond.g': ['弄清楚狀況，同時讓傳播慢下來', 'Find out what is going on, and slow it down', '状況をつかみ、同時に広がりを遅らせる'],
+  'drill.team.t': ['派兩支隊伍到現場調查與追蹤', 'Send two teams to investigate and trace', '二つのチームを現地へ送り、調査と追跡をする'], 'drill.team.x': ['通報數字會先變難看，因為你開始看得見', 'Reported numbers will look worse first, because you start to see', '見え始めるので、報告数はまず悪くなる'], 'drill.team.e': ['找到更多病例', 'More cases found', 'より多くの患者が見つかる'],
+  'drill.measures.t': ['建議當地採取重點防疫措施', 'Recommend targeted measures there', '現地に重点的な対策を勧める'], 'drill.measures.x': ['花費政治資本，而對方可以不採納', 'Costs political capital, and they may decline', '政治資本を使うが、断られることもある'], 'drill.measures.e': ['傳播變慢', 'Slower spread', '広がりが遅くなる'],
+  'drill.travel.t': ['提高旅遊警示', 'Raise the travel advisory', '渡航情報を引き上げる'], 'drill.travel.x': ['少一些人帶著病毒離開，但當地仍在傳播', 'Fewer people carry it out, but it still spreads at the source', '持ち出す人は減るが、現地の感染は続く'], 'drill.travel.e': ['擴散到較少國家', 'Fewer countries reached', '広がる国が減る'],
+  'drill.public.t': ['第 {day} 天：記者在等你說話', 'Day {day}: reporters are waiting', '{day}日目：記者があなたの言葉を待っている'],
+  'drill.public.b': ['通報病例已有 {n} 例。你確定它會人傳人，不確定它有多嚴重。', 'There are {n} reported cases. You are sure it spreads between people. You are not sure how severe it is.', '報告された患者は{n}人。人から人へうつることは確かですが、どれほど重いかは分かりません。'],
+  'drill.public.g': ['讓大家願意配合，也保住之後還要用的籌碼', 'Keep people with you, and keep something for later', '人々の協力を得て、この先の余力も残す'],
+  'drill.open.t': ['說明已知與未知，公開資料', 'Say what is known and unknown, and publish the data', '分かることと分からないことを話し、データを公開する'], 'drill.open.x': ['承認不確定，當下會被追問', 'Admitting doubt brings hard questions today', '不確かさを認めれば、いま厳しく問われる'], 'drill.open.e': ['信任提高', 'More trust', '信頼が高まる'],
+  'drill.lock.t': ['呼籲全球封鎖', 'Call for a worldwide lockdown', '世界一斉の封鎖を呼びかける'], 'drill.lock.x': ['用掉大筆政治資本，而每個國家自己決定要不要照做', 'Spends a great deal of political capital, and every country decides for itself', '多くの政治資本を使い、従うかどうかは各国が決める'], 'drill.lock.e': ['傳播大幅下降', 'A sharp fall in spread', '感染が大きく減る'],
+  'drill.hold.t': ['等資料更完整再說', 'Wait for better data', 'データがそろうまで待つ'], 'drill.hold.x': ['不會說錯，但空白會由別人填上', 'You will not be wrong, but others will fill the silence', '間違えないが、空白は誰かが埋める'], 'drill.hold.e': ['判斷更有把握', 'A surer judgement', 'より確かな判断'],
+  'drill.choose': ['就這麼決定', 'Decide', 'これに決める'], 'drill.next': ['繼續', 'Continue', '続ける'], 'drill.result': ['結果', 'What happened', '結果'],
+  'drill.r.prepare': ['第 {day} 天，{country}確認第一例。', 'On day {day}, {country} confirmed the first case.', '{day}日目、{country}で最初の患者が確認されました。'],
+  'drill.r.respond': ['三週後，通報病例 {n} 例。這是找到的數字，不是全部感染人數。', 'Three weeks later there {n|is|are} {n} reported {n|case|cases}. That is what was found, not everyone who was infected.', '3週間後、報告された患者は{n}人。見つかった数であり、感染者の総数ではありません。'],
+  'drill.r.public': ['到第 {day} 天，通報 {n} 例，擴及 {c} 國，民眾信任 {trust}。', 'By day {day}: {n} reported {n|case|cases} in {c} {c|country|countries}, public trust at {trust}.', '{day}日目までに報告{n}人、{c}か国、人々の信頼は{trust}。'],
+  'drill.review.t': ['回顧：預期與實際', 'Review: expected and actual', '振り返り：見込みと実際'],
+  'drill.review.b': ['同一個開局，每次只換一個決定，都看到第 {day} 天。亮起的是你的選擇。', 'The same start with one decision changed at a time, all read on day {day}. Your choices are highlighted.', '同じ始まりで、判断を一つずつ変えた結果です。いずれも{day}日目の数字で、明るい行があなたの選択です。'],
+  'drill.col.choice': ['選擇', 'Choice', '選択'], 'drill.col.detect': ['發現日', 'Detected', '探知した日'], 'drill.col.rep': ['通報', 'Reported', '報告数'], 'drill.col.true': ['實際感染', 'Really infected', '実際の感染者'], 'drill.col.pc': ['剩餘政治資本', 'Political capital left', '残る政治資本'],
+  'drill.day': ['第 {n} 天', 'Day {n}', '{n}日目'], 'drill.none': ['完全不下令', 'No orders at all', '何も指示しない'], 'drill.yours': ['你的選擇', 'Your choice', 'あなたの選択'],
+  'drill.lesson1': ['通報數字多，可能是疫情大，也可能是你看得更清楚。要和檢驗、調查的情況一起看。', 'A high reported number can mean a large outbreak, or that you are seeing it better. Read it together with testing and investigation.', '報告数が多いのは、流行が大きいからかもしれず、よく見えているからかもしれません。検査や調査の状況と合わせて読みます。'],
+  'drill.lesson2': ['你能建議，不能命令。籌碼花在對方願意做的事情上才有用。', 'You can recommend, not command. Capital works best on what others are willing to do.', 'できるのは勧告で、命令ではありません。政治資本は、相手が動ける事に使ってこそ生きます。'],
+  'drill.caveat': ['這是遊戲模型在同一個虛構開局下的結果，不是對真實疫情的預測。換一個開局，差距可能變小，甚至相反。', 'These are results of the game’s model from one fictional start, not a forecast of any real outbreak. From another start the gaps may shrink, or even reverse.', 'これは一つの架空の始まりに対するゲームのモデルの結果で、現実の流行の予測ではありません。始まりが変われば、差が縮まることも、逆になることもあります。'],
+  'drill.again': ['換個選擇再試', 'Try other choices', '別の選択で試す'], 'drill.real': ['開始第一場任務，由值勤官帶路', 'Start an operation with the duty chief', '当直責任者の案内で任務を始める'],
+  'drill.failed': ['訓練資料沒有載入成功。請重新載入頁面再試一次。', 'The exercise could not be loaded. Reload the page and try again.', '訓練を読み込めませんでした。ページを再読み込みしてください。'],
+};
+export const DRILL_STRINGS = { 'zh-TW': {}, en: {}, ja: {} };
+for (const [k, v] of Object.entries(S)) { DRILL_STRINGS['zh-TW'][k] = v[0]; DRILL_STRINGS.en[k] = v[1]; DRILL_STRINGS.ja[k] = v[2]; }
+for (const [l, table] of Object.entries(DRILL_STRINGS)) addStrings(l, table);
