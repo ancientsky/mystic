@@ -15,7 +15,7 @@ export const SCHEMA = {
   volMusic: unit(0.6),
   volSfx: unit(0.8),
   volVoice: unit(1),
-  volAmbience: unit(1),
+  volAmbience: unit(0.8),
   muted: bool(false),
   outputMode: oneOf('cinema', ['cinema', 'headphones', 'night', 'small']),
   calmAudio: bool(false),
@@ -41,7 +41,7 @@ export const SCHEMA = {
   tutorialDone: bool(false),
   calibrated: bool(false),                                         // first-run sound and picture check seen or skipped
 };
-const VERSION = 2;
+const VERSION = 3;
 /** Upgrade a stored settings object of any earlier version. Values are still validated one by one afterwards. */
 export function migrateSettings(data) {
   const v = Number.isInteger(data._v) ? data._v : 1;
@@ -50,6 +50,11 @@ export function migrateSettings(data) {
     // Version 1 wrote every default with the first change and always let the renderer step down: 'high' meant automatic.
     if (out.quality === 'high') delete out.quality;
     out.calibrated = true; // a returning player is not stopped at the door
+  }
+  if (v < 3) {
+    // Until version 3 ambience was also multiplied by the effects volume. Keep what the player hears: same loudness, own slider.
+    const u = (x, d) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : d);
+    out.volAmbience = +(u(out.volAmbience, 1) * u(out.volSfx, 0.8)).toFixed(2);
   }
   return out;
 }

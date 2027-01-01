@@ -31,7 +31,7 @@ export default {
   "cine.brief.file": "病原檔案",
   "cine.brief.r0": "基本再生數 R₀",
   "cine.brief.incub": "潛伏期",
-  "cine.brief.ifr": "感染致死率",
+  "cine.brief.ifr": "感染致死率（IFR）",
   "cine.brief.vaccine": "疫苗",
   "cine.brief.treatment": "治療",
   "cine.brief.route": "傳播途徑",

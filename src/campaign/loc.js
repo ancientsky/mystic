@@ -1,9 +1,10 @@
 // Rendering of the packs' trilingual objects ({ zh, en, ja } from their T() helper) and of pack text in general.
+import { fillSlots } from '../core/plural.js';
 import { tl, t, hasKey, addStrings } from '../i18n/index.js';
 import { T } from '../ui/kit/dom.js';
 
 const isTri = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && ('zh' in v || 'en' in v || 'ja' in v);
-const fill = (s, params) => (params ? String(s).replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(params, k) ? String(params[k]) : m)) : String(s));
+const fill = (s, params) => (params ? fillSlots(s, params) : String(s));
 
 /** The string now: a { zh, en, ja } object, an i18n key, or plain text. */
 export function locNow(v, params) {

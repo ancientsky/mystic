@@ -13,7 +13,7 @@ export default {
     '一位下船的旅客已經在台灣待了六天，沒有任何症狀。通知今天下午才到。接下來要做的事，大部分是等待。',
     'A traveller who left the ship has already been in Taiwan for six days, with no symptoms at all. The notification arrives only this afternoon. Most of what follows is waiting.',
     '船を降りた旅行者が、すでに六日間、台湾に滞在しています。症状はありません。通知が届いたのは今日の午後。これから先の仕事は、ほとんどが待つことです。'),
-  pov: T('疾管署區管制中心防疫醫師（虛構的綜合角色）', 'A medical officer at a Taiwan CDC regional centre (an invented composite)', '台湾CDC区管制センターの防疫医師（架空の合成人物）'),
+  pov: T('疾管署區管制中心防疫醫師（虛構的綜合角色）', 'A medical officer at a Taiwan CDC regional centre (an invented composite)', '台湾CDCの地方防疫センター（区管制センター）の防疫医師（架空の合成人物）'),
   difficulty: 3, minutes: 14, tags: ['taiwan', 'hantavirus', 'andes-virus', 'quarantine', 'ihr', 'risk-communication', 'privacy'],
   vars: { trust: 50, held: 1 },
   start: 'n.notice',
@@ -37,7 +37,7 @@ export default {
       '電話がつながりました。相手は一人旅の途中で、なぜ政府から電話が来たのか、まだ知りません。\n\n最初の一言が、これからの二十四日間を決めます。'),
     [
       pick('how', 'n.ward', T('「您好，我是醫師。您現在身體還好嗎？」', '"Hello, I\'m a doctor. How are you feeling just now?"', '「こんにちは、医師です。今、お体の具合はいかがですか」'), { add: { trust: 10 }, points: 10 }),
-      pick('law', 'n.ward', T('「依《傳染病防治法》，您必須配合，違者可處罰鍰。」', '"Under the Communicable Disease Control Act you must cooperate or face a fine."', '「伝染病防治法により、ご協力いただけない場合は罰金の対象となります」'), { add: { trust: -10 } }),
+      pick('law', 'n.ward', T('「依《傳染病防治法》，您必須配合，違者可處罰鍰。」', '"Under the Communicable Disease Control Act you must cooperate or face a fine."', '「伝染病防治法により、ご協力いただけない場合は過料（行政上の制裁金）の対象となります」'), { add: { trust: -10 } }),
       pick('vague', 'n.ward', T('「有些例行事項，麻煩您來醫院一趟。」', '"Just a routine matter. Could you come to the hospital?"', '「定例の確認がありまして、病院までお越しいただけますか」'), { add: { trust: -5 } }),
     ], { mood: 'tension' }),
     'n.ward': scene(T(

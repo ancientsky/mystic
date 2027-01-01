@@ -10,7 +10,7 @@ const S = {
   'ost.sub': ['《MYSTIC》遊戲原聲帶', 'Music from Outbreak Command', '『MYSTIC』オリジナル・サウンドトラック'],
   'ost.lead.night': ['假如指揮中心凌晨三點有一台收音機，它大概會播這些。遊戲中會依當下情境，和現場管弦配樂輪流出現。', 'If the command centre had a radio at three in the morning, this is what it might play. During the game these pieces take turns with the live orchestral score, chosen to suit the moment.', 'もし指揮センターの午前三時にラジオがあったら、きっとこんな曲が流れます。ゲーム中は場面に合わせて、生成されるオーケストラ音楽と交互に登場します。'],
   'ost.lead.field': ['《夜班電台》留在指揮中心，這一張跟著人出門：搭第一班飛機、巡花盆底盤、上檢疫船、走進兩點的記者會。十六首對應遊戲裡的各個戰役與場景。', 'Night Shift Radio stayed in the command centre. This one goes out with the field team: the first flight, the flowerpots, the quarantine ship, the two o’clock briefing. Sixteen pieces for the campaigns and scenes of the game.', '『夜勤ラジオ』は指揮センターに残りました。こちらは現場へ出かけます。始発便、植木鉢の見回り、検疫船、午後二時の記者会見。ゲームの各作戦と場面のための十六曲です。'],
-  'ost.facts': ['{n} 首，共 {m} 分鐘', '{n} tracks, {m} minutes', '全 {n} 曲、{m} 分'],
+  'ost.facts': ['{n} 首，共 {m} 分鐘', '{n} {n|track|tracks}, {m} {m|minute|minutes}', '全 {n} 曲、{m} 分'],
   'ost.zip': ['下載整張專輯（ZIP）', 'Download the album (ZIP)', 'アルバムをダウンロード（ZIP）'],
   'ost.get': ['下載〈{title}〉MP3', 'Download “{title}” as MP3', '「{title}」を MP3 でダウンロード'],
   'ost.play': ['播放〈{title}〉', 'Play “{title}”', '「{title}」を再生'],

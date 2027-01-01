@@ -1,4 +1,5 @@
 // i18n runtime: flat keys, {param} interpolation, live language switching, locale-aware number formatting.
+import { fillSlots } from '../core/plural.js';
 import zhUi from './locales/zh-TW/ui.js'; import zhHud from './locales/zh-TW/hud.js'; import zhSim from './locales/zh-TW/sim.js';
 import zhEvents from './locales/zh-TW/events.js'; import zhCine from './locales/zh-TW/cine.js'; import zhMeta from './locales/zh-TW/meta.js'; import zhCodex from './locales/zh-TW/codex.js';
 import enUi from './locales/en/ui.js'; import enHud from './locales/en/hud.js'; import enSim from './locales/en/sim.js';
@@ -84,9 +85,7 @@ export function t(key, params) {
   if (s === undefined) s = DICTS.en[key];
   if (s === undefined) return String(key);
   if (!params) return s;
-  return s.replace(/\{(\w+)\}/g, (m, name) => {
-    if (!Object.prototype.hasOwnProperty.call(params, name)) return m;
-    const v = params[name];
+  return fillSlots(s, params, (v) => {
     if (v == null) return '';
     if (typeof v === 'string' && v.startsWith('@')) return t(v.slice(1));
     if (typeof v === 'object') return tl(v);

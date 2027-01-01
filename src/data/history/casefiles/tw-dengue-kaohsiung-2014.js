@@ -11,7 +11,7 @@ export default {
     '疫情從漁港開始，五月底就比往年早了兩個月。七月三十一日凌晨，市區的馬路被氣爆掀開。接下來的三個月，你要在一個被挖開的城市裡找積水。',
     'The outbreak began at the fishing port, two months earlier in the year than usual. In the small hours of 31 July the streets of the city are torn open by a gas explosion. For the next three months you must find standing water in a city that has been dug up.',
     '流行は漁港から始まり、例年より二か月早く五月末に動き出しました。七月三十一日未明、市街の道路がガス爆発で裂けます。これから三か月、掘り返された街で溜まり水を探すことになります。'),
-  pov: T('高雄市衛生局與區管制中心的聯合防治人員', 'A joint control officer of the Kaohsiung city health bureau and the regional centre for disease control', '高雄市衛生局と区管制センターの合同防除担当'),
+  pov: T('高雄市衛生局與區管制中心的聯合防治人員', 'A joint control officer of the Kaohsiung city health bureau and the regional centre for disease control', '高雄市衛生局と台湾CDCの地方防疫センター（区管制センター）の合同防除担当'),
   difficulty: 4, minutes: 15, tags: ['dengue', 'vector-control', 'taiwan', 'frontline', 'disaster', 'cross-agency'],
   vars: { access: 0, source: 0 },
   start: 'n.port',
@@ -21,7 +21,7 @@ export default {
       'Late May. Near the fishing port in Cianjhen district, two workers fall ill and are confirmed with dengue; both work at the same place. This is some two months earlier in the year than usual.\n\nOn site you find abandoned fish ponds, large water drums, upturned saucers, discarded fishing gear stacked against a wall. Every one of them holds water, and larvae are already in it.',
       '五月下旬。前鎮区の漁港付近で、同じ場所で働く作業員二人が相次いで発病し、デング熱と確定します。例年より二か月ほど早い動きです。\n\n現場に着くと、廃棄された養魚池、大型の水槽、ひっくり返った受け皿、壁際に積まれた漁具。どれも水をたたえ、すでに孑孑がいます。'),
     [
-      pick('clear', 'n.early', T('立刻清除並要求業者負責後續維持，同時擴大周邊的孳生源巡查', 'Clear them now, make the operators responsible for keeping them clear, and widen the search around', 'ただちに除去し、以後の維持を事業者の責任とし、周辺の発生源の点検も広げる'), { add: { source: 2, access: 1 } }),
+      pick('clear', 'n.early', T('立刻清除並要求業者負責後續維持，同時擴大周邊的孳生源巡查', 'Clear them now, make the operators responsible for keeping them clear, and widen the search around', 'ただちに除去し、以後の維持を事業者の責任とし、周辺の蚊の発生源の点検も広げる'), { add: { source: 2, access: 1 } }),
       pick('spray', 'n.early', T('先在周邊噴藥，孳生源之後再處理', 'Spray around the site first and deal with the breeding places later', 'まず周辺に薬剤を散布し、発生源は後で処理する'), { add: { source: -1 } }),
     ], { mood: 'tension', show: ['x.sites'] }),
     'n.early': scene(T(
@@ -29,7 +29,7 @@ export default {
       'Through June and July the cases grow outward along the same belt of work and housing: more than seven hundred within three months.\n\nAt this stage it is still case by case: every case has an address, a workplace, a range of movement, and control can follow. You know that once you fall behind, it becomes something else.',
       '六月、七月、患者は同じ仕事と住まいの帯に沿って外へ広がります。三か月で七百例を超えました。\n\nこの段階ではまだ一例ずつ追えます。どの患者にも住所と勤務先と行動範囲があり、防除はそれを追えます。遅れを取れば別の状態に入ることを、あなたは知っています。'),
     [
-      pick('team', 'n.boom', T('向市府要求跨局處支援：環保、工務、都發、區公所一起編隊', 'Ask the city for cross-agency support: environment, public works, urban development and district offices in one team', '市に省庁横断の支援を求める。環境、土木、都市開発、区役所で一つの班を編む'), { add: { access: 2 } }),
+      pick('team', 'n.boom', T('向市府要求跨局處支援：環保、工務、都發、區公所一起編隊', 'Ask the city for cross-agency support: environment, public works, urban development and district offices in one team', '市に部局横断の支援を求める。環境、土木、都市開発、区役所で一つの班を編む'), { add: { access: 2 } }),
       pick('alone', 'n.boom', T('由衛生局自行調度現有人力', 'Keep it inside the health bureau with the staff already there', '衛生局が現有の人員で対応する'), {}),
     ], { mood: 'tension' }),
     'n.boom': scene(T(
@@ -117,7 +117,7 @@ export default {
     'e.register': ending('e.register', 'bittersweet', T('一本冬天做的冊子', 'A Register Made in Winter', '冬につくられた台帳'), T(
       '答案是：從十二月開始。\n\n那個冬天，跨局處的隊伍把災區與漁港一帶的空地、空屋、廢棄池、工程管溝造了冊，標上誰負責、多久巡一次、雨後幾天內要複查。每一處都有一個人的名字。\n\n隔年夏天，病例仍然出現，但沒有再從同一塊地方長出來。登革熱不會被消滅；能被改變的是，它每年從哪裡開始。',
       'The answer is: in December.\n\nThat winter the cross-agency team made a register of the vacant lots, empty houses, abandoned ponds and works conduits around the disaster zone and the fishing port, with who is responsible for each, how often it is checked, and how many days after rain it is checked again. Each entry has a person\'s name on it.\n\nThe following summer there were still cases, but they did not grow out of the same ground. Dengue is not eliminated. What can be changed is where it starts each year.',
-      '答えは、十二月から。\n\nその冬、省庁横断の班は被災地と漁港一帯の空き地、空き家、廃棄された池、工事の管路を台帳にしました。誰が責任を持つか、どれだけの間隔で巡るか、雨のあと何日以内に再点検するか。どの項目にも人の名前が入っています。\n\n翌年の夏も患者は出ましたが、同じ土地から育つことはありませんでした。デング熱はなくなりません。変えられるのは、それが毎年どこから始まるかです。'),
+      '答えは、十二月から。\n\nその冬、市の部局横断の班は被災地と漁港一帯の空き地、空き家、廃棄された池、工事の管路を台帳にしました。誰が責任を持つか、どれだけの間隔で巡るか、雨のあと何日以内に再点検するか。どの項目にも人の名前が入っています。\n\n翌年の夏も患者は出ましたが、同じ土地から育つことはありませんでした。デング熱はなくなりません。変えられるのは、それが毎年どこから始まるかです。'),
     [fx('vectorReadiness', 3), fx('crossAgency', 2)]),
     'e.pockets': ending('e.pockets', 'bittersweet', T('剩下的那幾塊地', 'The Ground That Was Left', '残された土地'), T(
       '冬天做了一部分：該清的清了，或者該建立的關係建立了，但不是兩者都有。\n\n隔年的病例地圖上，熱點少了一些，但仍有幾塊顏色沒有變淡——都是沒有人認領的空地與工程未完成的地段。每年夏天，那幾塊地會先亮起來。',
