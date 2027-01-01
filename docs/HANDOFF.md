@@ -116,12 +116,13 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 
 **進行中**：無。所有工作皆已提交。
 
-**GitHub issue #2–#26（v0.3.2 至 v0.5.1 分批處理）**
+**GitHub issue #2–#26（v0.3.2 至 v0.5.2 分批處理）**
 - 沒有 WebGL 時改用 `src/ui/screens/map2d.js` 的平面地圖，介面與 3D 地球相同（`docs/RENDER_API.md` 的 Flat map）。
 - 新手演練在 `src/ui/drill/`；決策回顧在 `src/campaign/recap.js`，只列紀錄，不宣稱單一決定造成多少病例。
 - 三個場景的材質在 `styles/matter.css`（在 shell-compact 之前載入）：指揮用深色霧面、外勤用暖燈與紙、結局只留一個重點色。青色留給地圖與主動作，橘紅留給警報與後果。
 - v0.5.0：幕間回顧與同事的話是 `recap.js` 的 `interlude()`，只看認定與證據，不看真相；沒拿到的線索由 `missWhy()` 說明原因。重要決定前顯示目標、資源、取捨（`src/ui/hud/decision.js`），檢討用 `src/meta/outlook.js` 對照當時走勢與實際通報；目標改成結果守住才給獎勵。
 - v0.5.1：存檔寫入成功才算存過（`session.saved()`）；3D 中途失效時由 `src/ui/screens/stage-memory.js` 把最後狀態重放給平面地圖；認定時記下當時的證據數 `had`，回顧據此分出決定前後；手機開場提示放在標題選單下方（`app.bootNotes`），不再用 toast。
+- v0.5.2：手機文字放大到 200% 時，選單各頁與「新任務」三步的按鈕不再超出畫面（#23）。`styles/matter.css` 末段用 `@container (max-width: 17rem)` 判斷「一行放得下幾個字」，不是看像素寬度；直向手機頂列高度改由 `--bar-h` 決定（`--bar` 是過場黑邊，勿混用）。遊戲進行中的指揮列、底部功能列在 200% 下仍擁擠，需左右滑動。
 - 配樂仍需真人實聽；英日文新字串未經母語審閱；沒有在真機試過。
 
 **尚未處理**
