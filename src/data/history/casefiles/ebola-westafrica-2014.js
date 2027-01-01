@@ -26,9 +26,9 @@ export default {
       ['sys', '衛生體系薄弱，通報與檢驗能力不足', 'Weak health systems with little reporting or laboratory capacity', '保健システムが脆弱で、報告・検査の能力が乏しい'],
       ['blame', '居民故意隱瞞', 'People deliberately concealed it', '住民が意図的に隠していた'],
     ], ['geo', 'sym', 'sys'], T(
-      '「這裡不會有」是一種診斷盲點。7-1-7 的目標就是為了對抗它：7 天內察覺、1 天內通報、7 天內完成初步應變。這次，第一步花了大約 90 天。',
+      '「這裡不會有」是一種診斷盲點。7-1-7 的目標就是為了對抗它：7 天內察覺、1 天內通報、7 天內完成初期應變。這次，第一步花了大約 90 天。',
       '"It does not happen here" is a diagnostic blind spot. The 7-1-7 target exists to fight it: detect within 7 days, notify within 1, mount an early response within 7. Here the first step took about 90.',
-      '「ここでは起きない」は診断上の盲点です。7-1-7の目標はこれに対抗するためのものです。7日以内に探知し、1日以内に通報し、7日以内に初動対応を行う。今回、最初の段階に約90日を要しました。'), 'n.spread'),
+      '「ここでは起きない」は診断上の盲点です。7-1-7の目標はこれに対抗するためのものです。7日以内に探知し、1日以内に通報し、7日以内に初動対応を完了する。今回、最初の段階に約90日を要しました。'), 'n.spread'),
     'n.spread': scene(T(
       '病毒已經不在森林裡了。這一帶的人每天跨越三國邊界去市集、看病、奔喪。首都的大型醫院開始出現發燒的轉診病人。\n\n你的應變計畫是按村莊寫的。',
       'The virus is no longer in the forest. People here cross three national borders every day for markets, for treatment, for funerals. Big hospitals in the capitals are seeing febrile patients sent up from the districts.\n\nYour response plan was written for villages.',
