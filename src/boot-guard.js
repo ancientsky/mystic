@@ -13,7 +13,7 @@
 
   /** The start files: the styles, src/main.js and all it imports before it runs. Each is fetched from the server, which also replaces the browser's own copy. */
   async function refresh() {
-    const seen = new Set(); const queue = []; const add = (u) => { if (u.startsWith(base) && !seen.has(u)) { seen.add(u); queue.push(u); } };
+    const seen = new Set(); const queue = []; const lost = []; const add = (u) => { if (u.startsWith(base) && !seen.has(u)) { seen.add(u); queue.push(u); } };
     for (const l of document.querySelectorAll('link[rel=stylesheet]')) add(l.href); add(new URL('src/main.js', base).href);
     const one = async (u) => {
       for (let i = 0; ; i++) {
@@ -21,10 +21,11 @@
           const res = await get(u, 'reload'); if (!res.ok) throw new Error(`HTTP ${res.status}`); const code = await res.text();
           if (u.endsWith('.js')) for (const m of code.matchAll(/^\s*(?:(?:import|export)\s[^'"]*?from\s*|import\s*)['"](\.{1,2}\/[^'"\n]+)['"]/gm)) add(new URL(m[1], u).href);
           return;
-        } catch (e) { if (i >= 2) { reason = `${name(u)}: ${e.message}`; throw e; } await new Promise((ok) => { setTimeout(ok, 800 * 3 ** i); }); }
+        } catch (e) { if (i >= 2) { lost.push(`${name(u)}: ${e.message}`); return; } await new Promise((ok) => { setTimeout(ok, 800 * 3 ** i); }); }
       }
     };
     while (queue.length) await Promise.all(queue.splice(0, 8).map(one));
+    if (lost.length) { reason = lost.slice(0, 6).join(', '); throw new Error(reason); } // all of them: a content filter may block more than one
   }
   async function repair(why) {
     if (busy || over || !box()) return; busy = true; reason ||= why; console.warn('[boot-guard]', why);

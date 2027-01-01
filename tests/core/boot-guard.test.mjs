@@ -43,7 +43,7 @@ test('without a connection the installed copy stays', async () => {
   const p = page({ store: new Map(), online: false }); await p.moduleFails(); assert.deepEqual([p.seen.unregistered, p.seen.reloads, p.state()], [0, 0, 'failed']);
 });
 test('a file that stays blocked is named', async () => {
-  const p = page({ store: new Map(), controller: false, blocked: 'src/sim/core.js' }); await p.moduleFails(); assert.equal(p.seen.reloads, 0); assert.equal(p.state(), 'failed'); assert.equal(p.why.hidden, false);
+  const p = page({ store: new Map(), controller: false, blocked: 'src/sim/core.js' }); await p.moduleFails(); assert.equal(p.seen.reloads, 0); assert.equal(p.state(), 'failed'); assert.equal(p.why.hidden, false); assert.equal(p.why.textContent, 'src/sim/core.js: HTTP 404');
 });
 test('the page loads the guard before the game and as a plain script, with every state in three languages', () => {
   const html = read('index.html'); assert.ok(html.indexOf('<script src="./src/boot-guard.js"></script>') > 0 && html.indexOf('boot-guard.js') < html.indexOf('src="./src/main.js"'));

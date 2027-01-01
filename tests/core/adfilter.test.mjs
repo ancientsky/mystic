@@ -11,3 +11,11 @@ test('no class name looks like an advertisement to a content filter', () => {
   for (const f of [...walk('src', /\.js$/), 'index.html']) for (const m of readFileSync(join(ROOT, f), 'utf8').matchAll(/(?:class|className|id)\s*[:=]\s*(['"`])([^'"`]*)\1/g)) for (const c of m[2].split(/\s+/)) if (AD_LIKE.test(c)) bad.push(`${f}: ${c}`);
   assert.deepEqual([...new Set(bad)], []);
 });
+
+// uBlock Origin 的 badware 清單會擋 github.io 上詐騙頁常用的檔名。src/core/fullscreen.js 曾被擋，整個遊戲因此打不開（v0.5.6 改名）。
+// 規則來源：uBlockOrigin/uAssets filters/badware.txt，例如 ||github.io/*/fullscreen.js。
+const BLOCKED_FILE = /(^|\/)(fullscreen|fulls|flscn|esc|text_tel|before|invoke|beep|ai2|al1|(ads?|adv|advert|advertisement|banner|popup|popunder|analytics|tracker|tracking|beacon)([-_.][\w-]*)?)\.(js|mp3|wav|css)$/i;
+test('no file name is on the block list of a content filter', () => {
+  assert.match('src/core/fullscreen.js', BLOCKED_FILE);
+  assert.deepEqual(['src', 'styles', 'vendor', 'assets', 'update'].flatMap((d) => walk(d, /./)).filter((f) => BLOCKED_FILE.test(f)), []);
+});

@@ -1,4 +1,5 @@
 // Full screen: entered on the player's first press (browsers refuse it without one), and never forced back on after the player leaves it.
+// Never call this file fullscreen.js: uBlock Origin blocks that name on github.io (a rule against scam pages), and then the whole game does not start.
 
 /**
  * createFullscreen({ doc, win }) → { supported, installed(), active(), offered(), enter() → Promise<boolean>, exit(), toggle(), auto(wanted) → Promise<boolean|null>, onChange(fn) → off, needsHomeScreen() }

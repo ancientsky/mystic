@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFullscreen } from '../../src/core/fullscreen.js';
+import { createFullscreen } from '../../src/core/wide-view.js';
 
 function browser({ api = true, enabled = true, refuse = false, display = 'browser', active = true, ua = '' } = {}) {
   const doc = new EventTarget(); let calls = 0;

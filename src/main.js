@@ -4,7 +4,7 @@ import { defaultBackend, safeParse } from './core/safejson.js';
 import { settings, resolveQuality, migrateHudPrefs } from './core/settings.js';
 import { storage } from './core/storage.js';
 import { profile } from './core/profile.js';
-import { createFullscreen } from './core/fullscreen.js';
+import { createFullscreen } from './core/wide-view.js';
 import { createPwa, isSlowConnection } from './core/pwa.js';
 import { createShortcuts } from './core/shortcuts.js';
 import { setLang, getLang, getLangInfo, detectLang, t, hasKey, onLangChange } from './i18n/index.js';
@@ -29,7 +29,7 @@ import { SoundtrackScreen } from './ui/screens/soundtrack.js';
 import { createNowPlaying } from './ui/soundtrack/nowplaying.js';
 import { PauseMenu, HelpOverlay, MissingModuleScreen, openPanel, showFatal } from './ui/screens/pause.js';
 
-export const VERSION = '0.5.5';
+export const VERSION = '0.5.6';
 const FREE_SCENARIOS = 3;
 const $ = (id) => document.getElementById(id);
 const root = $('ui-root');
