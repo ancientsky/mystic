@@ -14,7 +14,7 @@ export default {
   teaser: T('六個人發燒，所有人都指著剛從國外回來的十二床。病歷寫得很清楚，動機也很合理，只有日期不肯配合。',
     'Six people have a fever, and everyone points at bed 12, just back from abroad. The chart is clear and the story is plausible. Only the dates refuse to cooperate.',
     '六人が発熱し、誰もが帰国したばかりの12床を指さします。カルテは明快で、筋も通っています。ただ、日付だけが合いません。'),
-  pov: T('北區管制中心疫調人員', 'Field investigator, Northern Regional Control Centre', '北区管制センターの疫学調査員'),
+  pov: T('北區管制中心疫調人員', 'Field investigator, Northern Regional Centre', '北区管制センターの疫学調査員'),
   difficulty: 3, minutes: 14, tags: ['hospital', 'line-list', 'incubation', 'outsourced-labour'],
   clock: { unit: 'hour', budget: 48, label: T('下一次病房輪替前', 'Hours before the next ward rotation', '次の病棟ローテーションまで') },
   vars: { trust: 50, leads: 0, blamed: 0 },

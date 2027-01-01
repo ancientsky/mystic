@@ -1,4 +1,4 @@
-// Frontline vignettes, first person: Regional Control Centre field staff. Part A: calls, interviews, tracing.
+// Frontline vignettes, first person: Regional Centre field staff. Part A: calls, interviews, tracing.
 import { E, C } from '../dsl.js';
 
 export const FRONTLINE_A = [

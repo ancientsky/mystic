@@ -4,7 +4,7 @@
 // Rules: the caller must allow records for the moment (setState({ records: true })), so a cutscene, an ending or a
 // scripted cue always gets the live score. Crisis is always live. A decision stops the record like it stops the
 // orchestra. A file that will not load, or a browser that will not start it, simply means that the live score goes on.
-import { TRACKS, albumOf, markHeard, pickTrack, trackById } from './soundtrack.js';
+import { TRACKS, albumOf, markHeard, pickTrack, trackById, trimOf } from './soundtrack.js';
 import { glide, soon } from './util.js';
 
 const GAPS = { mix: [70, 130], more: [6, 14] };   // seconds of live score between two records
@@ -56,7 +56,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
   }
   function needle() {
     go('on'); started = true; heard = markHeard(heard, track.id); try { memory?.save(heard); } catch { /* private window */ }
-    if (!stopped()) { ramp(1, 0.05); spin(); }
+    if (!stopped()) { ramp(trimOf(track), 0.05); spin(); }
     tell();
   }
   function idle(giveBack = true) {
@@ -83,7 +83,7 @@ export function createRecords({ makeElement, onTake = () => {}, allowed = () => 
   /** Pause or resume the turntable after a change of `active`, `audible`, `paused` or `held`. */
   function follow() {
     if (phase !== 'on') return;
-    if (stopped()) { ramp(0, 0.3); stopAt = clock + 0.35; } else { stopAt = 0; if (el.paused) spin(); ramp(1, 0.6); }
+    if (stopped()) { ramp(0, 0.3); stopAt = clock + 0.35; } else { stopAt = 0; if (el.paused) spin(); ramp(trimOf(track), 0.6); }
   }
   const welcome = () => want.records && Object.hasOwn(GAPS, mode) && audible && active && !held && !needsGesture && allowed();
 

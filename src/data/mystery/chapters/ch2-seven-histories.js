@@ -42,8 +42,8 @@ export default {
   nodes: {
     'n.brief': scene(
       T('區管中心三樓，白板上貼著七張便利貼。恩沃蘇從日內瓦飛了十六個小時，外套還沒脫。\n\n「十天後，我要對七個國家說一句話：這東西主要是人傳給人，還是人從別的地方得到的。妳是唯一跟七個人都講過話的人。妳需要什麼？」\n\n你需要的是三十天。你有十天。',
-        'Third floor of the regional center; seven sticky notes on a whiteboard. Nwosu has flown sixteen hours from Geneva and still has her coat on.\n\n"In ten days I must tell seven governments one thing: whether people mainly get this from each other or from something else. You are the only person who has spoken to all seven. What do you need?"\n\nWhat you need is thirty days. You have ten.',
-        '地域センターの3階。ホワイトボードに付箋が7枚。ンウォスはジュネーブから16時間飛んできて、まだ上着も脱いでいない。\n\n「10日後、私は7か国に一つのことを伝えねばなりません。これは主にヒトからヒトへうつるのか、それとも別の何かから得ているのか。7人全員と話したのは、あなただけです。何が必要ですか」\n\n必要なのは30日。あるのは10日だ。'),
+        'Third floor of the regional centre; seven sticky notes on a whiteboard. Nwosu has flown sixteen hours from Geneva and still has her coat on.\n\n"In ten days I must tell seven governments one thing: whether people mainly get this from each other or from something else. You are the only person who has spoken to all seven. What do you need?"\n\nWhat you need is thirty days. You have ten.',
+        '区管制センターの3階。ホワイトボードに付箋が7枚。ンウォスはジュネーブから16時間飛んできて、まだ上着も脱いでいない。\n\n「10日後、私は7か国に一つのことを伝えねばなりません。これは主にヒトからヒトへうつるのか、それとも別の何かから得ているのか。7人全員と話したのは、あなただけです。何が必要ですか」\n\n必要なのは30日。あるのは10日だ。'),
       'n.d-sar', { mood: 'calm', speaker: T('恩沃蘇', 'Nwosu', 'ンウォス'), show: ['x.links'] }),
     'n.d-sar': deduce(
       T('要判斷「會不會人傳人」，你最想先拿到哪一個數字？', 'To judge whether it passes from person to person, which number do you most want first?', '「ヒトからヒトへうつるか」を判断するために、まず欲しい数字はどれか。'),

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MOOD_NAMES } from '../../src/audio/cues.js';
 import { createRecords } from '../../src/audio/records.js';
+import { trackById, trimOf } from '../../src/audio/soundtrack.js';
 import { ALBUMS, TRACKS, albumOf, markHeard, pickTrack } from '../../src/audio/soundtrack.js';
 import { createSettings } from '../../src/core/settings.js';
 import { recordsFit } from '../../src/game/bindings/audio.js';
@@ -60,7 +61,7 @@ test('a mood hears all of its pieces before one returns, and never one that has 
 test('records and the live score take turns; what was heard is remembered', async () => {
   let saved = null; const { r, run, log, el, level } = rig({ memory: { load: () => ['three-am', 7, 'nonsense'], save: (v) => { saved = v; } } });
   r.setState({ mood: 'menu', records: true }); await run(40); assert.equal(r.info().phase, 'idle'); assert.deepEqual(log, []);
-  await run(12); const first = r.info().id; assert.equal(r.info().phase, 'on'); assert.notEqual(first, 'three-am'); assert.deepEqual(log, [true]); assert.equal(level(), 1); assert.deepEqual(saved, ['three-am', first]); assert.match(el.src, /^assets\/soundtrack\/\d\d-[\w-]+\.mp3$/);
+  await run(12); const first = r.info().id; assert.equal(r.info().phase, 'on'); assert.notEqual(first, 'three-am'); assert.deepEqual(log, [true]); assert.equal(level(), trimOf(trackById(first))); assert.deepEqual(saved, ['three-am', first]); assert.match(el.src, /^assets\/soundtrack\/\d\d-[\w-]+\.mp3$/);
   el.on.ended(); assert.deepEqual(log, [true, false]); await run(60); assert.equal(r.info().phase, 'idle');
   await run(50); assert.equal(r.info().phase, 'on'); assert.notEqual(r.info().id, first);
 });
@@ -135,7 +136,7 @@ test('a hidden page is silent in every phase, and only one piece goes on afterwa
   for (const phase of ['breath', 'on', 'out']) {
     const x = await at(phase); assert.equal(x.r.info().phase, phase); x.r.setActive(false); assert.equal(x.el.paused, true, `${phase}: paused at once`);
     let started = 0; const play = x.el.play; x.el.play = function () { started++; return play.call(this); }; await x.run(5); assert.equal(started, 0, `${phase}: nothing starts behind the page`); assert.equal(x.el.paused, true);
-    x.r.setActive(true); await x.run(3); assert.equal(x.r.info().phase, 'on'); assert.equal(x.r.info().id, phase === 'out' ? 'all-clear' : 'tin-roof'); assert.equal(x.el.paused, false); assert.equal(x.level(), 1);
+    x.r.setActive(true); await x.run(3); assert.equal(x.r.info().phase, 'on'); assert.equal(x.r.info().id, phase === 'out' ? 'all-clear' : 'tin-roof'); assert.equal(x.el.paused, false); assert.equal(x.level(), trimOf(trackById(x.r.info().id)));
   }
   const s = await at('on'); s.r.stop(); assert.equal(s.r.info().phase, 'out'); s.r.setActive(false); assert.equal(s.el.paused, true); s.r.setActive(true); await s.run(1); assert.equal(s.r.info().phase, 'idle'); assert.equal(s.taken(), false); assert.equal(s.el.paused, true);
   const late = await at('on'); late.r.setActive(false); late.el.paused = false; late.el.on.playing(); assert.equal(late.el.paused, true, 'a start that arrives late is stopped');

@@ -128,7 +128,7 @@ export default {
     'n.e-looked': ending('e.ph2-looked', 'triumphant',
       T('找過了', 'We Looked', '探した'),
       T('報告的最後一節叫「本分析看不到什麼」。三行：沒有被通報的病人；被通報成別種病的病人；被從系統裡拿掉的紀錄。\n\n部長讀到那一節，皺了眉：「所以你到底是說有還是沒有？」\n\n「我說的是：在看得到的地方，我找過了，沒有。看不到的地方，需要有人用腳去看。」\n\n那天晚上，中區管制中心收到一份十二個地址的清單。',
-        'The last section of the report is headed "What this analysis cannot see". Three lines: patients who were never notified; patients notified as something else; records taken out of the system.\n\nThe minister reaches that section and frowns. "So are you telling me there is or there is not?"\n\n"I am telling you that where one can see, I have looked, and there is not. Where one cannot see, somebody must go and look on foot."\n\nThat evening the Central Regional Center receives a list of twelve addresses.',
+        'The last section of the report is headed "What this analysis cannot see". Three lines: patients who were never notified; patients notified as something else; records taken out of the system.\n\nThe minister reaches that section and frowns. "So are you telling me there is or there is not?"\n\n"I am telling you that where one can see, I have looked, and there is not. Where one cannot see, somebody must go and look on foot."\n\nThat evening the Central Regional Centre receives a list of twelve addresses.',
         '報告書の最後の節は「本分析では見えないもの」と題されている。3行。届け出られなかった患者。別の病気として届け出られた患者。システムから取り除かれた記録。\n\n部長はその節まで読み、眉をひそめた。「それで結局、あるのですか、ないのですか」\n\n「見える範囲では、探しましたが、ありません。見えない範囲は、誰かが足で見に行く必要があります」\n\nその夜、中区管制センターに、12の住所の一覧が届いた。'),
       [['ev.s.01', 1], ['ev.z.03', 1], ['cyb.cred', 3], ['cyb.fog', -6], ['cyb.proof', 1], ['flag.limits_stated', 1]]),
     'n.e-residual': ending('e.ph2-residual', 'triumphant',

@@ -127,6 +127,7 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - v0.5.4（#33）：「未明」與「幻影」的劇情決策加上 `onTime: true`，不再被喘息時間（`director` 的 `defer` → `sim.pace.hold`）壓在佇列裡；太密時由 `slot()` 在門口停住時鐘。舊存檔裡壓了超過一天的決策讀檔時移出佇列，仍在日期區間內的由 `runner.withdraw` 重新安排。由 `tests/pacing/on-time.test.mjs` 把關。新寫的、有日期的劇情事件都要標 `onTime`。
 - v0.5.5：載入卡在開機圖示時會自動修復，修不好就列出載不到的檔案（`src/boot-guard.js`，見 `docs/OFFLINE.md` 的 When the game does not start）。
 - v0.5.6：上述卡住的原因是檔名。uBlock Origin 的 badware 清單有 `||github.io/*/fullscreen.js`，開著它的瀏覽器抓不到 `src/core/fullscreen.js`，整個遊戲就不啟動；已改名 `wide-view.js`。新檔案取名請避開廣告、追蹤與詐騙頁常見的名字，由 `tests/core/adfilter.test.mjs` 把關。
+- v0.5.7（#18、#34–#36）：歷史重演兩章之間若要等超過 75 秒（×1），日子會自動過得快一些，戰況卡也多了「直接到下一章」（docs/PACING.md）；32 首錄音播放時逐首補償音量（檔案不變）；英文統一英式拼法、日文統一「区管制センター」（docs/GLOSSARY.md）。音量只有量測，沒有人試聽。
 - 配樂仍需真人實聽；英日文新字串未經母語審閱；沒有在真機試過。
 
 **尚未處理**

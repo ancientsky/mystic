@@ -13,7 +13,7 @@ export default {
     '一位下船的旅客已經在台灣待了六天，沒有任何症狀。通知今天下午才到。接下來要做的事，大部分是等待。',
     'A traveller who left the ship has already been in Taiwan for six days, with no symptoms at all. The notification arrives only this afternoon. Most of what follows is waiting.',
     '船を降りた旅行者が、すでに六日間、台湾に滞在しています。症状はありません。通知が届いたのは今日の午後。これから先の仕事は、ほとんどが待つことです。'),
-  pov: T('疾管署區管制中心防疫醫師（虛構的綜合角色）', 'A medical officer at a Taiwan CDC regional centre (an invented composite)', '台湾CDCの地方防疫センター（区管制センター）の防疫医師（架空の合成人物）'),
+  pov: T('疾管署區管制中心防疫醫師（虛構的綜合角色）', 'A medical officer at a Taiwan CDC regional centre (an invented composite)', '台湾CDCの区管制センターの防疫医師（架空の合成人物）'),
   difficulty: 3, minutes: 14, tags: ['taiwan', 'hantavirus', 'andes-virus', 'quarantine', 'ihr', 'risk-communication', 'privacy'],
   vars: { trust: 50, held: 1 },
   start: 'n.notice',
@@ -100,13 +100,13 @@ export default {
     go('n.rat', T('第 26 天', 'Day 26', '26日目')), { mood: 'hope' }),
     'n.rat': scene(T(
       '5 月 19 日的事還沒完。那天公布了一例本土的漢他病毒症候群：北部一位四十多歲的男性，工作時被老鼠咬傷。\n\n於是電話又響了：「是不是從船上傳來的？」\n\n你翻了翻紀錄。那位先生沒有近期旅遊史，發燒是 5 月 2 日，旅客入境是 5 月 7 日。',
-      `There is still the matter of 19 May. That day a domestic case of hantavirus syndrome was announced: a man in his forties in the north, bitten by a rat at work.\n\nSo the telephones start again. "Did it come from the ship?"\n\nYou turn to the record. The man had not travelled recently. His fever began on 2 May. The traveller arrived on 7 May.`,
+      `There is still the matter of 19 May. That day a local case of hantavirus syndrome was announced: a man in his forties in the north, bitten by a rat at work.\n\nSo the telephones start again. "Did it come from the ship?"\n\nYou turn to the record. The man had not travelled recently. His fever began on 2 May. The traveller arrived on 7 May.`,
       '5月19日の件が、まだ片づいていません。その日、国内のハンタウイルス症候群が一例公表されました。北部に住む四十代の男性で、仕事中にネズミに咬まれています。\n\nそこで電話がまた鳴り出しました。「船から来たのですか」\n\n記録をめくります。男性に最近の旅行歴はなく、発熱は5月2日。旅行者の入国は5月7日です。'),
     go('d.two', T('把兩張紙並排', 'Lay the two sheets side by side', '二枚の紙を並べる')), { mood: 'tension', show: ['x.two'] }),
     'd.two': deduce('single', T('怎麼向民眾說明這兩件事？', 'How do you explain the two events to the public?', 'この二つの出来事を、どう説明しますか。'), [
       ['same', '都叫漢他，先當成同一波處理', 'Both are called hanta, so treat them as one wave', 'どちらもハンタなので、同じ流行として扱う'],
-      ['differ', '名字一樣，路徑不同：本土病例來自老鼠，要處理的是環境；安地斯病毒才會有限度人傳人', 'Same name, different route. The domestic case came from a rat, so the work is in the surroundings; it is Andes virus that can, to a limited degree, pass between people', '名前は同じでも経路が違う。国内例はネズミからで、対策の相手は環境。限定的に人から人へうつるのはアンデスウイルスのほうだ'],
-      ['hide', '先不提本土病例，免得混淆', 'Do not mention the domestic case, to avoid confusion', '混乱を避けるため、国内例には触れない'],
+      ['differ', '名字一樣，路徑不同：本土病例來自老鼠，要處理的是環境；安地斯病毒才會有限度人傳人', 'Same name, different route. The local case came from a rat, so the work is in the surroundings; it is Andes virus that can, to a limited degree, pass between people', '名前は同じでも経路が違う。国内例はネズミからで、対策の相手は環境。限定的に人から人へうつるのはアンデスウイルスのほうだ'],
+      ['hide', '先不提本土病例，免得混淆', 'Do not mention the local case, to avoid confusion', '混乱を避けるため、国内例には触れない'],
     ], 'differ', T(
       '台灣自 2017 年起累計 46 例漢他病毒症候群。這類感染來自鼠類的咬傷，或被牠們排泄物污染的灰塵與物品。這一年真正住在民眾家附近的漢他風險，不在病房裡，在防火巷裡。',
       'Taiwan has counted 46 cases of hantavirus syndrome since 2017. People catch it from rodent bites, or from dust and objects soiled by droppings. The hantavirus risk that really lived near people\'s homes that year was not in the hospital room. It was in the back alley.',
@@ -185,7 +185,7 @@ export default {
       'Until: 6 June, 42 days from the last exposure.\n\nWhere: a single hospital room.\n\nDaily: temperature; respiratory and hand hygiene.\n\nWeekly: one round of tests.\n\nOutside the room: N95 mask, open areas of the hospital grounds only. No public transport, no crowded places.\n\nPenalty: a fine of NT$60,000 to NT$300,000 under the Communicable Disease Control Act.',
       '期限：6月6日まで。最後の曝露から42日間。\n\n場所：病院の個室。\n\n毎日：検温、呼吸器衛生と手指衛生。\n\n毎週：検査を一回。\n\n外出：N95マスクを着け、院内の開けた場所に限る。公共交通機関と人混みは不可。\n\n罰則：違反した場合は伝染病防治法により6万〜30万台湾ドルの罰金。')),
     'x.two': table(T('兩種漢他', 'Two kinds of hanta', '二つのハンタ'),
-      [T('項目', 'Item', '項目'), T('本土病例', 'Domestic case', '国内例'), T('船上的病毒', 'Virus on the ship', '船のウイルス')], [
+      [T('項目', 'Item', '項目'), T('本土病例', 'Local case', '国内例'), T('船上的病毒', 'Virus on the ship', '船のウイルス')], [
         [T('傳染來源', 'Source', '感染の経路'), T('鼠類咬傷或排泄物', 'Rodent bites or droppings', 'ネズミの咬傷や排泄物'), T('鼠類，以及密切接觸的病人', 'Rodents, and patients in close contact', 'ネズミ、および密接に接した患者')],
         [T('人傳人', 'Between people', '人から人へ'), T('沒有已知紀錄', 'Not known', '知られていない'), T('有限度', 'Limited', '限定的')],
         [T('要處理的', 'What to act on', '対策の相手'), T('環境、捕鼠、廚餘', 'Surroundings, trapping, food waste', '環境、捕獲、生ごみ'), T('接觸者與 42 天', 'Contacts, for 42 days', '接触者、42日間')],
@@ -201,7 +201,7 @@ export default {
   debrief: {
     history: T(
       '2026 年 5 月 13 日，疾管署經由《國際衛生條例》窗口接獲通知，一位曾搭乘該郵輪的旅客已於 5 月 7 日入境台灣，沒有症狀。這位旅客 4 月 24 日在聖赫勒拿島下船，最後暴露日為 4 月 25 日。疾管署當天安排就醫採檢，5 月 14 日結果全部陰性；5 月 15 日上午召開專家會議，下午舉行記者會，說明旅客將在醫院單人病室接受「加強型自主健康管理」至 6 月 6 日。由於沒有症狀且檢驗陰性，疾管署表示對社區沒有傳染風險，不公布足跡，也不揭露性別與年齡。\n\n旅客先後於 5 月 14 日、20 日、27 日與 6 月 3 日採檢，均為陰性，於 6 月 7 日解除管理，並由我方通知世界衛生組織與對方國家窗口。同一時期，疾管署於 5 月 19 日公布一例本土漢他病毒症候群，個案曾在工作時遭老鼠咬傷，與郵輪事件無關。',
-      'On 13 May 2026 Taiwan CDC was told through the International Health Regulations channel that a traveller who had been on the cruise ship had entered Taiwan on 7 May, without symptoms. The traveller had left the ship at Saint Helena on 24 April and was last exposed on 25 April. Taiwan CDC arranged hospital tests the same day; on 14 May all were negative. An expert meeting on the morning of 15 May was followed by a press conference in the afternoon, which announced "enhanced self-health management" in a single hospital room until 6 June. As there were no symptoms and the tests were negative, Taiwan CDC said there was no risk to the community and published neither the traveller\'s movements nor their sex or age.\n\nTests on 14, 20 and 27 May and 3 June were all negative. The measures ended on 7 June, and Taiwan informed WHO and the traveller\'s country. In the same weeks, on 19 May, Taiwan CDC announced a domestic case of hantavirus syndrome in a man bitten by a rat at work, unconnected with the ship.',
+      'On 13 May 2026 Taiwan CDC was told through the International Health Regulations channel that a traveller who had been on the cruise ship had entered Taiwan on 7 May, without symptoms. The traveller had left the ship at Saint Helena on 24 April and was last exposed on 25 April. Taiwan CDC arranged hospital tests the same day; on 14 May all were negative. An expert meeting on the morning of 15 May was followed by a press conference in the afternoon, which announced "enhanced self-health management" in a single hospital room until 6 June. As there were no symptoms and the tests were negative, Taiwan CDC said there was no risk to the community and published neither the traveller\'s movements nor their sex or age.\n\nTests on 14, 20 and 27 May and 3 June were all negative. The measures ended on 7 June, and Taiwan informed WHO and the traveller\'s country. In the same weeks, on 19 May, Taiwan CDC announced a local case of hantavirus syndrome in a man bitten by a rat at work, unconnected with the ship.',
       '2026年5月13日、台湾CDCは国際保健規則の窓口を通じ、当該クルーズ船に乗っていた旅行者が5月7日に入国し、症状はないとの通知を受けました。この旅行者は4月24日にセントヘレナ島で下船し、最後の曝露は4月25日です。台湾CDCはその日のうちに病院での検査を手配し、5月14日に結果はすべて陰性と判明しました。15日午前に専門家会議、午後に記者会見を開き、6月6日まで病院の個室で「強化型の自主健康管理」を行うと説明します。無症状で検査も陰性のため、地域への感染リスクはないとして足取りは公表せず、性別と年齢も明かしませんでした。\n\n5月14日、20日、27日、6月3日の検査はすべて陰性で、6月7日に管理が解除され、台湾側からWHOと相手国の窓口に連絡しました。同じ時期の5月19日、台湾CDCは仕事中にネズミに咬まれた人の国内のハンタウイルス症候群を一例公表しています。クルーズ船の事例とは無関係です。'),
     lessons: [
       T('觀察期從最後暴露日起算，不是入境日，也不是收到公文那天。', 'Count from the last exposure, not from arrival and not from the day the letter came.', '観察期間は最後の曝露から数えます。入国日でも、文書が届いた日でもありません。'),
@@ -219,7 +219,7 @@ export default {
     ],
     dramatized: T(
       '玩家角色、所有對話、電話內容、專家會議的爭論、過期餅乾、三份表格、群組謠言、防火巷的里長與住戶、足跡被公開後的發展，以及所有結局，都是創作。真實事件中，疾管署沒有公布足跡，也沒有提早解除或延長觀察。那位旅客是真實的一般民眾，遊戲不描寫其言行，並略去國籍；醫院名稱從未公開。本土病例的防火巷場景為衛教用途的虛構，不是該個案的實際環境。',
-      'The player, all dialogue, the telephone call, the argument at the expert meeting, the expired snacks, the three copies of the form, the chat-group rumour, the neighbourhood chief and residents of the alley, what follows when the route is published, and every ending are invented. In reality Taiwan CDC did not publish the route and neither shortened nor extended the observation. The traveller is a real private person; the game does not portray anything they said or did and leaves out their nationality. The hospital was never named. The alley is a health-education scene, not the actual surroundings of the domestic case.',
+      'The player, all dialogue, the telephone call, the argument at the expert meeting, the expired snacks, the three copies of the form, the chat-group rumour, the neighbourhood chief and residents of the alley, what follows when the route is published, and every ending are invented. In reality Taiwan CDC did not publish the route and neither shortened nor extended the observation. The traveller is a real private person; the game does not portray anything they said or did and leaves out their nationality. The hospital was never named. The alley is a health-education scene, not the actual surroundings of the local case.',
       'プレイヤー、すべての会話、電話の内容、専門家会議での議論、期限切れのスナック、三部の書類、グループチャットの噂、路地の里長と住民、足取りを公表した場合の展開、すべての結末は創作です。実際には台湾CDCは足取りを公表せず、観察期間の短縮も延長もしていません。旅行者は実在の一般の方なので、本作はその言動を描かず、国籍も省いています。病院名は公表されていません。路地の場面は衛生教育のための創作で、国内例の実際の環境ではありません。'),
   },
 };

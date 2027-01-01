@@ -98,7 +98,7 @@ export default {
     'n.field': scene(T(
       '區管中心的同仁從山上回來，褲管都是泥。他說：那位被鼬獾咬到的阿伯，一開始不願意去打疫苗，說「牠只是咬一下」。我們陪他到衛生所，路上講了四十分鐘。\n\n他問：這算疫調嗎？\n\n你說：這就是疫調。',
       'A colleague from the regional centre comes back from the hills with mud to the knee. The old man bitten by the ferret-badger would not go for the vaccine at first, he says; it was only a nip. We walked him to the health station and talked for forty minutes on the way.\n\nHe asks: does that count as field investigation?\n\nYou say: that is exactly what it is.',
-      '区管センターの同僚が、泥だらけの裾で山から戻ります。イタチアナグマに咬まれたご老人は、最初は接種を渋っていました。「ちょっと咬まれただけだ」と。保健所まで付き添い、道中四十分話しました、と彼は言います。\n\n彼が尋ねます。これも疫学調査に入るのでしょうか。\n\nあなたは答えます。それこそが疫学調査です。'),
+      '区管制センターの同僚が、泥だらけの裾で山から戻ります。イタチアナグマに咬まれたご老人は、最初は接種を渋っていました。「ちょっと咬まれただけだ」と。保健所まで付き添い、道中四十分話しました、と彼は言います。\n\n彼が尋ねます。これも疫学調査に入るのでしょうか。\n\nあなたは答えます。それこそが疫学調査です。'),
     go('n.steady', T('把這類現場紀錄納入制度', 'Make records like this part of the system', 'こういう現場の記録を制度に組み込む'), { add: { calm: 1 } }), { mood: 'calm' }),
     'n.steady': scene(T(
       '一年後，鼬獾陽性個體累計數百隻，分布在中南部與東部山區；犬隻檢驗中只有極少數陽性；另有少數跨物種溢出（例如遭鼬獾咬傷的其他動物）。\n\n熱度退去，記者不再打電話。而病毒仍在山裡。',

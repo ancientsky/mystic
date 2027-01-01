@@ -1,7 +1,14 @@
 // The soundtrack: two albums of sixteen recorded pieces that take turns with the live score. Titles and liner notes: src/ui/soundtrack/strings.js.
 // moods: where a piece may be heard, and how readily (weight). How they were made: dev/soundtrack-build/README.md
 
-const at = (n, slug, seconds, style, moods) => ({ id: slug, n, file: `assets/soundtrack/${String(n).padStart(2, '0')}-${slug}.mp3`, seconds, style, moods });
+/** Measured on the files, in track order: [integrated loudness in LUFS, true peak in dBFS] (ffmpeg ebur128). New files: measure again. */
+const LOUD = [
+  [-18.5, -1], [-18.5, -1.2], [-16.5, -0.9], [-15.5, -1.6], [-15, -0.8], [-17, -2.5], [-15, -0.7], [-15.5, -0.9],
+  [-17, -1.7], [-16, -1], [-15.5, -1.3], [-20, -4.9], [-15, -0.8], [-19, -6.9], [-15, -1.8], [-16.5, -1.7],
+  [-16, -3.6], [-14.5, -0.9], [-14.5, -0.9], [-14, -0.7], [-13.8, -0.4], [-17.5, -2.7], [-15.8, -1.7], [-17, -3.6],
+  [-15.5, -0.8], [-15.8, -2.1], [-14, -0.9], [-15, -0.8], [-15.5, -0.9], [-13.8, -0.5], [-15.5, -0.9], [-13.8, -0.8],
+];
+const at = (n, slug, seconds, style, moods) => ({ id: slug, n, file: `assets/soundtrack/${String(n).padStart(2, '0')}-${slug}.mp3`, seconds, style, moods, loud: LOUD[n - 1][0], peak: LOUD[n - 1][1] });
 
 export const TRACKS = [
   at(1, 'three-am', 166, 'piano', { menu: 3, calm: 2, elegy: 1, briefing: 1 }),
@@ -37,6 +44,13 @@ export const TRACKS = [
   at(31, 'never-say-quiet', 129, 'comedy', { calm: 1, taiwan: 2, briefing: 1, menu: 1 }),
   at(32, 'lights-on', 252, 'anthem', { hope: 3, menu: 3 }),
 ];
+/**
+ * The level a piece is played at, so that none is louder than its neighbour (issue #18): every piece is brought to LEVEL,
+ * a quiet one only as far as its peaks stay at full scale. The files, and the downloads, are left as they were mixed.
+ */
+export const LEVEL = -17;
+export const trimDb = (t) => Math.min(LEVEL - t.loud, Math.max(0, -t.peak));
+export const trimOf = (t) => (t ? 10 ** (trimDb(t) / 20) : 1);
 /** The albums, newest first. `from`..`to` are track numbers. The ZIPs are put together by .github/workflows/pages.yml, not in the repository. */
 export const ALBUMS = [
   { id: 'field', from: 17, to: 32, cover: 'assets/soundtrack/cover-2.jpg', zip: 'assets/soundtrack/field-frequencies.zip' },

@@ -11,10 +11,13 @@
 | 7-1-7 | 7 天內偵測、1 天內通報、7 天內**完成**初期應變 | 初期應變 | early response | 初動対応 |
 | 孳生源 | 病媒蚊孳生的積水容器或環境 | 孳生源 | breeding site | 蚊の発生源 |
 | 孑孓 | 蚊的幼蟲 | 孑孓 | larvae | ボウフラ |
-| 區管中心 | 疾管署分區管制中心 | 區管中心 | regional centre | 地方防疫センター（区管制センター） |
+| 區管中心 | 疾管署分區管制中心 | 區管中心 | regional centre | 区管制センター |
 | 罰鍰 | 行政罰，不是刑事罰金 | 罰鍰 | administrative fine | 過料 |
 
 - 遊戲的 7-1-7 是簡化版：只看調查隊、實驗室確認、對外說明、協調四項，完成三項就算，並從偵測日起算。國際指引列七項行動，排除不適用者後要全部完成
   （[7-1-7 Alliance milestone guide](https://717alliance.org/wp-content/uploads/2024/05/717-milestones-reference-guide.pdf)）。評分模型在 `src/sim/endings.js`。
+- 英文採英式拼法：centre、colour、organisation。機關或文獻的正式名稱照原文（如 Centers for Disease Control and Prevention）。
+- 「本土」是 local，不是 domestic；「境內首例」才用 domestic 或 first case in the country。區管中心不寫 regional control centre，日文不寫 地域センター。
+  `tests/spelling.test.mjs` 會檢查這幾條。
 - 說「可能終結疫情」就三語都保留「可能」，不要翻成保證。
 - 英文的單複數寫成 `{n} {n|day|days}`、`{n|is|are}`（`src/core/plural.js`）；中文與日文不需要。

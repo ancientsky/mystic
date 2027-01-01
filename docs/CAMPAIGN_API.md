@@ -280,7 +280,7 @@ At a `checkpoint` the driver calls the campaign's `recap(command)` (see `interlu
 * `hud.hiddenPanels: ['intel']` removes built-in utility panels; `hud.saved: false` hides the lives-saved readout;
   `hud.context: false` the country/context panel; `hud.resources: false` the engine's resource readouts.
 * `hud.panels[].pause` — the clock waits while a campaign panel is open; `pause: false` opts out.
-* `ctx.clock.setSecondsPerDay(s)` / `secondsPerDay()` — pace of a day at ×1 (0.5–120 s). Above 6 s the played part of a
+* `ctx.clock.setSecondsPerDay(s)` / `secondsPerDay()` — pace of a day at ×1 (0.25–120 s; never more than 4 days a second at any speed). Above 6 s the played part of a
   day survives a pause, so an hour-paced story does not lose hours to every dialog.
 * `ctx.clock.setHourOffset(h)` — what hour of day 0 the story starts at (stored in the save).
 * `ctx.hud.toast(o)` is dropped while a cutscene, chapter or decision holds the screen (`force: true` overrides);

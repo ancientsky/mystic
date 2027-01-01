@@ -36,7 +36,7 @@ const S = {
   'campaign.phantom.meta': ['7 章 · 8 種隱藏真相 · 50–80 分鐘', '7 chapters · 8 hidden truths · 50–80 min', '全7章・隠された真相8種・50〜80分'],
   'campaign.taiwan.title': ['台灣指揮中心', 'Taiwan Command', '台湾指揮センター'],
   'campaign.taiwan.tagline': ['國家應變', 'NATIONAL RESPONSE', '国家対応'],
-  'campaign.taiwan.desc': ['從中央流行疫情指揮中心到六個區管中心與第一線疫調人員：一座島的應變。', 'From the Central Epidemic Command Center to the six regional centres and the investigators at the front door: one island\'s response.', '中央流行疫情指揮センターから六つの区管制センター、そして最前線の疫学調査員まで。一つの島の対応。'],
+  'campaign.taiwan.desc': ['從中央流行疫情指揮中心到六個區管中心與第一線疫調人員：一座島的應變。', 'From the Central Epidemic Command Centre to the six regional centres and the investigators at the front door: one island\'s response.', '中央流行疫情指揮センターから六つの区管制センター、そして最前線の疫学調査員まで。一つの島の対応。'],
   'campaign.taiwan.meta': ['製作中', 'In production', '制作中'],
   'campaign.history.title': ['歷史疫情', 'History', '歴史の疫病'],
   'campaign.history.tagline': ['真實案例', 'TRUE CASES', '実際の事例'],

@@ -1,6 +1,8 @@
 // Fixed-step day clock, decoupled from render frames. Pure: no DOM, no timers — the owner feeds it frame deltas.
 export const SPEEDS = Object.freeze([1, 2, 4]);
 export const SECONDS_PER_DAY = 1.5;
+/** However short the day and high the speed: never more days than this in a second of real time. */
+export const MAX_DAYS_PER_SECOND = 4;
 
 /**
  * createClock({ secondsPerDay?, maxStepsPerUpdate?, maxFrame?, onDay })
@@ -17,7 +19,7 @@ export function createClock({ secondsPerDay = SECONDS_PER_DAY, maxStepsPerUpdate
     /** Feed elapsed real seconds; returns the number of days stepped. */
     update(dt) {
       if (reasons.size || !(dt > 0)) return 0;
-      acc += (Math.min(dt, maxFrame) * speed) / secondsPerDay;
+      acc += Math.min(dt, maxFrame) * Math.min(speed / secondsPerDay, Math.max(MAX_DAYS_PER_SECOND, 1 / secondsPerDay));
       let steps = 0;
       while (acc >= 1 && steps < maxStepsPerUpdate) {
         acc -= 1; steps++; days++;
@@ -43,8 +45,8 @@ export function createClock({ secondsPerDay = SECONDS_PER_DAY, maxStepsPerUpdate
     reasons: () => [...reasons],
     stepped: () => days,
     secondsPerDay: () => secondsPerDay,
-    /** Change the pace (story campaigns that run by the hour). Clamped to 0.5–120 s per day. */
-    setSecondsPerDay(s) { if (Number.isFinite(s)) secondsPerDay = Math.min(120, Math.max(0.5, s)); return secondsPerDay; },
+    /** Change the pace (story campaigns that run by the hour). Clamped to 0.25–120 s per day. */
+    setSecondsPerDay(s) { if (Number.isFinite(s)) secondsPerDay = Math.min(120, Math.max(0.25, s)); return secondsPerDay; },
     snapshot: () => ({ speed, paused: reasons.size > 0, user: reasons.has('user'), reasons: [...reasons] }),
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     reset() { acc = 0; reasons.clear(); listeners.clear(); },

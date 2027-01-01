@@ -149,7 +149,7 @@ export const NATIONAL_STRINGS = tables({
 });
 
 export const TAIWAN_STRINGS = tables({
-  'taiwan.hud.kicker': ['中央流行疫情指揮中心', 'Central Epidemic Command Center', '中央流行疫情指揮センター'],
+  'taiwan.hud.kicker': ['中央流行疫情指揮中心', 'Central Epidemic Command Centre', '中央流行疫情指揮センター'],
   'taiwan.posting.central': ['中央指揮中心', 'Central command', '中央指揮センター'],
   'taiwan.posting.central.tagline': ['每天下午兩點，全國都在看這張桌子', 'At two every afternoon the whole country watches this desk', '毎日午後二時、国じゅうがこの机を見ています'],
   'taiwan.posting.central.text': ['你坐在指揮中心的主位。二十二個縣市的數字每天早上送到這裡，邊境、物資、疫苗、法制與記者會都由你決定，六個區管中心等你的指示，也會告訴你哪些指示在現場行不通。\n\n這裡看得到全貌，卻離任何一個病房都很遠。', 'You sit at the head of the command table. The numbers of twenty-two counties arrive here every morning; border, supplies, vaccines, law and the briefing are yours to decide. Six regional centres wait for your instructions, and will tell you which of them do not work on the ground.\n\nFrom here you can see everything, and you are a long way from every ward.', 'あなたは指揮センターの中央の席に着きます。二十二の県市の数字が毎朝ここに届き、水際、物資、ワクチン、法制、記者会見はあなたが決めます。六つの区管制センターが指示を待ち、現場で通用しない指示があれば知らせてくれます。\n\nここからは全体が見えますが、どの病室からも遠い場所です。'],
@@ -161,7 +161,7 @@ export const TAIWAN_STRINGS = tables({
   'taiwan.setup.posting.title': ['你在哪一張桌子前', 'Which desk is yours', 'どの机に着きますか'],
   'taiwan.setup.posting.lead': ['中央指揮中心看全國；區管中心守一個區，認得那裡的每一位衛生所護理師。選擇會決定你身邊的人、遇到的事件與現場檔案。', 'Central command sees the country. A regional centre holds one region and knows every public health nurse in it. The choice decides who stands beside you, which events reach you and which field files open.', '中央指揮センターは全国を見ます。区管制センターは一つの区を守り、そこの保健所の看護師を全員知っています。この選択で、そばに立つ人、届く出来事、開く現場ファイルが決まります。'],
   'taiwan.setup.posting.national': ['全國指揮', 'National command', '全国の指揮'],
-  'taiwan.setup.posting.regional': ['區管制中心', 'Regional control centre', '区管制センター'],
+  'taiwan.setup.posting.regional': ['區管制中心', 'Regional centre', '区管制センター'],
   'taiwan.setup.posting.all': ['22 個縣市', 'All 22 counties', '全22県市'],
   'taiwan.setup.posting.counties': ['轄區 {n} 個縣市', '{n} {n|county|counties}', '管轄{n}県市'],
   'taiwan.setup.posting.noteCentral': ['中央職位沒有轄區加成；聯合疫調檔案會在適當時機交到你手上。', 'The central posting has no home region; a joint-investigation file reaches you at the right moment.', '中央のポストに担当区はありません。合同調査のファイルが適切な時期に届きます。'],

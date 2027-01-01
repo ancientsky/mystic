@@ -200,7 +200,7 @@ export default {
     'x.agenda': doc(
       T('全球衛生安全理事會　第 41 次特別會議　議程', 'Global Health Security Council: 41st special session: order of business', '世界健康安全保障理事会　第41回特別会合の議事次第'),
       T('一、事件 31-117 之最終評估（MYSTIC副指揮官報告）\n二、質詢\n三、外部證人陳述（全球生物威脅評估中心）\n四、歸責與究責事項\n五、附件之提交\n六、表決：MYSTIC授權之延續\n\n旁聽：受影響會員國代表、家屬代表、經認證之媒體。',
-        '1. Final assessment of event 31-117 (report by the MYSTIC deputy commander)\n2. Questions\n3. Statement by an external witness (Global Biothreat Assessment Center)\n4. Matters of attribution and accountability\n5. Tabling of annexes\n6. Vote: renewal of the MYSTIC mandate\n\nIn attendance: representatives of affected member states, representatives of families, accredited press.',
+        '1. Final assessment of event 31-117 (report by the MYSTIC deputy commander)\n2. Questions\n3. Statement by an external witness (Global Biothreat Assessment Centre)\n4. Matters of attribution and accountability\n5. Tabling of annexes\n6. Vote: renewal of the MYSTIC mandate\n\nIn attendance: representatives of affected member states, representatives of families, accredited press.',
         '一、事案31-117の最終評価（MYSTIC副指揮官による報告）\n二、質疑\n三、外部証人の陳述（グローバル生物脅威評価センター）\n四、原因の帰属および責任に関する事項\n五、付属資料の提出\n六、採決：MYSTICの権限の延長\n\n傍聴：影響を受けた加盟国の代表、遺族代表、認定を受けた報道機関。')),
     'x.leak': doc(
       T('外洩檔案（真實性評估摘要）', 'The leaked file (summary of authenticity assessment)', '流出ファイル（真正性評価の要約）'),

@@ -9,7 +9,7 @@ export default {
   teaser: T('十一個病人住在七個不同的里，家裡的花盆底盤都是乾的。蚊子一定在某個地方，某個每天早上大家都會去、卻沒有人會提到的地方。',
     'Eleven patients live in seven neighbourhoods, and every saucer under every flowerpot is dry. The mosquitoes must be somewhere: a place everyone goes each morning, and no one thinks to mention.',
     '患者十一人は七つの里に住み、どの家の植木鉢の皿も乾いています。蚊は必ずどこかにいます。毎朝みんなが行くのに、誰も口にしない場所に。'),
-  pov: T('高屏區管制中心疫調人員', 'Field investigator, Kaohsiung–Pingtung Regional Control Centre', '高屏区管制センターの疫学調査員'),
+  pov: T('高屏區管制中心疫調人員', 'Field investigator, Kaohsiung–Pingtung Regional Centre', '高屏区管制センターの疫学調査員'),
   difficulty: 3, minutes: 13, tags: ['dengue', 'spot-map', 'vector', 'entomology'],
   clock: { unit: 'day', budget: 10, label: T('下一代蚊子羽化前', 'Days before the next generation takes wing', '次の世代の蚊が羽化するまで') },
   vars: { trust: 50, sites: 0 },

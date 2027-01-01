@@ -1,4 +1,4 @@
-// "Cut to the field": first-person vignettes of Taiwan CDC Regional Control Centre staff (fictional persons).
+// "Cut to the field": first-person vignettes of Taiwan CDC Regional Centre staff (fictional persons).
 import { FRONTLINE_A } from './events/frontline-a.js';
 import { FRONTLINE_B } from './events/frontline-b.js';
 

@@ -77,22 +77,29 @@ function chapterRows(model, view) {
   return [kv(t('history.hud.chapters'), `${Math.min(done, total)} / ${total}`), kv(t('history.hud.day'), `${fmtNum(view.day)} / ${fmtNum(model.span)}`), next ? kv(t('history.hud.next'), t('history.hud.nextIn', { n: next.trigger.day - view.day })) : null];
 }
 
+/** A history replay's way over a long wait. It stays in place while the card around it is redrawn, so a press is never lost. */
+function jumpButton(model) {
+  const el = h('button', { type: 'button', class: 'btn btn-sm nat-jump', dataset: { hud: 'hist-jump' }, on: { click: () => { uiSound('ui.click'); model.jump(); } } }, icon('fast'), h('span', null, T('history.jump.button')));
+  el.hidden = true; return { el, update(view) { el.hidden = !model.jumpable(view.day); } };
+}
+
 function StatusWidget(ctx, { model, stage }) {
-  const el = h('section', { class: 'panel nat-status', dataset: { hud: 'nat-status' }, 'aria-label': T(word('national.status.label')) });
+  const body = h('div', { class: 'nat-body' }); const go = model.jump ? jumpButton(model) : null;
+  const el = h('section', { class: 'panel nat-status', dataset: { hud: 'nat-status' }, 'aria-label': T(word('national.status.label')) }, body, go?.el);
   let last = '';
   function update(view) {
     stage?.sync(view);                               // right after the game's own render binding (see stage.js)
     const n = view?.national; if (!n) return;
     const tt = n.totals; const objs = model.kind !== 'history' && model.objectives ? model.objectives(view) : [];
     const s = sig(view.day, n.phase, model.state.act, n.alert.level, n.alert.suggested, n.briefing.dueIn, tt.newCases7, tt.rt?.toFixed(2), tt.importedCaught7, tt.hospLoad?.toFixed(2), n.tracing.untracedShare?.toFixed(2), objs.map((o) => o.status).join(''), model.state.choices?.length, model.state.cf.done.length);
-    if (s === last) return; last = s;
+    if (s === last) return; last = s; go?.update(view);
     const head = headOf(model);
     const due = n.briefing.dueIn;
     const pn = typeof model.phaseName === 'function' ? model.phaseName(view) : null;
     const phaseName = pn ? `${t(pn.key, { n: pn.n })} · ${tl(pn.title)}` : model.kind === 'taiwan' && model.phases?.[n.phase]?.name ? tl(model.phases[n.phase].name) : keyOr(`sim.nat.phase.${n.phase}`, String(n.phaseId || ''));
     const alertTone = n.alert.level >= 3 ? 'red' : n.alert.level >= 2 ? 'amber' : 'cyan';
     const open = (desk) => () => { uiSound('ui.click'); ctx.hud.openPanel(`dock:${desk}`); };
-    setKids(el,
+    setKids(body,
       h('header', { class: 'nat-head' }, h('div', { class: 'kicker' }, head.kicker), h('h3', { class: 'nat-title' }, head.title), h('div', { class: 'nat-sub' }, icon('flag'), h('span', null, head.sub))),
       h('div', { class: 'nat-phase' }, h('span', { class: 'tag' }, phaseName), h('span', { class: 'nat-day num' }, t(model.weekClock ? 'abroad.clock.weekOf' : 'national.status.day', { n: view.day, total: model.span || view.day }))),
       h('div', { class: 'nat-row' },
@@ -114,15 +121,16 @@ function StatusWidget(ctx, { model, stage }) {
 }
 
 function ChapterWidget(ctx, { model }) {
-  const el = h('section', { class: 'panel nat-status nat-status-global', dataset: { hud: 'hist-status' } });
+  const body = h('div', { class: 'nat-body' }); const go = jumpButton(model);
+  const el = h('section', { class: 'panel nat-status nat-status-global', dataset: { hud: 'hist-status' } }, body, go.el);
   let last = '';
   function update(view) {
     if (!view) return;
     const s = sig(view.day, model.state.choices.length, model.state.cf.done.length);
-    if (s === last) return; last = s;
+    if (s === last) return; last = s; go?.update(view);
     const head = headOf(model); const c = model.campaign;
     const lacking = (c.eraRules?.unavailable || []).slice(0, 6);
-    setKids(el,
+    setKids(body,
       h('header', { class: 'nat-head' }, h('div', { class: 'kicker' }, head.kicker), h('h3', { class: 'nat-title' }, head.title), h('div', { class: 'nat-sub' }, icon('book'), h('span', null, head.sub))),
       h('div', { class: 'kvs nat-chapters' }, chapterRows(model, view)),
       lacking.length ? h('p', { class: 'nat-era' }, icon('lock'), h('span', null, t('history.hud.lacking', { n: (c.eraRules.unavailable || []).length }))) : null);

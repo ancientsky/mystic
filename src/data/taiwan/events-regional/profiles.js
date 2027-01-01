@@ -1,4 +1,4 @@
-// The six regional control centres: codex profiles and the "posting" choice at campaign start.
+// The six regional centres: codex profiles and the "posting" choice at campaign start.
 import { L } from '../dsl.js';
 
 const R = (region, counties, name, tagline, text, risks, strengths) => ({

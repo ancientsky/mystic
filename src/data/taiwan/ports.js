@@ -22,7 +22,7 @@ const V = (id, county, kind, zh, en, ja, lat, lon) => ({ id, county: `TW-${count
 /** kind: nightmarket | temple | transport | venue | market | attraction | institution */
 export const VENUES = [
   V('taipei_main', 'TPE', 'transport', '台北車站', 'Taipei Main Station', '台北駅', 25.048, 121.517),
-  V('cecc', 'TPE', 'institution', '中央流行疫情指揮中心', 'Central Epidemic Command Center', '中央流行疫情指揮センター', 25.043, 121.523),
+  V('cecc', 'TPE', 'institution', '中央流行疫情指揮中心', 'Central Epidemic Command Centre', '中央流行疫情指揮センター', 25.043, 121.523),
   V('kunyang', 'TPE', 'institution', '昆陽實驗室', 'Kunyang Laboratory', '昆陽実験室', 25.050, 121.593),
   V('xinyi', 'TPE', 'venue', '信義計畫區', 'Xinyi District Plaza', '信義計画区', 25.036, 121.565),
   V('wanhua', 'TPE', 'nightmarket', '華西街夜市', 'Huaxi Street Night Market', '華西街夜市', 25.039, 121.498),

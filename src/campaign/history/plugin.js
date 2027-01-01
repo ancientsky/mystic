@@ -24,6 +24,19 @@ function restoreState(s, id, seed) {
   };
 }
 
+/** Issue #36: the longest a stretch without a chapter may last at ×1, in seconds; its last days run at the usual pace. */
+const LEG = 75; const ARRIVE = 5; const JUMP_MIN = 10; const USUAL = 1.5;
+/**
+ * The pace of a day between two chapters. → { seconds, usual, next: day of the next chapter or null, from }
+ * Real epidemics leave months between two decisions. Those months pass faster, so that the wait stays under LEG.
+ */
+export function legPace(c, span, day) {
+  const usual = c.pace?.secondsPerDay || USUAL; let from = 0; let next = null;
+  for (const b of c.beats) { const d = b.trigger.day; if (!(d >= 0)) continue; if (d < day) from = Math.max(from, d + 1); else if (next === null || d < next) next = d; }
+  const end = next ?? span; const long = (end - from) * usual > LEG && end - day > ARRIVE;
+  return { seconds: long ? Math.min(usual, LEG / (end - from)) : usual, usual, next, from };
+}
+
 /** Totals of a campaign's own story flags ("flag:<x>.<name>" hints) over the choices the player took, by <name>. */
 export function storyFlags(c, choices, beatOf) {
   const out = {};
@@ -74,6 +87,26 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     ctx.queue.titleCard({ kicker: T('history.chapter.kicker', { n, year: c.era.year }), title: ev.title, seconds: 3.8 });
     ctx.queue.beat({ id: `hist-beat-${n}`, lines: paragraphsOf(ev.body), shots: shotsFor(), music: { mood: n >= beats.length ? 'hope' : n > 2 ? 'tension' : 'briefing', intensity: 0.4 } });
     if (taiwan) ctx.queue.enqueue(() => { ui?.stage?.overview?.(); });
+  }
+
+  // ------------------------------------------------------------------ the months between two chapters
+  let told = -1;
+  /** Set the day's length for where we are. The relaxed and the switched-off director leave it alone (docs/PACING.md). */
+  function pace(day) {
+    const mode = ctx.app?.settings?.get?.('pacing'); const p = legPace(c, built.span, day);
+    const calm = mode === 'relaxed' || mode === 'off' || mode === false;
+    ctx.clock.setSecondsPerDay?.(calm ? p.usual : p.seconds);
+    if (!calm && p.seconds < p.usual * 0.8 && told !== p.from) { told = p.from; ctx.hud.log?.({ key: p.next === null ? 'history.log.quickEnd' : 'history.log.quick', params: { n: (p.next ?? built.span) - day }, sev: 'info', type: 'news' }); }
+  }
+  /** Days to the next chapter when it is worth offering to go there, else 0. */
+  const jumpable = (day) => { const { next } = legPace(c, built.span, day); return !st.finished && next !== null && next - day >= JUMP_MIN ? next - day : 0; };
+  /** The player's own way over a long wait: standing orders go on, anything that needs them stops the clock. */
+  async function jump() {
+    const free = () => !destroyed && !st.finished && !st.cf.open && !ctx.queue.busy() && !ctx.sim.view().pendingDecisions.length && jumpable(ctx.clock.day());
+    if (!ctx) return false; const n = free(); if (!n) return false;
+    const ok = await ctx.app.ui.confirm({ title: T('history.jump.title'), message: T('history.jump.text', { n }), confirmLabel: T('history.jump.go') });
+    if (!ok || !free()) return false;
+    ctx.queue.enqueue(() => ctx.clock.fastForward(legPace(c, built.span, ctx.clock.day()).next, {})); return true;
   }
 
   // ------------------------------------------------------------------ Case Files
@@ -151,7 +184,7 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
 
     onStart(c0, { restored }) {
       ctx = c0;
-      if (c.pace?.secondsPerDay) c0.clock.setSecondsPerDay?.(c.pace.secondsPerDay);
+      pace(c0.clock.day());
       ui?.stage?.start(c0, { restored, focus: origin(), national: taiwan });
       const view = c0.sim.view();
       if (view.ended || st.finished) { finishNow(); return; }
@@ -169,7 +202,7 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     onDay(c0, events) {
       ctx = c0;
       if (st.finished) return;
-      const view = c0.sim.view();
+      const view = c0.sim.view(); pace(view.day);
       for (const ev of events || []) if (ev && ev.type === 'beat' && ev.title) presentBeat(ev, view.day);
       if (view.ended || view.day >= built.span) { if (!c0.queue.busy() && !view.pendingDecisions.length) finishNow(); return; }
       const link = pendingLink();
@@ -207,7 +240,7 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
     state: st, campaign: c, conclude,
   };
   function finishNow() { st.finished = true; ctx.finish({ kind: 'history', campaign: c.id }); }
-  plugin.model = { kind: 'history', campaign: c, national, span: built.span, beats, state: st, links: built.links, factcheck: built.factcheck, flagPrefix: 'nat', words: taiwan || !national ? null : words };
+  plugin.model = { kind: 'history', campaign: c, national, span: built.span, beats, state: st, links: built.links, factcheck: built.factcheck, flagPrefix: 'nat', words: taiwan || !national ? null : words, jump, jumpable };
   if (ui?.hud) plugin.hud = ui.hud(plugin.model);
   return plugin;
 }

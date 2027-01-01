@@ -5,19 +5,22 @@ import assert from 'node:assert/strict';
 import { createStoryMeter } from './story-meter.mjs';
 import { playHeadless, loadWorld } from '../campaign/headless.mjs';
 import { EVENT_BY_ID } from '../../src/data/mystery/index.js';
+import { EVENTS as CYBER } from '../../src/data/cyber/index.js';
+
+const DAYS = { unknown: (id) => EVENT_BY_ID[id]?.trigger?.day, phantom: (id) => CYBER.find((e) => e.id === id)?.trigger?.day };
 
 const LEAST = { unknown: 50, phantom: 25 };
 for (const id of ['unknown', 'phantom']) for (const reader of ['steady', 'quick']) test(`${id}, ${reader} reader: every story decision is put to the player the day after it is sent, and none is lost`, async () => {
-  const meter = createStoryMeter({ kind: id, reader, seed: 1 }); const sent = new Map(); const asked = new Set(); const screen = meter.screen; let n = 0;
+  const meter = createStoryMeter({ kind: id, reader, seed: 1 }); const sent = new Map(); const asked = new Set(); const screen = meter.screen; let n = 0; let dated = 0;
   meter.screen = (what, d) => {
     if (what === 'decision') {
       n++; asked.add(d.eventId); assert.ok(d.day - sent.get(d.eventId) <= 1, `${d.eventId}: sent on day ${sent.get(d.eventId)}, asked on day ${d.day}`);
-      const span = EVENT_BY_ID[d.eventId]?.trigger?.day; if (span) assert.ok(d.day >= span[0] && d.day <= span[1] + 1, `${d.eventId} belongs to days ${span}, asked on day ${d.day}`);
+      const span = DAYS[id](d.eventId); if (span) { dated++; assert.ok(d.day >= span[0] && d.day <= span[1] + 1, `${d.eventId} belongs to days ${span}, asked on day ${d.day}`); }
     }
     return screen(what, d);
   };
   const r = await playHeadless({ id, seed: `on-time-${id}`, world: await loadWorld(), meter, during: ({ state }) => { for (const e of state.events.queue) if (!sent.has(e.id)) sent.set(e.id, e.day); } });
-  assert.ok(r.finished); assert.ok(n >= LEAST[id], `${n} decisions`);
+  assert.ok(r.finished); assert.ok(n >= LEAST[id], `${n} decisions`); assert.ok(dated >= 10, `${dated} with days of their own`);
   assert.deepEqual([...sent.keys()].filter((x) => !asked.has(x)), [], 'sent, never asked');
   const s = meter.stats(); assert.ok(s.modalsWorst30s <= 2, 'the gate still keeps two sittings in thirty seconds'); assert.ok(s.gateSeconds <= 0.05 * s.seconds, 'little time at the door');
 });

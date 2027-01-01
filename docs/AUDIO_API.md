@@ -247,6 +247,7 @@ spoken text to its vendor to render them. The game makes no request itself, but 
 
 ## Levels
 
+Recorded pieces differ by 6 LU as mixed; `trimDb` in `soundtrack.js` brings each to about -17 LUFS when it is played (#18).
 Music is balanced to about -16 LUFS integrated for full cues with every slider up; intimate cues sit 3 to 8 LU lower on
 purpose. Defaults are about 5 dB below that. The output ceiling is -1.2 dBFS (samples).
 

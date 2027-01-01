@@ -110,6 +110,13 @@ Micro-tasks (scope `office`) and pull run in the global game and in Taiwan Comma
 desk questions each (scopes `unknown`, `phantom`); time is never sped up on their hour-paced clock. History replays and
 the campaigns abroad (both phases) get suggestions, deferral and speed; history also offers closing.
 
+**The months between two history chapters (#36).** Real epidemics leave up to 240 days between two decisions. When a stretch
+would last more than 75 s at ×1, `legPace` (`src/campaign/history/plugin.js`) shortens its days so that it does not, except
+for the last five, and a feed line says so. The clock never runs more than four days a second. The relaxed and the
+switched-off director leave the days as they are. With ten days or more to go, the chapter card also has a button,
+「直接到下一章」: after a question, the days are stepped with the measures in force, and anything that needs the player
+stops them. `tests/pacing/history-waits.test.mjs` holds every replay to 90 s. No decision was invented to fill a gap.
+
 ## The shape of a run
 
 - **First minutes**: on day 2 of an undetected outbreak the first preparedness task is offered at once.

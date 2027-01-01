@@ -119,7 +119,7 @@ export default {
     'e.exhausted': ending('e.exhausted', 'pyrrhic', T('四千六百通電話', 'Four Thousand Six Hundred Calls', '四千六百件の連絡'), T(
       '疫情擋住了，代價是整個區管中心連續三週加班，其他工作停擺，兩位同仁在這之後離職。\n\n這一次撐過去了。但一個靠人硬撐的系統，撐不過第二次。檢討報告裡最該寫的一句是：人力與資訊系統，也是防疫設備。',
       'The outbreak was contained, at the price of three weeks of unbroken overtime across the whole regional centre, other work abandoned, and two colleagues who resigned afterwards.\n\nThis one was survived. A system carried on people\'s backs will not survive the second. The sentence most needed in the review is this: staffing and information systems are outbreak equipment too.',
-      '流行は食い止めましたが、代償として区管センター全体が三週間休みなく残業し、他の業務は止まり、その後二人が職を辞しました。\n\n今回は乗りきりました。しかし人の踏ん張りで支える仕組みは、二度目には耐えられません。検証報告に最も必要な一文はこれです。人員と情報システムもまた、防疫の設備である。'), [fx('contactTracing', 3), fx('capacity', -3)]),
+      '流行は食い止めましたが、代償として区管制センター全体が三週間休みなく残業し、他の業務は止まり、その後二人が職を辞しました。\n\n今回は乗りきりました。しかし人の踏ん張りで支える仕組みは、二度目には耐えられません。検証報告に最も必要な一文はこれです。人員と情報システムもまた、防疫の設備である。'), [fx('contactTracing', 3), fx('capacity', -3)]),
     'e.spread': ending('e.spread', 'grim', T('沒接到的那一通', 'The Call That Was Not Made', 'かけられなかった一本'), T(
       '名單縮小了，電話少打了幾通，其中一位是未滿一歲嬰兒的家長。那個孩子後來住進加護病房。\n\n麻疹不會讓你有第二次機會去補那一通電話。接觸者追蹤的困難從來不在找出最可能的人，而在不放掉最容易被漏掉的人。',
       'The list was trimmed and some calls were not made. One of them would have gone to the parent of an infant under one year old. That child later needed intensive care.\n\nMeasles gives no second chance to make the call. The difficulty of contact tracing is never finding the likeliest people. It is not letting go of the ones most easily missed.',

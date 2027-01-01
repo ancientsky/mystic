@@ -10,7 +10,7 @@ export default {
   teaser: T('喜宴隔天清晨，急診來了十九位穿著同一種伴手禮提袋的人。新娘也在其中。你有一疊問卷、一張計算紙，還有三百多包已經被帶回家的菜尾。',
     'The morning after a wedding, nineteen people arrive at the emergency room carrying the same gift bag. One of them is the bride. You have a stack of questionnaires, a sheet of paper for sums, and three hundred bags of leftovers that have already gone home.',
     '婚礼の翌朝、同じ引き出物の袋を提げた十九人が救急に運ばれてきました。花嫁もその一人です。手元にあるのは質問票の束と計算用紙。そして、すでに持ち帰られた三百を超える料理の包みがあります。'),
-  pov: T('中區管制中心疫調人員', 'Field investigator, Central Regional Control Centre', '中区管制センターの疫学調査員'),
+  pov: T('中區管制中心疫調人員', 'Field investigator, Central Regional Centre', '中区管制センターの疫学調査員'),
   difficulty: 2, minutes: 12, tags: ['foodborne', 'attack-rate', 'relative-risk', 'taiwan'],
   clock: { unit: 'hour', budget: 24, label: T('距離下一餐', 'Hours before more is eaten', '次に食べられるまでの時間') },
   vars: { trust: 50, warned: 0, proof: 0 },

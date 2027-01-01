@@ -3,6 +3,8 @@
 
 /* ---------- HUD: command status ---------- */
 .nat-status { padding: .6rem .8rem .7rem; display: grid; gap: .5rem; border-left: 2px solid var(--green); }
+.nat-body { display: grid; gap: inherit; }
+.nat-jump { justify-self: start; }
 .nat-status-global { border-left-color: var(--red); }
 .nat-head { display: grid; gap: .1rem; }
 .nat-title { margin: 0; font-family: var(--font-display); font-size: 1.12rem; letter-spacing: .05em; line-height: 1.25; }

@@ -17,7 +17,7 @@ export default {
   teaser: T('系統說彰化有十二個病人。系統現在說的話，沒有人敢全信。只剩一個辦法：一扇門一扇門去敲。你有一天。',
     'The system says there are twelve patients in Changhua. Nobody now dares believe all the system says. One way remains: knock on the doors, one by one. You have a day.',
     'システムによれば、彰化に患者が12人いる。今、システムの言うことをすべて信じられる者はいない。残る方法は一つ。扉を一つずつ叩くことだ。与えられたのは、一日。'),
-  pov: T('洪郁婷，疾管署中區管制中心防疫醫師', 'Hung Yu-ting, medical officer, Central Regional Center, Taiwan CDC', '洪郁婷　疾病管制署中区管制センター防疫医師'),
+  pov: T('洪郁婷，疾管署中區管制中心防疫醫師', 'Hung Yu-ting, medical officer, Central Regional Centre, Taiwan CDC', '洪郁婷　疾病管制署中区管制センター防疫医師'),
   difficulty: 3, minutes: 14,
   tags: ['field-investigation', 'verification', 'regional-centre', 'health-bureau', 'shoe-leather'],
   clock: { unit: 'hour', budget: 8, label: T('天黑前的時數', 'Hours of daylight left', '日没までの時間') },

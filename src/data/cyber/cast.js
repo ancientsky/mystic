@@ -48,7 +48,7 @@ export const CAST = [
       F('line', [], T('她的危機專線還開著。上面多了一條規則：衛生機關的冒名檢舉，四小時內處理。', 'Her crisis line is still open, with one new rule: impersonation of a health authority is handled within four hours.', '彼女の危機ホットラインは今も開いている。規則が一つ増えた。保健当局へのなりすまし通報は4時間以内に処理する。'))]),
   P('hung', 'TWN', 'field',
     T('洪郁婷', 'Hung Yu-ting', '洪郁婷（ホン・ユーティン）'),
-    T('疾病管制署中區管制中心　疫調人員', 'Field investigator, Central Regional Center, Taiwan CDC', '疾病管制署・中区管制センター　疫学調査員'),
+    T('疾病管制署中區管制中心　疫調人員', 'Field investigator, Central Regional Centre, Taiwan CDC', '疾病管制署・中区管制センター　疫学調査員'),
     T('護理師出身，跑了十四年疫調。她的車上永遠有保冰桶、紙本個案表、兩支筆，和一袋給老人家的口罩。',
       'A nurse by training, fourteen years in field investigation. Her car always holds a cool box, paper case forms, two pens and a bag of masks for the elderly.',
       '看護師出身、現場の疫学調査一筋14年。車にはいつも保冷箱と紙の症例票、ペンが2本、お年寄りに配るマスクが一袋。'),

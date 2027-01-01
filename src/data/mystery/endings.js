@@ -161,5 +161,5 @@ export const STINGS = {
   f: T('另一個城市，另一家受託實驗室。事故報告表的第七欄，「是否通報主管機關」。游標在「否」上停了很久。', 'Another city, another contract laboratory. Field seven of an incident form: "Competent authority notified?" The cursor rests on "No" for a long time.', '別の都市、別の受託研究所。事故報告書の第7欄、「所管当局に通報したか」。カーソルは長い間「いいえ」の上で止まっている。'),
   g: T('一則新註冊帳號的貼文，只有四個字：「第二封信。」', 'A post from a newly registered account. Two words: "Second letter."', '新規登録アカウントの投稿。たった一言。「二通目の手紙」'),
   h: T('症狀監測儀表板，兩條不相干的曲線同時翹起。系統把它們自動合併成一個訊號。', 'Syndromic dashboard: two unrelated curves lift at the same time. The system merges them, automatically, into a single signal.', '症候群サーベイランスの画面で、無関係な二本の曲線が同時に立ち上がる。システムはそれを、自動的に一つのシグナルに統合した。'),
-  universal: T('某處，一位區管中心的防疫醫師在凌晨接起電話。「你再說一次，」她說，「第幾床？」', 'Somewhere, a regional medical officer answers a telephone before dawn. "Say that again," she says. "Which bed?"', 'どこかで、地域センターの防疫医師が夜明け前の電話を取る。「もう一度言って」と彼女は言う。「何番ベッド？」'),
+  universal: T('某處，一位區管中心的防疫醫師在凌晨接起電話。「你再說一次，」她說，「第幾床？」', 'Somewhere, a regional medical officer answers a telephone before dawn. "Say that again," she says. "Which bed?"', 'どこかで、区管制センターの防疫医師が夜明け前の電話を取る。「もう一度言って」と彼女は言う。「何番ベッド？」'),
 };

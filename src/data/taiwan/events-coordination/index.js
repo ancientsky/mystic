@@ -1,4 +1,4 @@
-// Coordination pack: regional control centres and local health bureaus. All persons are fictional; no real party or politician is meant.
+// Coordination pack: regional centres and local health bureaus. All persons are fictional; no real party or politician is meant.
 import { COORD_TAIPEI } from './taipei.js';
 import { COORD_NORTH } from './north.js';
 import { COORD_CENTRAL } from './central.js';
