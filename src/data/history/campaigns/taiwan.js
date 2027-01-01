@@ -3,7 +3,7 @@
 import { T, beat, opt, day, when } from './_dsl.js';
 
 export const TW_SARS_2003 = {
-  id: 'camp.tw.sars2003', mode: 'national', nation: 'TWN', era: { year: 2003, label: T('和平醫院封院前後', 'Around the sealing of Heping Hospital', '和平病院封鎖の前後') },
+  id: 'camp.tw.sars2003', pace: { secondsPerDay: 2.5 }, /* chapters four to seven days apart, each on its date: a slower day leaves room between them */ mode: 'national', nation: 'TWN', era: { year: 2003, label: T('和平醫院封院前後', 'Around the sealing of Heping Hospital', '和平病院封鎖の前後') },
   title: T('2003：那一年的三月到七月', '2003: From March to July That Year', '2003年：あの年の三月から七月'),
   subtitle: T('台灣 SARS 疫情', 'SARS in Taiwan', '台湾のSARS流行'),
   briefing: T(
@@ -248,7 +248,7 @@ export const TW_DENGUE_2015 = {
 };
 
 export const TW_COVID_2021 = {
-  id: 'camp.tw.covid.2021', mode: 'national', nation: 'TWN', era: { year: 2021, label: T('疫苗普及之前的那三個月', 'The three months before vaccine was widely available', 'ワクチンが行き渡る前の三か月') },
+  id: 'camp.tw.covid.2021', pace: { secondsPerDay: 2.5 }, /* chapters three to ten days apart, each on its date: a slower day leaves room between them */ mode: 'national', nation: 'TWN', era: { year: 2021, label: T('疫苗普及之前的那三個月', 'The three months before vaccine was widely available', 'ワクチンが行き渡る前の三か月') },
   title: T('2021：破口之後', '2021: After the Breach', '2021年：綻びののち'),
   subtitle: T('醫院群聚與五月社區疫情', 'A hospital cluster and the community wave of May', '院内集団発生と五月の地域流行'),
   briefing: T(
