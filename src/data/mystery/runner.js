@@ -311,6 +311,9 @@ export function createMysteryRunner(opts = {}) {
       return { ok: true, evidence: r.evidence, cast: r.cast };
     },
 
+    /** Decisions that were sent but never put to the player (a save from before v0.5.4): those whose days are not over may be asked again. */
+    withdraw(ids) { st.fired = st.fired.filter((id) => !ids.includes(id)); },
+
     /** A chapter was played. result = what playCaseFile resolved to. Returns commands (hooks, beats). */
     onChapterResult(chapterId, result) {
       const out = [];

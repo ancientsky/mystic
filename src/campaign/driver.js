@@ -185,6 +185,12 @@ export function createRunnerCampaign(app, o) {
       if (!restored) { perform(runner.begin()); if (o.onFresh) { try { o.onFresh({ run }); } catch (e) { console.warn(`[campaign:${o.id}] onFresh`, e); } } return; }
       for (const e of runner.view().evidence || []) if (!mem.seenEvidence.includes(e.id)) mem.seenEvidence.push(e.id);
       if (runner.phase === 'epilogue' || runner.phase === 'done') { c.queue.enqueue(() => finish()); return; }
+      // saves from before v0.5.4 may hold decisions the breather kept back for weeks: their text speaks of days long gone.
+      // They leave the queue, and the runner asks again only what still fits today (#33)
+      try {
+        const q = c.sim.state?.events?.queue; const late = Array.isArray(q) ? q.filter((x) => x.day < c.sim.state.day - 1 && (runner.state.fired || []).includes(x.id)).map((x) => x.id) : [];
+        if (late.length && runner.withdraw) { for (let i = q.length - 1; i >= 0; i--) if (late.includes(q[i].id)) q.splice(i, 1); runner.withdraw(late); }
+      } catch (e) { console.warn(`[campaign:${o.id}] late decisions`, e); }
       // a chapter that was open when the game was saved is offered again (its progress is in the save)
       if (runner.blocked) perform([{ type: 'chapter', id: runner.blocked, vars: o.chapterVars?.() }]);
       changed();

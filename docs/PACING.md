@@ -39,6 +39,10 @@ Every blocking screen passes one door: `slot()` / `screen(kind, fn)` in `src/gam
   above the dock (「有一件事要請你決定」) with the seconds left and a button to bring it in now. At most 30.5 s; in
   practice rare (see the meter), because the breather after each screen (`defer`/`hold`) usually keeps them apart. Nothing
   is dropped or reordered.
+- **A dated story decision is never held back by the breather.** `hold` stops the engine's queue, so an event whose text speaks
+  of its own day carries `onTime: true` (history chapters, UNKNOWN, Phantom): it comes on its day and the gate holds the
+  clock if it must. Without it the breather renews itself and the queue falls weeks behind (#33). Undated follow-ups of an
+  earlier choice (global, Taiwan) may still wait.
 - **An optional one** (the situation report) is put off and stays due.
 - **The same sitting never waits**, also behind a screen the player called in early (that one is not counted).
 - **Exempt**: the tutorial, a mission being closed by the staff, anything after the end.

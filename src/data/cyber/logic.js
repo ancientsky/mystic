@@ -615,12 +615,12 @@ export function fxToSim(effects) {
 /**
  * Decision event → engine EventDef (declarative JSON; text as i18n keys under cyber.ev.<id>.*, see CYBER_TEXT).
  * weight 0: the runner fires these with triggerEvent, so no minDay / maxDay is set (the engine would drop a queued
- * event that lands a day after its window).
+ * event that lands a day after its window). onTime: the breather after a screen (sim.pace.hold) never moves it.
  */
 export function toSimEventDef(ev) {
   const key = `cyber.ev.${ev.id}`;
   return {
-    id: simId(ev.id), titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, major: true, category: 'cyber', speaker: ev.speaker,
+    id: simId(ev.id), titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, major: true, onTime: true, category: 'cyber', speaker: ev.speaker,
     ...(ev.mode && ev.mode !== 'both' ? { modes: [ev.mode] } : {}),
     effects: [],
     choices: ev.choices.map((c) => ({

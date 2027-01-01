@@ -540,6 +540,9 @@ export function createCyberRunner(opts = {}) {
       return { ok: true, evidence: C().evidence.slice(had), commands: out };
     },
 
+    /** Decisions that were sent but never put to the player (a save from before v0.5.4): those whose days are not over may be asked again. */
+    withdraw(ids) { st.fired = st.fired.filter((id) => !ids.includes(id)); st.awaiting = st.awaiting.filter((a) => !ids.includes(a.id)); },
+
     /** A chapter was played. result = what playCaseFile resolved to ({ endingId, effects }). Returns commands. */
     onChapterResult(chapterId, result, isDelegated = false) {
       const out = [];

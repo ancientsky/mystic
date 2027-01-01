@@ -398,6 +398,7 @@ export const SIM_SCALE = SIM_GLOBAL;
  * `meter` for heat and morale, `flag` for story flags, and the round-2 ops `evidence`, `cast` and `sim` (hooks).
  * `proof` and `days` have no engine equivalent and live only in the campaign state, which the runner updates from the
  * same choice (runner.onDecision). weight 0: the runner fires these events itself with triggerEvent.
+ * onTime: the text speaks of its own day, so the breather after a screen (sim.pace.hold) never moves it; the gate holds the clock instead.
  */
 export function toSimEventDef(ev) {
   const key = `mystery.ev.${ev.id}`;
@@ -417,7 +418,7 @@ export function toSimEventDef(ev) {
     return out;
   };
   return {
-    id: ev.id, titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true, category: 'mystery', speaker: ev.speaker,
+    id: ev.id, titleKey: `${key}.title`, bodyKey: `${key}.body`, weight: 0, once: true, major: true, onTime: true, category: 'mystery', speaker: ev.speaker,
     effects: [],
     choices: ev.choices.map((c) => ({ id: c.id, labelKey: `${key}.c.${c.id}.label`, hintKey: `${key}.c.${c.id}.hint`, effects: fxOut(c.effects) })),
   };
