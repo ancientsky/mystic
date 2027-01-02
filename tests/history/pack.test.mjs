@@ -266,6 +266,26 @@ test('Kuru: one door is open at the fire and at the last page, the custom is nev
   assert.doesNotMatch(text, /Gajdusek|Zigas|Glasse|Lindenbaum|Alpers|Mathews|Hadlow|Collinge|Prusiner|Klitzman|Whitfield|Arens/i);
   assert.doesNotMatch(text, /cannibal|人喰い|食人族|laughing death|笑死病|笑い病/i);
 });
+test('Minamata: one door is open in the kitchen and at the handover, the good endings need an early word, and nobody real is named', async () => {
+  const E = await import('../../src/casefile/engine.js'); const c = CASES.find((x) => x.id === 'cf.minamata-japan-1956'); const open = (node, vars) => E.choicesOf(c, { ...E.createRun(c), node, vars }).map(({ choice }) => choice.to);
+  for (let trust = -100; trust <= 180; trust += 5) for (let word = 0; word <= 9; word++) for (let fish = -20; fish <= 90; fish += 10) {
+    assert.equal(open('n.kitchen', { trust, word, fish }).length, 1); const last = open('n.hand', { trust, word, fish }); assert.equal(last.length, 1, `${trust} ${word} ${fish}`);
+    if (['e.first', 'e.late'].includes(last[0])) assert.ok(fish <= 50);
+  }
+  const tell = c.nodes['n.tell'].choices; assert.deepEqual(tell.filter((x) => 90 + (x.add.fish ?? 0) <= 50).map((x) => x.id), ['now']);   // only telling the river mouth at once is early enough
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Chisso|窒素|チッソ|Hosokawa|細川|Showa|昭和電工|Kitamura|Takeuchi|Irukayama|Harada|原田|Kurland|McAlpine/i);
+});
+test('patients follow the drain, and a lock of hair remembers what the root has forgotten', async () => {
+  const { patientsOf, besideAt, openAt } = await import('../../src/ui/casefile/exhibits/outfall.js'); const { mercuryAt } = await import('../../src/ui/casefile/exhibits/hair.js');
+  const c = CASES.find((x) => x.id === 'cf.minamata-japan-1956'); const p = c.exhibits['x.pipe']; const k = c.exhibits['x.hair']; const all = patientsOf(p);
+  assert.deepEqual([1953, 1954, 1955, 1956, 1957, 1958, 1959].map((y) => all.filter((q) => p.from + Math.floor(q.month / 12) === y).length), [1, 13, 8, 30, 0, 0, 10]);
+  assert.deepEqual(besideAt(p, 67), [52, 0]); assert.deepEqual(besideAt(p, 81), [53, 9]); assert.deepEqual([0, 67, 68, 81].map((m) => openAt(p, m)), [0, 0, 1, 1]);
+  p.places.forEach((_, i) => assert.equal(all.filter((q) => q.place === i).length, p.waves.flatMap((w) => w.at).filter(([q]) => q === i).reduce((a, [, n]) => a + n, 0)));
+  const [stopped, still] = k.strands; assert.equal(Math.round(mercuryAt(k, stopped, 0)), 16); assert.equal(mercuryAt(k, stopped, 6), 96); assert.equal(mercuryAt(k, stopped, 12), 96); assert.equal(mercuryAt(k, still, 0), mercuryAt(k, still, 12));
+  for (const spoil of [(x) => { x['x.pipe'].waves[0].at[0][1] = 3; }, (x) => { x['x.pipe'].outlets[1].on = 70; }, (x) => { delete x['x.pipe'].note; }, (x) => { x['x.hair'].strands[0].stopped = 40; }, (x) => { delete x['x.hair'].note; }]) {
+    const broken = structuredClone(c); spoil(broken.exhibits); assert.notDeepEqual(validateCaseFile(broken), []);
+  }
+});
 test('a family tree counts its own people, and nobody stands below the line of an age chart', async () => {
   const { kinCounts } = await import('../../src/ui/casefile/exhibits/kin.js'); const { dotsOf, floorAt } = await import('../../src/ui/casefile/exhibits/lexis.js');
   const c = CASES.find((x) => x.id === 'cf.kuru-fore-1957'); const k = c.exhibits['x.kin']; const l = c.exhibits['x.lexis'];

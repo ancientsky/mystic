@@ -72,5 +72,12 @@ export const kin = (title, people, couples, children, note) => ({
 });
 /** Year across, age up. span: { from, to, stop, maxAge, dots }; known: [year, lowest age on record][]; the dots are illustrative */
 export const lexis = (title, span, known, note) => ({ type: 'lexis', title, ...span, known: known.map(([year, age]) => ({ year, age })), ...(note ? { note } : {}) });
+/** A drain that is moved. frame: { from (year), land, river: [x, y][] in 0..1, plant: { label, x, y } }; outlets: [T, x, y, first month, last month][] (months from January of `from`);
+ *  places: [T, x, y, nearest outlet][]; waves: { pace: [first month, last month, patients][], at: [place, patients][] }[] with equal totals */
+export const outfall = (title, frame, outlets, places, waves, note) => ({
+  type: 'outfall', title, ...frame, outlets: outlets.map(([label, x, y, on, off]) => ({ label, x, y, on, off })), places: places.map(([label, x, y, outlet]) => ({ label, x, y, outlet })), waves, ...(note ? { note } : {}),
+});
+/** A lock of hair read from the root outwards. scale: { unit, line, half (days), length (cm) }; strands: [T label, level, months since the last meal?][] */
+export const hair = (title, scale, strands, note) => ({ type: 'hair', title, ...scale, strands: strands.map(([label, level, stopped]) => ({ label, level, ...(stopped ? { stopped } : {}) })), ...(note ? { note } : {}) });
 /** items: [T when, T text][] */
 export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });

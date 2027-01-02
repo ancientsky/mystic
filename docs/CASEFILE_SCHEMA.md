@@ -77,6 +77,11 @@ Exhibit =
       couples: [id, id][], children: [parent, child][], note?: T }
   | { type: 'lexis', title: T, from, to, stop, maxAge, dots: number,                       // year across, age up; born after `stop` = below the slanting line, always empty
       known: [{ year, age }], note: T }                                                    // known: lowest ages on record. The dots are generated, so the note must say so
+  | { type: 'outfall', title: T, from (year), land: [x, y][], river: [x, y][], plant: { label: T, x, y },  // a drain that is moved, and the patients month by month; x and y 0..1;
+      outlets: [{ label: T, x, y, on, off }] (two), places: [{ label: T, x, y, outlet }],  // months count from January of `from`; one outlet is open in every month, and the chart ends with the second
+      waves: [{ pace: [first, last, patients][], at: [place, patients][] }], note: T }     // totals of `pace` and `at` must agree; months within a stretch are dealt out evenly
+  | { type: 'hair', title: T, unit, line, half (days), length (cm),                        // a lock of hair: the root is now, each cm a month further back;
+      strands: [{ label: T, level, stopped?: months }], note: T }                          // computed from `half`, so the note must say that the locks are examples
 ```
 
 Authoring rules

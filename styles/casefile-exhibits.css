@@ -90,6 +90,11 @@ html[data-palette='cvd'] .cf .x-screen { --x-mark-2: #f7dc4a; }
 @media (max-width: 900px) { :is(.x-kin, .x-lexis) { display: flex; flex-direction: column; } :is(.x-kin, .x-lexis) > .x-tools { order: -2; } :is(.x-kin, .x-lexis) > .x-readout { order: -1; margin: 0 0 .3rem; font-size: var(--fs-sm); } .x-kin-plot, .x-lexis-plot { flex: none; } .x-kin-plot { height: 12rem; } .x-lexis-plot { height: 9.5rem; } :is(.x-kin, .x-lexis) .x-tools { gap: .3rem .8rem; min-height: 0; margin-bottom: .3rem; } .x-lexis .slider { flex: 1; width: auto; } }
 @media (max-width: 600px) { .x-kin-plot { height: 13rem; } .x-lexis-plot { height: 12rem; } }
 
+/* ---------- Moved drain and lock of hair ---------- */
+.x-outfall-plot { height: clamp(17rem, 48vh, 28rem); } .x-hair-plot { height: clamp(14rem, 40vh, 23rem); } :is(.x-outfall, .x-hair) > .x-note { margin-top: .5rem; } .x-outfall .x-tool-btn, .x-outfall .slider-value { white-space: nowrap; } .x-sheet .x-outfall .slider { width: 22rem; grid-template-columns: 1fr 7rem; }
+@media (max-width: 900px) { :is(.x-outfall, .x-hair) { display: flex; flex-direction: column; } :is(.x-outfall, .x-hair) > .x-tools { order: -2; gap: .3rem .8rem; min-height: 0; margin-bottom: .3rem; } :is(.x-outfall, .x-hair) > .x-readout { order: -1; margin: 0 0 .3rem; font-size: var(--fs-sm); } .x-outfall-plot, .x-hair-plot { flex: none; } .x-outfall-plot { height: 13rem; } .x-hair-plot { height: 9.5rem; } .x-sheet :is(.x-outfall, .x-hair) .slider { flex: 1; width: auto; } .x-sheet .x-outfall .slider { grid-template-columns: 1fr auto; } }
+@media (max-width: 600px) { .x-outfall-plot { height: 13.5rem; } .x-hair-plot { height: 11rem; } }
+
 /* ---------- Antibody panel and light table ---------- */
 .x-panel-rows { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; } .x-panel-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 4rem; align-items: center; gap: .8rem; font: 600 var(--fs-sm)/1.3 var(--font-ui); } .x-panel-row[hidden] { display: none; }
 .x-panel-track { position: relative; height: 1.5rem; background: var(--x-faint); } .x-panel-track::after { content: ''; position: absolute; inset: -.3rem auto -.3rem var(--cut); border-left: 2px dashed var(--x-accent); } .x-panel-fill { display: block; height: 100%; background: var(--x-line); transition: width var(--t-med); }

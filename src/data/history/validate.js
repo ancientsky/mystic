@@ -161,6 +161,21 @@ function checkExhibit(x, w, errors) {
       if (!((x.known || []).length >= 2) || x.known.some((k, i) => (i && k.year <= x.known[i - 1].year) || !(k.age >= k.year - x.stop && k.age >= 0 && k.age < x.maxAge))) errors.push(`${w}.known`);
       if (x.note) text(x.note, 'note'); else errors.push(`${w}.note: must say that the dots are illustrative`);
       break;
+    case 'outfall': {
+      const end = x.outlets?.[1]?.off; const inside = (q) => q.x >= 0 && q.x <= 1 && q.y >= 0 && q.y <= 1; const sum = (a, i) => a.reduce((s, v) => s + v[i], 0);
+      if (!(x.from > 1800) || !(end > 0) || (x.outlets || []).length !== 2 || !(x.land || []).length || !(x.river || []).length) { errors.push(`${w}: span, outlets or coast`); break; }
+      text(x.plant.label, 'plant'); x.outlets.forEach((o, i) => { text(o.label, `outlets[${i}]`); if (!inside(o)) errors.push(`${w}.outlets[${i}]`); });
+      if (x.outlets[0].on !== 0 || x.outlets[1].on !== x.outlets[0].off + 1 || end <= x.outlets[1].on) errors.push(`${w}.outlets: one must be open in every month`);
+      x.places.forEach((q, i) => { text(q.label, `places[${i}]`); if (!inside(q) || ![0, 1].includes(q.outlet)) errors.push(`${w}.places[${i}]`); });
+      x.waves.forEach((v, i) => { if (sum(v.pace, 2) !== sum(v.at, 1) || v.at.some(([q]) => !x.places[q]) || v.pace.some(([a, b]) => !(a >= 0 && a <= b && b <= end))) errors.push(`${w}.waves[${i}]`); });
+      if (x.note) text(x.note, 'note'); else errors.push(`${w}.note: must say what is schematic`);
+      break;
+    }
+    case 'hair':
+      if (!(x.line > 0 && x.half > 0 && x.length >= 3 && x.unit) || !(x.strands || []).length) { errors.push(`${w}: scale or strands`); break; }
+      x.strands.forEach((s, i) => { text(s.label, `strands[${i}]`); if (!(s.level > 0) || (s.stopped !== undefined && !(s.stopped > 0 && s.stopped < x.length))) errors.push(`${w}.strands[${i}]`); });
+      if (x.note) text(x.note, 'note'); else errors.push(`${w}.note: must say that the locks are illustrative`);
+      break;
     default: errors.push(`${w}: unknown exhibit type ${x.type}`);
   }
 }

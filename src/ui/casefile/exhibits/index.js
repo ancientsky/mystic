@@ -14,6 +14,8 @@ import { Panel } from './panel.js';
 import { Lightbox } from './lightbox.js';
 import { Kin } from './kin.js';
 import { Lexis } from './lexis.js';
+import { Outfall } from './outfall.js';
+import { Hair } from './hair.js';
 import { tl } from '../../../i18n/index.js';
 import { T } from '../../kit/dom.js';
 
@@ -28,10 +30,10 @@ export function docStyle(x) {
 }
 const RENDER = {
   document: (x) => ({ el: paras(x.text, h('div', { class: ['x-doc', `x-doc-${docStyle(x)}`] })), destroy() {} }),
-  table: DataTable, epicurve: EpiCurve, map: SpotMap, links: LinkChart, chromatogram: Trace, nightcam: NightCam, trend: Trend, survey: Survey, panel: Panel, lightbox: Lightbox, kin: Kin, lexis: Lexis,
+  table: DataTable, epicurve: EpiCurve, map: SpotMap, links: LinkChart, chromatogram: Trace, nightcam: NightCam, trend: Trend, survey: Survey, panel: Panel, lightbox: Lightbox, kin: Kin, lexis: Lexis, outfall: Outfall, hair: Hair,
   timeline: (x) => ({ el: h('ol', { class: 'x-time' }, x.items.map((it) => h('li', null, h('time', null, L(it.when)), h('p', null, L(it.text))))), destroy() {} }),
 };
-const PAPER = new Set(['document', 'table', 'timeline', 'kin', 'lexis']);
+const PAPER = new Set(['document', 'table', 'timeline', 'kin', 'lexis', 'hair']);
 
 /** Sheet({ exhibit, number, actions }) → { el, destroy } */
 export function Sheet({ exhibit, number, actions }) {
