@@ -15,10 +15,10 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (34)
+## 2. Case files (35)
 
-World (15): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
-1976, smallpox in Somalia 1977, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
+World (16): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+1976, smallpox in Somalia 1977, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
 Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
@@ -58,6 +58,14 @@ is named because the public record does; the text also gives its growers and its
 is invented and the traveller tests negative, because Taiwan CDC reported no cases. The New England Journal paper could not be
 opened: totals come from a CDC journal, and fact-check notes say which details rest on the compilation alone.
 
+**United States, Salmonella in peanut butter, 2008** (`cf.peanut-usa-2008`). Written from a compilation the owner supplied, checked
+against the CDC weekly report and final page, FDA testimony and guidance, CIDRAP and the Department of Justice. The theme is the
+second test: investigators test again in order to know more, the company tested again in order to be rid of a result. The clock
+counts days from the nursing home's call; the historical pace is 18 of 26 days (a test holds it). Company, brands, institutions and
+defendants are never named, and the charges did not include illness or death: keep that sentence. Say "may have contributed to nine
+deaths". The coda in Taichung in 2026 is fiction. The journal paper and the MinnPost article could not be opened; fact-check notes
+say which details rest on the compilation alone.
+
 ### Structure (`casefile.structure`)
 
 Every case declares how its ending is decided, and a test (`tests/history/pack.test.mjs`) forbids two neighbours on the
@@ -69,12 +77,12 @@ same shelf from sharing one:
 | `deduction` | One deduction decides it; a wrong answer branches through a penalty node (`wrongTo`) and closes the best ending | cholera 1962, EV71 1998, rabies 2013, measles 2018, Marburg 1967, Four Corners 1993 |
 | `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026 |
 | `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011 |
-| `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024 |
+| `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024, peanut butter 2008 |
 | `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020, raspberries 1996 (a hub: three leads of four); SARS metropole 2003 |
 
 ### Clocks
 
-Six cases have one. In each, the slowest routes now exceed the budget and reach an authored `e.timeout` ending, while at
+Seven cases have one. In each, the slowest routes now exceed the budget and reach an authored `e.timeout` ending, while at
 least one good ending still fits:
 
 | Case | Budget | Slowest route | Timeout ending |
@@ -85,6 +93,7 @@ least one good ending still fits:
 | measles 2018 | 12 days | 17 | "The Incubation Period Is Over" |
 | hospital 2021 | 14 days | 15 | "The Time Ran Out First" |
 | foodborne 2024 | 7 days | 8 | "The Specimens Are Gone" |
+| peanut butter 2008 | 26 days | 33 | "The Next Tub" |
 
 `src/data/history/validate.js` models the clock the same way `src/casefile/engine.js` does (`timeoutTarget`), so the
 validator and the engine agree about which nodes are reachable.

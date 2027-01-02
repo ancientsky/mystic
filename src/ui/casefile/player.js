@@ -98,7 +98,7 @@ function createPlayer(app, cf, opts, finish) {
   }
   function gauges() {
     scoreNum.textContent = fmtNum(state.score); foundNum.textContent = `${state.seen.length} / ${max}`; if (showTrust) trustNum.textContent = fmtNum(Math.max(0, E.varOf(state, 'trust')));
-    if (!clockEl) return; const left = E.timeLeft(cf, state); const k = left / cf.clock.budget; clockFill.style.transform = `scaleX(${k})`; clockText.replaceChildren(h('span', null, T(() => tc('cf.left', { n: span(cf, left) }))));
+    if (!clockEl) return; clockEl.classList.toggle('is-done', state.visited.includes(cf.clock.done)); const left = E.timeLeft(cf, state); const k = left / cf.clock.budget; clockFill.style.transform = `scaleX(${k})`; clockText.replaceChildren(h('span', null, T(() => tc('cf.left', { n: span(cf, left) }))));
     clockEl.setAttribute('aria-valuenow', left); const low = k <= 0.34; clockEl.classList.toggle('is-low', low); clockEl.classList.toggle('is-critical', k <= 0.15); if (low && !lastLow && E.nodeOf(cf, state).mood !== 'elegy') app.audio.sfx('heartbeat'); lastLow = low;
   }
   scope.add(onLangChange(() => { if (state) gauges(); }));

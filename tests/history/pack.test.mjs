@@ -187,3 +187,16 @@ test('the 1996 raspberry case: three leads of four, one open door at the gate, a
   }
   assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Taco|Taylor|Sysco|Randalls|H-?E-?B\b|Hendricks|Thorne|塔可|泰勒/i);
 });
+test('the 2008 peanut case: one open door at the gate, the historical pace beats the clock, and no business is named', async () => {
+  const E = await import('../../src/casefile/engine.js');
+  const c = CASES.find((x) => x.id === 'cf.peanut-usa-2008');
+  for (let proof = -4; proof <= 14; proof++) for (let voice = -7; voice <= 9; voice++) for (const cook of [0, 1, 2]) {
+    assert.equal(E.choicesOf(c, { ...E.createRun(c), node: 'n.gate', vars: { proof, voice, cook } }).length, 1, `proof=${proof} voice=${voice} cook=${cook}`);
+  }
+  const days = (node, id) => c.nodes[node].choices.find((x) => x.id === id).cost.time;
+  const real = days('n.home', 'menus') + days('n.study', 'both') + days('n.plate', 'bottom') + days('n.warn', 'now');
+  assert.equal(real, 18);   // 22 December 2008 to 9 January 2009
+  assert.ok(real < c.clock.budget);
+  for (const x of CASES) if (x.clock?.done) assert.ok(x.nodes[x.clock.done], `${x.id}: clock.done`);
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /King Nut|Parnell|Peanut Corp|\bPCA\b|Blakely|Austin|Keebler|Kellogg|Sysco|Skippy|Peter Pan|Costco|好市多|乖乖/i);
+});

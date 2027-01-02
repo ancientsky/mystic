@@ -32,12 +32,13 @@ import andesVoyage from './casefiles/andes-voyage-2026.js';
 import andesTraveller from './casefiles/tw-andes-traveller-2026.js';
 import sprouts from './casefiles/sprouts-germany-2011.js';
 import raspberries from './casefiles/raspberries-northamerica-1996.js';
+import peanut from './casefiles/peanut-usa-2008.js';
 import genomeReading from './casefiles/tw-genome-reading-2026.js';
 
 /** Case files in chronological order. */
 export const HISTORY_CASEFILES = [
   broadStreet, plague, typhoid, flu1918, cholera62, malaria, marburg, legionnaires, yambuku, smallpox, polio, hepb,
-  fourCorners, raspberries, ev71, sars, heping, h1n1, sprouts, h7n9, rabies, ebola, dengueKh, mers, dengue, measles, diamond, fleet,
+  fourCorners, raspberries, ev71, sars, heping, peanut, h1n1, sprouts, h7n9, rabies, ebola, dengueKh, mers, dengue, measles, diamond, fleet,
   hospital21, wave21, foodborne, andesVoyage, andesTraveller, genomeReading,
 ];
 export { HISTORY_CAMPAIGNS } from './campaigns.js';

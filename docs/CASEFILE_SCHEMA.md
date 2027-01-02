@@ -16,7 +16,8 @@ CaseFile = {
   pov: T,                                // who the player is ("a physician in Soho", "區管中心疫調人員")
   difficulty: 1..5, minutes: 10,
   tags: ['cholera','waterborne','epi-curve'],
-  clock?: { unit: 'hour'|'day', budget: 72, label: T },   // optional time pressure: choices spend time
+  clock?: { unit: 'hour'|'day', budget: 72, label: T, done?: nodeId },   // optional time pressure: choices spend time;
+                                         // once `done` has been visited the meter leaves the screen
   vars?: { trust: 50, leads: 0 },        // numeric story variables (besides implicit `score`, `time`)
   start: 'n.intro',
   nodes: { [nodeId]: Node },
