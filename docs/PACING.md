@@ -115,7 +115,7 @@ would last more than 75 s at ×1, `legPace` (`src/campaign/history/plugin.js`) s
 for the last five, and a feed line says so. The clock never runs more than four days a second. The relaxed and the
 switched-off director leave the days as they are. With ten days or more to go, the chapter card also has a button,
 「直接到下一章」: after a question, the days are stepped with the measures in force, and anything that needs the player
-stops them. `tests/pacing/history-waits.test.mjs` holds every replay to 90 s. No decision was invented to fill a gap.
+stops them. A film on the way is shown and the days go on behind it (#37). `tests/pacing/history-waits.test.mjs` holds every replay to 90 s. No decision was invented to fill a gap.
 
 ## The shape of a run
 

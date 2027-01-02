@@ -144,6 +144,7 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - v0.5.6：上述卡住的原因是檔名。uBlock Origin 的 badware 清單有 `||github.io/*/fullscreen.js`，開著它的瀏覽器抓不到 `src/core/fullscreen.js`，整個遊戲就不啟動；已改名 `wide-view.js`。新檔案取名請避開廣告、追蹤與詐騙頁常見的名字，由 `tests/core/adfilter.test.mjs` 把關。
 - v0.5.7（#18、#34–#36）：歷史重演兩章之間若要等超過 75 秒（×1），日子會自動過得快一些，戰況卡也多了「直接到下一章」（docs/PACING.md）；32 首錄音播放時逐首補償音量（檔案不變）；英文統一拼法、日文統一「区管制センター」（docs/GLOSSARY.md）。音量只有量測，沒有人試聽。
 - v0.6.1（#34、#35）：疾管署機構的英文照官方用 Center（command center、regional center 全改），其餘一般用語仍是英式 centre；日文「區管中心」只用「区管制センター」。規則在 docs/GLOSSARY.md，`tests/spelling.test.mjs` 會檢查。
+- v0.6.3（#34、#37）：「直接到下一章」遇到過場動畫會先播完再自動接續，只有要玩家決定時才停；補改一處 Taipei Regional Center，拼字測試加查地名接 centre 的簡稱。
 - 配樂仍需真人實聽；英日文新字串未經母語審閱；沒有在真機試過。
 
 **尚未處理**

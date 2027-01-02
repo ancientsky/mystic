@@ -9,6 +9,7 @@ const hits = (re, but = /$^/) => lines.filter(([, l]) => re.test(l) && !but.test
 
 test('Taiwan CDC writes Center: command center and regional center, everywhere', () => {
   assert.deepEqual(hits(/(command|regional) centre/i), []);
+  assert.deepEqual(hits(/\b(Taipei|Northern|Central|Southern|Pingtung|Eastern|Kaohsiung|Taichung|Tainan|Hualien) centre/), [], 'short for a Regional Center');
   assert.deepEqual(hits(/regional control cent(er|re)/i), [], 'the glossary says Regional Center');
   const text = (f) => readFileSync(new URL(f, src), 'utf8');
   assert.ok(text('data/taiwan/institutions.js').includes("'Central Epidemic Command Center (CECC)'"));

@@ -149,7 +149,7 @@ export const REGIONAL_NORTH = [
   E('r_no_support_request', '3-4', 'any', { pov: 'centre_director', r: 'north', tags: 'mutual-support rivalry', w: 1.3 },
     ['隔壁區來借人', 'The next region asks for people', '隣の区が人を貸してほしいと言う'],
     ['台北區打來，想借八名疫調員，兩週。我們自己有四個人連續值班十六天。去年機場爆量時，我向他們借六個，他們給了三個，還附一份評估表。會議室裡有人笑了：「主任，我們也附一份評估表給他們。」我也想笑。螢幕上，他們今天的曲線比我們陡。',
-      'The Taipei centre rings to borrow eight investigators for two weeks. Four of mine have been on duty sixteen days running. When the airport overflowed last year I asked them for six. They sent three, with an evaluation form. Someone in the meeting room laughs. "Director, let\'s send them an evaluation form too." I want to laugh as well. On the screen their curve today is steeper than ours.',
+      'The Taipei Regional Center rings to borrow eight investigators for two weeks. Four of mine have been on duty sixteen days running. When the airport overflowed last year I asked them for six. They sent three, with an evaluation form. Someone in the meeting room laughs. "Director, let\'s send them an evaluation form too." I want to laugh as well. On the screen their curve today is steeper than ours.',
       '台北区から電話があり、調査員を八人、二週間貸してほしいと言います。うちには十六日間連続勤務の者が四人います。去年、空港があふれたとき、こちらは六人頼み、来たのは三人と評価表でした。会議室で誰かが笑います。「主任、うちも評価表をつけて返しましょう」。私も笑いたい気分です。画面では、今日の向こうの曲線のほうが急でした。'],
     [
       C('eight', ['給八個，派最好的', 'Send eight, and the best', '八人出す。いちばん優秀な者を'], ['彭姐說：帳要記，但不是現在算', 'Sister Peng says: keep the account, but don\'t settle it now', '彭さんは「貸しは覚えておく。でも精算は今じゃない」と言いました'], 'asc:14@r local+2 burn+4 hcw+.01@r'),

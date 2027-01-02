@@ -10,7 +10,7 @@ export default {
     '一位長期在對岸工作的旅客重症肺炎入院。兩次喉頭採檢都是陰性。檢驗室說：要不要再往下採一次？',
     'A traveller who works across the strait is admitted with severe pneumonia. Two throat swabs are negative. The laboratory asks: do you want one more specimen, taken deeper?',
     '対岸で長く働く旅行者が重症肺炎で入院します。咽頭の検体は二度とも陰性。検査室が尋ねます。もう一度、より深くから採りますか。'),
-  pov: T('疾病管制署防疫醫師，兼任第一線疫調聯繫', 'A field epidemiologist at the national centre for disease control, also handling the first-line investigation', '疾病管理当局の防疫医師。第一線の調査連絡も兼ねる'),
+  pov: T('疾病管制署防疫醫師，兼任第一線疫調聯繫', 'A field epidemiologist at Taiwan CDC, also handling the first-line investigation', '疾病管理当局の防疫医師。第一線の調査連絡も兼ねる'),
   difficulty: 4, minutes: 14, tags: ['influenza', 'h7n9', 'zoonotic', 'taiwan', 'one-health', 'contact-tracing'],
   vars: { intel: 0, calm: 0 },
   start: 'n.notify',
