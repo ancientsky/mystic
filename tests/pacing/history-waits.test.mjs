@@ -39,3 +39,20 @@ test('the quick months are announced once; the relaxed director keeps the usual 
   a.at(477); assert.equal(a.per(), 1.5); assert.equal(a.plugin.model.jumpable(477), 0);
   const b = make('relaxed', false); b.at(242); assert.equal(b.per(), 1.5); assert.deepEqual(b.log, []); assert.equal(await b.plugin.model.jump(), false); assert.deepEqual(b.went, []);
 });
+
+test('a film on the way does not end the jump (issue #37); a decision does', async () => {
+  const built = await buildHistoryContent('camp.h1n12009');
+  const run = async (stops) => {
+    let day = 245; let pending = []; const queue = []; const seen = [];
+    const ctx = {
+      app: { ui: { confirm: async () => true } }, sim: { view: () => ({ day, pendingDecisions: pending }) }, hud: { log() {} },
+      clock: { day: () => day, setSecondsPerDay() {}, fastForward: async (to) => { while (day < to && !pending.length) { day++; if (stops[day]) { seen.push(stops[day]); if (stops[day] === 'decision') pending = [{}]; queue.push(async () => { seen.push('shown'); }); break; } } } },
+      queue: { busy: () => false, enqueue: (fn) => queue.push(fn) },
+    };
+    const plugin = createHistoryPlugin({ built, seed: 1, loadCase: async () => null }); plugin.onDay(ctx, []);
+    assert.equal(await plugin.model.jump(), true); while (queue.length) await queue.shift()();
+    return { day, seen };
+  };
+  assert.deepEqual(await run({ 274: 'film', 300: 'film' }), { day: 480, seen: ['film', 'shown', 'film', 'shown'] });
+  assert.equal((await run({ 274: 'film', 300: 'decision' })).day, 300);
+});

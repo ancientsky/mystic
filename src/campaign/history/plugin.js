@@ -100,13 +100,24 @@ export function createHistoryPlugin({ built, seed, state: saved, ui = null, worl
   }
   /** Days to the next chapter when it is worth offering to go there, else 0. */
   const jumpable = (day) => { const { next } = legPace(c, built.span, day); return !st.finished && next !== null && next - day >= JUMP_MIN ? next - day : 0; };
+  /**
+   * Step to day `to`. A film or a card on the way ends one stretch and plays first; the next stretch is queued behind it
+   * (issue #37). Only something that is the player's to decide, or a stretch that gets nowhere, ends the journey.
+   */
+  function skip(to) {
+    ctx.queue.enqueue(async () => {
+      const from = ctx.clock.day(); await ctx.clock.fastForward(to, {});
+      const day = ctx.clock.day(); const v = ctx.sim.view();
+      if (day > from && day < to && !destroyed && !st.finished && !st.cf.open && !v.ended && !v.pendingDecisions.length) skip(to);
+    });
+  }
   /** The player's own way over a long wait: standing orders go on, anything that needs them stops the clock. */
   async function jump() {
     const free = () => !destroyed && !st.finished && !st.cf.open && !ctx.queue.busy() && !ctx.sim.view().pendingDecisions.length && jumpable(ctx.clock.day());
     if (!ctx) return false; const n = free(); if (!n) return false;
     const ok = await ctx.app.ui.confirm({ title: T('history.jump.title'), message: T('history.jump.text', { n }), confirmLabel: T('history.jump.go') });
     if (!ok || !free()) return false;
-    ctx.queue.enqueue(() => ctx.clock.fastForward(legPace(c, built.span, ctx.clock.day()).next, {})); return true;
+    skip(legPace(c, built.span, ctx.clock.day()).next); return true;
   }
 
   // ------------------------------------------------------------------ Case Files
