@@ -72,6 +72,11 @@ Exhibit =
       runs: [{ label: T, signal: number[] }], note?: T }                                   // signal 0..100 per well, in the order of `wells`; illustrative
   | { type: 'lightbox', title: T, sheets: [{ label: T, kind: 'person'|'bird'|'mosquito',    // transparent sheets to stack; two sheets meet where a point has
       holder: T, points: [{ lat, lon, label: T, n?: number }] }], note?: T }               // the very same lat and lon on both
+  | { type: 'kin', title: T, people: [{ id, gen: 0..2, x: column, sex: 'f'|'m', label: T,     // one family seen as a tree, as blood ties, and by who came to a farewell;
+      ill?, came?, source?: true (exactly one), kin?: 'vow'|'adopted' }],                  // `kin` marks a tie that is not blood. Every sentence is counted from the data
+      couples: [id, id][], children: [parent, child][], note?: T }
+  | { type: 'lexis', title: T, from, to, stop, maxAge, dots: number,                       // year across, age up; born after `stop` = below the slanting line, always empty
+      known: [{ year, age }], note: T }                                                    // known: lowest ages on record. The dots are generated, so the note must say so
 ```
 
 Authoring rules

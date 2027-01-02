@@ -15,9 +15,9 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (39)
+## 2. Case files (40)
 
-World (20): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+World (21): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, **kuru among the Fore 1957**, Marburg 1967, Legionnaires 1976, Yambuku
 1976, smallpox in Somalia 1977, **L-tryptophan in the United States 1989**, **tap water in Milwaukee 1993**, Four Corners 1993, **raspberries in North America 1996**, **West Nile virus in New York 1999**, SARS metropole 2003, **Nipah virus in Bangladesh 2004**, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
 Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
@@ -51,6 +51,16 @@ say where the oocysts entered the lake, and give no single death toll: sources r
 was not found as a number, so that ruler is only a stamp. A quick telephone survey is reported differently by two sources and is
 left out. Most days of the turbidity line and the order of the calls are illustrative. Taipei in August 2015 is real in its turbidity
 and advice; the caller, the mother and her freezer are fiction, and no Cryptosporidium outbreak there is claimed.
+
+**Papua New Guinea, kuru, 1957 to 2012** (`cf.kuru-fore-1957`). Written from a compilation the owner supplied, checked against the
+retrospectives of 2008 and later papers. The frame is fiction: a blood centre physician in Taipei in 2023, two notebooks, a physician,
+an anthropologist, and the boy who carries the bag and grows up to be "the one who brings word". No real researcher is named, and the two
+leads stand for none. The rules for this case: the funerary custom is told once, by a woman who held it, in a few plain sentences and with
+its reasons (love, grief); no remains are ever described or drawn; the usual word appears only where the case shows the harm it does; jokes
+land on the visitors (boots, forms, accounts), never on patients, mourners or beliefs. Do not say that kuru came from sheep, that anybody
+knew the custom caused kuru when it stopped, or that genes caused it. Sources differ on the age at which boys left their mothers (6 to 10).
+Resting on the compilation alone, and flagged: 66 deaths in 1987 to 1995, the age marks for 1974 and 1999, the Fore share above 80%, and
+the donors named in 1966. Donor rules change: the case dates its rule to 2023 and sends readers to the blood centre.
 
 **New York, West Nile virus, 1999** (`cf.west-nile-newyork-1999`). Written from a compilation the owner supplied, checked against the
 GAO review, MMWR, Eidson, Trock and Nasci 2001 and the abstracts of Nash and Mostashari. Two sentences run through it: "that is not
@@ -117,7 +127,7 @@ same shelf from sharing one:
 | `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026, Nipah in Bangladesh 2004 |
 | `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011, L-tryptophan 1989, West Nile in New York 1999 |
 | `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024, peanut butter 2008, Milwaukee 1993 |
-| `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020, raspberries 1996 (a hub: three leads of four); SARS metropole 2003 |
+| `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020, raspberries 1996 (a hub: three leads of four); SARS metropole 2003, kuru 1957 (two notebooks opened in 2023) |
 
 ### Clocks
 

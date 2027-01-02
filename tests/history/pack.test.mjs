@@ -259,6 +259,24 @@ test('a panel names only what is on its list, and sheets meet only where every o
     const broken = structuredClone(c); spoil(broken); assert.notDeepEqual(validateCaseFile(broken), []);
   }
 });
+test('Kuru: one door is open at the fire and at the last page, the custom is never sensational, and nobody real is named', async () => {
+  const E = await import('../../src/casefile/engine.js'); const c = CASES.find((x) => x.id === 'cf.kuru-fore-1957'); const open = (node, vars) => E.choicesOf(c, { ...E.createRun(c), node, vars }).length;
+  for (let trust = -120; trust <= 220; trust += 5) for (let ask = 0; ask <= 7; ask++) for (let wait = 0; wait <= 5; wait++) for (const press of [0, 1]) for (const n of ['n.fire', 'n.back']) assert.equal(open(n, { trust, ask, wait, press }), 1, `${n} ${trust} ${ask} ${wait} ${press}`);
+  const text = JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } });
+  assert.doesNotMatch(text, /Gajdusek|Zigas|Glasse|Lindenbaum|Alpers|Mathews|Hadlow|Collinge|Prusiner|Klitzman|Whitfield|Arens/i);
+  assert.doesNotMatch(text, /cannibal|人喰い|食人族|laughing death|笑死病|笑い病/i);
+});
+test('a family tree counts its own people, and nobody stands below the line of an age chart', async () => {
+  const { kinCounts } = await import('../../src/ui/casefile/exhibits/kin.js'); const { dotsOf, floorAt } = await import('../../src/ui/casefile/exhibits/lexis.js');
+  const c = CASES.find((x) => x.id === 'cf.kuru-fore-1957'); const k = c.exhibits['x.kin']; const l = c.exhibits['x.lexis'];
+  assert.deepEqual(kinCounts(k), { ill: 6, unrelated: 3, came: 7, cameIll: 6, away: 4, awayIll: 0 });
+  const dots = dotsOf(l); assert.equal(dots.length, l.dots); assert.deepEqual([1957, 1958, 1974, 1999, 2009].map((y) => floorAt(l, y)), [4, 4, 20, 50, 50]);
+  for (const d of dots) { assert.ok(d.year - d.age < l.stop, `${d.year} ${d.age}`); assert.ok(d.age >= floorAt(l, d.year) && d.age < l.maxAge); assert.ok(d.year >= l.from && d.year <= l.to); }
+  const early = dots.filter((d) => d.year < 1977).length / dots.length; assert.ok(early > 0.85 && early < 0.98, `${early}`);
+  for (const spoil of [(x) => { x['x.kin'].people[0].source = false; }, (x) => { x['x.kin'].children.push(['gran', 'nope']); }, (x) => { x['x.kin'].people[1].kin = 'cousin'; }, (x) => { x['x.lexis'].known[2].age = 30; }, (x) => { delete x['x.lexis'].note; }, (x) => { x['x.lexis'].stop = 1950; }]) {
+    const broken = structuredClone(c); spoil(broken.exhibits); assert.notDeepEqual(validateCaseFile(broken), []);
+  }
+});
 test('the night camera starts empty and ends on the published totals', async () => {
   const { visitsOf, tallyAt } = await import('../../src/ui/casefile/exhibits/nightcam.js'); const c = CASES.find((x) => x.id === 'cf.nipah-bangladesh-2004'); const x = c.exhibits['x.night'];
   const [bare, skirt] = x.runs.map((r) => visitsOf(r, x.hours));

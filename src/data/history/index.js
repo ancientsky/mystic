@@ -37,11 +37,12 @@ import tryptophan from './casefiles/tryptophan-usa-1989.js';
 import nipah from './casefiles/nipah-bangladesh-2004.js';
 import milwaukee from './casefiles/milwaukee-water-1993.js';
 import westNile from './casefiles/west-nile-newyork-1999.js';
+import kuru from './casefiles/kuru-fore-1957.js';
 import genomeReading from './casefiles/tw-genome-reading-2026.js';
 
 /** Case files in chronological order. */
 export const HISTORY_CASEFILES = [
-  broadStreet, plague, typhoid, flu1918, cholera62, malaria, marburg, legionnaires, yambuku, smallpox, polio, hepb,
+  broadStreet, plague, typhoid, flu1918, kuru, cholera62, malaria, marburg, legionnaires, yambuku, smallpox, polio, hepb,
   tryptophan, milwaukee, fourCorners, raspberries, ev71, westNile, sars, heping, nipah, peanut, h1n1, sprouts, h7n9, rabies, ebola, dengueKh, mers, dengue, measles, diamond, fleet,
   hospital21, wave21, foodborne, andesVoyage, andesTraveller, genomeReading,
 ];

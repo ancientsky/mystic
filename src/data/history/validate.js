@@ -146,6 +146,21 @@ function checkExhibit(x, w, errors) {
       });
       if (x.note) text(x.note, 'note');
       break;
+    case 'kin': {
+      const ids = new Set((x.people || []).map((p) => p.id));
+      if (ids.size < 3 || ids.size !== x.people.length) errors.push(`${w}.people: too few or repeated ids`);
+      (x.people || []).forEach((p, i) => { text(p.label, `people[${i}].label`); if (![0, 1, 2].includes(p.gen) || !(p.x >= 0) || !['f', 'm'].includes(p.sex) || (p.kin && !['vow', 'adopted'].includes(p.kin))) errors.push(`${w}.people[${i}]`); });
+      if ((x.people || []).filter((p) => p.source).length !== 1) errors.push(`${w}.people: need exactly one source`);
+      for (const k of ['couples', 'children']) if ((x[k] || []).some((e) => e.length !== 2 || e[0] === e[1] || !e.every((id) => ids.has(id)))) errors.push(`${w}.${k}: unresolved`);
+      if (!(x.children || []).length) errors.push(`${w}.children: empty`);
+      if (x.note) text(x.note, 'note');
+      break;
+    }
+    case 'lexis':
+      if (!(x.from < x.stop && x.stop < x.to && x.maxAge > x.to - x.stop && Number.isInteger(x.dots) && x.dots > 0 && x.dots <= 600)) errors.push(`${w}: span`);
+      if (!((x.known || []).length >= 2) || x.known.some((k, i) => (i && k.year <= x.known[i - 1].year) || !(k.age >= k.year - x.stop && k.age >= 0 && k.age < x.maxAge))) errors.push(`${w}.known`);
+      if (x.note) text(x.note, 'note'); else errors.push(`${w}.note: must say that the dots are illustrative`);
+      break;
     default: errors.push(`${w}: unknown exhibit type ${x.type}`);
   }
 }

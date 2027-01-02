@@ -66,5 +66,11 @@ export const panel = (title, cutoff, wells, runs, note) => ({
 export const lightbox = (title, sheets, note) => ({
   type: 'lightbox', title, sheets: sheets.map(([label, kind, holder, points]) => ({ label, kind, holder, points: points.map(([lat, lon, name, n]) => ({ lat, lon, label: name, ...(n ? { n } : {}) })) })), ...(note ? { note } : {}),
 });
+/** One family seen three ways. people: [id, generation 0..2, column, 'f'|'m', T label, { ill, came, source, kin: 'vow'|'adopted' }?][]; couples: [id, id][]; children: [parent, child][] */
+export const kin = (title, people, couples, children, note) => ({
+  type: 'kin', title, people: people.map(([id, gen, x, sex, label, o = {}]) => ({ id, gen, x, sex, label, ...o })), couples, children, ...(note ? { note } : {}),
+});
+/** Year across, age up. span: { from, to, stop, maxAge, dots }; known: [year, lowest age on record][]; the dots are illustrative */
+export const lexis = (title, span, known, note) => ({ type: 'lexis', title, ...span, known: known.map(([year, age]) => ({ year, age })), ...(note ? { note } : {}) });
 /** items: [T when, T text][] */
 export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });
