@@ -161,3 +161,11 @@ test('the 2026 Andes virus cases: one open door at every gate, and nobody privat
     assert.doesNotMatch(JSON.stringify(c), /Hondius|洪迪亞斯|宏迪斯|ホンディウス|Oceanwide|紐西蘭|New Zealand|ニュージーランド/i, `${id} names the ship, the company or the traveller's country`);
   }
 });
+test('the 2011 sprout case: one open door at the gate, and no business is named', async () => {
+  const E = await import('../../src/casefile/engine.js');
+  const c = CASES.find((x) => x.id === 'cf.sprouts-germany-2011');
+  for (let proof = -3; proof <= 14; proof++) for (let voice = -14; voice <= 14; voice++) {
+    assert.equal(E.choicesOf(c, { ...E.createRun(c), node: 'n.gate', vars: { proof, voice } }).length, 1, `proof=${proof} voice=${voice}`);
+  }
+  assert.doesNotMatch(JSON.stringify(c), /Bienenb|Gärtnerhof|AGA SAAT|Thompson|Kartoffelkeller/i);
+});

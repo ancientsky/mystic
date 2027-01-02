@@ -15,10 +15,10 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (32)
+## 2. Case files (33)
 
-World (13): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
-1976, smallpox in Somalia 1977, Four Corners 1993, SARS metropole 2003, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
+World (14): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+1976, smallpox in Somalia 1977, Four Corners 1993, SARS metropole 2003, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
 Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
@@ -42,6 +42,13 @@ arithmetic of the case — 99.87% over 30,118 nucleotides, about 39 differences,
 3.00 years — comes from a public phylogenetic analysis and is an estimate: open the source before quoting it, and check
 whether the three sequences have since been released, because the whole case turns on their still being unpublished.
 
+**Germany, E. coli O104:H4, 2011** (`cf.sprouts-germany-2011`). A case file, not an engine campaign: the source is food, and the
+engine spreads disease between people. The case turns on recall bias. Patients did not remember a garnish, so the first study
+pointed at tomatoes, cucumbers and lettuce, and recipes and delivery notes did what memory could not. The player is an invented
+Taiwanese trainee; no source mentions anyone from Taiwan on the German team. The farm, restaurant, importer, packager and
+exporter are never named. The strain was never found on the seeds and Egypt rejected the finding, so the text says "most likely"
+and never "proven". No daily curve is shown, because no day-by-day figures were found to quote. Choices award no `points`.
+
 ### Structure (`casefile.structure`)
 
 Every case declares how its ending is decided, and a test (`tests/history/pack.test.mjs`) forbids two neighbours on the
@@ -52,7 +59,7 @@ same shelf from sharing one:
 | `gate` | Accumulated variables are read in a final gate | plague 1896, hepatitis B 1984, H1N1 2009, MERS 2015, Andes voyage 2026 |
 | `deduction` | One deduction decides it; a wrong answer branches through a penalty node (`wrongTo`) and closes the best ending | cholera 1962, EV71 1998, rabies 2013, measles 2018, Marburg 1967, Four Corners 1993 |
 | `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026 |
-| `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020 |
+| `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011 |
 | `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024 |
 | `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020; SARS metropole 2003 |
 
