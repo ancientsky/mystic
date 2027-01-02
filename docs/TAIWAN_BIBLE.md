@@ -97,7 +97,7 @@ leaves Taipei, and each county acknowledges in turn. The last to acknowledge is 
 - No event has a villain. Parties are never named, and the election event asks for one rule that both camps dislike equally.
 - Some events have no good answer (`co_ce_ten_nurses`, `co_ea_password`), and some end well with no one noticing (`co_kp_hengchun_car`).
 
-**Two scales.** `local` (0–100) is the national climate. `tw.rel.<region>` is the working relationship between one regional centre and its bureaus:
+**Two scales.** `local` (0–100) is the national climate. `tw.rel.<region>` is the working relationship between one regional center and its bureaus:
 a signed counter that starts at 0 and is not clamped. In the DSL it is written `rel+1` in effects and `rel>=2` in conditions; `E()` fills in the region.
 
 | Value | Tier (`RELATION_TIERS`) | What it opens |
@@ -178,7 +178,7 @@ Missing a true contact adds to `contactsMissed`; isolating everyone adds to `bur
 
 **Return**: cut back on a detail (a paper bag, a wet umbrella), then show the change on the national map.
 
-### 5.1 The six regional centres
+### 5.1 The six regional centers
 
 `REGIONAL_EVENTS` holds events that could only happen in one region. Taipei has 16, North, Central, South and Kaohsiung–Pingtung 15 each,
 East 16. `pov: 'centre_director'` marks a decision at the director's desk (26); the others are first-person field scenes (66).
@@ -295,7 +295,7 @@ already written; indigenous-language interviewing; prisons outside tuberculosis 
 
 | Key | n | Content |
 |---|---|---|
-| `year-round` | 12 | a regional centre's year: school vaccination, severe influenza, New Year's Eve duty, varicella, lice, murine typhus, pertussis |
+| `year-round` | 12 | a regional center's year: school vaccination, severe influenza, New Year's Eve duty, varicella, lice, murine typhus, pertussis |
 | `gut-and-liver` | 11 | typhoid group, shigellosis, amoebiasis, HUS, histamine, hepatitis B and E, antitoxin |
 | `rare-notifications` | 10 | Hib, hospital legionella, CJD, AFP, congenital rubella, diphtheria, powder, port rats, a smallpox-like rash, *C. auris* |
 | `travel-and-animals` | 12 | Zika, chikungunya, malaria, yellow fever papers, strongyloidiasis, toxoplasmosis, rabies stock, SFTS, swine variant influenza, leptospirosis, *Campylobacter* |
@@ -496,7 +496,7 @@ or page title and a paraphrase of 25 words or fewer.
 | 2018 measles cluster (`white_coat`) | One case with 852 contacts | More than 4,600 contacts in all |
 | Negative-pressure capacity (`codex.ward`) | About 1,100 rooms | About a thousand beds |
 | Cremation within 24 hours (`funeral_capacity`) | A rule, then "as a rule" | A custom of the funeral trade; the law sets 24 hours only for category 1 diseases |
-| Botulinum antitoxin (`nine-hours-of-sky`) | One central stockpile | Held at the six CDC regional centres |
+| Botulinum antitoxin (`nine-hours-of-sky`) | One central stockpile | Held at the six CDC regional centers |
 | African swine fever (`unknown_origin_meat`) | Stopped at 2018 | Adds the first domestic case, October 2025 |
 
 **Settled by the original pages** and taken off the practitioner list: the botulinum antitoxin route; return to food work after typhoid (three

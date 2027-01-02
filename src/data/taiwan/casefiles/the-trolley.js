@@ -9,7 +9,7 @@ export default {
   teaser: T('透析室的例行追蹤，三位原本陰性的病人變成 C 型肝炎陽性。管路是拋棄式的，機器有紀錄，洗手率九成一。沒有人做錯一件大事；只是有一件小事，從來沒有人站在那裡看過兩個小時。',
     'Routine follow-up in a dialysis unit finds three previously negative patients now positive for hepatitis C. The circuits are single use, the machines keep logs, hand hygiene is at ninety-one per cent. Nobody did one big thing wrong. There is one small thing that nobody ever stood and watched for two hours.',
     '透析室の定期検査で、これまで陰性だった三人がC型肝炎陽性になりました。回路は使い捨て、機械には記録があり、手指衛生の遵守率は九十一％。大きな誤りを犯した人は一人もいません。ただ一つ、誰も二時間立って見たことのない小さなことがありました。'),
-  pov: T('區管制中心防疫醫師', 'Medical officer, regional centre', '区管制センターの防疫医師'),
+  pov: T('區管制中心防疫醫師', 'Medical officer, regional center', '区管制センターの防疫医師'),
   difficulty: 4, minutes: 15, tags: ['field-craft', 'healthcare-associated', 'hepatitis-c', 'observation', 'sequencing'],
   clock: { unit: 'day', budget: 12, label: T('距離下一次例行篩檢', 'Days to the next routine screen', '次の定期検査まで') },
   vars: { trust: 30, proof: 0 },

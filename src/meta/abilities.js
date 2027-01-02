@@ -55,7 +55,7 @@ export function factsOf(s, { cases = [] } = {}) {
   const found = tl.find((e) => e?.kind === 'detected')?.day ?? (fin(det) ? Math.min(det, days) : null); const spread = (n?.infections ?? s?.infections?.actual ?? 0) > 0;
   const weeks = {}; for (const id of ABILITIES) weeks[id] = new Set();
   for (const e of orders) for (const id of fieldsOf(e.type)) weeks[id].add(Math.floor(e.day / 7));
-  // a country's command centre and the story campaigns are led through decisions: each one is work in its field
+  // a country's command center and the story campaigns are led through decisions: each one is work in its field
   const led = !!(n || s?.campaign || s?.config?.campaign); const asked = {}; for (const id of ABILITIES) asked[id] = new Set(); if (led) for (const e of decisions) { asked[decisionField(e)].add(Math.floor(e.day / 7)); asked.crisis.add(Math.floor(e.day / 7)); }
   // answering what lands on the desk is work, but half as much as acting unasked
   const work = {}; for (const id of ABILITIES) work[id] = weeks[id].size + 0.5 * [...asked[id]].filter((w) => !weeks[id].has(w)).length;

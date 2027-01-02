@@ -86,7 +86,7 @@ export const REGIONAL_SOUTH = [
       'A third of the township is over sixty-five. The health station has six people. They vaccinate, deliver medicine, trace contacts, take blood pressure, fill in twenty-one kinds of return, and read old men the bank messages they cannot make out. Head Nurse Hsiu-Man submits a hand-written rota with the same six names in every box. There is no complaint, only a small line at the bottom: "No one at this station has been ill since last October, because no one can be spared to be ill."',
       '郷の三分の一が六十五歳を超えています。衛生所の職員は六人。予防接種、薬の配達、疫学調査、血圧測定、二十一種類の報告書、そしておじいさんが読めない銀行のメッセージの代読。看護師長の秀満さんが出した手書きの勤務表は、どの欄にも同じ六人の名前がありました。不満は書かれていません。いちばん下に小さく一行だけ。「当所は昨年十月以降、病気の者がおりません。病気になる余裕のある者がいないためです」。'],
     [
-      C('cut', ['砍掉十四種報表，其餘由區管代填', 'Scrap fourteen returns and have the centre fill in the rest', '報告書を十四種類廃止し、残りは区管制センターが代わりに記入する'], ['台北打來問，第九號表去哪裡了', 'Taipei calls to ask what has become of Form Nine', '台北から「九号様式はどこへ行った」と電話が来ました'], 'burn-7 data-1 local+4 pc-1', { sets: 'so_man_backed' }),
+      C('cut', ['砍掉十四種報表，其餘由區管代填', 'Scrap fourteen returns and have the center fill in the rest', '報告書を十四種類廃止し、残りは区管制センターが代わりに記入する'], ['台北打來問，第九號表去哪裡了', 'Taipei calls to ask what has become of Form Nine', '台北から「九号様式はどこへ行った」と電話が来ました'], 'burn-7 data-1 local+4 pc-1', { sets: 'so_man_backed' }),
       C('students', ['調護理系實習生，每站三人，一季', 'Send nursing students, three to a station for a term', '看護学生を一か所三人、一学期送る'], ['阿公們突然每天都想量血壓', 'Suddenly all the grandfathers want their blood pressure taken daily', 'おじいさんたちが急に、毎日血圧を測りたがるようになりました'], 'burn-4 uptake:30@r trust+.03@r', { cost: [2, 0] }),
       C('praise', ['頒發績優獎狀', 'Award them a certificate of merit', '優良職員の表彰状を贈る'], ['獎狀掛在班表旁邊，一樣的六個名字', 'It hangs beside the rota, with the same six names', '表彰状は勤務表の隣に掛かっています。同じ六人の名前です'], 'burn+5 hcw-.03@t', { sets: 'so_man_gone' }),
     ]),
@@ -150,7 +150,7 @@ export const REGIONAL_SOUTH = [
     ['二仁溪的兩岸', 'Both banks of the Erren River', '二仁渓の両岸'],
     ['二仁溪這岸是台南，對岸是高雄；蚊子飛一百公尺就過去了，公文要兩天。兩邊都在噴藥，都在南風天，都說病例是對岸來的。高屏區的主任跟我同期受訓，結訓那天比誰的報告厚，我輸他三頁。黃技士拿出地圖，指著溪中間：「學長，這條線是人畫的。」',
       'This bank of the Erren River is Tainan and the other is Kaohsiung. A mosquito crosses in a hundred metres; a document takes two days. Both sides are spraying, both when the wind is from the south, and both say the cases come from across the water. The Kaohsiung–Pingtung director trained with me. At graduation we compared the thickness of our reports, and I lost by three pages. Technician Huang unfolds a map and points to the middle of the river. "Boss, people drew this line."',
-      '二仁渓のこちら岸は台南、向こうは高雄。蚊なら百メートルで越えますが、公文書は二日かかります。両岸とも南風の日に薬をまき、どちらも患者は向こうから来たと言います。高屏区のセンター長は私と同期の研修生です。修了の日に報告書の厚さを競い、三ページ差で負けました。黄技師が地図を広げ、川の真ん中を指します。「主任、この線は人が引いたものです」。'],
+      '二仁渓のこちら岸は台南、向こうは高雄。蚊なら百メートルで越えますが、公文書は二日かかります。両岸とも南風の日に薬をまき、どちらも患者は向こうから来たと言います。高屏区管制センター長は私と同期の研修生です。修了の日に報告書の厚さを競い、三ページ差で負けました。黄技師が地図を広げ、川の真ん中を指します。「主任、この線は人が引いたものです」。'],
     [
       C('one', ['打給他：兩隊混編，從溪開始往外走', 'Ring the other director: mix the two teams and work outwards from the river', '彼に電話する。二つの隊を混成にし、川から外へ向かう'], ['他說好，然後說：「你還欠我三頁。」', 'The answer is yes. And: "You still owe me three pages"', '返事は「いいよ」。そして「三ページ、貸したままだぞ」'], 'npi:vector:3:21@r local+3 hcw+.02@r', { sets: 'so_huang_heard' }),
       C('data', ['先共享兩岸的蚊媒監測資料', 'Start by sharing mosquito data from both banks', 'まず両岸の蚊の監視データを共有する'], ['兩張地圖疊起來，中間是同一個紅點', 'Lay one map on the other and there is one red dot in the middle', '二枚の地図を重ねると、真ん中に同じ赤い点がありました'], 'data+5 npi:vector:2:14@r'),

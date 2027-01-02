@@ -153,7 +153,7 @@ test('the Taiwan subset is national-mode, regional-centre and health-bureau flav
   for (const ev of TAIWAN_EVENTS) assert.equal(ev.mode, 'national', ev.id);
   const zh = TAIWAN_EVENTS.map((e) => e.title.zh + e.body.zh + e.choices.map((c) => c.label.zh + c.hint.zh).join('')).join('\n');
   for (const k of ['區管', '衛生局', '1922', '細胞廣播', '健保', '里長', '衛生所', '傳真', '昆陽', '數位發展部', '群組', '藥局', '宮廟', '漁港']) assert.ok(zh.includes(k), `Taiwan events never mention ${k}`);
-  assert.ok(TAIWAN_EVENTS.filter((e) => /區管|衛生局|衛生所/.test(e.body.zh + e.choices.map((c) => c.label.zh).join(''))).length >= 12, 'regional centre × health bureau coordination should dominate');
+  assert.ok(TAIWAN_EVENTS.filter((e) => /區管|衛生局|衛生所/.test(e.body.zh + e.choices.map((c) => c.label.zh).join(''))).length >= 12, 'regional center × health bureau coordination should dominate');
   // both modes can fill a whole campaign
   for (const mode of ['global', 'national']) assert.ok(EVENTS.filter((e) => e.mode === 'both' || e.mode === mode).length >= 40, mode);
 });

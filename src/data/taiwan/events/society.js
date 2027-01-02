@@ -137,7 +137,7 @@ export const SOCIETY_EVENTS = [
   E('disband', '7', 'any', { tags: 'aftermath cecc ending', w: 4, speaker: 'epi' },
     ['解編', 'Standing down', '解編の日'],
     ['行政院核定指揮中心解編，任務歸建疾病管制署。大會議室的長桌要還給原單位，牆上那面時鐘多走了一千多天。有人把便當訂購群組改了名字，叫「不要再見面最好」。最後一場記者會，你有三分鐘。',
-      'The Cabinet has approved the command centre\'s dissolution; its duties return to the Centers for Disease Control. The long table goes back to whoever lent it. The clock on the wall has run for more than a thousand extra days. Someone has renamed the lunch-order chat group "Best if we never meet again." At the final press conference you have three minutes.',
+      'The Cabinet has approved the command center\'s dissolution; its duties return to the Centers for Disease Control. The long table goes back to whoever lent it. The clock on the wall has run for more than a thousand extra days. Someone has renamed the lunch-order chat group "Best if we never meet again." At the final press conference you have three minutes.',
       '行政院が指揮センターの解編を承認し、任務は疾病管制署に戻ります。大会議室の長机は元の部署に返され、壁の時計は千日以上余分に時を刻みました。誰かが弁当注文のグループ名を「もう会わないのが一番」に変えています。最後の記者会見、与えられた時間は三分です。'],
     [
       C('names', ['唸出疫調、檢驗、清潔、司機與接線員', 'Thank the tracers, lab staff, cleaners, drivers and hotline operators', '調査員、検査技師、清掃員、運転手、電話相談員に感謝を述べる'], ['沒有上過鏡頭的人，今天在鏡頭裡', 'Those never on camera are on camera today', '一度も映らなかった人々が、今日は画面の中にいます'], 'hcw+.05 trust+.04 burn-10 conf+.03', { sets: 'thanked_unseen' }),

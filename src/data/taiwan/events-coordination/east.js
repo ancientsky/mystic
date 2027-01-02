@@ -1,4 +1,4 @@
-// Coordination, Eastern Region: two small bureaus, a centre of twelve, and everyone wearing three hats.
+// Coordination, Eastern Region: two small bureaus, a center of twelve, and everyone wearing three hats.
 import { E, C } from '../dsl.js';
 
 export const COORD_EAST = [
@@ -8,7 +8,7 @@ export const COORD_EAST = [
       'I am Section Chief Pan, in Taitung. Of my nine staff in disease control, four are on project contracts that expire every year on 31 December. The central approval for next year usually arrives in February. So every January my four best investigators are "volunteers." This year A-Hui is pregnant. "Chief," she asks, "will I still be insured in January?" An epidemic knows nothing of the fiscal year. And I do not know what to tell her.',
       '台東の潘課長です。疾病管制課の九人のうち、四人は事業契約の職員で、契約は毎年十二月三十一日に切れます。翌年分の中央の承認は、たいてい二月に届きます。だから毎年一月、うちでいちばん調査のうまい四人は「ボランティア」です。今年は阿慧さんが妊娠しています。「課長、一月も労働保険はありますか」。感染症は会計年度を知りません。私も、どう答えればいいかわかりません。'],
     [
-      C('bridge', ['請區管出面，向中央爭取跨年度契約，一次簽三年', 'Ask the centre to fight in Taipei for contracts that run three years', '区管制センターに頼み、三年契約を中央に掛け合ってもらう'], ['江主任去了台北四趟，每趟來回十二小時', 'Director Chiang goes to Taipei four times, twelve hours there and back', '江主任は台北へ四回行きました。一往復十二時間です'], 'rel+2 burn-4 local+4 hcw+.03@r pc-1', { sets: 'co_three_years' }),
+      C('bridge', ['請區管出面，向中央爭取跨年度契約，一次簽三年', 'Ask the center to fight in Taipei for contracts that run three years', '区管制センターに頼み、三年契約を中央に掛け合ってもらう'], ['江主任去了台北四趟，每趟來回十二小時', 'Director Chiang goes to Taipei four times, twelve hours there and back', '江主任は台北へ四回行きました。一往復十二時間です'], 'rel+2 burn-4 local+4 hcw+.03@r pc-1', { sets: 'co_three_years' }),
       C('gap', ['用縣府預備金先墊一、二月', 'Cover January and February from the county reserve', '一月と二月は県の予備費で立て替える'], ['縣長簽了，順便問：「那衛生所屋頂呢？」', 'The magistrate signs, and asks: "And the health station roof?"', '県長は署名し、ついでに聞きました。「それで、衛生所の屋根は？」'], 'burn-2 trust+.01@t', { cost: [1, 0] }),
       C('hope', ['「應該沒問題，往年都有下來。」', '"It should be fine. It has always come through."', '「たぶん大丈夫。毎年、結局は下りてきたから」'], ['一月三日，她去了民宿櫃台上班', 'On 3 January A-Hui starts at a guest-house reception', '一月三日、阿慧さんは民宿の受付で働き始めました'], 'burn+4 data-3 local-1'),
     ]),
@@ -69,9 +69,9 @@ export const COORD_EAST = [
     ]),
 
   E('co_ea_lend_back', '2-6', 'any', { pov: 'centre_director', r: 'east', c: 'HUA', cast: 'co_pan ea_chiang', when: 'rel>=2', tags: 'payoff reversed-support', w: 2.4 },
-    ['地方支援中央', 'The county comes to the centre\'s aid', '地方が中央を支援する'],
+    ['地方支援中央', 'The county comes to the center\'s aid', '地方が中央を支援する'],
     ['中心十二個人，今天早上病倒五個。我正在寫請求中央支援的公文，寫到「擬請」兩個字，樓下有人按喇叭。潘科長帶著三個人，從台東開了三個半小時的車，後座是資料夾和一鍋綠豆湯。「公文上說中央支援地方，」潘科長把電腦插上電，「沒有說不能反過來。你們的電話，哪一支最吵？我坐那裡。」',
-      'There are twelve of us at the centre, and this morning five are ill. I am drafting a request for support from Taipei and have got as far as "We respectfully" when a horn sounds below. Section Chief Pan and three others have driven three and a half hours from Taitung, with folders and a pot of mung-bean soup on the back seat. "The rules say the centre supports the counties," says Pan, plugging in a laptop. "They don\'t say it can\'t go the other way. Which of your phones rings most? I\'ll sit there."',
+      'There are twelve of us at the center, and this morning five are ill. I am drafting a request for support from Taipei and have got as far as "We respectfully" when a horn sounds below. Section Chief Pan and three others have driven three and a half hours from Taitung, with folders and a pot of mung-bean soup on the back seat. "The rules say the center supports the counties," says Pan, plugging in a laptop. "They don\'t say it can\'t go the other way. Which of your phones rings most? I\'ll sit there."',
       'センターの十二人のうち、今朝五人が倒れました。中央に応援を求める文書を「つきましては」まで書いたところで、下でクラクションが鳴りました。潘課長が三人を連れ、台東から三時間半運転して来たのです。後部座席には資料と、緑豆のスープが一鍋。「規定には、中央が地方を支援するとある」と、潘課長はパソコンの電源をつなぎました。「逆はだめだとは、書いてない。いちばんうるさい電話はどれ？　そこに座るから」。'],
     [
       C('sit', ['指著最吵的那支。然後去盛綠豆湯', 'Point to the noisiest one. Then go and ladle out the soup', 'いちばんうるさい電話を指す。それから、スープをよそいに行く'], ['那篇公文，到現在還停在「擬請」', 'The letter still stands at "We respectfully"', 'あの文書は、今も「つきましては」で止まっています'], 'burn-6 asc:21@r rel+1 hcw+.03@r', { sets: 'co_soup' }),
@@ -85,7 +85,7 @@ export const COORD_EAST = [
       'By the day the letter arrives, Granny Wu has been buried. It approves the oxygen machine we applied for, and adds: "Kindly reply within three days stating the quantity required." It was dated two weeks ago. Our stamp of receipt is today\'s. In between it went to Taipei, to Hualien, and back to Taipei, because one enclosure lacked a seal. I am Section Chief Pan. I look at the letter, which is correct in every particular, and write our reply. Quantity required: none.',
       '文書が届いた日、伍おばあさんはもう埋葬されていました。申請していた酸素濃縮器を認め、「必要数を三日以内に回答されたい」とあります。日付は二週間前、受付印は今日。その間に台北、花蓮、もう一度台北へと回りました。添付書類の印が一つ足りなかったからです。潘です。書式は完璧でした。私は返事を書きました。必要数、ゼロ。'],
     [
-      C('walk', ['不寄。開車去區管，把兩張紙放在江主任桌上，坐下來', 'Don\'t post it. Drive to the centre, lay both papers on Director Chiang\'s desk and sit down', '送らない。センターまで運転し、二枚を江主任の机に置いて座る'], ['江主任看了很久。隔天，製氧機先到，公文後補', 'Chiang reads for a long time. Next day the machine comes first and the letter follows', '江主任は長い間読んでいました。翌日から、機械が先、文書は後になりました'], 'rel+3 local+4 surge:14@r hcw+.01@r', { sets: 'co_machine_first' }),
+      C('walk', ['不寄。開車去區管，把兩張紙放在江主任桌上，坐下來', 'Don\'t post it. Drive to the center, lay both papers on Director Chiang\'s desk and sit down', '送らない。センターまで運転し、二枚を江主任の机に置いて座る'], ['江主任看了很久。隔天，製氧機先到，公文後補', 'Chiang reads for a long time. Next day the machine comes first and the letter follows', '江主任は長い間読んでいました。翌日から、機械が先、文書は後になりました'], 'rel+3 local+4 surge:14@r hcw+.01@r', { sets: 'co_machine_first' }),
       C('send', ['寄出去：「零」', 'Post it: "None"', '「ゼロ」と書いて送る'], ['三天後收到回覆：「洽悉。」', 'Three days later comes the acknowledgement: "Noted"', '三日後の返事は「了承」の二文字でした'], 'rel-1 trust-.03@t local-3'),
       C('order', ['改寫為十，留給下一個人用', 'Change it to ten, for the next person', '「十」と書き直す。次の人のために'], ['十台都來了，附件一個章都沒少', 'All ten come, every enclosure sealed', '十台とも届きました。印は一つも欠けていません'], 'surge:21@r supply-1 trust+.01@t'),
     ]),

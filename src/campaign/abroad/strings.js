@@ -45,7 +45,7 @@ export const ABROAD_STRINGS = tables({
   'abroad.orders.days': ['{n} 天', '{n} {n|day|days}', '{n}日'],
   'abroad.orders.weeks': ['{n} 週', '{n} {n|week|weeks}', '{n}週間'],
   'abroad.orders.gauges': ['你要顧的指標', 'What you are watching', '見ておく指標'],
-  'abroad.orders.taiwan': ['第二階段：你會在台北的指揮中心接手，面對同一個病原。', 'Phase two: you take over at the command centre in Taipei, facing the same agent.', '第二部：台北の指揮センターを引き継ぎ、同じ病原体に向き合います。'],
+  'abroad.orders.taiwan': ['第二階段：你會在台北的指揮中心接手，面對同一個病原。', 'Phase two: you take over at the command center in Taipei, facing the same agent.', '第二部：台北の指揮センターを引き継ぎ、同じ病原体に向き合います。'],
   'abroad.log.act': ['第 {n} 幕：{name}', 'Act {n}: {name}', '第{n}幕：{name}'],
   'abroad.log.cfDone': ['現場檔案結案：{title}', 'Case file closed: {title}', '現場ファイル完了：{title}'],
   'abroad.log.cfDelegated': ['現場檔案交給同事處理：{title}', 'Case file left to colleagues: {title}', '現場ファイルは同僚に任せました：{title}'],

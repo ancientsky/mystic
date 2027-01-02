@@ -9,7 +9,7 @@ export default {
   teaser: T('颱風走了，水也退了。一週後，肺炎病人一個接一個進來。清淤的人會生病，大家都懂。可是，一位三個月沒下床的老太太是怎麼感染的？',
     'The typhoon has gone and the water has drained. A week later the pneumonias begin. Everyone understands why the people who shovelled mud fall ill. But how was a woman infected who has not left her bed for three months?',
     '台風は去り、水も引きました。一週間後、肺炎の患者が次々に運ばれてきます。泥をかいた人が倒れるのはわかります。では、三か月も寝たきりの老婦人は、どうやって感染したのでしょう。'),
-  pov: T('高屏區管制中心疫調人員，高醫師的組員', 'Field investigator on Dr Kao\'s team, Kaohsiung–Pingtung centre', '高屏区管制センターの疫学調査員、高医師の班員'),
+  pov: T('高屏區管制中心疫調人員，高醫師的組員', 'Field investigator on Dr Kao\'s team, Kaohsiung–Pingtung Regional Center', '高屏区管制センターの疫学調査員、高医師の班員'),
   difficulty: 4, minutes: 15, tags: ['region-kaoping', 'melioidosis', 'typhoon', 'climate'],
   clock: { unit: 'day', budget: 11, label: T('下一個颱風抵達前', 'Days until the next typhoon', '次の台風が来るまでの日数') },
   vars: { trust: 30, proof: 0 },

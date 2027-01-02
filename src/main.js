@@ -29,7 +29,7 @@ import { SoundtrackScreen } from './ui/screens/soundtrack.js';
 import { createNowPlaying } from './ui/soundtrack/nowplaying.js';
 import { PauseMenu, HelpOverlay, MissingModuleScreen, openPanel, showFatal } from './ui/screens/pause.js';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.6.1';
 const FREE_SCENARIOS = 3;
 const $ = (id) => document.getElementById(id);
 const root = $('ui-root');

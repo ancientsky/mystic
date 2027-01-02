@@ -9,7 +9,7 @@ export default {
   teaser: T('一個七天大的嬰兒，忽然不會吸奶了，碰一下就全身僵直。新生兒破傷風，台灣已經很多年沒有見過。媽媽把他放在急診，天亮前就走了。她沒有證件，也沒有打過疫苗。找到她，是為了治療，還是為了遣返？你要先想清楚。',
     'A baby of seven days has suddenly stopped sucking, and goes rigid at a touch. Neonatal tetanus, which Taiwan has hardly seen for many years. The mother left him in the emergency department and was gone before dawn. She has no papers, and has never been vaccinated. Would you be looking for her in order to treat her, or to deport her? Be clear about that before you begin.',
     '生後七日の赤ちゃんが急に乳を吸えなくなり、触れると全身がこわばります。新生児破傷風。台湾では長年、ほとんど見られなかった病気です。母親は赤ちゃんを救急に置き、夜明け前に姿を消しました。身分証はなく、予防接種も受けていません。彼女を探すのは、治療のためか、送り返すためか。始める前に、はっきりさせておかなければなりません。'),
-  pov: T('中區管制中心公衛護理師，支援山區衛生所', 'Public health nurse, Central Regional Centre, seconded to a mountain health station', '中区管制センターの公衆衛生看護師、山間部の衛生所を支援'),
+  pov: T('中區管制中心公衛護理師，支援山區衛生所', 'Public health nurse, Central Regional Center, seconded to a mountain health station', '中区管制センターの公衆衛生看護師、山間部の衛生所を支援'),
   difficulty: 4, minutes: 13, tags: ['neonatal-tetanus', 'undocumented', 'maternal-health', 'equity', 'field-craft-2'],
   clock: { unit: 'day', budget: 9, label: T('母親產後感染的危險期', 'The days when the mother herself is most at risk', '母親自身が最も危ない日々') },
   vars: { trust: 30, proof: 0 },

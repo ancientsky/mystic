@@ -9,7 +9,7 @@ export default {
   teaser: T('十一位結核病人，基因型完全相同，地圖上卻找不到任何交集。其中一位懷孕，一位剛被公司請回家，一位因為藥物，眼白已經發黃。如果他們彼此沒有見過面，那這株菌是在哪裡遇見他們的？',
     'Eleven tuberculosis patients with identical genotypes, and on the map their paths never cross. One is pregnant, one has just been sent home by an employer, and one has gone yellow from the drugs. If they never met one another, where did the strain meet them?',
     '結核患者が十一人、遺伝子型は完全に一致。けれど地図の上では、どこにも交わりがありません。一人は妊娠中、一人は会社に帰されたばかり、一人は薬で黄疸が出ました。互いに会っていないなら、この菌は、どこで彼らに出会ったのでしょうか。'),
-  pov: T('中區管制中心流病醫師', 'Epidemic physician, Central Regional Centre', '中区管制センターの疫学医師'),
+  pov: T('中區管制中心流病醫師', 'Epidemic physician, Central Regional Center', '中区管制センターの疫学医師'),
   difficulty: 4, minutes: 14, tags: ['tuberculosis', 'laboratory', 'false-positive', 'stigma', 'field-craft-2'],
   clock: { unit: 'day', budget: 11, label: T('距離十一人換用第二線藥物的會議', 'Days until the meeting on moving all eleven to second-line drugs', '十一人の二次薬への切り替え会議まで') },
   vars: { trust: 30, proof: 0 },

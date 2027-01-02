@@ -163,7 +163,7 @@ export default {
     'n.end-misread': ending('e.notebook-misread', 'pyrrhic',
       T('讀到了，沒讀懂', 'Read, not understood', '読んだが、読めていない'),
       T('你把筆記本帶回了指揮中心，這已經比大多數人做得多。\n\n但你轉述的那一句，不是她寫的那一句。你讀的時候，心裡已經有一個故事，於是那十二頁就成了那個故事的插圖。\n\n原件還在山上，橡皮筋綁著。它說的話沒有變。',
-        'You brought the notebook back to the command centre, which is more than most would have done.\n\nBut the sentence you reported is not the sentence she wrote. You read with a story already in mind, and so the twelve pages became illustrations to that story.\n\nThe original is still on the mountain under its rubber band. What it says has not changed.',
+        'You brought the notebook back to the command center, which is more than most would have done.\n\nBut the sentence you reported is not the sentence she wrote. You read with a story already in mind, and so the twelve pages became illustrations to that story.\n\nThe original is still on the mountain under its rubber band. What it says has not changed.',
         'あなたはノートを指揮センターまで持ち帰った。大半の人より、ずっと多くのことをした。\n\nだが、あなたが伝えた一文は、彼女が書いた一文ではない。読む時、あなたの頭にはすでに物語があり、あの12ページはその物語の挿絵になった。\n\n原本はまだ山の上にあり、輪ゴムで留められている。そこに書かれた言葉は、変わっていない。'),
       [['flag.notebook_trusted', 1], ['flag.ch5_read_right', 0], ['mys.cred', 1], ['mys.believed', 3]]),
     'n.end-shelved': ending('e.notebook-shelved', 'grim',

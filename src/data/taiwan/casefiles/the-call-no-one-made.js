@@ -9,7 +9,7 @@ export default {
   teaser: T('許先生隔離六天，在家裡過世。新北以為基隆在關懷，基隆以為新北在關懷。兩邊都很努力，兩邊都有紀錄。你們兩個機關，要一起找出那通電話是在哪裡消失的。',
     'Mr Hsu died at home on the sixth day of isolation. New Taipei believed Keelung was calling him. Keelung believed New Taipei was. Both had worked hard, and both had records. Together, two agencies must find where the call disappeared.',
     '許さんは隔離六日目に自宅で亡くなりました。新北は基隆が、基隆は新北が連絡していると思っていました。どちらも懸命に働き、どちらにも記録があります。その電話がどこで消えたのか、二つの機関が一緒に探します。'),
-  pov: T('區管制中心檢討小組，與兩市承辦人同桌', 'Review team, regional centre, at one table with both cities', '区管制センターの検証班、両市の担当者と同じ机で'),
+  pov: T('區管制中心檢討小組，與兩市承辦人同桌', 'Review team, regional center, at one table with both cities', '区管制センターの検証班、両市の担当者と同じ机で'),
   difficulty: 4, minutes: 14, tags: ['joint-investigation', 'just-culture', 'contact-tracing', 'coordination'],
   clock: { unit: 'day', budget: 5, label: T('報告送交前', 'Days until the report is due', '報告書の提出までの日数') },
   vars: { trust: 25, proof: 0 },
@@ -37,7 +37,7 @@ export default {
     'n.system': scene(T('可是，還有第二道網。中央的系統每天會列出「尚未關懷者」。許先生從來沒有出現在上面。\n\n螢幕上，他的狀態是：「已交接」。宜蓁按下去的。按下去之後，新北的待辦就消失了。基隆的待辦，要等基隆按「已接收」才會出現。',
       'There was a second net, however. Every day the central system lists people "not yet contacted." Mr Hsu never appeared on it.\n\nOn the screen his status is "Handed over." Yi-Chen had clicked it. Once she had, he vanished from New Taipei\'s tasks. He would appear among Keelung\'s only when Keelung clicked "Received."',
       'しかし、網はもう一枚ありました。中央のシステムは毎日「未連絡者」を一覧にします。許さんは、一度も載っていません。\n\n画面の状態は「引き継ぎ済み」。宜蓁さんが押しました。押した瞬間、新北の仕事一覧から消えます。基隆の一覧に出るのは、基隆が「受領」を押してからです。'), [
-      pick('ours', 'n.gap', T('「這個系統，是我們中央設計的。」', '"We designed this system. The centre did."', '「このシステムを設計したのは、私たち中央です」'), { add: { trust: 25, proof: 1 }, points: 5 }),
+      pick('ours', 'n.gap', T('「這個系統，是我們中央設計的。」', '"We designed this system. The center did."', '「このシステムを設計したのは、私たち中央です」'), { add: { trust: 25, proof: 1 }, points: 5 }),
       pick('note', 'n.gap', T('記下來，之後再處理系統', 'Make a note and come back to the system later', '記録し、システムの件は後で扱う'), { add: { trust: -5 } }),
     ], { mood: 'crisis' }),
     'n.gap': deduce('single', T('在「已交接」與「已接收」之間，許先生是誰的責任？', 'Between "handed over" and "received," whose responsibility was Mr Hsu?', '「引き継ぎ済み」と「受領」の間、許さんは誰の責任だったのでしょう。'), [

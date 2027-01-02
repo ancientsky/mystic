@@ -9,7 +9,7 @@ export default {
   teaser: T('三位結核病人，菌株幾乎一模一樣。一個送外送，一個掃大樓，一個沒有地址。他們說互相不認識，而且他們說的是實話。',
     'Three tuberculosis patients carry almost identical bacteria. One delivers food, one cleans offices, one has no address. They say they have never met, and they are telling the truth.',
     '三人の結核患者の菌は、ほとんど同じでした。一人は配達員、一人はビルの清掃員、一人には住所がありません。互いに面識はないと言います。そして、それは本当でした。'),
-  pov: T('台北區管制中心疫調人員，芬姐的組員', 'Field investigator on Sister Fen\'s team, Taipei centre', '台北区管制センターの疫学調査員、芬さんの班員'),
+  pov: T('台北區管制中心疫調人員，芬姐的組員', 'Field investigator on Sister Fen\'s team, Taipei Regional Center', '台北区管制センターの疫学調査員、芬さんの班員'),
   difficulty: 3, minutes: 14, tags: ['region-taipei', 'tuberculosis', 'homelessness', 'genomics'],
   clock: { unit: 'day', budget: 14, label: T('老何出院前的天數', 'Days until Old Ho leaves hospital', '何さんの退院までの日数') },
   vars: { trust: 30, place: 0 },

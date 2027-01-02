@@ -9,7 +9,7 @@ export default {
   teaser: T('颱風九小時後封島。三個人眼皮下垂、說不清話，意識卻完全清醒。島上只有一台呼吸器，直升機只能再飛一趟。你要決定它帶什麼來，又帶誰走。',
     'In nine hours a typhoon will close the island. Three people have drooping eyelids and slurred speech, and their minds are perfectly clear. There is one ventilator, and the helicopter can make one more trip. You decide what it brings and whom it takes.',
     '台風で島が閉ざされるまで九時間。三人のまぶたが下がり、ろれつが回りません。それなのに、意識は完全にはっきりしています。人工呼吸器は一台、ヘリコプターはあと一往復だけ。何を運ばせ、誰を乗せるか、決めるのはあなたです。'),
-  pov: T('台北區管制中心派駐離島的疫調人員', 'Field investigator posted to the islands by the Taipei Regional Centre', '台北区管制センターから離島に派遣された疫学調査員'),
+  pov: T('台北區管制中心派駐離島的疫調人員', 'Field investigator posted to the islands by the Taipei Regional Center', '台北区管制センターから離島に派遣された疫学調査員'),
   difficulty: 4, minutes: 13, tags: ['botulism', 'offshore', 'typhoon', 'specimen-transport'],
   clock: { unit: 'hour', budget: 9, label: T('封島倒數', 'Hours until the island closes', '島が閉ざされるまで') },
   vars: { trust: 50, serum: 0, ready: 0 },
@@ -29,7 +29,7 @@ export default {
       'Classic Guillain–Barré usually ascends and very rarely clusters. Enterovirus tends to bring fever and asymmetry. Symmetrical, descending, alert, afebrile and in a cluster: think of botulism. It does not pass from person to person, and the people in the corridor need not leave.',
       '典型的なギラン・バレー症候群は下から上へ進み、集団発生はごくまれです。エンテロウイルスでは発熱や左右差がよく見られます。左右対称、下行性、意識清明、無熱、そして集団発生なら、まずボツリヌス症を考えます。人から人へはうつらず、廊下の人々が離れる必要はありません。'), 'n.request'),
     'n.request': scene(T('抗毒素存放在疾管署的六個區管中心，都在台灣本島。它不能讓已經麻痺的肌肉醒過來，只能攔住還沒有發生的。每過一小時，就多一點攔不住。\n\n檢驗要在本島做，動物試驗需要好幾天。電話那頭的值班同仁問：「有檢驗結果嗎？」',
-      'Antitoxin is kept at the CDC\'s six regional centres, all of them on Taiwan proper. It cannot wake a muscle already paralysed; it can only stop what has not yet happened. Every hour, a little more is past stopping.\n\nThe tests have to be done in Taiwan, and take days. The duty officer on the phone asks: "Do you have a laboratory result?"',
+      'Antitoxin is kept at the CDC\'s six regional centers, all of them on Taiwan proper. It cannot wake a muscle already paralysed; it can only stop what has not yet happened. Every hour, a little more is past stopping.\n\nThe tests have to be done in Taiwan, and take days. The duty officer on the phone asks: "Do you have a laboratory result?"',
       '抗毒素は疾病管制署の六つの区管制センターにあり、いずれも台湾本島です。すでに麻痺した筋肉を目覚めさせることはできず、まだ起きていない麻痺を食い止めるだけです。一時間ごとに、間に合わないものが少しずつ増えていきます。\n\n検査は本島でしかできず、何日もかかります。電話の当直が尋ねました。「検査結果はありますか」。'), [
       pick('now', 'n.sample', T('「沒有。這是臨床診斷，請現在就把抗毒素送上直升機。」', '"No. This is a clinical diagnosis. Put the antitoxin on the helicopter now."', '「ありません。臨床診断です。今すぐ抗毒素をヘリに載せてください」'), { add: { serum: 1 }, cost: { time: 1 }, points: 10 }),
       pick('wait', 'n.sample', T('「檢體先送過去，等初步結果再申請。」', '"I will send specimens first and apply once there is a preliminary result."', '「まず検体を送り、一次結果を見て申請します」'), { cost: { time: 4 } }),

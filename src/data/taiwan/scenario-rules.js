@@ -17,7 +17,7 @@ const under = (v, x) => atEnd(V(v, '<', x), V(v, '>=', x));
 
 // ---- case file offers ---------------------------------------------------------------------------------------------
 // Each offer: { id, slot, when, gap }. `slot` is core (part of this story, offered in order), posting (only when the
-// player sits in that regional centre), joint (only from central command) or reserve (a longer run may use them).
+// player sits in that regional center), joint (only from central command) or reserve (a longer run may use them).
 // `gap` is the least number of days since the previous Case File. Offer none within three days of an alert change.
 const CLUSTER = all(V('day', '>=', 8), { any: [V('nat.phase', '>=', 2), V('home.repCases', '>', 0), V('day', '>=', 24)] });
 const SECOND = all(V('day', '>=', 38), { any: [V('nat.phase', '>=', 3), V('day', '>=', 55)] });

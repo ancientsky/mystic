@@ -71,19 +71,19 @@ export const REGIONAL_TAIPEI = [
   E('r_tp_transfer_war', '3-4', 'respiratory', { pov: 'centre_director', r: 'taipei', cast: 'tp_wei', tags: 'hospital transfer', when: 't.hospLoad>0.5', by: 't.hospLoad', w: 2 },
     ['七家醫學中心，沒有一張床', 'Seven medical centres and not one bed', '七つの医学センター、空床はゼロ'],
     ['全國的醫學中心有三分之一在我的轄區。今晚九點，每一家都回報「滿床」。基隆那家區域醫院的急診主任在群組裡貼了一張照片：走廊上十四床，插管的那位六十一歲。我知道至少兩家留了床給自己的病人，他們也知道我知道。魏主任，也就是我，拿起電話，撥給的是二十年前的學長。',
-      'A third of the country\'s medical centres are in my territory. At nine tonight every one reports full. The emergency chief of a regional hospital in Keelung posts a picture: fourteen beds in the corridor, one patient intubated, sixty-one years old. I know that at least two centres are keeping beds for their own. They know I know. They call me Director Wei. I pick up the phone and dial someone I trained under twenty years ago.',
+      'A third of the country\'s medical centres are in my territory. At nine tonight every one reports full. The emergency chief of a regional hospital in Keelung posts a picture: fourteen beds in the corridor, one patient intubated, sixty-one years old. I know that at least two centers are keeping beds for their own. They know I know. They call me Director Wei. I pick up the phone and dial someone I trained under twenty years ago.',
       '全国の医学センターの三分の一が、私の管轄にあります。今夜九時、どこも「満床」と報告しました。基隆の地域病院の救急部長がグループに写真を載せます。廊下に十四床、挿管中の一人は六十一歳。少なくとも二つの病院が自院の患者のために床を残していることを、私は知っています。向こうも、私が知っていることを知っています。魏主任、つまり私は電話を取り、二十年前の先輩にかけました。'],
     [
       C('board', ['要求各院空床數每兩小時上線，全區看得見', 'Put every hospital\'s empty beds online every two hours, for all to see', '各病院の空床数を二時間ごとに公開し、区内の全員が見られるようにする'], ['學長說：你這樣，以後不好相見', 'My old senior says this will make things awkward between us', '先輩は「今後、顔を合わせにくくなるよ」と言いました'], 'data+5 surge:21@r local+1 pc-1', { sets: 'tp_wei_stood' }),
       C('favour', ['私下欠一個人情，先把那位病人送進去', 'Owe a private favour and get this one patient in', '個人的に借りを作り、まずその患者を入れてもらう'], ['今晚有一張床，明晚從頭再來', 'One bed tonight, and all over again tomorrow', '今夜は一床。明日の夜は、また一からです'], 'trust+.01@t burn+3 hcw+.01@r'),
-      C('order', ['報請指揮中心徵用各院三成病房', 'Ask the command centre to requisition three in ten wards', '指揮センターに各院の病室三割の徴用を求める'], ['命令很快，互信恢復得很慢', 'Orders are quick. Goodwill returns slowly', '命令は早く、信頼の回復は遅いものです'], 'surge:35@r hcw-.03@r ly-2', { cost: [6, 2] }),
+      C('order', ['報請指揮中心徵用各院三成病房', 'Ask the command center to requisition three in ten wards', '指揮センターに各院の病室三割の徴用を求める'], ['命令很快，互信恢復得很慢', 'Orders are quick. Goodwill returns slowly', '命令は早く、信頼の回復は遅いものです'], 'surge:35@r hcw-.03@r ly-2', { cost: [6, 2] }),
     ]),
 
   E('r_tp_next_door', '1-4', 'any', { pov: 'centre_director', r: 'taipei', c: 'TPE', cast: 'tp_wei tp_fen', tags: 'politics ministry', w: 1.5 },
     ['走路五分鐘', 'Five minutes on foot', '歩いて五分'],
     ['別區的主任接長官電話，我是長官直接走過來。國會助理、部會參事、兩家電視台，都在走路五分鐘的範圍內。十一點，有人站在芬姐桌邊，要一份「還沒確定但可以先給」的名單。芬姐頭也沒抬：「有寫『疑似』的，出這扇門就會變成『確診』。」然後，所有人看著我。',
       'Other directors get phone calls from above. Mine walk over. Legislative aides, ministry counsellors and two television stations are all within five minutes. At eleven someone stands at Sister Fen\'s desk asking for a list that is "not confirmed, but could be shared." She does not look up. "Anything marked \'suspected\' turns into \'confirmed\' when it goes through that door." Then everyone looks at me.',
-      'ほかの区のセンター長には上から電話が来ます。私のところには、上の人が歩いて来ます。議員秘書も、省庁の参事官も、テレビ局二社も、徒歩五分の範囲です。十一時、誰かが芬さんの机のそばに立ち、「未確定だが先に出せる」名簿を求めました。芬さんは顔も上げません。「『疑い』は、あの扉を出たら『確定』になりますよ」。そして、全員が私を見ました。'],
+      'ほかの区管制センター長には上から電話が来ます。私のところには、上の人が歩いて来ます。議員秘書も、省庁の参事官も、テレビ局二社も、徒歩五分の範囲です。十一時、誰かが芬さんの机のそばに立ち、「未確定だが先に出せる」名簿を求めました。芬さんは顔も上げません。「『疑い』は、あの扉を出たら『確定』になりますよ」。そして、全員が私を見ました。'],
     [
       C('no', ['不給。兩點整，所有人一起拿到', 'No. Everyone gets it at two o\'clock, together', '渡さない。二時ちょうどに、全員同時に出す'], ['他會記得我的名字', 'He will remember my name', '私の名前は覚えられるでしょう'], 'data+2 cred+.02 pc-1', { sets: 'tp_wei_stood' }),
       C('brief', ['給一頁沒有個資的研判，並註明不確定之處', 'Give one page of assessment with no personal data and the doubts spelled out', '個人情報を含まない一枚の評価を渡し、不確かな点を明記する'], ['芬姐用紅筆圈了三次「可能」', 'Sister Fen circles "possibly" three times in red', '芬さんは「可能性」に三回、赤丸をつけました'], 'ly+3 data+1 burn+1'),

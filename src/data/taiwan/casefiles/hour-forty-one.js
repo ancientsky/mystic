@@ -9,7 +9,7 @@ export default {
   teaser: T('麻疹病人離開之後，病毒還能在空氣裡停留兩小時。疫苗要在暴露後七十二小時內打才有用。你接到電話的時候，時間已經過了四十一個小時。',
     'After a measles patient leaves the room the virus can hang in the air for two hours. Vaccine works only within seventy-two hours of exposure. When your phone rings, forty-one have already gone.',
     '麻しんの患者が立ち去った後も、ウイルスは空気中に二時間残ります。ワクチンが効くのは曝露後七十二時間以内。電話が鳴った時、すでに四十一時間が過ぎていました。'),
-  pov: T('機場檢疫官，支援北區管制中心', 'Airport quarantine officer seconded to the Northern Regional Centre', '北区管制センターを支援する空港検疫官'),
+  pov: T('機場檢疫官，支援北區管制中心', 'Airport quarantine officer seconded to the Northern Regional Center', '北区管制センターを支援する空港検疫官'),
   difficulty: 3, minutes: 12, tags: ['measles', 'contact-tracing', 'triage', 'airport'],
   clock: { unit: 'hour', budget: 31, label: T('疫苗窗口剩餘時間', 'Hours left in the vaccine window', 'ワクチンが間に合う残り時間') },
   vars: { trust: 50, found: 0 },

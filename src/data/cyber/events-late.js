@@ -123,7 +123,7 @@ export const EVENTS_LATE = [
     [
       C('rotate', T('強制輪休：今晚一半的人回家，查證速度減半', 'Compulsory rotation: half go home tonight, and verification runs at half speed', '強制的に交代で休ませる。今夜は半数を帰宅させ、確認の速度は半分になる'), T('累的人會聽錯電話。', 'Tired people mishear telephone calls.', '疲れた人間は、電話を聞き違える。'), 'staff+14 morale+6 hours+12 fog+2 flag:rotated'),
       C('push', T('再撐兩天', 'Hold for two more days', 'あと2日、踏ん張る'), T('兩天後也許就有答案了。', 'In two days there may be an answer.', '2日後には、答えが出ているかもしれない。'), 'staff-6 morale-6 fog-2 flag:pushed'),
-      C('borrow', T('向其他區管中心與退休人員借人', 'Borrow staff from other regional centres and from the retired', '他の区管制センターと退職者から人を借りる'), T('新來的人不認得電話那頭的聲音。', 'The newcomers will not know the voices at the other end.', '新しく来る者は、電話の向こうの声を知らない。'), 'staff+8 morale+2 fog+1 funds-2 flag:borrowed'),
+      C('borrow', T('向其他區管中心與退休人員借人', 'Borrow staff from other regional centers and from the retired', '他の区管制センターと退職者から人を借りる'), T('新來的人不認得電話那頭的聲音。', 'The newcomers will not know the voices at the other end.', '新しく来る者は、電話の向こうの声を知らない。'), 'staff+8 morale+2 fog+1 funds-2 flag:borrowed'),
     ]),
 
   // ================================================================== act IV (days 14-21) ========================

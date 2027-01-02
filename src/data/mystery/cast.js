@@ -27,7 +27,7 @@ export const CAST = [
   {
     id: 'hsu', from: 'TWN', portrait: 'field',
     name: T('許靜嵐', 'Dr. Hsu Ching-lan', '許静嵐（シュー・チンラン）'),
-    role: T('高屏區管制中心防疫醫師，借調MYSTIC現場流病組', 'Medical officer, Kaohsiung-Pingtung Regional Centre, Taiwan CDC; seconded to MYSTIC field epidemiology', '台湾疾病管制署・高屏区管制センター防疫医師（MYSTIC現地疫学班へ出向）'),
+    role: T('高屏區管制中心防疫醫師，借調MYSTIC現場流病組', 'Medical officer, Kaohsiung-Pingtung Regional Center, Taiwan CDC; seconded to MYSTIC field epidemiology', '台湾疾病管制署・高屏区管制センター防疫医師（MYSTIC現地疫学班へ出向）'),
     bio: T('凌晨接到第一通電話的人。聰明、直接、不耐煩；疫調單寫得比誰都細，也比誰都難被說服。',
       'The one who took the first call that night. Brilliant, blunt, impatient; her interview forms are the most detailed anyone has seen, and she is the hardest person to talk out of a conclusion.',
       'あの夜、最初の電話を受けた人物。切れ者で率直、せっかち。調査票は誰よりも緻密で、一度出した結論は誰よりも曲げない。'),
@@ -37,7 +37,7 @@ export const CAST = [
     secrets: { '*': 'Fixes on the MV Boreal Tern in Act II.', e: 'She is right about the ship and is nearly overruled.', a: 'Her ship theory delays the farm investigation by weeks; she is the one who finally finds the banquet.', b: 'Insists links must exist; the absence of links is the clue.', h: 'Defends the single case definition she wrote on night one.' },
     fates: [
       { id: 'dies', when: [V('flag.hsu_infected', '>=', 1), V('flag.hsu_died', '>=', 1)], text: T('許靜嵐在第四十一天過世。她最後一份疫調單，問的是自己。', 'Hsu Ching-lan died on day forty-one. The last interview form she completed was her own.', '許静嵐は41日目に亡くなった。最後に書き上げた調査票は、彼女自身のものだった。') },
-      { id: 'vindicated', when: [V('pkg', '==', 'e'), V('board.route.correct', '==', 1)], text: T('她回到高屏區管中心。桌上多了一張船的照片，沒有人問為什麼。', 'She went back to the regional centre. There is a photograph of a ship on her desk now. Nobody asks.', '彼女は高屏区管制センターに戻った。机には船の写真が一枚増えた。理由を尋ねる者はいない。') },
+      { id: 'vindicated', when: [V('pkg', '==', 'e'), V('board.route.correct', '==', 1)], text: T('她回到高屏區管中心。桌上多了一張船的照片，沒有人問為什麼。', 'She went back to the regional center. There is a photograph of a ship on her desk now. Nobody asks.', '彼女は高屏区管制センターに戻った。机には船の写真が一枚増えた。理由を尋ねる者はいない。') },
       { id: 'returns', when: [], text: T('她回到高屏。新進人員的第一堂課，她只教一件事：寫下你沒有問的問題。', 'She returned to Kaohsiung. In the first class for new officers she teaches one thing: write down the questions you did not ask.', '彼女は高雄に戻った。新任者への最初の講義で教えるのは一つだけ。「訊かなかった質問を書き留めなさい」') },
     ],
   },
@@ -76,7 +76,7 @@ export const CAST = [
   {
     id: 'shen', from: 'TWN', portrait: 'minister',
     name: T('沈柏堯', 'Minister Shen Po-yao', '沈柏堯（シェン・ポーヤオ）'),
-    role: T('衛生福利部部長、中央流行疫情指揮中心指揮官', 'Minister of Health and Welfare; Commander, Central Epidemic Command Centre (Taiwan)', '台湾 衛生福利部長・中央感染症指揮センター指揮官'),
+    role: T('衛生福利部部長、中央流行疫情指揮中心指揮官', 'Minister of Health and Welfare; Commander, Central Epidemic Command Center (Taiwan)', '台湾 衛生福利部長・中央感染症指揮センター指揮官'),
     bio: T('公衛出身的政治人物。每天下午兩點站在鏡頭前，他比誰都清楚：說「我們還不知道」需要多少政治資本。',
       'A politician who trained in public health. At two o\'clock every afternoon he faces the cameras, and knows better than anyone what it costs to say "we do not know yet".',
       '公衆衛生畑出身の政治家。毎日午後2時にカメラの前に立つ。「まだ分かりません」と言うのにどれほどの政治資本が要るか、誰よりも知っている。'),

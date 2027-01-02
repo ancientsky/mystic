@@ -84,7 +84,7 @@ function* worldOrders(v, memo) {
   if (funds > 420 && v.teams.length < 7 && due('hire', 25)) yield { key: 'hire', action: { type: 'team.hire' }, why: 'demo.why.hire' };
 }
 
-/** A national command centre (Taiwan, the national replays of history, the other country of 境外起源). */
+/** A national command center (Taiwan, the national replays of history, the other country of 境外起源). */
 function* nationalOrders(v, memo) {
   const n = v.national; const day = v.day; const due = (key, every) => day - (memo.at[key] ?? -1e6) >= every; const funds = v.resources.funds;
   const known = !!v.global.detected || (n.totals?.repCases ?? 0) > 0;

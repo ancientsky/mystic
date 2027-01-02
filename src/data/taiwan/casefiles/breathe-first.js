@@ -9,7 +9,7 @@ export default {
   teaser: T('報到第五週，主任被叫去台北，學姊在另一個現場。養護機構裡有十位長者肺炎，所有人都等著你下令。流感快篩是陰性，而且沒有一個工作人員生病。',
     'Your fifth week on the job. The director has been called to Taipei and your senior is at another outbreak. Ten residents of a care home have pneumonia, and everyone is waiting for your orders. The flu tests are negative, and not one member of staff is ill.',
     '着任五週目。センター長は台北に呼ばれ、先輩は別の現場にいます。介護施設で高齢者十人が肺炎になり、全員があなたの指示を待っています。インフルエンザの検査は陰性。そして、職員は一人も発病していません。'),
-  pov: T('東區管制中心新進防疫醫師', 'New medical officer, Eastern Regional Centre', '東区管制センターの新任防疫医師'),
+  pov: T('東區管制中心新進防疫醫師', 'New medical officer, Eastern Regional Center', '東区管制センターの新任防疫医師'),
   difficulty: 3, minutes: 12, tags: ['legionella', 'care-home', 'leadership', 'environmental'],
   clock: { unit: 'hour', budget: 30, label: T('下一次洗澡時間之前', 'Hours until the next bath day', '次の入浴日まで') },
   vars: { trust: 50, water: 0 },

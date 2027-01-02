@@ -9,7 +9,7 @@ export default {
   teaser: T('梅雨過後，村裡六位長輩劇烈頭痛，脖子僵硬，皮膚碰到衣服都痛。鄰居都說是那位煮螺肉的外籍看護。鄰居們說錯了。',
     'After the plum rains six old people in one village have blinding headaches, stiff necks and skin that hurts at the touch of cloth. The neighbours blame a foreign caregiver who cooks snails. The neighbours are wrong.',
     '梅雨のあと、村の高齢者六人が激しい頭痛に襲われました。首がこわばり、服が触れるだけで肌が痛みます。近所の人は、タニシを料理する外国人の介護者を疑いました。間違っていました。'),
-  pov: T('南區管制中心疫調人員，玉姐的搭檔', 'Field investigator, Southern centre, Sister Yu\'s partner', '南区管制センターの疫学調査員、玉さんの相棒'),
+  pov: T('南區管制中心疫調人員，玉姐的搭檔', 'Field investigator, Southern Regional Center, Sister Yu\'s partner', '南区管制センターの疫学調査員、玉さんの相棒'),
   difficulty: 3, minutes: 14, tags: ['region-south', 'angiostrongylus', 'food-safety', 'elderly'],
   clock: { unit: 'day', budget: 10, label: T('下一次社區健康課之前', 'Days until the next health class', '次の健康教室までの日数') },
   vars: { trust: 30, proof: 0 },

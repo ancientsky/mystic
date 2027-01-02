@@ -119,7 +119,7 @@ export const FIELD2_SKILLS = [
       '彼女への聞き取りは四度目です。同じ質問です。一度目は用紙がなくなり、二度目は様式が変わり、三度目はシステムが止まりました。毎回、彼女は最初から話し、夫が病院に運ばれるところで、いつも少し止まります。\n\n今日、扉を開けて私を見ると言いました。「また最初から、ですね」。机には、もう水が二杯置いてありました。'],
     [
       C('sorry', ['「不用。這四次都是我們的錯，對不起。今天我講，你聽，錯的地方你再告訴我。」', '"No. All four times were our fault, and I am sorry. Today I will tell it and you listen, and correct me where I am wrong."', '「いいえ。四度とも、こちらの落ち度です。申し訳ありません。今日は私が話します。違うところだけ、教えてください」'], ['我講了十分鐘。她只改了一個地方：他那天穿的是藍色的外套', 'I talk for ten minutes. She corrects one thing. The jacket he was wearing that day was blue', '十分、話しました。彼女が直したのは一か所だけ。あの日の上着は、青でした'], 'trust+.03@t data+4', { sets: 'f2_blue_jacket' }),
-      C('system', ['向中央反映：同一個人，不准被問第二次同樣的問題', 'Take it to the centre: nobody should be asked the same thing twice', '中央に伝える。同じ人に、同じことを二度聞いてはならない'], ['改版花了八個月。她是最後一個被問四次的人', 'The change takes eight months. She is the last person to be asked four times', '改修に八か月。四度聞かれた人は、彼女が最後になりました'], 'data+4 trust+.01@h burn+1'),
+      C('system', ['向中央反映：同一個人，不准被問第二次同樣的問題', 'Take it to the center: nobody should be asked the same thing twice', '中央に伝える。同じ人に、同じことを二度聞いてはならない'], ['改版花了八個月。她是最後一個被問四次的人', 'The change takes eight months. She is the last person to be asked four times', '改修に八か月。四度聞かれた人は、彼女が最後になりました'], 'data+4 trust+.01@h burn+1'),
       C('ask', ['「對，麻煩你了。」', '"Yes, I\'m afraid so."', '「はい、お願いします」'], ['她講完了。那天，她沒有停下來', 'She tells it. This time she does not stop anywhere', '彼女は話し終えました。その日は、どこでも止まりませんでした'], 'data+2 trust-.02@t burn+1'),
     ]),
 

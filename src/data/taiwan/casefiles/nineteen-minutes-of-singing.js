@@ -9,7 +9,7 @@ export default {
   teaser: T('一位大一新生，早上還在合唱團暖身，晚上進了加護病房，腿上的紫斑一小時比一小時大。預防性投藥要盡快給，但不是給所有人。你有二十四小時，一份點名單，和四十二個害怕的年輕人。',
     'A first-year student was warming up with the choir in the morning and in intensive care by night, with purple patches on her legs that grow by the hour. Preventive antibiotics must go out quickly, but not to everyone. You have twenty-four hours, one attendance list, and forty-two frightened young people.',
     '大学一年の女性は、朝は合唱団で声出しをし、夜には集中治療室にいました。脚の紫斑は一時間ごとに広がります。予防の薬は早く届けなければなりませんが、全員に配るものではありません。あなたにあるのは二十四時間と、出席簿一枚と、おびえる四十二人の若者です。'),
-  pov: T('南區管制中心疫調人員，夜間待命', 'Investigator on night call, Southern Regional Centre', '南区管制センターの疫学調査員、夜間待機'),
+  pov: T('南區管制中心疫調人員，夜間待命', 'Investigator on night call, Southern Regional Center', '南区管制センターの疫学調査員、夜間待機'),
   difficulty: 4, minutes: 13, tags: ['meningococcal', 'contact-tracing', 'prophylaxis', 'campus', 'field-craft-2'],
   clock: { unit: 'hour', budget: 24, label: T('預防性投藥的黃金時間', 'Hours in which preventive treatment does most good', '予防投薬が最も効く時間') },
   vars: { trust: 30, proof: 0 },

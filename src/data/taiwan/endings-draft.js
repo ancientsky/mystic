@@ -34,7 +34,7 @@ export const TAIWAN_ENDINGS = [
       'The press conference began at two as usual, and the person in the middle was not you. The new commander said, "We thank my predecessor for their service." It took four seconds. You watched at home. The phone did not ring all day, and you noticed for the first time that at two in the afternoon the sun reaches that corner of the living room. Three weeks later a measure you had failed to pass was adopted. No one mentioned you, and cases began to fall.',
       '記者会見はいつもどおり二時に始まり、中央に座っていたのはあなたではありませんでした。新しい指揮官は「前任者の尽力に感謝します」と言いました。四秒でした。自宅で中継を見終えても、電話は一日中鳴りません。午後二時の日差しが居間のその隅まで届くことに、初めて気づきました。三週間後、あなたが通せなかった措置が可決されました。誰もあなたの名を口にせず、患者は減り始めました。'],
     'conf<0.12', { immediate: true }),
-  N('split_nation', 'grim', 70, ['二十二個指揮中心', 'Twenty-two command centres', '二十二の指揮センター'],
+  N('split_nation', 'grim', 70, ['二十二個指揮中心', 'Twenty-two command centers', '二十二の指揮センター'],
     ['到了後來，每個縣市都有自己的警戒、自己的標準、自己的數字，縣界上又出現了檢查站。一位卡車司機一天之內被要求出示三種不同的證明。病毒沒有繳交任何一種。你的記者會還在開，只是各台都切到了別的直播。疫情最後結束了，但沒有人能說清楚是在哪一天。',
       'By the end every county had its own alert level, its own standards and its own numbers, and checkpoints had appeared on county lines. One lorry driver was asked for three different certificates in a single day. The virus presented none. Your press conference still went out, though every channel had cut to someone else\'s livestream. The epidemic did end, but no one can say on which day.',
       'やがて、どの県市も独自の警戒レベル、独自の基準、独自の数字を持ち、県境には検問所が現れました。あるトラック運転手は一日に三種類の証明書の提示を求められました。ウイルスは、どれも提示しませんでした。あなたの会見は続いていましたが、各局は別の生配信に切り替えていました。流行はやがて終わりました。それがいつの日だったのか、はっきり言える人はいません。'],

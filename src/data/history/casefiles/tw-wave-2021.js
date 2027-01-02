@@ -11,7 +11,7 @@ export default {
     '一年多以來，本土病例幾乎是零。這個星期，熱區篩檢站的陽性率是百分之三到百分之十。而你手上的每日數字，正在說一個不完整的故事。',
     'For more than a year local cases were almost nil. This week the positivity at the testing stations in the hot areas runs between three and ten per cent. And the daily number in your hand is telling an incomplete story.',
     '一年あまり、国内発生はほぼゼロでした。今週、流行地域の検査所の陽性率は三％から十％です。そして手元の日々の数字は、不完全な物語を語っています。'),
-  pov: T('區管制中心疫調人員，支援雙北熱區', 'An investigator from the regional centre for disease control, supporting the hot areas of Taipei and New Taipei', '区管制センターの疫学調査担当。台北・新北の流行地域を支援する'),
+  pov: T('區管制中心疫調人員，支援雙北熱區', 'An investigator from the regional center for disease control, supporting the hot areas of Taipei and New Taipei', '区管制センターの疫学調査担当。台北・新北の流行地域を支援する'),
   difficulty: 5, minutes: 16, tags: ['covid-19', 'community-transmission', 'taiwan', 'frontline', 'data', 'stigma'],
   vars: { data: 0, reach: 0 },
   start: 'n.quiet',
@@ -89,7 +89,7 @@ export default {
     ], { mood: 'crisis' }),
     'n.home': scene(T(
       '醫院滿了。確診者在家裡等病床，有人等到血氧掉到看不見的程度才被發現；救護車在路上，電話那頭的人數著呼吸。\n\n指揮中心問：在家等待的人，要怎麼辦？',
-      'The hospitals are full. Confirmed patients wait at home for a bed, and some are found only when their oxygen saturation has fallen out of sight; ambulances are on the road while somebody counts breaths down the telephone.\n\nThe command centre asks what is to be done for those waiting at home.',
+      'The hospitals are full. Confirmed patients wait at home for a bed, and some are found only when their oxygen saturation has fallen out of sight; ambulances are on the road while somebody counts breaths down the telephone.\n\nThe command center asks what is to be done for those waiting at home.',
       '病院は満床です。確定した人が自宅で病床を待ち、血中酸素が見えないところまで落ちてようやく気づかれる人もいます。救急車は路上にあり、電話の向こうで誰かが呼吸を数えています。\n\n指揮センターが問います。自宅で待つ人たちをどうするのか。'),
     [
       pick('oxy', 'd.learn', T('建立居家血氧監測、遠距評估與加強版防疫旅館，並排序轉送', 'Set up home oximetry, remote assessment and enhanced quarantine hotels, and triage the transfers', '自宅での血中酸素の監視、遠隔評価、強化版の防疫ホテルを整え、搬送に優先順位をつける'), { add: { reach: 2, data: 1 } }),

@@ -10,7 +10,7 @@ export default {
     '疫苗如期到貨，接種站如期開張。然後電視播出一位孩子的照片，隔天的預約取消了一半。',
     'The vaccine arrives on time and the clinics open on time. Then a child\'s photograph appears on television, and half the next day\'s appointments are cancelled.',
     'ワクチンは予定どおり届き、接種会場も予定どおり開きました。そこへ一人の子どもの写真がテレビに映り、翌日の予約は半分が取り消されます。'),
-  pov: T('中央流行疫情指揮中心的技術幕僚', 'A technical adviser at the central epidemic command centre', '中央流行疫情指揮センターの技術スタッフ'),
+  pov: T('中央流行疫情指揮中心的技術幕僚', 'A technical adviser at the central epidemic command center', '中央流行疫情指揮センターの技術スタッフ'),
   difficulty: 4, minutes: 13, tags: ['influenza', 'pandemic', 'vaccine', 'risk-communication', 'taiwan', 'border'],
   vars: { trust: 0, prep: 0 },
   start: 'n.border',

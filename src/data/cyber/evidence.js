@@ -82,7 +82,7 @@ export const EVIDENCE = [
   // ------------------------------------------------------------------ shared: zero-pathogen worlds ---------------
   E('z', '01', 'abefgh', 2, C3, 'A1', 'hand', { pathogen: { none: 3 } },
     T('門後面沒有病人', 'There is no patient behind the door', '扉の向こうに患者はいない'),
-    T('區管中心與衛生局逐一實地查訪被通報的個案：全部找到，全部活著，沒有一人符合任何病例定義。', 'Regional-centre and health-bureau staff visited every notified case in person: all found, all alive, none meeting any case definition.', '区管制センターと保健局の職員が、届け出られた症例を一件ずつ訪ねた。全員が見つかり、全員が生きており、症例定義に合致する者は一人もいなかった。')),
+    T('區管中心與衛生局逐一實地查訪被通報的個案：全部找到，全部活著，沒有一人符合任何病例定義。', 'Regional-center and health-bureau staff visited every notified case in person: all found, all alive, none meeting any case definition.', '区管制センターと保健局の職員が、届け出られた症例を一件ずつ訪ねた。全員が見つかり、全員が生きており、症例定義に合致する者は一人もいなかった。')),
   E('z', '02', 'abefgh', 2, 'lever:lv.phone-tree', 'A2', 'voice', { pathogen: { none: 2, natural: -1 } },
     T('兩百一十二名同住者，零續發', 'Two hundred and twelve household contacts, no secondaries', '同居者212人、二次感染ゼロ'),
     T('衛生局以電話追蹤所有通報個案的同住者十四天：無人發病。', 'Health bureaus followed every notified case\'s household by telephone for fourteen days: nobody fell ill.', '保健局が届出症例の同居者全員を電話で14日間追跡した。発症者はいない。')),

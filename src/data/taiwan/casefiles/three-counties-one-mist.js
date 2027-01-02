@@ -9,7 +9,7 @@ export default {
   teaser: T('三位退伍軍人病患者，住在三個縣市，唯一的交集是同一家溫泉旅館。旅館停業八個月，老闆提起訴願：你們的證據在哪裡？你重新打開檔案，發現當年有一個問題，沒有人問過。',
     'Three people with Legionnaires\' disease lived in three different counties, and had one thing in common: a hot-spring inn. It was closed for eight months. Now the owner has appealed. Where is your evidence? You open the file again, and find that there was one question nobody asked.',
     'レジオネラ症の患者が三人。住まいは三つの県に分かれ、共通点は一軒の温泉宿だけでした。宿は八か月休業し、主人が不服を申し立てます。証拠はどこにあるのか。あなたは記録を開き直し、当時、誰も尋ねなかった問いが一つあることに気づきます。'),
-  pov: T('東區管制中心疫調人員', 'Investigator, Eastern Regional Centre', '東区管制センターの疫学調査員'),
+  pov: T('東區管制中心疫調人員', 'Investigator, Eastern Regional Center', '東区管制センターの疫学調査員'),
   difficulty: 4, minutes: 13, tags: ['legionellosis', 'hot-spring', 'evidence', 'livelihood', 'field-craft-2'],
   clock: { unit: 'day', budget: 11, label: T('距離訴願聽證', 'Days until the appeal hearing', '不服審査の聴聞まで') },
   vars: { trust: 30, proof: 0 },

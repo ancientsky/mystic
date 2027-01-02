@@ -1,5 +1,5 @@
 // The pre-start screens of the two national campaign families, shown over the live stage:
-//   Taiwan Command   posting (central command or one of six regional centres) → scenario
+//   Taiwan Command   posting (central command or one of six regional centers) → scenario
 //   History          the archive shelf: six playable replays, eight still in the workshop
 // Each resolves with the choice, or null when the player backs out. Safe DOM only; fully keyboard operable.
 import { h, T, on, createScope, trapFocus, arrowNav, animate, setText } from '../kit/dom.js';

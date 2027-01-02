@@ -503,7 +503,7 @@ export default {
   "cine.set.typhoon.2": "避難所には、換気と、距離と、全員分の場所が要ります。選べるのは、二つまでです。",
   "cine.set.typhoon.t": "台風、上陸",
   "cine.set.night.1": "午前二時四十分、{centre}。",
-  "cine.set.night.where": "区管理センター",
+  "cine.set.night.where": "区管制センター",
   "cine.set.night.2": "当直は、一本の電話を待っています。接触者は四十七人。あと一人が、見つかりません。",
   "cine.set.night.3": "夜明け前に、見つかりました。寝ていただけでした。電池切れです。",
   "cine.set.night.time": "02:40 · 夜勤",

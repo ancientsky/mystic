@@ -12,7 +12,7 @@ export const LEVERS = [
   // ---- verify ------------------------------------------------------------------------------------------------
   L('phone-tree', 'oob_verify', 'verify', { hours: 3, staff: 2 }, 0, 'fog-3',
     T('啟動電話樹', 'Run the telephone tree', '電話連絡網を回す'),
-    T('區管中心打給衛生局，衛生局打給院所。問的是：你手上的紙，寫了什麼？', 'Regional centres ring health bureaus; bureaus ring facilities. The question is: what does the paper in your hand say?', '区管制センターが保健局へ、保健局が医療機関へ電話する。尋ねるのは一つ。手元の紙には何と書いてあるか。'), { channel: 'phone' }),
+    T('區管中心打給衛生局，衛生局打給院所。問的是：你手上的紙，寫了什麼？', 'Regional centers ring health bureaus; bureaus ring facilities. The question is: what does the paper in your hand say?', '区管制センターが保健局へ、保健局が医療機関へ電話する。尋ねるのは一つ。手元の紙には何と書いてあるか。'), { channel: 'phone' }),
   L('sentinel', 'sentinel', 'verify', { hours: 6, staff: 3 }, 1, 'fog-4',
     T('定點醫師點名', 'Sentinel roll-call', '定点医への一斉確認'),
     T('請每一位定點醫師回答：這一週，你親眼看到幾個？', 'Ask every sentinel doctor: this week, how many have you seen yourself?', 'すべての定点医に尋ねる。今週、自分の目で何人診たか。'), { channel: 'sentinel' }),

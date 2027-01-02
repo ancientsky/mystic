@@ -663,13 +663,13 @@ export default {
   "meta.meme.h1": "Day {days}: experts finally clear the pineapple",
   "meta.meme.h2": "Duty officer says \"quiet tonight\"; nation placed on alert",
   "meta.meme.h3": "Outbreak ends; mango and pot plant share the credit",
-  "meta.meme.h4": "Command centre drinks {cups} {cups|coffee|coffees} in {days} {days|day|days}; third-floor machine still broken",
+  "meta.meme.h4": "Command center drinks {cups} {cups|coffee|coffees} in {days} {days|day|days}; third-floor machine still broken",
   "meta.meme.h5": "After {orders} {orders|approval|approvals}, the ink pad walks out of talks",
   "meta.meme.h6": "Curve stared at for {days} {days|day|days}, says it feels pressured",
   "meta.meme.h7": "Commander scores {score}. A mango, tested separately, scored {next}",
   "meta.meme.h8": "{days}-day meeting concludes: another meeting needed",
   "meta.meme.h9": "Server room’s lucky snack expires; engineers request a day of prayer",
-  "meta.meme.h10": "Fruit basket reaches command centre; on day {days}, still no one dares open it",
+  "meta.meme.h10": "Fruit basket reaches command center; on day {days}, still no one dares open it",
   // --- meta.tab
   "meta.tab.theatre": "Theatre",
   // --- meta.title
@@ -994,14 +994,14 @@ export default {
   "meta.cmp.pct": "Points %",
   // --- meta.mode
   "meta.mode.global": "Global operation",
-  "meta.mode.taiwan": "Taiwan command centre",
+  "meta.mode.taiwan": "Taiwan command center",
   "meta.mode.history": "Historical campaign",
   "meta.mode.unknown": "Unknown",
   "meta.mode.phantom": "Phantom outbreak",
   "meta.mode.casefile": "Case file",
   "meta.mode.daily": "Daily challenge",
   "meta.mode.story": "Story campaign",
-  "meta.mode.national": "National command centre",
+  "meta.mode.national": "National command center",
   "meta.mode.other": "Other campaign",
   // --- meta.spec
   "meta.spec.none": "Speciality pending",

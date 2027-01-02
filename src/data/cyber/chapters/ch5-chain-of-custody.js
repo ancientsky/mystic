@@ -73,7 +73,7 @@ export default {
       ], { mood: 'tension', speaker: TECH }),
     'n.screen': scene(
       T('你按了審核。十二份報告在三秒內送出：送到通報系統，送到送驗單位，送到指揮中心的看板。\n\n醫檢師開始收拾檯面。儀器旁邊的印表機上，還夾著今晚的原始輸出紙帶。沒有人去看它。照規定，它會保存三十天，然後銷毀。',
-        'You authorise. Twelve reports go out in three seconds: to the notification system, to the requesting units, to the command centre\'s board.\n\nThe technologist begins clearing the bench. On the printer beside the instrument tonight\'s raw output strip is still clipped in place. Nobody looks at it. By the rules it will be kept for thirty days and then destroyed.',
+        'You authorise. Twelve reports go out in three seconds: to the notification system, to the requesting units, to the command center\'s board.\n\nThe technologist begins clearing the bench. On the printer beside the instrument tonight\'s raw output strip is still clipped in place. Nobody looks at it. By the rules it will be kept for thirty days and then destroyed.',
         'あなたは承認を押した。12件の報告は3秒で送られた。届出システムへ、依頼元へ、指揮センターの表示板へ。\n\n検査技師が作業台を片づけ始める。機器の横のプリンターには、今夜の生の出力の紙片が挟まったままだ。誰もそれを見ない。規定では30日間保存され、その後、廃棄される。'),
       'n.e-screen', { mood: 'calm' }),
     'n.layers': scene(
@@ -98,7 +98,7 @@ export default {
       'n.d-report', { mood: 'crisis', show: ['x.layers-d'] }),
     'n.l-c': scene(
       T('三層一致。但結果不是你預期的。\n\n十二支裡，八支陰性。四支：A型流感陽性，亞型H5。\n\n你請醫檢師換一台儀器、換一批試劑，重做那四支。一樣。\n\n你拿起市話，打給指揮中心的值班專線，把結果一個字一個字唸出來，請對方複誦兩次。然後你把洪郁婷叫醒。她在會客室的沙發上睡著了，外套都沒脫。\n\n「那四支是哪裡採的？」\n\n她看了一眼編號。「海邊那一戶。和電宰場的兩個同事。」',
-        'The three layers agree. But the result is not what you expected.\n\nOf the twelve, eight are negative. Four: influenza A positive, subtype H5.\n\nYou have the technologist repeat those four on another instrument with another lot of reagent. The same.\n\nYou take up the landline, ring the command centre\'s duty number, read the result out word by word and have it read back twice. Then you wake Hung Yu-ting. She has fallen asleep on the sofa in the visitors\' room with her coat still on.\n\n"Where were those four taken?"\n\nShe glances at the numbers. "The household on the coast. And two of his workmates from the poultry plant."',
+        'The three layers agree. But the result is not what you expected.\n\nOf the twelve, eight are negative. Four: influenza A positive, subtype H5.\n\nYou have the technologist repeat those four on another instrument with another lot of reagent. The same.\n\nYou take up the landline, ring the command center\'s duty number, read the result out word by word and have it read back twice. Then you wake Hung Yu-ting. She has fallen asleep on the sofa in the visitors\' room with her coat still on.\n\n"Where were those four taken?"\n\nShe glances at the numbers. "The household on the coast. And two of his workmates from the poultry plant."',
         '3層は一致した。だが結果は、あなたの予想していたものではなかった。\n\n12本のうち、8本は陰性。4本は、A型インフルエンザ陽性、亜型はH5。\n\nあなたは検査技師に、機器を替え、試薬のロットを替えて、その4本をやり直させた。同じだった。\n\nあなたは固定電話を取り、指揮センターの当直回線にかけ、結果を一語ずつ読み上げ、相手に2度復唱させた。それから洪郁婷を起こした。彼女は応接室のソファで、上着も脱がずに眠り込んでいた。\n\n「この4本は、どこで採ったもの？」\n\n彼女は番号を一目見た。「海辺のあの家です。それと、食鳥処理場の同僚が二人」'),
       'n.d-report', { mood: 'crisis', show: ['x.layers-c'] }),
     'n.d-report': deduce(
@@ -139,7 +139,7 @@ export default {
     'n.e-borrowed': ending('e.ph5-borrowed', 'pyrrhic',
       T('不排除', 'Not Excluded', '否定できない'),
       T('「不排除」是科學家最安全的三個字。你這輩子說過很多次。\n\n下午兩點零四分，標題出來了：〈指揮中心：民間驗出六例，不排除〉。兩點三十分，那家檢驗所的門口開始排隊。四點，它宣布自費篩檢，一次三千八。\n\n你說的話沒有錯：你確實無法排除一個沒有定義的東西。但你把國家實驗室的名字，借給了一份兩頁的說明書。\n\n那天晚上，洪郁婷傳了一則訊息給你，只有一行：「主任，我開三個小時的車，不是為了這個。」',
-        '"Not excluded" are the safest words a scientist has. You have said them many times in your life.\n\nAt 14:04 the headline appears: "Command centre: six private positives not excluded". By 14:30 a queue is forming at that laboratory\'s door. At four it announces private screening at 3,800 a test.\n\nWhat you said was not wrong: you cannot indeed exclude a thing that has no definition. But you lent the name of the national laboratory to a two-page insert.\n\nThat evening Hung Yu-ting sends you one line: "I did not drive three hours for this."',
+        '"Not excluded" are the safest words a scientist has. You have said them many times in your life.\n\nAt 14:04 the headline appears: "Command center: six private positives not excluded". By 14:30 a queue is forming at that laboratory\'s door. At four it announces private screening at 3,800 a test.\n\nWhat you said was not wrong: you cannot indeed exclude a thing that has no definition. But you lent the name of the national laboratory to a two-page insert.\n\nThat evening Hung Yu-ting sends you one line: "I did not drive three hours for this."',
         '「否定できない」は、科学者にとって最も安全な言葉だ。あなたは生涯に何度も口にしてきた。\n\n午後2時4分、見出しが出た。「指揮センター：民間で6例検出、否定できず」。2時30分、その検査所の前に行列ができ始めた。4時、同所は自費検査を発表した。1回3800元。\n\nあなたの言葉に誤りはなかった。定義のないものを否定することは、確かにできない。だがあなたは、国の検査室の名を、2ページの添付文書に貸したのだ。\n\nその夜、洪郁婷から一行だけのメッセージが届いた。「室長、私が3時間運転したのは、こんなことのためではありません」'),
       [['ev.s.07', 1], ['cyb.cred', -4], ['cyb.panic', 8], ['cyb.harm', 3], ['cyb.fog', 3], ['say.confirm', 0.5], ['flag.private_lab_endorsed', 1]]),
     'n.e-screen': ending('e.ph5-screen', 'grim',

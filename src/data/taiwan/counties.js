@@ -69,12 +69,12 @@ export const COUNTY_META = {
   TTT: M('10014', '台東縣', 'Taitung County', '台東県', { airPax: 0.4, aegypti: true }),
 };
 
-// Six regions = Communicable Disease Control Medical Network = Taiwan CDC Regional Centres.
+// Six regions = Communicable Disease Control Medical Network = Taiwan CDC Regional Centers.
 export const TW_REGIONS = {
-  taipei: { name: { zh: '台北區', en: 'Taipei Region', ja: '台北区' }, centre: { zh: '台北區管制中心', en: 'Taipei Regional Centre', ja: '台北区管制センター' }, seat: 'TPE' },
-  north: { name: { zh: '北區', en: 'Northern Region', ja: '北区' }, centre: { zh: '北區管制中心', en: 'Northern Regional Centre', ja: '北区管制センター' }, seat: 'TAO' },
-  central: { name: { zh: '中區', en: 'Central Region', ja: '中区' }, centre: { zh: '中區管制中心', en: 'Central Regional Centre', ja: '中区管制センター' }, seat: 'TXG' },
-  south: { name: { zh: '南區', en: 'Southern Region', ja: '南区' }, centre: { zh: '南區管制中心', en: 'Southern Regional Centre', ja: '南区管制センター' }, seat: 'TNN' },
-  kaoping: { name: { zh: '高屏區', en: 'Kaohsiung–Pingtung Region', ja: '高屏区' }, centre: { zh: '高屏區管制中心', en: 'Kaohsiung–Pingtung Regional Centre', ja: '高屏区管制センター' }, seat: 'KHH' },
-  east: { name: { zh: '東區', en: 'Eastern Region', ja: '東区' }, centre: { zh: '東區管制中心', en: 'Eastern Regional Centre', ja: '東区管制センター' }, seat: 'HUA' },
+  taipei: { name: { zh: '台北區', en: 'Taipei Region', ja: '台北区' }, centre: { zh: '台北區管制中心', en: 'Taipei Regional Center', ja: '台北区管制センター' }, seat: 'TPE' },
+  north: { name: { zh: '北區', en: 'Northern Region', ja: '北区' }, centre: { zh: '北區管制中心', en: 'Northern Regional Center', ja: '北区管制センター' }, seat: 'TAO' },
+  central: { name: { zh: '中區', en: 'Central Region', ja: '中区' }, centre: { zh: '中區管制中心', en: 'Central Regional Center', ja: '中区管制センター' }, seat: 'TXG' },
+  south: { name: { zh: '南區', en: 'Southern Region', ja: '南区' }, centre: { zh: '南區管制中心', en: 'Southern Regional Center', ja: '南区管制センター' }, seat: 'TNN' },
+  kaoping: { name: { zh: '高屏區', en: 'Kaohsiung–Pingtung Region', ja: '高屏区' }, centre: { zh: '高屏區管制中心', en: 'Kaohsiung–Pingtung Regional Center', ja: '高屏区管制センター' }, seat: 'KHH' },
+  east: { name: { zh: '東區', en: 'Eastern Region', ja: '東区' }, centre: { zh: '東區管制中心', en: 'Eastern Regional Center', ja: '東区管制センター' }, seat: 'HUA' },
 };

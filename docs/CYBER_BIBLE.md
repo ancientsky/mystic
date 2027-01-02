@@ -495,7 +495,7 @@ not). Evidence carries `prov: 'hand' | 'voice' | 'system' | 'open'` and an Admir
  │ Confidence   50 ──────────●──── 100     "We are confident that…"  80 % │
  │ ☑ Show the ledger                                                      │
  │   WE KNOW                                 HOW WE KNOW                  │
- │   12 of 12 listed patients not found      by hand (regional centre)    │
+ │   12 of 12 listed patients not found      by hand (regional center)    │
  │   14 positives do not match raw files     by hand (reference lab)      │
  │   reporting-system totals                 by a system NOT verified ⚠   │
  │ If right: credibility ▲   If wrong: credibility ▼▼▼     [ Speak ]      │
@@ -570,14 +570,14 @@ EventDef (`weight: 0`; the campaign controller fires them by `trigger.day` and a
 
 | Event | Who | The local situation |
 |---|---|---|
-| 凌晨三點的電話樹 | 區管中心 | Waking six regional centres and 22 health bureaus by telephone because the system cannot be trusted |
+| 凌晨三點的電話樹 | 區管中心 | Waking six regional centers and 22 health bureaus by telephone because the system cannot be trusted |
 | 「我表姊在醫院上班」 | 發言人室 | A LINE voice message, forwarded by people who love their relatives |
 | 1922 | 疫情中心 | The hotline queue, and who to pull off other work to answer it |
 | 假的國家級警報 | 資安聯合小組 | A cell-broadcast-style alert the authority did not send |
 | 過不了卡 | 醫學中心資訊長 | Insurance-card reading and the medical-information cloud are intermittent; clinics post "self-pay only" |
 | 傳真機 | 彰化縣衛生局長 | The bureau goes back to fax and paper forms; the centre must accept them |
 | 地方先講了 | 直轄市長 | A mayor announces "suspected cases" in a live stream before the centre has verified one |
-| 要不要開設指揮中心 | 部長 | The legislature asks why the command centre is not open; opening it is itself a determination |
+| 要不要開設指揮中心 | 部長 | The legislature asks why the command center is not open; opening it is itself a determination |
 | 下午兩點，沒有新東西 | 發言人室 | The daily briefing with nothing verified to add |
 | 藥局門口的隊伍 | 毒物諮詢 | Queues at community pharmacies; restarting name-based rationing would itself be a signal |
 | 漁港 | 移工庇護中心 | Posts name a migrant workers' dormitory at a fishing port; 高屏區管中心, the bureau, the labour office and the police meet on the quay |
@@ -588,7 +588,7 @@ EventDef (`weight: 0`; the campaign controller fires them by `trigger.day` and a
 | 平安茶 | 衛生局長 | Temples hand out a harmless "protective tea"; the trouble is the "extra-strength" copies. Talk to the temple committee, not at it |
 | 家長群組 | 直轄市長 | A parents' chat group empties a school overnight; education bureau asks health bureau asks the centre |
 | 離島 | 區管防疫醫師 | A post says a case is concealed on Orchid Island; 東區管制中心 has one health station to telephone |
-| 九位定點醫師 | 定點醫師 | Nine sentinel physicians rung in one evening by the regional centre |
+| 九位定點醫師 | 定點醫師 | Nine sentinel physicians rung in one evening by the regional center |
 | 外電 | 記者 | A foreign wire quotes the forged alert as fact |
 | IHR窗口的一封信 | 國際機構值班官 | A "confirmation" in a familiar counterpart's name reaches the IHR contact point; the format is right |
 | 退休的人 | 區管防疫醫師 | Forty retired health-station nurses offer to make calls and visits; they cannot work the new system and do not need to |

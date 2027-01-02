@@ -1,4 +1,4 @@
-// Regional pack: events with the local character of Taiwan CDC's six regional centres. All persons are fictional.
+// Regional pack: events with the local character of Taiwan CDC's six regional centers. All persons are fictional.
 import { REGIONAL_TAIPEI } from './taipei.js';
 import { REGIONAL_NORTH } from './north.js';
 import { REGIONAL_CENTRAL } from './central.js';

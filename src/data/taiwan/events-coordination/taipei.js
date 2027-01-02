@@ -1,5 +1,5 @@
 // Coordination, Taipei Region: two huge cities that share a river, and islands that share almost nothing.
-// `rel` is the region's working relationship between the centre and its local bureaus (see dsl.js REL_FLAG).
+// `rel` is the region's working relationship between the center and its local bureaus (see dsl.js REL_FLAG).
 import { E, C } from '../dsl.js';
 
 export const COORD_TAIPEI = [
@@ -9,7 +9,7 @@ export const COORD_TAIPEI = [
       'The patient lives in Sanchong, works in Datong District, and was on the bridge between them when the fever began. New Taipei says the infection happened in Taipei, so Taipei leads. Taipei says he lives in New Taipei, so New Taipei leads. Both cite the same manual, and both are right. "It isn\'t that I don\'t want it," sighs Section Chief Su on the phone. "I\'ve taken forty-one today." Sister Fen draws the river on the whiteboard, and then the bridge. "Who has the bridge?"',
       '患者は三重に住み、大同区で働き、発病したときは橋の上でした。新北市は「感染地は台北だから台北が担当」、台北市は「居住地は新北だから新北が担当」。同じ手引きを引用し、どちらも間違っていません。蘇課長が電話の向こうでため息をつきます。「引き受けたくないんじゃない。今日はもう四十一件引き受けたの」。芬さんはホワイトボードに川を描き、橋を描いて聞きました。「橋は、どっちのもの？」。'],
     [
-      C('bridge', ['橋歸我們。區管主責這一案，兩局各出一人', 'The bridge is ours. The centre leads this one, with one person from each bureau', '橋は私たちのもの。この件は区管制センターが担当し、両局から一人ずつ出してもらう'], ['蘇科長傳來一個貼圖：一隻貓，在橋上', 'Su sends a sticker: a cat on a bridge', '蘇課長からスタンプが届きました。橋の上の猫です'], 'rel+1 local+2 asc:14@r burn+2', { sets: 'co_bridge_rule' }),
+      C('bridge', ['橋歸我們。區管主責這一案，兩局各出一人', 'The bridge is ours. The center leads this one, with one person from each bureau', '橋は私たちのもの。この件は区管制センターが担当し、両局から一人ずつ出してもらう'], ['蘇科長傳來一個貼圖：一隻貓，在橋上', 'Su sends a sticker: a cat on a bridge', '蘇課長からスタンプが届きました。橋の上の猫です'], 'rel+1 local+2 asc:14@r burn+2', { sets: 'co_bridge_rule' }),
       C('home', ['依居住地，請新北主責，台北限時提供職場名單', 'By residence: New Taipei leads, and Taipei sends the workplace list by a set hour', '居住地に従い新北が担当、台北は時間を決めて職場の名簿を渡す'], ['第四十二件', 'Number forty-two', '四十二件目です'], 'data+2 local+1 burn+1'),
       C('wait', ['請兩局自行協調', 'Ask the two bureaus to settle it between them', '両局で調整してもらう'], ['他過了三次橋，才有人打給他', 'He crosses the bridge three more times before anyone rings', '誰かが電話するまでに、彼は橋をあと三回渡りました'], 'rel-1 local-2 seed+9@t'),
     ]),
@@ -20,7 +20,7 @@ export const COORD_TAIPEI = [
       'One cluster. The central line list has thirty-one people and the city\'s has thirty-four, with the press conference two hours off. Section Chief Su sits down beside me with a laptop and we go through them row by row. Of the extra three, one was sampled twice under different ID numbers. One is a contact\'s wife, clearly ill, whose test is not back. One is somebody we missed. "So I got one wrong and you got one wrong," says Su. "And the third is a definition."',
       '同じクラスターなのに、中央の一覧は三十一人、市は三十四人。記者会見まで二時間です。蘇課長がパソコンを持って隣に座り、一行ずつ照合しました。多い三人のうち、一人は別の番号で二度検査した人、一人は接触者の妻で症状は明らかだが結果待ち、一人は私たちの漏れでした。「つまり、そっちが一つ、こっちが一つ間違えた」と蘇課長。「残る一つは、定義の問題ね」。'],
     [
-      C('one', ['今後只留一份：市府建檔，中央覆核，定義寫在第一列', 'From now on keep one list: the city enters, the centre checks, and the definition is the first row', '今後は一覧を一つにする。市が入力、中央が確認し、定義を一行目に書く'], ['第一列後來改了六次，每次都有兩個人的簽名', 'The first row is changed six times, always with two signatures', '一行目は六回書き直され、毎回、二人の署名が入りました'], 'data+7 rel+1 local+2', { cost: [1, 0], sets: 'co_one_list' }),
+      C('one', ['今後只留一份：市府建檔，中央覆核，定義寫在第一列', 'From now on keep one list: the city enters, the center checks, and the definition is the first row', '今後は一覧を一つにする。市が入力、中央が確認し、定義を一行目に書く'], ['第一列後來改了六次，每次都有兩個人的簽名', 'The first row is changed six times, always with two signatures', '一行目は六回書き直され、毎回、二人の署名が入りました'], 'data+7 rel+1 local+2', { cost: [1, 0], sets: 'co_one_list' }),
       C('both', ['記者會兩個數字都說，並說明差在哪裡', 'Give both numbers at the press conference and explain the difference', '会見で両方の数字を示し、違いを説明する'], ['隔天只有一家報導了原因', 'Next day a single outlet reports the reason', '翌日、理由まで伝えたのは一社だけでした'], 'cred+.02 data+2 info+.01@r'),
       C('ours', ['以中央數字為準', 'The central figure stands', '中央の数字を正とする'], ['那位太太晚上確診了，市府沒有打來說', 'The wife tests positive that evening. The city does not ring to say so', 'その妻は夜に陽性となりました。市から連絡はありません'], 'rel-1 data-3 local-2'),
     ]),
@@ -28,11 +28,11 @@ export const COORD_TAIPEI = [
   E('co_tp_1130', '2-6', 'any', { pov: 'bureau_chief', r: 'taipei', c: 'TPE NWT KEE', cast: 'co_su tp_wei', tags: 'press credit', w: 1.6 },
     ['十一點半，市府新聞稿', 'Half past eleven, the city\'s press release', '十一時半、市の報道発表'],
     ['我是蘇科長。市長室要在十一點半公布，因為足跡裡有一所國小，下午一點四十就有家長要決定去不去接孩子。中央要我們等到兩點，因為要統一說法，而且上週有個數字說錯了，全國亂了一晚。兩邊的理由，我都寫得出來。魏主任打來，沒有罵人，只問：「妳現在，是哪一邊壓力比較大？」',
-      'I am Section Chief Su. The mayor\'s office wants to announce at half past eleven. There is a primary school on the route, and by twenty to two parents must decide whether to fetch their children. The centre wants us to wait until two, so that there is one message, because last week one wrong number cost the whole country a night\'s sleep. I could write out either case. Director Wei rings, and does not scold. "Which side is leaning on you harder just now?"',
+      'I am Section Chief Su. The mayor\'s office wants to announce at half past eleven. There is a primary school on the route, and by twenty to two parents must decide whether to fetch their children. The center wants us to wait until two, so that there is one message, because last week one wrong number cost the whole country a night\'s sleep. I could write out either case. Director Wei rings, and does not scold. "Which side is leaning on you harder just now?"',
       '蘇課長です。市長室は十一時半に公表したい。立ち寄り先に小学校があり、保護者は一時四十分までに迎えに行くか決めなければならないからです。中央は二時まで待てと言います。説明を一つにするため、そして先週、数字を一つ間違えて全国が一晩混乱したからです。どちらの言い分も、私には書けます。魏主任から電話が来ました。責めずに、一言だけ。「今、どちらからの圧力が強いですか」。'],
     [
       C('school', ['先通知那所學校的家長；數字留到兩點一起說', 'Tell that school\'s parents now and leave the figures for two o\'clock', 'その学校の保護者には今知らせ、数字は二時に一緒に発表する'], ['家長收到簡訊，市長收到一張空的講稿', 'The parents get a text. The mayor gets a shorter speech', '保護者にはメールが、市長には短くなった原稿が届きました'], 'trust+.03@t rel+1 local+3', { sets: 'co_same_line' }),
-      C('city', ['十一點半照發，同時把全文傳給中央', 'Publish at 11:30 and send the centre the full text as you do', '十一時半に発表し、同時に全文を中央へ送る'], ['下午兩點，指揮官被問的第一題就是它', 'At two it is the first question the commander is asked', '午後二時、指揮官への最初の質問がそれでした'], 'trust+.02@t local-2 cred-.01'),
+      C('city', ['十一點半照發，同時把全文傳給中央', 'Publish at 11:30 and send the center the full text as you do', '十一時半に発表し、同時に全文を中央へ送る'], ['下午兩點，指揮官被問的第一題就是它', 'At two it is the first question the commander is asked', '午後二時、指揮官への最初の質問がそれでした'], 'trust+.02@t local-2 cred-.01'),
       C('hold', ['壓到兩點', 'Hold it until two', '二時まで待つ'], ['一點四十五分，校門口來了兩百位家長，沒有人說得清楚', 'At a quarter to two there are two hundred parents at the gate and no one who can explain', '一時四十五分、校門に二百人の保護者。説明できる人はいません'], 'trust-.03@t info+.03@t local+1'),
     ]),
 
@@ -61,7 +61,7 @@ export const COORD_TAIPEI = [
   E('co_tp_line', '1-7', 'any', { pov: 'investigator', r: 'taipei', cast: 'co_su tp_fen', tags: 'line-group privacy informal', w: 1.4 },
     ['「防疫一家親（237）」', '"One Big Family (237)"', '「防疫は家族（237）」'],
     ['公文走三天，LINE 走三秒。這個群組裡有區管、六個衛生局、四十家醫院的感管師，和一個沒有人知道是誰的「快樂小鳥」。昨晚有人為了趕時間，貼了個案的全名和公司。十一分鐘後收回，但截圖已經在論壇上。蘇科長私訊我：「是我們局的新人。二十四歲，哭到現在。拜託，別關掉這個群，沒有它我們不會動。」',
-      'An official letter takes three days and LINE takes three seconds. In this chat group are the centre, six bureaus, the infection control nurses of forty hospitals, and somebody called Happy Little Bird whom no one can identify. Last night, in a hurry, someone posted a patient\'s full name and employer. It was deleted after eleven minutes. The screenshot is already on a forum. Su messages me privately: "It was our new recruit. Twenty-four, and still crying. Please don\'t close the group. Without it nothing moves."',
+      'An official letter takes three days and LINE takes three seconds. In this chat group are the center, six bureaus, the infection control nurses of forty hospitals, and somebody called Happy Little Bird whom no one can identify. Last night, in a hurry, someone posted a patient\'s full name and employer. It was deleted after eleven minutes. The screenshot is already on a forum. Su messages me privately: "It was our new recruit. Twenty-four, and still crying. Please don\'t close the group. Without it nothing moves."',
       '公文は三日、LINEは三秒。このグループには区管制センター、六つの衛生局、四十の病院の感染管理看護師、そして正体不明の「楽しい小鳥」がいます。昨夜、急いだ誰かが患者の氏名と勤務先を投稿しました。十一分後に消されましたが、画像はもう掲示板にあります。蘇課長から個別に連絡が来ました。「うちの新人です。二十四歳、まだ泣いています。お願い、グループは閉じないで。これがないと何も動かないの」。'],
     [
       C('rules', ['留著群組，清查成員，訂三條規則：不貼姓名、不當公文、不刪紀錄', 'Keep the group, check the members and set three rules: no names, no orders by chat, no deleting', 'グループは残し、参加者を確認し、三つの決まりを作る。氏名を書かない、公文の代わりにしない、記録を消さない'], ['「快樂小鳥」是已退休的局長。他自己退出了', 'Happy Little Bird turns out to be a retired bureau director, who leaves quietly', '「楽しい小鳥」は退職した元局長でした。自分から退出しました'], 'rel+1 priv+2 data+3 local+2', { sets: 'co_line_rules' }),

@@ -27,7 +27,7 @@ const RULES = [
   ['trust_good', 'good', (s) => (s.meters.trust >= 0.62 ? 70 : 0), (s) => ({ n: pct(s.meters.trust) })],
   ['economy_good', 'good', (s) => (s.stats.minEcon >= 0.95 && s.stats.maxAffected >= 3 && s.days > 60 ? 55 : 0), (s) => ({ n: pct(s.stats.minEcon) })],
 ];
-/** Rules that judge the whole world, which a national command centre does not run. */
+/** Rules that judge the whole world, which a national command center does not run. */
 const GLOBAL_ONLY = new Set(['respond_slow', 'economy', 'economy_good', 'equity', 'equity_good', 'no_teams', 'idle', 'hidden']);
 /** → [{ id, tone, key, params }]: up to `good` strengths first, then up to `bad` lessons, strongest first. */
 export function coachNotes(s, { good = 2, bad = 3 } = {}) {

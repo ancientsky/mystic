@@ -1,5 +1,5 @@
 // 「幽靈疫情」 Chapter 3 — 十二扇門 / Twelve Doors (Act II). A FRONTLINE chapter.
-// A regional-centre investigator and a health-station nurse spend one day physically verifying notified "cases" that
+// A regional-center investigator and a health-station nurse spend one day physically verifying notified "cases" that
 // may not exist. One day is not enough for every door: what you did not see must be reported as not seen.
 import { T, ch, scene, fork, deduce, ending, doc, table, map, VARIANT_VARS } from '../helpers.js';
 
@@ -17,7 +17,7 @@ export default {
   teaser: T('系統說彰化有十二個病人。系統現在說的話，沒有人敢全信。只剩一個辦法：一扇門一扇門去敲。你有一天。',
     'The system says there are twelve patients in Changhua. Nobody now dares believe all the system says. One way remains: knock on the doors, one by one. You have a day.',
     'システムによれば、彰化に患者が12人いる。今、システムの言うことをすべて信じられる者はいない。残る方法は一つ。扉を一つずつ叩くことだ。与えられたのは、一日。'),
-  pov: T('洪郁婷，疾管署中區管制中心防疫醫師', 'Hung Yu-ting, medical officer, Central Regional Centre, Taiwan CDC', '洪郁婷　疾病管制署中区管制センター防疫医師'),
+  pov: T('洪郁婷，疾管署中區管制中心防疫醫師', 'Hung Yu-ting, medical officer, Central Regional Center, Taiwan CDC', '洪郁婷　疾病管制署中区管制センター防疫医師'),
   difficulty: 3, minutes: 14,
   tags: ['field-investigation', 'verification', 'regional-centre', 'health-bureau', 'shoe-leather'],
   clock: { unit: 'hour', budget: 8, label: T('天黑前的時數', 'Hours of daylight left', '日没までの時間') },
@@ -117,7 +117,7 @@ export default {
       'n.d-count', { mood: 'tension', speaker: HSIA }),
     'n.d-count': deduce(
       T('回報指揮中心時，哪一種說法最符合你今天實際做到的事？',
-        'When you report to the command centre, which form of words best fits what you actually did today?',
+        'When you report to the command center, which form of words best fits what you actually did today?',
         '指揮センターへの報告で、今日実際に行ったことに最も即した言い方はどれか。'),
       'single',
       [['a', T('「彰化的通報都是假的。」', '"The Changhua notifications are all false."', '「彰化の届出は、すべて偽物です」')],
@@ -131,7 +131,7 @@ export default {
       'n.call'),
     'n.call': scene(
       T('你站在衛生所門口，用自己的手機打給指揮中心。風很大，你把領子拉起來。\n\n電話那頭說：「郁婷，部長在旁邊。一句話：彰化有沒有？」',
-        'You stand at the health-station door and ring the command centre on your own telephone. The wind is strong and you turn your collar up.\n\nThe voice at the other end says: "Yu-ting, the minister is beside me. In one sentence: is it in Changhua or not?"',
+        'You stand at the health-station door and ring the command center on your own telephone. The wind is strong and you turn your collar up.\n\nThe voice at the other end says: "Yu-ting, the minister is beside me. In one sentence: is it in Changhua or not?"',
         'あなたは衛生所の入口に立ち、自分の携帯で指揮センターに電話した。風が強く、襟を立てる。\n\n電話の向こうが言う。「郁婷、部長が隣にいます。一言で。彰化には、あるのか、ないのか」'),
       [
         ch('ledger', 'n.e-counted', T('「一句話講不完。我唸三個數字給你。」', '"One sentence will not do it. I shall read you three figures."', '「一言では言えません。数字を三つ、読み上げます」'), { requires: [{ var: 'v3', op: '==', value: 1 }], points: 6 }),
@@ -160,7 +160,7 @@ export default {
     'n.e-desk': ending('e.ph3-desk', 'grim',
       T('都是假的', 'All False', 'すべて偽物'),
       T('「沒有。都是假的。」\n\n電話那頭鬆了一口氣，你聽得出來。「好。辛苦了。」\n\n隔天的記者會說：「經疾管署區管中心實地查訪，彰化通報個案均查無實據。」\n\n「均」這個字，是你給的。你今天沒有敲完十二扇門。你把看過的那幾扇，借給了沒看過的那幾扇。美霞姐什麼都沒說，只是把清單摺起來，放回她的袖套裡。',
-        '"No. They are all false."\n\nYou can hear the relief at the other end. "Good. Thank you for your trouble."\n\nNext day\'s press conference says: "Following field visits by the regional centre of Taiwan CDC, the cases notified in Changhua were all found to be without basis."\n\nThe word "all" was your gift. You did not knock on twelve doors today. You lent the doors you saw to the doors you did not. Mei-hsia says nothing. She folds the list and puts it back inside her sleeve cover.',
+        '"No. They are all false."\n\nYou can hear the relief at the other end. "Good. Thank you for your trouble."\n\nNext day\'s press conference says: "Following field visits by the regional center of Taiwan CDC, the cases notified in Changhua were all found to be without basis."\n\nThe word "all" was your gift. You did not knock on twelve doors today. You lent the doors you saw to the doors you did not. Mei-hsia says nothing. She folds the list and puts it back inside her sleeve cover.',
         '「ありません。すべて偽物です」\n\n電話の向こうが安堵の息をつくのが聞こえた。「分かりました。お疲れさまでした」\n\n翌日の記者会見はこう述べた。「疾病管制署区管制センターによる現地訪問の結果、彰化で届け出られた症例はいずれも根拠が確認されませんでした」\n\n「いずれも」という言葉を与えたのは、あなただ。今日、あなたは12の扉を叩き終えてはいない。見た扉を、見ていない扉に貸したのだ。美霞さんは何も言わず、一覧表を畳んで、腕カバーの中にしまった。'),
       [['cyb.fog', -2], ['cyb.trust', 2], ['say.deny', 0.9], ['nar.counter', 0.3], ['flag.doors_extrapolated', 1]]),
   },
@@ -197,7 +197,7 @@ export default {
   debrief: {
     history: T(
       '本章為虛構。它描寫的工作是真實的：疾管署設有六個區管制中心，與二十二個縣市衛生局及其下的衛生所，共同負責疫情調查與查證；這套「人的網路」不依賴任何單一資訊系統。事件查證也是國際制度的一部分：《國際衛生條例（2005）》第十條規定，世界衛生組織就非官方來源的事件報告向締約國查證時，締約國應於二十四小時內先行答覆。查證的基本動作一百多年來沒有變過：到現場，見到人，用開放式問句問，並把「看到的」與「聽說的」分開記錄。',
-      'This chapter is fiction. The work it describes is real. Taiwan CDC has six regional centres which, with the twenty-two county and city health bureaus and the health stations under them, carry out outbreak investigation and verification; that human network depends on no single information system. Verification is also part of the international order: Article 10 of the International Health Regulations (2005) provides that when WHO seeks verification from a State Party of reports from unofficial sources, the State shall give an initial reply within twenty-four hours. The basic act of verification has not changed in more than a century: go to the place, see the person, ask open questions, and record what was seen apart from what was heard.',
+      'This chapter is fiction. The work it describes is real. Taiwan CDC has six regional centers which, with the twenty-two county and city health bureaus and the health stations under them, carry out outbreak investigation and verification; that human network depends on no single information system. Verification is also part of the international order: Article 10 of the International Health Regulations (2005) provides that when WHO seeks verification from a State Party of reports from unofficial sources, the State shall give an initial reply within twenty-four hours. The basic act of verification has not changed in more than a century: go to the place, see the person, ask open questions, and record what was seen apart from what was heard.',
       '本章は創作である。描かれている仕事は、現実のものだ。台湾の疾病管制署には6つの区管制センターがあり、22の県市保健局とその下の衛生所とともに、流行の調査と確認を担っている。この「人のネットワーク」は、いかなる単一の情報システムにも依存しない。事象の確認は、国際制度の一部でもある。国際保健規則（2005）第10条は、WHOが非公式の情報源による事象の報告について締約国に確認を求めた場合、締約国は24時間以内に最初の回答を行うものと定めている。確認の基本動作は、100年以上変わっていない。現場へ行き、人に会い、開かれた質問をし、「見たこと」と「聞いたこと」を分けて記録する。'),
     lessons: [
       T('查證一筆通報要查三件事：人在不在、病是什麼樣子、通報是怎麼來的。', 'Verifying a notification means checking three things: whether the person exists, what the illness looks like, and how the notification arose.', '届出の確認とは三つを確かめることだ。人がいるか、病気はどのようなものか、届出はどう生じたか。'),

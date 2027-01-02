@@ -36,7 +36,7 @@ import mist from './three-counties-one-mist.js';
 
 /** In suggested play order (difficulty rises, then eases into the reflective ones). */
 export const TAIWAN_CASEFILES = [banquet, breathe, ward, dragonBoat, measles, tuesdays, dormitory, island,
-  // one per regional centre (tag `region-<id>`)
+  // one per regional center (tag `region-<id>`)
   greenJuice, valley, airShower, pass, waterMeter, seventhDay,
   // joint investigations across counties (tag `joint-investigation`)
   fourNumbers, cough, noCall,

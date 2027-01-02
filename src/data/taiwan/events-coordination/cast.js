@@ -19,7 +19,7 @@ export const COUNTERPART_CAST = [
   P('co_su', 'taipei', ['蘇科長', 'Section Chief Su', '蘇課長'], ['新北市衛生局疾病管制科長', 'Section chief, New Taipei health bureau', '新北市衛生局の課長'],
     ['疲倦時特別幽默；用貼圖代替道謝', 'Funniest when exhausted; says thank you with stickers', '疲れるほど冗談が増え、お礼はスタンプで済ませる'],
     ['蘇科長和芬姐每個月吃一次飯，在橋的正中間那家熱炒店。', 'Once a month Su and Sister Fen have dinner at the eatery nearest the middle of the bridge.', '蘇課長と芬さんは月に一度、橋の真ん中にいちばん近い食堂で夕食をとります。'],
-    ['蘇科長的手機裡，區管的號碼改存成「公文」。', 'In Su\'s phone the centre is now listed under "Official Letters."', '蘇課長の携帯で、センターの登録名は「公文」に変わりました。'],
+    ['蘇科長的手機裡，區管的號碼改存成「公文」。', 'In Su\'s phone the center is now listed under "Official Letters."', '蘇課長の携帯で、センターの登録名は「公文」に変わりました。'],
     ['蘇科長今天接了第四十三件。', 'Su has taken number forty-three.', '蘇課長は、四十三件目を引き受けました。']),
   P('co_fan', 'north', ['范科長', 'Section Chief Fan', '范課長'], ['苗栗縣衛生局疾病管制科長', 'Section chief, Miaoli health bureau', '苗栗県衛生局の課長'],
     ['永遠壓低聲音，怕吵醒孩子；先講難處再講辦法', 'Always speaks softly so as not to wake the children; gives the difficulty first, then the way round it', '子どもを起こさないよう、いつも小声。まず困難を、次に方法を話す'],

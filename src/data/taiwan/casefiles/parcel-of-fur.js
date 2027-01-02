@@ -9,7 +9,7 @@ export default {
   teaser: T('一支十五秒的短影音，四百萬次播放。一個境外電商平台的賣場頁面，幾個代購群組，一箱申報為「玩具」的包裹。三週後，一位買家住院，一位獸醫手上有潰瘍，一間國小的二年三班養了十九天。你有十天，和一份不存在的名單。',
     'A fifteen-second video watched four million times. A page on an overseas marketplace, a few buying groups, a crate declared as toys. Three weeks later a buyer is in hospital, a vet has an ulcer on her hand, and a primary school class has kept one for nineteen days. You have ten days and a list that does not exist.',
     '十五秒の動画が四百万回再生されました。国外の電子商取引の場の販売ページ、いくつかの代理購入グループ、「おもちゃ」と申告された一箱。三週間後、買い主が入院し、獣医の手には潰瘍ができ、小学校の二年三組では十九日間飼われていました。持ち時間は十日、手元にあるのは存在しない名簿です。'),
-  pov: T('區管制中心防疫醫師', 'Medical officer, regional centre', '区管制センターの防疫医師'),
+  pov: T('區管制中心防疫醫師', 'Medical officer, regional center', '区管制センターの防疫医師'),
   difficulty: 4, minutes: 15, tags: ['ecommerce', 'zoonosis', 'one-health', 'traceback', 'risk-communication'],
   clock: { unit: 'day', budget: 10, label: T('距離全國性報導', 'Days until the story goes national', '全国報道までの日数') },
   vars: { trust: 30, proof: 0 },

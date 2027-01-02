@@ -1,4 +1,4 @@
-// Recurring fictional staff of the six regional centres. `events[].cast` lists the ids that appear in an event.
+// Recurring fictional staff of the six regional centers. `events[].cast` lists the ids that appear in an event.
 // arc: story flags decide the epilogue line shown at the end of a run (good wins if both are set).
 import { L } from '../dsl.js';
 
@@ -8,7 +8,7 @@ const P = (id, region, name, role, voice, good, bad, open, flags) => ({
 });
 
 export const REGION_CAST = [
-  P('tp_fen', 'taipei', ['芬姐', 'Sister Fen', '芬さん'], ['台北區管制中心資深疫調員', 'Senior investigator, Taipei centre', '台北区管制センターのベテラン疫学調査員'],
+  P('tp_fen', 'taipei', ['芬姐', 'Sister Fen', '芬さん'], ['台北區管制中心資深疫調員', 'Senior investigator, Taipei Regional Center', '台北区管制センターのベテラン疫学調査員'],
     ['話短、語氣平，只用捷運站記地址，手上永遠一支紅筆', 'Few words, level tone; remembers addresses by metro station and always holds a red pen', '言葉は少なく口調は平ら。住所は地下鉄の駅で覚え、いつも赤ペンを持つ'],
     ['芬姐睡了九十天，回來開了一門課，第一堂教大家等奶茶變涼。', 'Sister Fen slept for ninety days, then came back to teach. In the first class everyone waits for the tea to cool.', '芬さんは九十日間眠り、戻って講座を開きました。最初の授業では、全員でお茶が冷めるのを待ちます。'],
     ['芬姐在第二個月倒在路線圖前面。她還活著，只是再也不搭捷運了。', 'In the second month Sister Fen collapsed in front of the map. She lived. She no longer takes the metro.', '芬さんは二か月目に路線図の前で倒れました。命は助かりましたが、もう地下鉄には乗りません。'],
@@ -18,7 +18,7 @@ export const REGION_CAST = [
     ['小馬請調回馬祖，在南竿的辦公室裝了一盞霧燈，整夜亮著。', 'Hsiao-Ma transferred home to Matsu and put a fog lamp in the Nangan office. It burns all night.', 'シャオマーは馬祖へ異動し、南竿の事務所に霧灯を取りつけました。一晩中ともっています。'],
     ['小馬辭職了。霧季的時候，偶爾還會打電話來，不說話。', 'Hsiao-Ma resigned. In the fog season he still rings sometimes, and says nothing.', 'シャオマーは辞めました。霧の季節になると、今も時々電話があります。何も言いません。'],
     ['小馬還在等風停。', 'Hsiao-Ma is still waiting for the wind to drop.', 'シャオマーは、まだ風がやむのを待っています。'], ['tp_ma_stayed', 'tp_ma_lost']),
-  P('tp_wei', 'taipei', ['魏主任', 'Director Wei', '魏主任'], ['台北區管制中心主任', 'Director, Taipei centre', '台北区管制センター長'],
+  P('tp_wei', 'taipei', ['魏主任', 'Director Wei', '魏主任'], ['台北區管制中心主任', 'Director, Taipei Regional Center', '台北区管制センター長'],
     ['謹慎、記得每一個人情，聽見走廊的腳步聲就知道是誰', 'Careful; remembers every favour and can tell by the footsteps who is coming', '慎重で、貸し借りをすべて覚えている。廊下の足音で誰が来たかわかる'],
     ['魏主任沒有升官。空床表至今每兩小時更新一次。', 'Director Wei was not promoted. The table of empty beds is still updated every two hours.', '魏主任は昇進しませんでした。空床の一覧は、今も二時間ごとに更新されています。'],
     ['魏主任升官了。芬姐沒有去歡送會。', 'Director Wei was promoted. Sister Fen did not come to the farewell.', '魏主任は昇進しました。芬さんは送別会に来ませんでした。'],
@@ -40,7 +40,7 @@ export const REGION_CAST = [
     ['阿芸回去工廠上班了，薪水比較好。沒有人問她雨的事。', 'Yun went back to the factory. The pay is better. No one asks her about the rain.', 'ユンさんは工場に戻りました。給料は良くなりました。雨のことを尋ねる人はいません。'],
     ['阿芸接起第二十通電話。', 'Yun picks up the twentieth call.', 'ユンさんは、二十本目の電話を取ります。'], ['no_yun_staff', 'no_yun_left']),
 
-  P('ce_kun', 'central', ['坤哥', 'Brother Kun', '坤さん'], ['中區管制中心資深疫調員', 'Senior investigator, Central centre', '中区管制センターのベテラン疫学調査員'],
+  P('ce_kun', 'central', ['坤哥', 'Brother Kun', '坤さん'], ['中區管制中心資深疫調員', 'Senior investigator, Central Regional Center', '中区管制センターのベテラン疫学調査員'],
     ['滿口台語，每間廟的主委都認識；重要的事寫在香菸盒背面', 'Speaks Taiwanese and knows every temple chairman; writes what matters on the back of cigarette packets', '台湾語で話し、どの廟の主任委員とも顔なじみ。大事なことはたばこの箱の裏に書く'],
     ['手術很順利。坤哥戒了菸，現在沒有地方寫名單。', 'The operation went well. Brother Kun has given up smoking and has nowhere to write his lists.', '手術は成功しました。坤さんはたばこをやめ、名簿を書く場所がなくなりました。'],
     ['隔年媽祖過大肚溪，林醫師替坤哥多走了一趟。', 'The next year, when Mazu crossed the Dadu River, Dr Lin walked it a second time, for Brother Kun.', '翌年、媽祖が大肚渓を渡るとき、林医師は坤さんの分も、もう一度歩きました。'],
@@ -56,7 +56,7 @@ export const REGION_CAST = [
     ['蔡獸醫還是一個人看兩百座雞場。他不再打電話來了。', 'Vet Tsai still looks after two hundred farms alone. He has stopped calling us.', '蔡獣医は今も一人で二百の農場を見ています。もう電話はかかってきません。'],
     ['凌晨四點，藍色小貨車又出門了。', 'Four in the morning, and the blue pick-up is out again.', '午前四時、青い小型トラックがまた出ていきます。'], ['ce_tsai_pair', 'ce_tsai_alone']),
 
-  P('so_huang', 'south', ['黃技士', 'Technician Huang', '黄技師'], ['南區昆蟲技術人員', 'Entomology technician, Southern centre', '南区の昆虫技術者'],
+  P('so_huang', 'south', ['黃技士', 'Technician Huang', '黄技師'], ['南區昆蟲技術人員', 'Entomology technician, Southern Regional Center', '南区の昆虫技術者'],
     ['很少說話，把白色臉盆端給你看；說起蚊子才會停不下來', 'Rarely speaks; holds out a white basin instead. Only mosquitoes can keep him talking', 'めったに話さず、白い洗面器を見せる。蚊の話だけは止まらない'],
     ['黃技士的臉盆進了博物館。他說那是備用的。', 'Technician Huang\'s basin is in a museum. That one, he says, was the spare.', '黄技師の洗面器は博物館に入りました。あれは予備だと、本人は言います。'],
     ['黃技士調去管理檔案。那年九月，沒有人看見水裡的東西。', 'Technician Huang was moved to the archives. That September no one saw what was in the water.', '黄技師は文書係に異動しました。その年の九月、水の中のものに気づいた人はいませんでした。'],
@@ -77,7 +77,7 @@ export const REGION_CAST = [
     ['海哥回到碼頭，只上白天的班。講的笑話還是很冷。', 'Brother Hai is back on the quay, days only. The jokes are no better.', '海さんは埠頭に戻り、日勤だけをしています。冗談は、相変わらず寒いままです。'],
     ['海哥離職，沒有人有他的新號碼。每年中秋，檢疫站門口會出現一袋橘子。', 'Brother Hai left, and no one has his new number. Every Mid-Autumn Festival a bag of oranges appears outside the post.', '海さんは辞め、新しい番号を知る人はいません。毎年中秋節になると、検疫所の前にみかんが一袋置かれています。'],
     ['海哥今天的笑話是關於烏賊的。', 'Brother Hai\'s joke today is about a squid.', '今日の海さんの冗談は、イカの話です。'], ['kp_hai_home', 'kp_hai_gone']),
-  P('kp_kao', 'kaoping', ['高醫師', 'Dr Kao', '高医師'], ['高屏區管制中心防疫醫師', 'Medical officer, Kaohsiung–Pingtung centre', '高屏区管制センターの防疫医師'],
+  P('kp_kao', 'kaoping', ['高醫師', 'Dr Kao', '高医師'], ['高屏區管制中心防疫醫師', 'Medical officer, Kaohsiung–Pingtung Regional Center', '高屏区管制センターの防疫医師'],
     ['牆上釘的是氣象圖不是醫學圖；語速快，掛電話前一定說「我在」', 'Pins up weather charts, not anatomy; talks fast and ends every call with "I\'m here"', '壁に貼るのは医学図ではなく気象図。早口だが、電話の最後に必ず「私がいます」と言う'],
     ['颱風警報現在多了一行字，是高醫師寫的：「風停之後第七天，請注意發燒。」', 'Typhoon warnings now carry an extra line, written by Dr Kao: "On the seventh day after the wind, watch for fever."', '台風警報に一行加わりました。高医師が書いたものです。「風がやんで七日目、発熱に注意してください」。'],
     ['高醫師的牆上多了三個名字，釘在氣象圖旁邊。', 'There are three names on Dr Kao\'s wall now, beside the weather chart.', '高医師の壁には三人の名前が増えました。気象図の隣に貼られています。'],
@@ -88,12 +88,12 @@ export const REGION_CAST = [
     ['慕妮調到平地的醫院。她開車時，車窗是關著的。', 'Muni moved to a hospital on the plain. She drives with the window up.', 'ムニさんは平地の病院へ移りました。運転するとき、窓は閉まっています。'],
     ['慕妮搖下車窗，前面還有十九個彎。', 'Muni winds down the window. Nineteen bends to go.', 'ムニさんが窓を開けます。あと十九の曲がり角です。'], ['kp_muni_road', 'kp_muni_alone']),
 
-  P('ea_panay', 'east', ['巴奈', 'Panay', 'パナイさん'], ['東區管制中心疫調員，阿美族', 'Investigator, Eastern centre, Amis', '東区管制センターの疫学調査員、アミ族'],
+  P('ea_panay', 'east', ['巴奈', 'Panay', 'パナイさん'], ['東區管制中心疫調員，阿美族', 'Investigator, Eastern Regional Center, Amis', '東区管制センターの疫学調査員、アミ族'],
     ['先問走哪一條路，再問哪裡不舒服；笑聲很大，生氣時很安靜', 'Asks which path you walked before asking where it hurts; laughs loudly, and is quiet when angry', 'どこが痛いかより先に、どの道を歩いたかを聞く。笑い声は大きく、怒ると静かになる'],
     ['早上七點，山邊有人正在倒一杯水。', 'Seven in the morning. At the foot of the mountains someone is pouring a glass of water.', '朝七時。山のふもとで、誰かが一杯の水を注いでいます。'],
     ['巴奈離開了。faki 還是每天把椅子搬到門口，七點。', 'Panay has gone. Every day at seven the old man still carries his chair to the door.', 'パナイさんは去りました。おじいさんは今も毎朝七時に、椅子を戸口へ運びます。'],
     ['巴奈在路上，手機沒有訊號。', 'Panay is on the road, out of signal.', 'パナイさんは道の途中。携帯は圏外です。'], ['ea_panay_home', 'ea_panay_gone']),
-  P('ea_chiang', 'east', ['江主任', 'Director Chiang', '江主任'], ['東區管制中心主任', 'Director, Eastern centre', '東区管制センター長'],
+  P('ea_chiang', 'east', ['江主任', 'Director Chiang', '江主任'], ['東區管制中心主任', 'Director, Eastern Regional Center', '東区管制センター長'],
     ['不說「派人過去」，說「開四個小時」；不習慣開口求人', 'Never says "send someone," says "four hours\' drive"; not used to asking for help', '「人を送る」ではなく「四時間走る」と言う。人に頼むのは苦手'],
     ['每年六月，東部寄出一箱釋迦，南部寄來一箱芒果。運費比水果貴。', 'Every June the east sends custard apples and the south sends mangoes. The postage costs more than the fruit.', '毎年六月、東からは釈迦頭が、南からはマンゴーが届きます。送料は果物より高くつきます。'],
     ['江主任在報告裡寫：「本區人力足夠。」那是十二個人簽名的最後一份報告。', '"Staffing in this region is sufficient," wrote Director Chiang. It was the last report that all twelve signed.', '江主任は報告書に「当区の人員は足りている」と書きました。十二人全員が署名した、最後の報告書でした。'],

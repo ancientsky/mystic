@@ -9,7 +9,7 @@ export default {
   teaser: T('四位手術後的病人，傷口在二十四小時內壞死，同一型 A 群鏈球菌。手術室無菌、器械無菌、刀開得很漂亮。唯一每一台都在的，是全院最受敬重的那個人。',
     'Four patients after surgery, their wounds destroyed within twenty-four hours by one type of group A streptococcus. The theatre was sterile, the instruments were sterile, and the operations were beautifully done. Only one thing was present at all four: the most respected person in the hospital.',
     '手術後の患者が四人、二十四時間のうちに傷が壊死しました。同じ型のA群溶血性レンサ球菌です。手術室は無菌、器械も無菌、手術は見事でした。四件すべてにいたのは、ただ一人。病院でいちばん敬われている人でした。'),
-  pov: T('高屏區管制中心疫調人員', 'Investigator, Kaoping Regional Centre', '高屏区管制センターの疫学調査員'),
+  pov: T('高屏區管制中心疫調人員', 'Investigator, Kaohsiung–Pingtung Regional Center', '高屏区管制センターの疫学調査員'),
   difficulty: 4, minutes: 13, tags: ['group-a-streptococcus', 'hospital', 'staff-carrier', 'face', 'field-craft-2'],
   clock: { unit: 'day', budget: 10, label: T('距離下週的手術排程', 'Days until next week\'s operating list', '来週の手術予定まで') },
   vars: { trust: 30, proof: 0 },

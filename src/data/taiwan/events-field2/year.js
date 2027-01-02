@@ -1,4 +1,4 @@
-// Field investigations, second pack, I: the working year of a regional centre, October to September.
+// Field investigations, second pack, I: the working year of a regional center, October to September.
 import { E, C } from '../dsl.js';
 
 export const FIELD2_YEAR = [

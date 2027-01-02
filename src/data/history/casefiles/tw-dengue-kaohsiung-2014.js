@@ -11,7 +11,7 @@ export default {
     '疫情從漁港開始，五月底就比往年早了兩個月。七月三十一日凌晨，市區的馬路被氣爆掀開。接下來的三個月，你要在一個被挖開的城市裡找積水。',
     'The outbreak began at the fishing port, two months earlier in the year than usual. In the small hours of 31 July the streets of the city are torn open by a gas explosion. For the next three months you must find standing water in a city that has been dug up.',
     '流行は漁港から始まり、例年より二か月早く五月末に動き出しました。七月三十一日未明、市街の道路がガス爆発で裂けます。これから三か月、掘り返された街で溜まり水を探すことになります。'),
-  pov: T('高雄市衛生局與區管制中心的聯合防治人員', 'A joint control officer of the Kaohsiung city health bureau and the regional centre for disease control', '高雄市衛生局と台湾CDCの地方防疫センター（区管制センター）の合同防除担当'),
+  pov: T('高雄市衛生局與區管制中心的聯合防治人員', 'A joint control officer of the Kaohsiung city health bureau and the regional center for disease control', '高雄市衛生局と台湾CDCの区管制センターの合同防除担当'),
   difficulty: 4, minutes: 15, tags: ['dengue', 'vector-control', 'taiwan', 'frontline', 'disaster', 'cross-agency'],
   vars: { access: 0, source: 0 },
   start: 'n.port',
@@ -98,7 +98,7 @@ export default {
     ], { mood: 'tension' }),
     'n.hand': scene(T(
       '十一月，中央支援的人力要歸建，市府的人力也撐了四個月。有人提出：疫情快下來了，先讓大家休息，明年春天再開始。\n\n你看著地圖上那幾塊沒有變淡的顏色。',
-      'In November the staff seconded from the centre are due to go back, and the city\'s own people have been at it for four months. Somebody proposes letting everybody rest, since the epidemic is nearly over, and starting again in the spring.\n\nYou look at the patches of colour on the map that have not faded.',
+      'In November the staff seconded from the center are due to go back, and the city\'s own people have been at it for four months. Somebody proposes letting everybody rest, since the epidemic is nearly over, and starting again in the spring.\n\nYou look at the patches of colour on the map that have not faded.',
       '十一月、中央から派遣された人員が原隊へ戻る時期になり、市の職員も四か月続けてきました。流行はほぼ収まるのだから、皆を休ませ、来年の春に再開してはどうか、という声が出ます。\n\nあなたは地図の上で、色の薄まらない区画を見ています。'),
     [
       pick('winterwork', 'n.winter', T('在冬天把空地、空屋與工程地段造冊，分配到人與單位', 'Spend the winter making a register of vacant lots, empty houses and works areas, with a person and an agency against each', '冬のうちに空き地、空き家、工事区間を台帳にし、担当者と部門を割り当てる'), { add: { source: 2, access: 1 } }),

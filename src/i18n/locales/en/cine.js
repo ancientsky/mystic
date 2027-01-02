@@ -503,7 +503,7 @@ export default {
   "cine.set.typhoon.2": "A shelter needs air, distance and room for everyone. You may pick two.",
   "cine.set.typhoon.t": "Landfall",
   "cine.set.night.1": "Twenty to three in the morning. {centre}.",
-  "cine.set.night.where": "the regional centre",
+  "cine.set.night.where": "the regional center",
   "cine.set.night.2": "The duty officer is waiting for one call: forty-seven contacts, one still missing.",
   "cine.set.night.3": "They find the forty-seventh before dawn: asleep, with a flat battery.",
   "cine.set.night.time": "02:40 · NIGHT SHIFT",

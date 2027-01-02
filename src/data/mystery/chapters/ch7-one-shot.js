@@ -29,7 +29,7 @@ const nul = (zh, en, ja) => scene(T(zh, en, ja), 'n.commit-null', { mood: 'elegy
 export default {
   id: 'cf.wm-07-one-shot',
   kind: 'mystery',
-  era: { year: 2031, place: T('日內瓦，MYSTIC指揮中心', 'MYSTIC command centre, Geneva', 'ジュネーブ、MYSTIC指揮センター'), lat: 46.23, lon: 6.13 },
+  era: { year: 2031, place: T('日內瓦，MYSTIC指揮中心', 'MYSTIC command center, Geneva', 'ジュネーブ、MYSTIC指揮センター'), lat: 46.23, lon: 6.13 },
   title: T('只有一次', 'One Shot', '一度きり'),
   subtitle: T('未明・第四幕', 'UNKNOWN: Act IV', '未明・第四幕'),
   teaser: T('六份研究計畫，一份的經費。選對了，你會知道答案。選錯了，你會得到一份誠實、嚴謹、什麼都沒說的報告。',

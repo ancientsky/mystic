@@ -13,7 +13,7 @@ export default {
     '一位下船的旅客已經在台灣待了六天，沒有任何症狀。通知今天下午才到。接下來要做的事，大部分是等待。',
     'A traveller who left the ship has already been in Taiwan for six days, with no symptoms at all. The notification arrives only this afternoon. Most of what follows is waiting.',
     '船を降りた旅行者が、すでに六日間、台湾に滞在しています。症状はありません。通知が届いたのは今日の午後。これから先の仕事は、ほとんどが待つことです。'),
-  pov: T('疾管署區管制中心防疫醫師（虛構的綜合角色）', 'A medical officer at a Taiwan CDC regional centre (an invented composite)', '台湾CDCの区管制センターの防疫医師（架空の合成人物）'),
+  pov: T('疾管署區管制中心防疫醫師（虛構的綜合角色）', 'A medical officer at a Taiwan CDC regional center (an invented composite)', '台湾CDCの区管制センターの防疫医師（架空の合成人物）'),
   difficulty: 3, minutes: 14, tags: ['taiwan', 'hantavirus', 'andes-virus', 'quarantine', 'ihr', 'risk-communication', 'privacy'],
   vars: { trust: 50, held: 1 },
   start: 'n.notice',

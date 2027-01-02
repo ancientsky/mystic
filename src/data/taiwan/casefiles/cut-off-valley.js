@@ -9,7 +9,7 @@ export default {
   teaser: T('地震第十四天，部落的橋斷了，無線電傳來一句話：「很多人發燒。」你和巴奈帶著一個箱子飛進去。很多人發燒是真的，但那不是同一種病。',
     'Fourteen days after the earthquake the bridge is down, and a sentence comes over the radio: "Many people have fever." You and Panay fly in with a single box. It is true that many have fever. It is not all the same fever.',
     '地震から十四日目、橋は落ち、無線から一言が届きました。「熱の人が大勢います」。あなたとパナイさんは箱を一つ持って飛び込みます。熱の人が大勢いるのは本当でした。ただ、それは一つの病気ではありませんでした。'),
-  pov: T('東區管制中心疫調人員，巴奈的搭檔', 'Field investigator, Eastern centre, Panay\'s partner', '東区管制センターの疫学調査員、パナイさんの相棒'),
+  pov: T('東區管制中心疫調人員，巴奈的搭檔', 'Field investigator, Eastern Regional Center, Panay\'s partner', '東区管制センターの疫学調査員、パナイさんの相棒'),
   difficulty: 3, minutes: 14, tags: ['region-east', 'scrub-typhus', 'shigellosis', 'earthquake'],
   clock: { unit: 'hour', budget: 20, label: T('雲層再度封山前', 'Hours until cloud closes the valley', '雲が再び山を閉ざすまで') },
   vars: { trust: 30, proof: 0 },

@@ -143,7 +143,7 @@ export const REGIONAL_CENTRAL = [
     [
       C('plan', ['把座位表放上桌：「我們從第三排開始看」', 'Put the plan on the table: "Let us start with row three"', '座席表を机に出す。「三列目から見ましょう」'], ['兩位局長同時戴上老花眼鏡', 'Both heads put on their reading glasses at the same moment', '二人の局長が、同時に老眼鏡をかけました'], 'asc:14@r local+5 data+3', { sets: 'ce_kun_road' }),
       C('lead', ['指定一方主責，另一方配合', 'Name one bureau as lead, with the other in support', '一方を主担当に指名し、もう一方は協力とする'], ['有一位學長從此只叫你主任', 'One of them calls you only "Director" from now on', '片方の局長は、以後「主任」としか呼んでくれません'], 'asc:10@r local-3 data+2'),
-      C('own', ['區管中心自己接手全部匡列', 'Have the regional centre take over the whole list', '区管制センターが全員の特定を引き受ける'], ['我們有十一個人，工廠有兩千三百人', 'There are eleven of us and 2,300 of them', 'こちらは十一人、工場は二千三百人です'], 'data+3 burn+7 local-1'),
+      C('own', ['區管中心自己接手全部匡列', 'Have the regional center take over the whole list', '区管制センターが全員の特定を引き受ける'], ['我們有十一個人，工廠有兩千三百人', 'There are eleven of us and 2,300 of them', 'こちらは十一人、工場は二千三百人です'], 'data+3 burn+7 local-1'),
     ]),
 
   E('r_ce_vet_dawn', '1-5', 'zoonotic any', { pov: 'epi_physician', r: 'central', cast: 'ce_tsai ce_lin', tags: 'rabies wildlife', c: 'NAN TXG', w: 1.1 },

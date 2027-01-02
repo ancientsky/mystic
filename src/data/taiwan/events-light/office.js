@@ -1,4 +1,4 @@
-// Light scenes in the command centre itself: briefings, lunch, paperwork and the phrases that keep it all moving.
+// Light scenes in the command center itself: briefings, lunch, paperwork and the phrases that keep it all moving.
 import { light, C } from './dsl.js';
 
 export const LIGHT_OFFICE = [

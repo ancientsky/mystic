@@ -327,7 +327,7 @@ const ENDINGS = [
     ['聲明書上寫的是腸胃炎。郵輪在高雄停了十個小時，在基隆停了十四個小時，兩千名旅客下船觀光，然後回船上吃晚餐。',
       'The declaration said gastroenteritis. The ship lay ten hours at Kaohsiung and fourteen at Keelung. Two thousand passengers went ashore to see the sights and came back aboard for dinner.',
       '申告書には、胃腸炎と書かれていました。クルーズ船は高雄に十時間、基隆に十四時間停泊しました。乗客二千人が観光のために下船し、夕食をとりに船へ戻りました。'],
-    ['基隆廟口夜市的一家攤位、兩輛遊覽車、三家醫院的急診。指揮中心成立時，船已經在石垣島。', 'One stall at the Keelung temple night market, two tour coaches, three hospital emergency departments. By the time the command centre forms the ship is at Ishigaki.', '基隆の廟口夜市の屋台一軒、観光バス二台、三つの病院の救急外来。指揮センターが立ち上がったとき、船はもう石垣島にいました。']),
+    ['基隆廟口夜市的一家攤位、兩輛遊覽車、三家醫院的急診。指揮中心成立時，船已經在石垣島。', 'One stall at the Keelung temple night market, two tour coaches, three hospital emergency departments. By the time the command center forms the ship is at Ishigaki.', '基隆の廟口夜市の屋台一軒、観光バス二台、三つの病院の救急外来。指揮センターが立ち上がったとき、船はもう石垣島にいました。']),
   END('last_case', 'bittersweet', { priority: 10, when: 'day>=0', ho: {} },
     ['最後一例', 'The last case', '最後の患者'],
     ['四週沒有新病例。碼頭邊的高腳屋還在，廁所還架在海上。',

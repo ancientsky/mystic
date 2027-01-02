@@ -9,7 +9,7 @@ export default {
   teaser: T('一名臨時工高燒，說自己從沒碰過病雞。三座雞場都說一切正常。只有水表，在十天前就停了一下。',
     'A casual worker has a high fever and says he never touched a sick bird. Three farms all say everything is normal. Only a water meter hesitated, ten days ago.',
     '日雇いの作業員が高熱を出し、病気の鶏には触れていないと言います。三つの養鶏場も「異常なし」。ただ水道メーターだけが、十日前に一度ためらっていました。'),
-  pov: T('中區管制中心疫調人員，與蔡獸醫同車', 'Field investigator, Central centre, riding with Vet Tsai', '中区管制センターの疫学調査員、蔡獣医の車に同乗'),
+  pov: T('中區管制中心疫調人員，與蔡獸醫同車', 'Field investigator, Central Regional Center, riding with Vet Tsai', '中区管制センターの疫学調査員、蔡獣医の車に同乗'),
   difficulty: 4, minutes: 15, tags: ['region-central', 'avian-influenza', 'one-health', 'agriculture'],
   clock: { unit: 'hour', budget: 32, label: T('下一批蛋車出發前', 'Hours until the egg lorries leave', '次の卵のトラックが出るまで') },
   vars: { trust: 25, proof: 0 },
@@ -71,7 +71,7 @@ export default {
     'n.night': scene(T('撲殺做了一整夜。洪老闆堅持站在外面，每一車出來，就脫一次帽子。\n\n清晨，蔡獸醫坐在貨車後斗，防護衣上的汗乾成鹽。他說：「補償的公文，我自己拿去。這次，不能再讓人等八個月。不然下一次，水表也不會有人給我看了。」',
       'The cull takes all night. Boss Hung insists on standing outside, and takes off his cap as each lorry leaves.\n\nAt daybreak Vet Tsai sits on the tailgate, the sweat on his suit dried to salt. "I\'ll carry the compensation papers in myself. No one waits eight months this time. If they do, next time no one will show me the meter."',
       '殺処分は一晩かかりました。洪さんは外に立ち続け、車が一台出るたびに帽子を取りました。\n\n夜明け、蔡獣医は荷台に腰を下ろします。防護服の汗は乾いて塩になっていました。「補償の書類は、私が自分で届けます。今度は八か月も待たせない。待たせたら、次は水道メーターも見せてもらえなくなる」。'), [
-      pick('sign', 'n.wait', T('以中心名義聯名，要求三十天內核撥', 'Co-sign it for the centre and ask for payment within thirty days', 'センターも連名し、三十日以内の支払いを求める'), { cost: { time: 2 }, add: { trust: 20 }, points: 5 }),
+      pick('sign', 'n.wait', T('以中心名義聯名，要求三十天內核撥', 'Co-sign it for the center and ask for payment within thirty days', 'センターも連名し、三十日以内の支払いを求める'), { cost: { time: 2 }, add: { trust: 20 }, points: 5 }),
       pick('leave', 'n.wait', T('那是農業機關的事', 'That is a matter for the agriculture authorities', 'それは農業機関の仕事だ'), { add: { trust: -10 } }),
     ], { mood: 'elegy' }),
     'n.wait': scene(T('四十位工作人員，十天。阿富的接觸者，十天。水表歸零的雞舍，風穿過去。', 'Forty workers, ten days. Ah-Fu\'s contacts, ten days. Wind goes through a henhouse where the meter reads zero.', '四十人の作業員、十日間。阿富さんの接触者、十日間。メーターがゼロになった鶏舎を、風が抜けていきます。'), [

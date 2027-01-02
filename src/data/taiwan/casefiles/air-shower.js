@@ -9,7 +9,7 @@ export default {
   teaser: T('五位工程師與作業員起了淡紅色的疹子，三天就退了，沒有人覺得嚴重。真正危險的人沒有起疹子，而且她還沒有告訴任何人。',
     'Five workers at a wafer plant come out in a pale rash. It fades in three days and no one thinks it serious. The person in real danger has no rash, and she has not told anyone yet.',
     '半導体工場の五人に淡い発疹が出ました。三日で消え、誰も深刻だとは思いません。本当に危険な人には発疹がなく、しかも、まだ誰にも打ち明けていませんでした。'),
-  pov: T('北區管制中心疫調人員，與通譯阿芸同行', 'Field investigator, Northern centre, working with Yun the interpreter', '北区管制センターの疫学調査員、通訳のユンさんと同行'),
+  pov: T('北區管制中心疫調人員，與通譯阿芸同行', 'Field investigator, Northern Regional Center, working with Yun the interpreter', '北区管制センターの疫学調査員、通訳のユンさんと同行'),
   difficulty: 3, minutes: 14, tags: ['region-north', 'rubella', 'vaccination', 'semiconductor'],
   clock: { unit: 'hour', budget: 72, label: T('下一次大夜交班前', 'Hours until the shifts rotate', '次の夜勤交代までの時間') },
   vars: { trust: 30, proof: 0 },

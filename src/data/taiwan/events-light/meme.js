@@ -142,7 +142,7 @@ export const TW_MEME_EVENTS = [
       C('keep', ['還是留給自己人用', 'Keep them for the locals', 'やはり地元で使う'], ['當地人說，謝謝，真的不用', 'Thank you, say the locals, but really, no', '地元の人は言いました。いえ、本当に、お構いなく'], 'local-2 npi:stayhome:1:14@t')]),
   meme('form_seven', { speaker: 'legal', fx: 'pc-3 burn+3' },
     ['申請「申請表」的申請表', 'A form to request the request form', '「申請書」の申請書'],
-    ['為了減少表單，本中心設計了一份表單。填寫前須先申請，申請前須先登記，登記表請向表單減量小組索取，索取時請攜帶本表。替代役算出它的出口：不存在。', 'To cut down on forms, the centre has designed a form. You must apply before filling it in and register before applying. The registration sheet is available from the Form Reduction Group on presentation of this form. The conscript has calculated where the way out is. There isn\'t one.', '書類を減らすため、書類を一つ作りました。記入の前に申請、申請の前に登録、登録票は書類削減班に請求し、その際は本票をお持ちください。代替役の青年が出口を計算しました。ありません。'],
+    ['為了減少表單，本中心設計了一份表單。填寫前須先申請，申請前須先登記，登記表請向表單減量小組索取，索取時請攜帶本表。替代役算出它的出口：不存在。', 'To cut down on forms, the center has designed a form. You must apply before filling it in and register before applying. The registration sheet is available from the Form Reduction Group on presentation of this form. The conscript has calculated where the way out is. There isn\'t one.', '書類を減らすため、書類を一つ作りました。記入の前に申請、申請の前に登録、登録票は書類削減班に請求し、その際は本票をお持ちください。代替役の青年が出口を計算しました。ありません。'],
     [C('burn', ['全部作廢，改用口頭', 'Abolish them all, and just ask', '全て廃止し、口頭にする'], ['大家忽然不知道手要放哪裡', 'Suddenly nobody knows what to do with their hands', '皆、手をどこに置けばいいか分からなくなりました'], 'burn-14 local+6 data-6'),
       C('museum', ['送博物館典藏', 'Donate it to a museum', '博物館に寄贈する'], ['館方請你填寫捐贈申請表', 'The museum asks you to fill in a donation form', '博物館から、寄贈申請書のご記入をお願いされました'], 'conf+.04 pc+4')]),
   meme('interpreter_leads', { speaker: 'comms', p: '1-7' },

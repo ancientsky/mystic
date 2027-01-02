@@ -277,17 +277,17 @@ function stepAlert(state, world, nc, wc) {
   const nat = state.nat, al = nat.alert, m = state.main, day = state.day, local = meter(state, 'local');
   al.suggested = suggestAlert(nat, nc, m);
   const G = govOf(state);
-  let mx = 0; for (let k = 0; k < nat.n; k++) { const v = Math.max(al.lv[k], al.ask ? al.ask[k] : 0); if (v > mx) mx = v; }   // what the centre has asked for counts as its position
+  let mx = 0; for (let k = 0; k < nat.n; k++) { const v = Math.max(al.lv[k], al.ask ? al.ask[k] : 0); if (v > mx) mx = v; }   // what the center has asked for counts as its position
   if (G.trust) for (let k = 0; k < nat.n; k++) if (Math.max(al.eff[k], al.own[k]) >= 2) { const i = nc.nodes[k]; m.tru[i] = clamp(m.tru[i] + G.trust, 0.05, 0.95); }
   // pending orders reach each county after its acknowledgement delay
   for (let k = 0; k < nat.n; k++) {
     if (al.eff[k] !== al.lv[k] && day >= al.lax[k]) al.eff[k] = al.lv[k];
     if (al.ownUntil[k] <= day) al.own[k] = 0;
   }
-  // the centre lags or overshoots its own criteria
+  // the center lags or overshoots its own criteria
   if (mx < al.suggested) { al.under++; if (al.under > 7) { state.meters.cred = clamp01(state.meters.cred - 0.0025 * (al.suggested - mx)); addMeter(state, 'ly', -0.25); } } else al.under = 0;
   if (mx >= al.suggested + 2) { al.over++; state.meters.conf = clamp01(state.meters.conf - 0.0012 * G.over * (mx - al.suggested - 1)); addMeter(state, 'local', -0.12 * G.over); } else al.over = 0;
-  // counties: pre-empt when the centre lags and cooperation is poor; drag their feet on orders they see no reason for
+  // counties: pre-empt when the center lags and cooperation is poor; drag their feet on orders they see no reason for
   if (day % 7 === 3 && state.detect.detectDay >= 0 && G.adopt !== 'order') {
     stepGovernance(state, G, al, local, (k) => nc.align[k], (k) => wantLv(m, wc, nc.nodes[k]), (k, lv, kind) => {
       al.lv[k] = lv; al.eff[k] = lv; al.lax[k] = day;
@@ -299,7 +299,7 @@ function stepAlert(state, world, nc, wc) {
     for (let k = 0; k < nat.n; k++) {
       const i = nc.nodes[k];
       const want = wantLv(m, wc, i), cur = Math.max(al.eff[k], al.own[k]);
-      // a county acts on its own when the centre is behind its own criteria, or sooner when relations are poor
+      // a county acts on its own when the center is behind its own criteria, or sooner when relations are poor
       const p = local < 40 ? (45 - local) / 60 + 0.4 * nc.align[k] : al.under > 7 || want >= cur + 2 ? 0.3 + 0.4 * nc.align[k] : 0;
       if (want > cur && p > 0 && rnd(state.rng) < p) {
         al.own[k] = cur + 1; al.ownUntil[k] = day + 21;
@@ -602,7 +602,7 @@ export function orderAlert(state, world, slots, level) {
   const G = govOf(state), wc = wcache(world);
   const base = (local >= 80 ? 0 : local >= 50 ? 2 * (80 - local) / 30 : 2 + 4 * (50 - Math.max(20, local)) / 30) * G.delay;
   let last = 0, lastK = -1, declined = null;
-  if (G.adopt !== 'order') {                             // the centre can only ask: each region answers for itself
+  if (G.adopt !== 'order') {                             // the center can only ask: each region answers for itself
     const r = requestAlert(state, G, al, slots, level, local, (k) => nc.align[k], (k) => wantLv(state.main, wc, nc.nodes[k]));
     slots = r.yes; declined = r.no.map((k) => world.countries[nc.nodes[k]].id);
     if (r.no.length) { state.flags['gov.declined'] = (state.flags['gov.declined'] || 0) + r.no.length; emit(state, { type: 'news', key: 'sim.gov.news.declined', params: { n: r.no.length, total: r.yes.length + r.no.length, level }, sev: 'warn' }); }

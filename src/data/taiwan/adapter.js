@@ -19,7 +19,7 @@ const months = (m) => {
 
 /**
  * @param {object[]} events entries of TAIWAN_EVENTS / FRONTLINE_EVENTS
- * @param {{homeScope?: string, posting?: string|null}} opt posting: home regional centre ('tw_east' …), which biases the
+ * @param {{homeScope?: string, posting?: string|null}} opt posting: home regional center ('tw_east' …), which biases the
  *   weights of first-person events (see POSTING). homeScope: engine scope that means "all own nodes". Use 'home' once the engine supports
  *   it; the default 'all' also touches foreign nodes and is only a stop-gap.
  * @returns {{ defs: object[], locales: Record<string, Record<string,string>> }}

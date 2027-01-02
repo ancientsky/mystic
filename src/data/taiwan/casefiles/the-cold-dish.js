@@ -9,7 +9,7 @@ export default {
   teaser: T('五家醫院，八位李斯特菌感染者：六位長輩，兩位孕婦。潛伏期可能長達兩個多月，沒有人記得七週前吃了什麼。其中一位失去了孩子，她問你的問題，是她自己有沒有做錯。',
     'Five hospitals, eight people with listeriosis: six of them elderly, two pregnant. The incubation period can run to more than two months, and nobody remembers what they ate seven weeks ago. One of them has lost her baby. Her question for you is whether she did something wrong.',
     '五つの病院に、リステリア感染症の患者が八人。六人は高齢者、二人は妊婦です。潜伏期は二か月を超えることもあり、七週間前に食べたものを覚えている人はいません。一人は赤ちゃんを失いました。彼女が尋ねるのは、自分が何か間違えたのかということです。'),
-  pov: T('台北區管制中心流病醫師', 'Epidemic physician, Taipei Regional Centre', '台北区管制センターの疫学医師'),
+  pov: T('台北區管制中心流病醫師', 'Epidemic physician, Taipei Regional Center', '台北区管制センターの疫学医師'),
   difficulty: 4, minutes: 14, tags: ['listeriosis', 'food', 'pregnancy', 'case-control', 'field-craft-2'],
   clock: { unit: 'day', budget: 12, label: T('同一批產品的有效期限', 'Days until the batch passes its use-by date', '同じ製造分の消費期限まで') },
   vars: { trust: 30, proof: 0 },

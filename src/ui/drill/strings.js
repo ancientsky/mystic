@@ -6,7 +6,7 @@ const S = {
   'drill.menu.note': ['約 5 分鐘，三個決定', 'About five minutes, three decisions', '約5分、三つの判断'],
   'drill.kicker': ['不計分、不存檔，隨時可以重來', 'No score, nothing saved, repeat as often as you like', '採点も記録もなし。何度でもやり直せます'],
   'drill.step': ['決定 {i} / {n}', 'Decision {i} of {n}', '判断 {i} / {n}'],
-  'drill.intro.t': ['你今天接手全球指揮中心', 'You take over the global command centre today', '今日から、あなたが世界の指揮センターを預かります'],
+  'drill.intro.t': ['你今天接手全球指揮中心', 'You take over the global command center today', '今日から、あなたが世界の指揮センターを預かります'],
   'drill.intro.b': ['你要在疫情看不清楚的時候，用有限的經費和政治資本做三個決定。時間停著，慢慢讀。做完後，你會看到自己的選擇和其他選擇各帶來什麼結果。', 'You will make three decisions with limited funds and political capital, while the outbreak is still hard to see. The clock is stopped, so take your time. At the end you will see what your choices led to, and what the others would have.', '流行の姿がまだよく見えないなか、限られた資金と政治資本で三つの判断をします。時計は止まっています。ゆっくり読んでください。最後に、あなたの選択と、ほかの選択がそれぞれ何をもたらしたかを見られます。'],
   'drill.start': ['開始', 'Start', '始める'],
   'drill.goal': ['目標', 'Goal', '目標'], 'drill.have': ['手上有', 'You have', '手元にあるもの'], 'drill.cost': ['代價', 'Cost', '代償'], 'drill.tension': ['取捨', 'Trade-off', '得失'], 'drill.expect': ['預期', 'You expect', '見込み'],

@@ -84,7 +84,7 @@ export const SUPPORT_ACTIONS = [
     ['公式不會讓每個人滿意，但能讓爭吵從算式開始。', 'A formula will not please everyone, but the quarrel can at least begin with arithmetic.', '計算式で全員は満足しませんが、少なくとも議論を算数から始められます。'],
     'local+7 ly+3 trust+.02', [{ meter: 'local', by: 7 }]],
   ['tribal', 'local', 'county', '1-6', [22, 1, 35], ['部落自主防疫合作', 'Partnership with Indigenous communities', '先住民族の部落との協力'],
-    ['由部落會議決定管制方式，中央提供檢驗、物資與文化健康站支持。', 'Tribal councils decide how access is managed; the centre provides tests, supplies and support for community health stations.', '出入りの管理は部落会議が決め、中央は検査、物資、文化健康ステーションへの支援を提供します。'],
+    ['由部落會議決定管制方式，中央提供檢驗、物資與文化健康站支持。', 'Tribal councils decide how access is managed; the center provides tests, supplies and support for community health stations.', '出入りの管理は部落会議が決め、中央は検査、物資、文化健康ステーションへの支援を提供します。'],
     ['部落封路時想守住的，是耆老與語言。', 'When a village closes its road, it is protecting its elders and its language.', '部落が道を閉ざすとき、守ろうとしているのは長老と言葉です。'],
     'trust+.04@t local+3 tx:30@t', [{ reduces: 'mortality', by: 0.03 }]],
 

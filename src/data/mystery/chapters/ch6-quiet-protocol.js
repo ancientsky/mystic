@@ -133,7 +133,7 @@ export default {
       ], { mood: 'elegy', speaker: teo }),
     'n.use': scene(
       T('你回到指揮中心。證據板上，「起源」那一欄還空著一半。你手上有一份真的文件，和四天的查核結果。',
-        'You return to the command centre. On the Evidence Board the column for origin is still half empty. You have a genuine document and four days of checking.',
+        'You return to the command center. On the Evidence Board the column for origin is still half empty. You have a genuine document and four days of checking.',
         '指揮センターに戻る。エビデンスボードの「起源」の列は、まだ半分空いている。手元には本物の文書と、4日分の検証結果がある。'),
       [
         ch('cause', 'n.judge', T('「這就是來源。」把它放上證據板的中央，據此行動', '"This is the source." Put it at the centre of the board and act on it', '「これが源だ」。ボードの中央に置き、それに基づいて動く'), { set: { call: 1 } }),

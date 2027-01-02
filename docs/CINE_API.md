@@ -65,7 +65,7 @@ ISO3 id (`ci: 'ITA'`) or a country index.
 | `set:hijacked-site` `set:real-cases` | 18–25 s | `ci` or `lat, lon` | Phantom |
 | `set:reveal` | 15 s | – | UNKNOWN, right before the reveal beat. It names nothing |
 | `set:press-1400` `set:typhoon` | 18–28 s | – | Taiwan: daily press conference (first one, or a decisive one); landfall |
-| `set:night-shift` | 21 s | `centre: { zh, en, ja }` | Taiwan: a regional centre works through the night |
+| `set:night-shift` | 21 s | `centre: { zh, en, ja }` | Taiwan: a regional center works through the night |
 | `recap` | 30–50 s | `reel` or `summary` | career screen and after-action review. A national run is cut on the Taiwan table (counties), a run that never left one country indoors |
 
 Rules that `play` applies by itself, so callers need no bookkeeping:

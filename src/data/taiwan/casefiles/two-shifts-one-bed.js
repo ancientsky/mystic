@@ -10,7 +10,7 @@ export default {
   teaser: T('一名印尼籍作業員在加護病房，第二名正在發燒。仲介說宿舍一人一床，沒有人不舒服。牆上晾著的枕頭套，數量卻是床位的兩倍。',
     'One Indonesian worker is in intensive care and a second has a fever. The broker says every worker has their own bed and no one feels ill. But on the washing line there are twice as many pillowcases as beds.',
     'インドネシア籍の作業員が一人、集中治療室にいます。二人目も発熱しました。仲介業者は、一人に一台のベッドがあり体調不良者はいないと言います。けれども干してある枕カバーは、ベッドの数の二倍ありました。'),
-  pov: T('中區管制中心疫調人員', 'Field investigator, Central Regional Centre', '中区管制センターの疫学調査員'),
+  pov: T('中區管制中心疫調人員', 'Field investigator, Central Regional Center', '中区管制センターの疫学調査員'),
   difficulty: 4, minutes: 13, tags: ['meningococcal', 'migrant-workers', 'interpretation', 'close-contacts'],
   clock: { unit: 'hour', budget: 24, label: T('預防性投藥的黃金時間', 'Hours in which prophylaxis works best', '予防投薬が最も効く時間') },
   vars: { trust: 40, truth: 0 },

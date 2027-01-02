@@ -9,7 +9,7 @@ export default {
   teaser: T('污水檢體驗出疫苗衍生的小兒麻痺病毒，沒有任何人生病。每一個癱瘓的孩子背後，可能有幾百個沒有症狀的感染者。你要往上游找，但是要在哪裡停下來？',
     'A sewage sample contains vaccine-derived poliovirus, and nobody is ill. Behind every paralysed child there may be hundreds of people infected without symptoms. You have to look upstream. Where do you stop?',
     '下水の検体から、ワクチン由来のポリオウイルスが見つかりました。病気の人は一人もいません。麻痺した子ども一人の背後には、症状のない感染者が何百人もいるかもしれません。上流へたどらなければなりません。けれど、どこで止まるべきでしょうか。'),
-  pov: T('北區管制中心流病醫師', 'Epidemic physician, Northern Regional Centre', '北区管制センターの疫学医師'),
+  pov: T('北區管制中心流病醫師', 'Epidemic physician, Northern Regional Center', '北区管制センターの疫学医師'),
   difficulty: 5, minutes: 15, tags: ['polio', 'wastewater', 'surveillance', 'privacy', 'field-craft-2'],
   clock: { unit: 'day', budget: 11, label: T('距離暑假結束、全市開學', 'Days until the schools go back', '夏休みが終わるまで') },
   vars: { trust: 30, proof: 0 },

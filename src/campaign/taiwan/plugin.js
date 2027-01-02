@@ -96,7 +96,7 @@ export function createTaiwanPlugin({ built, seed, state: saved, ui = null, world
     const p = PHASES[phase]; if (!p) return;
     ctx.queue.titleCard({ kicker: T('taiwan.act.kicker', { n: st.acts.length }), title: p.name, sub: T(`taiwan.phase.${p.id}.sub`), seconds: 4.4,
       cine: st.acts.length > 1 ? { id: `act:taiwan-${p.id}`, ctx: { n: Math.min(4, st.acts.length), title: p.name } } : null });
-    // the night the surge arrives, the posting's regional centre keeps its lights on
+    // the night the surge arrives, the posting's regional center keeps its lights on
     { const nm = (profile || REGION_PROFILES[0])?.name; if (phase === 3 && nm) ctx.queue.beat({ id: 'set:night-shift', ctx: { centre: { zh: nm.zh, en: nm.en, ja: nm.ja } } }); }
     ctx.queue.beat({ id: `tw-act-${p.id}`, lines: [`taiwan.phase.${p.id}.line`], shots: actShots(phase), music: { mood: phase >= 4 && phase < 6 ? 'crisis' : phase >= 2 && phase < 6 ? 'tension' : phase >= 6 ? 'hope' : 'briefing', intensity: 0.45 } });
     ctx.queue.enqueue(() => { ui?.stage?.overview?.(); });

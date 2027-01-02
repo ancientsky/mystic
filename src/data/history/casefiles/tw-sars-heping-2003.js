@@ -136,7 +136,7 @@ export default {
     'x.after': timeline(T('之後', 'Afterwards', 'その後'), [
       [T('2003 年 7 月', 'July 2003', '2003年7月'), T('台灣自旅遊警示名單移除', 'Taiwan removed from the travel advisory list', '渡航勧告の対象から除外')],
       [T('2003–2004 年', '2003–2004', '2003〜2004年'), T('負壓隔離病房與感染管制人力擴充', 'Negative-pressure rooms and infection control staff expanded', '陰圧隔離病室と感染管理要員を拡充')],
-      [T('之後數年', 'Following years', 'その後数年'), T('傳染病防治法修正、指揮中心機制與通報系統強化', 'Communicable disease law amended; command centre mechanism and notification systems strengthened', '感染症法の改正、指揮センターの仕組みと届出システムの強化')],
+      [T('之後數年', 'Following years', 'その後数年'), T('傳染病防治法修正、指揮中心機制與通報系統強化', 'Communicable disease law amended; command center mechanism and notification systems strengthened', '感染症法の改正、指揮センターの仕組みと届出システムの強化')],
       [T('2020 年', '2020', '2020年'), T('新型冠狀病毒疫情中，上述制度成為初期應變的基礎', 'In the COVID-19 pandemic these arrangements underpinned the early response', 'COVID-19では、これらの制度が初動対応の基盤となった')]]),
   },
   debrief: {

@@ -9,7 +9,7 @@ export default {
   teaser: T('七個月裡，六例傷寒，沒有人出過國，彼此不認識。定序說：同一株。把病菌帶在身上的那個人從來沒有生過病，而且全鎮的人都喜歡她。',
     'Six cases of typhoid in seven months. None of them has been abroad, and none knows the others. The sequences say it is one strain. Whoever carries it has never been ill, and the whole town is fond of her.',
     '七か月で腸チフスが六例。渡航歴はなく、互いに面識もありません。配列は、同じ一株だと示しました。菌を持つその人は一度も発病したことがなく、町じゅうに好かれています。'),
-  pov: T('南區管制中心疫調人員', 'Investigator, Southern Regional Centre', '南区管制センターの疫学調査員'),
+  pov: T('南區管制中心疫調人員', 'Investigator, Southern Regional Center', '南区管制センターの疫学調査員'),
   difficulty: 3, minutes: 13, tags: ['typhoid', 'carrier', 'food', 'livelihood', 'field-craft-2'],
   clock: { unit: 'day', budget: 12, label: T('距離下一場大型外燴', 'Days until the next big catering job', '次の大口の仕出しまで') },
   vars: { trust: 30, proof: 0 },

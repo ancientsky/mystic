@@ -9,7 +9,7 @@ export default {
   teaser: T('二十六天大的女嬰，在台中的加護病房。她在新竹的月子中心住過，現在回到苗栗的阿公家。三個衛生局，同一個小小的病人。有人把病傳給了她，那個人一定很愛她。',
     'A girl of twenty-six days is in intensive care in Taichung. She stayed at a postnatal centre in Hsinchu and went home to her grandparents in Miaoli. Three health bureaus share one very small patient. Somebody gave her this illness, somebody who must love her very much.',
     '生後二十六日の女の子が、台中の集中治療室にいます。新竹の産後ケア施設で過ごし、苗栗の祖父母の家に帰りました。三つの衛生局に、とても小さな一人の患者。誰かが病気をうつしました。その人は、きっと彼女をとても愛しています。'),
-  pov: T('區管制中心防疫醫師，協調三個衛生局', 'Medical officer, regional centre, coordinating three bureaus', '区管制センターの防疫医師、三つの衛生局の調整役'),
+  pov: T('區管制中心防疫醫師，協調三個衛生局', 'Medical officer, regional center, coordinating three bureaus', '区管制センターの防疫医師、三つの衛生局の調整役'),
   difficulty: 3, minutes: 14, tags: ['joint-investigation', 'pertussis', 'vaccination', 'newborn', 'coordination'],
   clock: { unit: 'hour', budget: 40, label: T('下一批寶寶入住前', 'Hours until the next babies arrive', '次の赤ちゃんが入るまで') },
   vars: { trust: 30, proof: 0 },

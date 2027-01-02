@@ -8,8 +8,8 @@ export const POLITICS_EVENTS = [
       'Your press conference is at two. At half past one the leader of {country} goes live, announcing five new local cases and showing one person\'s movements, though two of the case investigations are not finished. The press group explodes with one question: whom do we listen to? City hall says citizens have a right to know. Your spokesperson says: "We were going to say the same thing at two."',
       'あなたの記者会見は二時です。ところが{country}の首長は一時半に生配信を始め、管内の新規五例を発表し、うち一人の足取りまで示しました。二例の疫学調査はまだ終わっていません。記者たちは「結局、どちらを信じればいいのか」と騒然としています。市側は「市民には知る権利がある」と言い、あなたの報道官は「二時に同じことを言う予定でした」とこぼします。'],
     [
-      C('protocol', ['協議：地方講地方、中央講全國，同步發布', 'Agree a protocol: cities on cities, centre on the nation, same time', '協定を結ぶ：地方は地方、中央は全国、同時に発表する'], ['讓出一點鎂光燈，換回同一套數字', 'Give up some spotlight and get back one set of numbers', '脚光を少し譲り、統一された数字を取り戻します'], 'local+9 data+5 pc-3 cred+.01', { sets: 'joint_release' }),
-      C('rebuke', ['公開糾正未經查證的資訊', 'Publicly correct the unverified information', '未確認情報を公に訂正する'], ['你是對的，而今晚的標題是「中央槓地方」', 'You are right, and tonight\'s headline is "Centre versus City"', '正しいのはあなたです。今夜の見出しは「中央対地方」です'], 'local-9 cred+.01 info+.02'),
+      C('protocol', ['協議：地方講地方、中央講全國，同步發布', 'Agree a protocol: cities on cities, center on the nation, same time', '協定を結ぶ：地方は地方、中央は全国、同時に発表する'], ['讓出一點鎂光燈，換回同一套數字', 'Give up some spotlight and get back one set of numbers', '脚光を少し譲り、統一された数字を取り戻します'], 'local+9 data+5 pc-3 cred+.01', { sets: 'joint_release' }),
+      C('rebuke', ['公開糾正未經查證的資訊', 'Publicly correct the unverified information', '未確認情報を公に訂正する'], ['你是對的，而今晚的標題是「中央槓地方」', 'You are right, and tonight\'s headline is "Center versus City"', '正しいのはあなたです。今夜の見出しは「中央対地方」です'], 'local-9 cred+.01 info+.02'),
       C('ignore', ['不回應，兩點照常', 'Say nothing and start at two as usual', '反応せず、二時に予定どおり始める'], ['明天直播會在一點十五分開始', 'Tomorrow the livestream will start at 1:15', '明日の配信は一時十五分に始まるでしょう'], 'local-3 info+.03 data-2'),
     ]),
 
@@ -71,7 +71,7 @@ export const POLITICS_EVENTS = [
   E('chain_command', '1-4', 'any', { tags: 'governance cecc', w: 1.5, speaker: 'legal' },
     ['一級開設的會議桌', 'The table at full activation', '一級設置の会議卓'],
     ['指揮中心提升至一級開設後，桌邊多了十七個部會。內政、國防、交通、教育、經濟各有自己的地圖、群組與長官。昨天有兩個單位對同一家旅館發出相反的公文。你是指揮官，但他們的考績不是你打的。',
-      'Since the command centre went to its highest activation level, seventeen more ministries sit round the table. Interior, defence, transport, education and economic affairs each have their own maps, chat groups and superiors. Yesterday two agencies sent opposite orders to the same hotel. You are the commander, but you do not write their performance reviews.',
+      'Since the command center went to its highest activation level, seventeen more ministries sit round the table. Interior, defence, transport, education and economic affairs each have their own maps, chat groups and superiors. Yesterday two agencies sent opposite orders to the same hotel. You are the commander, but you do not write their performance reviews.',
       '指揮センターが一級設置に引き上げられ、卓を囲む省庁は十七増えました。内政、国防、交通、教育、経済はそれぞれ自前の地図、連絡網、上司を持っています。昨日は二つの機関が同じホテルに正反対の公文書を出しました。指揮官はあなたですが、彼らの人事評価を書くのはあなたではありません。'],
     [
       C('one_map', ['共用一張圖、一份日報、一個窗口', 'One map, one daily report, one point of contact', '地図も日報も窓口も、一つに統一する'], ['枯燥的改革，救命的改革', 'A dull reform that saves lives', '退屈で、命を救う改革です'], 'data+7 local+3 burn-3', { cost: [6, 3], sets: 'one_map' }),
@@ -82,7 +82,7 @@ export const POLITICS_EVENTS = [
   E('whistleblower', '2-6', 'any', { tags: 'integrity data', w: 1.2, speaker: 'data' },
     ['一封沒有署名的檢舉', 'An unsigned report', '無記名の告発'],
     ['有人把一份試算表寄到你的公務信箱：某縣市連續兩週把重症死亡列為「非相關死因」，讓數字好看一點。寄件者只寫了一句：「我每天負責改這些格子。」若公開，縣府會說是中央羞辱地方；若私下處理，就等於你也知情。',
-      'Someone has sent a spreadsheet to your office mailbox. For two weeks one county has been filing deaths under unrelated causes, so that its figures look better. The sender wrote one line: "It is my job to change these cells every day." Go public and the county will say the centre is humiliating it. Handle it quietly and you, too, will have known.',
+      'Someone has sent a spreadsheet to your office mailbox. For two weeks one county has been filing deaths under unrelated causes, so that its figures look better. The sender wrote one line: "It is my job to change these cells every day." Go public and the county will say the center is humiliating it. Handle it quietly and you, too, will have known.',
       '誰かがあなたの公務用アドレスに表計算ファイルを送ってきました。ある県市が二週間にわたり、死亡例を「関連のない死因」に分類し、数字をよく見せていたというのです。送り主の言葉は一行だけでした。「毎日、このセルを書き換えるのが私の仕事です」。公表すれば、県側は中央の侮辱だと言うでしょう。内々に処理すれば、あなたも知っていたことになります。'],
     [
       C('team', ['派聯合小組校正全國死因判定，不點名', 'Send a joint team to re-code deaths nationwide without naming anyone', '合同班を派遣し、全国の死因判定を是正する。名指しはしない'], ['數字會變難看，也變真', 'The numbers get uglier, and truer', '数字は悪くなり、正しくなります'], 'data+10 cred+.02 local-2 trust-.01', { cost: [4, 2], sets: 'deaths_audited' }),

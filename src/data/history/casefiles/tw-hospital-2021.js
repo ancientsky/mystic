@@ -11,7 +11,7 @@ export default {
     '一位住院醫師確診。他照顧過一位境外移入的重症病人。從這一刻起，你要同時處理一家醫院、數千名接觸者，和一個沒有人說得準的潛伏期。',
     'A resident physician tests positive. He had cared for a severely ill imported case. From this moment you are handling a hospital, thousands of contacts, and an incubation period nobody can pin down.',
     '研修医が一人、陽性となります。彼は輸入例の重症患者を担当していました。この瞬間から、一つの病院と数千人の接触者、そして誰にも言い切れない潜伏期を同時に相手にすることになります。'),
-  pov: T('區管制中心疫調人員，進駐醫院前進指揮所', 'An investigator from the regional centre for disease control, posted to the hospital command post', '区管制センターの疫学調査担当。病院の前進指揮所に入る'),
+  pov: T('區管制中心疫調人員，進駐醫院前進指揮所', 'An investigator from the regional center for disease control, posted to the hospital command post', '区管制センターの疫学調査担当。病院の前進指揮所に入る'),
   difficulty: 5, minutes: 16, tags: ['covid-19', 'nosocomial', 'taiwan', 'frontline', 'zoning', 'contact-tracing'],
   clock: { unit: 'day', budget: 14, label: T('自第一位醫師確診起', 'Days since the first physician was confirmed', '最初の医師の確定からの日数') },
   vars: { ipc: 0, reach: 0 },

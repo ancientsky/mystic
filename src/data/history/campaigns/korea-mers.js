@@ -178,7 +178,7 @@ export const MERS_KOREA_2015 = {
       opt('now', T('今天就宣布結束', 'Declare it over today', '今日、終息を宣言する'), { economy: +1, credibility: -2, 'flag:mers.care': -1, 'flag:mers.open': -1 })] }),
     beat('b.after', day(69), T('之後', 'Afterwards', 'そののち'), T(
       '政府告訴國民，可以恢復日常生活了。桌上有兩疊文件：一疊是改革方案，急診分流、負壓病房、疫調人力、二十四小時的指揮中心；另一疊是結案報告，只差一個章。\n\n新聞的版面已經開始縮小了。',
-      'The government tells people that they can return to daily life. Two piles lie on the desk. One is the reform plan: triage in emergency rooms, negative-pressure rooms, more field epidemiologists, a command centre open round the clock. The other is the closing report, which needs only a stamp.\n\nThe story is already moving off the front page.',
+      'The government tells people that they can return to daily life. Two piles lie on the desk. One is the reform plan: triage in emergency rooms, negative-pressure rooms, more field epidemiologists, a command center open round the clock. The other is the closing report, which needs only a stamp.\n\nThe story is already moving off the front page.',
       '政府は国民に、日常に戻ってよいと伝えました。机には書類の束が二つ。一つは改革案で、救急のトリアージ、陰圧室、疫学調査の人員、二十四時間の指揮センター。もう一つは最終報告書で、あとは判を押すだけです。\n\n記事の扱いは、もう小さくなり始めています。'), { choices: [
       opt('reform', T('兩疊都做，而且先做改革那一疊', 'Do both, and do the reform first', '両方やる。それも、改革のほうを先に'), { futureReadiness: +4, cost: 'high', 'flag:mers.reform': 2 }),
       opt('drill', T('預算有限：先保住疫調人力和每年一次的演練', 'Money is short: protect the epidemiologists and one exercise a year', '予算は限られる。まず疫学調査の人員と、年に一度の訓練を守る'), { futureReadiness: +2, 'flag:mers.reform': 1 }),

@@ -12,7 +12,7 @@ export default {
   teaser: T('凌晨兩點四十分，一通電話。七個人，同一種病，沒有一項檢驗是陽性的。天亮之前，你得決定這算不算一件事。',
     'Two-forty in the morning, a telephone call. Seven people, one illness, not a single positive test. Before first light you must decide whether this is a thing at all.',
     '午前2時40分、一本の電話。七人の患者、同じ病、陽性の検査は一つもない。夜が明ける前に、これが「事件」なのかどうかを決めなければならない。'),
-  pov: T('許靜嵐，疾病管制署高屏區管制中心防疫醫師', 'Dr Hsu Ching-lan, medical officer, Kaohsiung-Pingtung Regional Centre, Taiwan CDC', '許静嵐　台湾疾病管制署・高屏区管制センター防疫医師'),
+  pov: T('許靜嵐，疾病管制署高屏區管制中心防疫醫師', 'Dr Hsu Ching-lan, medical officer, Kaohsiung-Pingtung Regional Center, Taiwan CDC', '許静嵐　台湾疾病管制署・高屏区管制センター防疫医師'),
   difficulty: 2, minutes: 10,
   tags: ['mystery', 'cluster-detection', 'case-definition', 'specimens', 'line-list'],
   clock: { unit: 'hour', budget: 12, label: T('距離天亮', 'Hours until first light', '夜明けまで') },

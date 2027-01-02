@@ -1,6 +1,6 @@
 // What a campaign lends to a case it hosts: the campaign's own year, and one line that explains whose eyes the player borrows.
 const REGIONS = [['taipei', '台北區管制中心'], ['north', '北區管制中心'], ['central', '中區管制中心'], ['south', '南區管制中心'], ['kaoping', '高屏區管制中心'], ['east', '東區管制中心']];
-/** The regional centre named in the case's point of view, or null (health bureaus, airports without a centre, joint teams). */
+/** The regional center named in the case's point of view, or null (health bureaus, airports without a centre, joint teams). */
 export const regionOf = (cf) => REGIONS.find(([, name]) => cf.pov?.zh?.includes(name))?.[0] ?? null;
 
 const yearOn = (startISO, day) => { const t = Date.parse(`${startISO}T00:00:00Z`); return Number.isFinite(t) && Number.isFinite(day) ? new Date(t + day * 86400000).getUTCFullYear() : null; };

@@ -162,7 +162,7 @@ export const HISTORICAL_POLICY = {
   },
   'camp.tw.h1n1.2009': {
     steps: [
-      apx(1, 'nat.alert', { scope: HOME, level: 1 }, 'The command centre had been open since 28 April; the first imported case was found on 20 May. The level is our mapping.'),
+      apx(1, 'nat.alert', { scope: HOME, level: 1 }, 'The command center had been open since 28 April; the first imported case was found on 20 May. The level is our mapping.'),
       apx(2, 'nat.border.testing', { level: 1 }, 'Fever screening at airports, which found the first case.'),
       apx(60, 'nat.supply.antivirals', {}, 'Antiviral stockpile released to clinics over the summer.'),
       apx(90, 'nat.vax.domestic', {}, 'A domestic vaccine was on order alongside imports.'),
@@ -178,7 +178,7 @@ export const HISTORICAL_POLICY = {
       apx(20, 'npi.recommend', { scope: C('TW-TNN'), npi: 'vector', level: 1 }, 'Source reduction and focal spraying from the first local cases.'),
       doc(83, 'npi.recommend', { scope: C('TW-TNN'), npi: 'vector', level: 2 }, 'Soldiers deployed for clearing and disinfection from 11 August 2015.'),
       apx(90, 'nat.local.summit', {}, 'Coordination meetings between the Executive Yuan and the southern cities in August and September.'),
-      doc(117, 'npi.recommend', { scope: C('TW-TNN'), npi: 'vector', level: 3 }, 'Central command centre opened on 14 September 2015.'),
+      doc(117, 'npi.recommend', { scope: C('TW-TNN'), npi: 'vector', level: 3 }, 'Central command center opened on 14 September 2015.'),
       apx(120, 'npi.recommend', { scope: C('TW-KHH'), npi: 'vector', level: 3 }, 'Kaohsiung, where the peak came later.'),
       apx(125, 'nat.beds.transfer', {}, 'Patients spread between hospitals during the September peak in Tainan.'),
     ],

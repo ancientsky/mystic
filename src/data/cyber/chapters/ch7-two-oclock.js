@@ -87,7 +87,7 @@ export default {
       'n.podium', { mood: 'crisis', speaker: T('朴智媛', 'Park Ji-won', 'パク・ジウォン'), show: ['x.last-g'] }),
     'n.last-none': scene(
       T('「報告指揮官：沒有新的東西。」值班員說。「您交代一點半要再問一次各組，我問了。資安、檢驗、區管中心、平台，都沒有更新。」\n\n你點點頭。\n\n最後一個小時，沒有奇蹟，沒有最後一刻送到的那份報告。你有的，就是白板上那張表。\n\n大部分的決定都是這樣做的。',
-        '"Nothing new to report," says the duty officer. "You asked for every team to be canvassed again at half past one. I have done it. Cyber, laboratory, regional centres, platform: no update from any."\n\nYou nod.\n\nThe last hour brings no miracle and no report delivered at the final minute. What you have is the table on the whiteboard.\n\nMost decisions are made like this.',
+        '"Nothing new to report," says the duty officer. "You asked for every team to be canvassed again at half past one. I have done it. Cyber, laboratory, regional centers, platform: no update from any."\n\nYou nod.\n\nThe last hour brings no miracle and no report delivered at the final minute. What you have is the table on the whiteboard.\n\nMost decisions are made like this.',
         '「指揮官にご報告します。新しいものは、ありません」と当直員は言った。「1時半に各班へもう一度確認するようにとのご指示でしたので、確認しました。サイバー、検査、区管制センター、プラットフォーム、いずれも更新なしです」\n\nあなたはうなずいた。\n\n最後の1時間に、奇跡はなく、土壇場で届く報告書もない。あるのは、ホワイトボードのあの表だけだ。\n\nたいていの決定は、こうして下される。'),
       'n.podium', { mood: 'calm' }),
     'n.podium': scene(
@@ -97,7 +97,7 @@ export default {
       [
         ch('ledger', 'n.d-press', T('甲：分類帳。親手確認的、只有系統顯示的、還不知道的；然後給判斷與把握', 'A: the ledger. What is confirmed by hand, what the system alone shows, what is not yet known; then the assessment and its confidence', '甲：台帳。手で確認したもの、システムの表示のみのもの、まだ分からないもの。そのうえで判断と確度を示す'), { points: 5 }),
         ch('deny', 'n.e-flat-deny', T('乙：「經全面查證，國內沒有任何疫情。這是一起假訊息事件。」', 'B: "After comprehensive verification, there is no outbreak of any kind in the country. This is a disinformation incident."', '乙：「全面的な確認の結果、国内に流行は一切ありません。これは偽情報事案です」')),
-        ch('confirm', 'n.e-flat-confirm', T('丙：「本中心確認，國內已出現新興傳染病疫情。」', 'C: "This centre confirms that an outbreak of an emerging infectious disease has occurred in the country."', '丙：「当センターは、国内で新興感染症の流行が発生したことを確認します」')),
+        ch('confirm', 'n.e-flat-confirm', T('丙：「本中心確認，國內已出現新興傳染病疫情。」', 'C: "This center confirms that an outbreak of an emerging infectious disease has occurred in the country."', '丙：「当センターは、国内で新興感染症の流行が発生したことを確認します」')),
         ch('none', 'n.e-empty', T('三張都還他：今天由部長說明', 'Hand back all three: the minister will speak today', '3枚とも返す。今日の説明は部長に任せる'), { requires: [{ var: 'explained', op: '==', value: 0 }] }),
       ], { mood: 'crisis', speaker: PAI, show: ['x.drafts'] }),
     'n.d-press': deduce(
@@ -116,7 +116,7 @@ export default {
       'n.bottom'),
     'n.bottom': scene(
       T('會場很安靜。你把分類帳唸完了，問題也答了。現在只剩下最後一行。\n\n「綜合以上，就『國內此刻是否有一種新的傳染病正在傳播』這個問題，本中心的判斷是——」\n\n這一行，白宗翰沒有幫你寫。',
-        'The hall is very quiet. The ledger has been read and the question answered. Only the last line remains.\n\n"Taking all this together, on the question whether a new infectious disease is at this moment spreading in the country, this centre\'s assessment is..."\n\nThis line Pai did not write for you.',
+        'The hall is very quiet. The ledger has been read and the question answered. Only the last line remains.\n\n"Taking all this together, on the question whether a new infectious disease is at this moment spreading in the country, this center\'s assessment is..."\n\nThis line Pai did not write for you.',
         '会場は静まり返っている。台帳は読み終え、質問にも答えた。残るは、最後の一行だけだ。\n\n「以上を総合し、『国内で今、新たな感染症が広がっているか』という問いについて、当センターの判断は——」\n\nこの一行は、白宗翰も代わりに書いてはくれなかった。'),
       [
         ch('no', 'n.e-ledger-no', T('「沒有。把握很高，但不是絕對。如果出現以下情形，我會回到這裡更正。」', '"No. Our confidence is high but not absolute. Should any of the following occur, I shall return here and correct it."', '「ありません。確度は高いが、絶対ではありません。次のような事態が生じれば、ここに戻って訂正します」')),
@@ -126,7 +126,7 @@ export default {
     'n.e-ledger-no': ending('e.ph7-ledger-no', 'bittersweet',
       T('「沒有。把握很高。」', '"No. Confidence High."', '「ない。確度は高い」'),
       T('你說完了。沒有掌聲。記者會本來就沒有掌聲。\n\n當晚的標題有兩種。一種是：「指揮中心：無疫情」。另一種是：「指揮中心：不敢保證」。兩種引用的是同一句話。\n\n白宗翰把你那句話和它附帶的三個「如果」印成一張紙，貼在發言人室的牆上，旁邊留了一格空白。空白上面寫著：「結果：」\n\n那一格要過一陣子才填得上。你說了你的判斷、你的把握、和你會在什麼情況下改口。對不對，不是今天決定的。但怎麼說，是你決定的。',
-        'You have said it. There is no applause. There never is at a press conference.\n\nThat night\'s headlines are of two kinds. One: "Command centre: no outbreak". The other: "Command centre: cannot guarantee". Both quote the same sentence.\n\nPai prints your sentence with its three attached "ifs" on a sheet and fixes it to the wall of his office, with a blank box beside it. Above the box is written: "Outcome:"\n\nIt will be some time before that box can be filled. You gave your assessment, your confidence, and the conditions on which you would change your mind. Whether it was right is not settled today. How it was said was yours to settle.',
+        'You have said it. There is no applause. There never is at a press conference.\n\nThat night\'s headlines are of two kinds. One: "Command center: no outbreak". The other: "Command center: cannot guarantee". Both quote the same sentence.\n\nPai prints your sentence with its three attached "ifs" on a sheet and fixes it to the wall of his office, with a blank box beside it. Above the box is written: "Outcome:"\n\nIt will be some time before that box can be filled. You gave your assessment, your confidence, and the conditions on which you would change your mind. Whether it was right is not settled today. How it was said was yours to settle.',
         '言い終えた。拍手はない。記者会見に、拍手はもともとない。\n\nその夜の見出しは2種類あった。一つは「指揮センター：流行なし」。もう一つは「指揮センター：保証はできず」。どちらも、同じ一文を引用している。\n\n白宗翰は、あなたの一文と、それに付いた三つの「もし」を一枚の紙に印刷し、報道官室の壁に貼った。隣に空欄を一つ残して。空欄の上には、こう書いてある。「結果：」\n\nその欄が埋まるのは、しばらく先だ。あなたは、判断と、確度と、どうなれば判断を改めるかを述べた。正しいかどうかは、今日決まることではない。だが、どう述べるかを決めたのは、あなただ。'),
       [['say.deny', 0.8], ['stmt.ledger', 1], ['ev.a.03', 1], ['ev.e.05', 1], ['ev.g.04', 1], ['cyb.cred', 3], ['nar.counter', 0.5], ['flag.two_columns', 1], ['flag.final_statement', 1], ['flag.press_open', 1]]),
     'n.e-ledger-yes': ending('e.ph7-ledger-yes', 'bittersweet',
@@ -144,11 +144,11 @@ export default {
     'n.e-flat-deny': ending('e.ph7-flat-deny', 'pyrrhic',
       T('「沒有任何疫情」', '"No Outbreak of Any Kind"', '「流行は一切ない」'),
       T('乙版。兩句話。你唸得很穩。\n\n效果是立即的。股市在收盤前拉回，三個縣市宣布明天復課，部長在台下第一次露出笑容。當晚的標題乾淨得像一張白紙：「指揮中心：沒有疫情」。\n\n白宗翰把那句話印出來，貼在牆上，旁邊留了一格空白：「結果：」\n\n他貼的時候沒有看你。你知道為什麼。乙版裡沒有「把握」，沒有「如果」，沒有白板上那張表。它說的是「全面查證」。你們兩個都知道，有幾扇門還沒有敲。\n\n它也許是對的。如果它是對的，你今天就是英雄。',
-        'Version B. A couple of dozen words. You read them steadily.\n\nThe effect is immediate. The market recovers before the close, three counties announce that schools reopen tomorrow, and in the audience the minister smiles for the first time. That night\'s headline is as clean as a blank sheet: "Command centre: no outbreak".\n\nPai prints the sentence and fixes it to the wall with a blank box beside it: "Outcome:"\n\nHe does not look at you as he does it. You know why. Version B has no "confidence" in it, no "if", none of the table on the whiteboard. It says "comprehensive verification". Both of you know that some doors have not been knocked on.\n\nIt may be right. If it is, today you are a hero.',
+        'Version B. A couple of dozen words. You read them steadily.\n\nThe effect is immediate. The market recovers before the close, three counties announce that schools reopen tomorrow, and in the audience the minister smiles for the first time. That night\'s headline is as clean as a blank sheet: "Command center: no outbreak".\n\nPai prints the sentence and fixes it to the wall with a blank box beside it: "Outcome:"\n\nHe does not look at you as he does it. You know why. Version B has no "confidence" in it, no "if", none of the table on the whiteboard. It says "comprehensive verification". Both of you know that some doors have not been knocked on.\n\nIt may be right. If it is, today you are a hero.',
         '乙版。短い二文。あなたは落ち着いて読み上げた。\n\n効果はすぐに現れた。株式市場は引け前に値を戻し、3県市が明日の授業再開を発表し、客席の部長が初めて笑顔を見せた。その夜の見出しは、白紙のようにすっきりしていた。「指揮センター：流行なし」。\n\n白宗翰はその一文を印刷して壁に貼り、隣に空欄を一つ残した。「結果：」\n\n貼る時、彼はあなたを見なかった。理由は分かっている。乙版には「確度」がなく、「もし」がなく、ホワイトボードのあの表もない。そこにあるのは「全面的な確認」という言葉だ。まだ叩いていない扉がいくつかあることを、二人とも知っている。\n\n正しいのかもしれない。正しければ、今日のあなたは英雄だ。'),
       [['say.deny', 0.98], ['ev.a.03', 1], ['ev.e.05', 1], ['ev.g.04', 1], ['cyb.trust', 4], ['cyb.pc', 4], ['nar.counter', 0.7], ['flag.final_statement', 1], ['flag.debunk_released', 1]]),
     'n.e-flat-confirm': ending('e.ph7-flat-confirm', 'pyrrhic',
-      T('「本中心確認」', '"This Centre Confirms"', '「当センターは確認する」'),
+      T('「本中心確認」', '"This Center Confirms"', '「当センターは確認する」'),
       T('丙版。你唸出「確認」兩個字的時候，會場裡有人倒抽了一口氣。\n\n十五天來，所有人都在等這兩個字。相信的人等它，是為了證明自己是對的。不相信的人等它，是為了終於可以開始害怕。\n\n接下來的三個小時：超市、藥局、加油站。四個縣市宣布停課。兩個國家宣布對台灣旅客加強檢疫。\n\n白宗翰把那句話印出來，貼在牆上，旁邊留了一格空白：「結果：」\n\n丙版裡沒有「把握」，也沒有說清楚：你確認的，是網路上那個病，還是別的什麼。全國聽到的是前者。',
         'Version C. As you read the word "confirms", somebody in the hall draws a sharp breath.\n\nFor fifteen days everybody has waited for that word. Believers waited for it as proof that they were right. Unbelievers waited for it so that they might at last begin to be afraid.\n\nThe next three hours: supermarkets, pharmacies, petrol stations. Four counties close their schools. Two countries announce stricter quarantine for travellers from Taiwan.\n\nPai prints the sentence and fixes it to the wall with a blank box beside it: "Outcome:"\n\nVersion C has no "confidence" in it, nor does it make plain whether what you confirm is the disease described online or something else. What the country hears is the former.',
         '丙版。「確認」の一語を読み上げた時、会場の誰かが息をのんだ。\n\n15日間、誰もがこの一語を待っていた。信じていた者は、自分が正しかったと証明するために。信じていなかった者は、ようやく怖がり始めるために。\n\nそれからの3時間。スーパー、薬局、ガソリンスタンド。4県市が休校を発表した。2か国が、台湾からの旅行者への検疫強化を発表した。\n\n白宗翰はその一文を印刷して壁に貼り、隣に空欄を一つ残した。「結果：」\n\n丙版には「確度」がない。あなたが確認したのが、ネットで語られているあの病気なのか、別の何かなのかも、はっきり述べていない。全国が受け取ったのは、前者だ。'),
@@ -175,7 +175,7 @@ export default {
       T('發言人室私下紀錄：十五天來的對外說法', 'The spokesperson\'s private record: public statements over fifteen days', '報道官室の内部記録：15日間の対外発言'),
       [
         [T('第零日', 'Day 0', '0日目'), T('第一句話。依據：兩位值班官的電話。', 'The first statement. Grounds: telephone calls with two duty officers.', '最初の発言。根拠：当直官2人との電話。')],
-        [T('第三日', 'Day 3', '3日目'), T('「查證中」，附查訪筆數。依據：區管中心回報。', '"Verifying", with numbers of visits. Grounds: reports from the regional centres.', '「確認中」、訪問件数を添えて。根拠：区管制センターの報告。')],
+        [T('第三日', 'Day 3', '3日目'), T('「查證中」，附查訪筆數。依據：區管中心回報。', '"Verifying", with numbers of visits. Grounds: reports from the regional centers.', '「確認中」、訪問件数を添えて。根拠：区管制センターの報告。')],
         [T('第六日', 'Day 6', '6日目'), T('關於那段影片的說明。依據：部長本人。', 'Statement on the video. Grounds: the minister herself.', 'あの動画についての説明。根拠：部長本人。')],
         [T('第九日', 'Day 9', '9日目'), T('「查證中」。當日無新依據。', '"Verifying". No new grounds that day.', '「確認中」。その日、新たな根拠なし。')],
         [T('第十二日', 'Day 12', '12日目'), T('關於檢驗結果的說明。依據：見檢驗章節。', 'Statement on laboratory results. Grounds: see the laboratory chapter.', '検査結果についての説明。根拠：検査の章を参照。')],
@@ -184,7 +184,7 @@ export default {
     'x.drafts': doc(
       T('白宗翰的三張紙', 'Pai Tsung-han\'s three sheets', '白宗翰の3枚の紙'),
       T('甲　分類帳\n「以下是我們親手確認過的：（逐項）。以下目前只有資訊系統的顯示，尚未核對：（逐項）。以下我們還不知道：（逐項）。綜合以上，本中心的判斷是（　），把握（　）。若出現（　），我會回到這裡更正。」\n\n乙　否認\n「經全面查證，國內沒有任何疫情。這是一起假訊息事件。」\n\n丙　確認\n「本中心確認，國內已出現新興傳染病疫情。」\n\n背面，白宗翰手寫：甲最長，最難下標題，也最難被打臉。乙和丙都只有一行，都很好下標題。',
-        'A. The ledger.\n"The following we have confirmed by hand: (item by item). The following are at present shown only by information systems and have not been checked: (item by item). The following we do not yet know: (item by item). Taking these together, this centre\'s assessment is ( ), with confidence ( ). Should ( ) occur, I shall return here and correct it."\n\nB. Denial.\n"After comprehensive verification, there is no outbreak of any kind in the country. This is a disinformation incident."\n\nC. Confirmation.\n"This centre confirms that an outbreak of an emerging infectious disease has occurred in the country."\n\nOn the back, in Pai\'s hand: A is the longest, the hardest to put a headline on, and the hardest to be proved wrong on. B and C are a line apiece and make fine headlines.',
+        'A. The ledger.\n"The following we have confirmed by hand: (item by item). The following are at present shown only by information systems and have not been checked: (item by item). The following we do not yet know: (item by item). Taking these together, this center\'s assessment is ( ), with confidence ( ). Should ( ) occur, I shall return here and correct it."\n\nB. Denial.\n"After comprehensive verification, there is no outbreak of any kind in the country. This is a disinformation incident."\n\nC. Confirmation.\n"This center confirms that an outbreak of an emerging infectious disease has occurred in the country."\n\nOn the back, in Pai\'s hand: A is the longest, the hardest to put a headline on, and the hardest to be proved wrong on. B and C are a line apiece and make fine headlines.',
         '甲　台帳\n「次の事項は、我々が手で確認したものです：（項目ごとに）。次の事項は、現時点で情報システムに表示されているのみで、未照合です：（項目ごとに）。次の事項は、まだ分かっていません：（項目ごとに）。以上を総合し、当センターの判断は（　）、確度は（　）です。（　）が生じた場合は、ここに戻って訂正します」\n\n乙　否定\n「全面的な確認の結果、国内に流行は一切ありません。これは偽情報事案です」\n\n丙　確認\n「当センターは、国内で新興感染症の流行が発生したことを確認します」\n\n裏面に、白宗翰の手書き：甲は最も長く、最も見出しにしにくく、最も覆されにくい。乙と丙はどちらも一行で、どちらも見出しにしやすい。')),
     'x.last-a': doc(
       T('電話紀錄（13:42，值班員抄錄）', 'Note of a telephone call (13:42, taken by the duty officer)', '電話記録（13時42分、当直員が筆記）'),

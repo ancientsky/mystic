@@ -152,7 +152,7 @@ export const FRONTLINE_B = [
       '名簿の最後の接触者が、今日で期間を終えます。論文を書くため一人で台東に来た大学院生で、隔離中は毎日ベランダの写真を一枚送ってくれました。雲、都蘭山、いつも来るシロガシラ。今日の写真は誰もいないベランダで、一行だけ添えてありました。「下に降りました」。このクラスターは三人で始まり、三人で終わりました。どこにも報じられないでしょう。'],
     [
       C('print', ['把照片印出來，貼在辦公室的關聯圖旁邊', 'Print it and pin it beside the link chart', '写真を印刷し、事務所の関連図の横に貼る'], ['下次有人想辭職時，可以看一眼', 'For the next time someone wants to quit', '次に誰かが辞めたくなったとき、見られるように'], 'burn-8 trust+.01@t', { sets: 'balcony_photo' }),
-      C('write', ['寫成案例，寄給六個區管中心', 'Write it up and send it to all six regional centres', '事例としてまとめ、六つの区管制センターに送る'], ['題目：〈為什麼它沒有變成新聞〉', 'Title: "Why this never became news"', '題は「なぜこれはニュースにならなかったのか」'], 'data+5 burn-3', { sets: 'non_event_paper' }),
+      C('write', ['寫成案例，寄給六個區管中心', 'Write it up and send it to all six regional centers', '事例としてまとめ、六つの区管制センターに送る'], ['題目：〈為什麼它沒有變成新聞〉', 'Title: "Why this never became news"', '題は「なぜこれはニュースにならなかったのか」'], 'data+5 burn-3', { sets: 'non_event_paper' }),
       C('next', ['關檔，開下一個案號', 'Close the file and open the next number', 'ファイルを閉じ、次の番号を開く'], ['下一個已經響了', 'The next one is already ringing', '次の電話が、もう鳴っています'], 'burn+1 data+1'),
     ]),
 

@@ -1,5 +1,5 @@
 // Command desks of a national campaign: the engine's national actions and the Taiwan pack's own, grouped the way a
-// command centre is organised. Cards are generated from sim.listActions(); every order goes through app.game.act()
+// command center is organised. Cards are generated from sim.listActions(); every order goes through app.game.act()
 // (confirmation, receipt, sound) exactly like the built-in desks.
 import { h, T, t as t0, icon, costChips, reasonText, setKids, sig, fmtNum } from '../hud/util.js';
 import { word } from './words.js';

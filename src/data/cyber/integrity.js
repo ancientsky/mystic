@@ -64,9 +64,9 @@ export const SYSTEMS = [
     paper: T('以事先交換的電話號碼回撥確認。', 'Call-back on telephone numbers exchanged in advance.', '事前に交換した電話番号への折り返し確認。'),
     taiwan: T('IHR聯繫窗口與雙邊管道', 'IHR focal point and bilateral channels', 'IHR連絡窓口・二国間チャネル') },
   { id: 'human', weight: 3, ttl: 2, name: T('人的網絡', 'The human network', '人のネットワーク'),
-    carries: T('區管中心、衛生局、定點醫師、感管師：互相認得聲音的人。', 'Regional centres, health bureaus, sentinel doctors, infection-control nurses: people who know each other\'s voices.', '区管制センター、保健局、定点医、感染管理看護師。互いの声を知っている人々。'),
+    carries: T('區管中心、衛生局、定點醫師、感管師：互相認得聲音的人。', 'Regional centers, health bureaus, sentinel doctors, infection-control nurses: people who know each other\'s voices.', '区管制センター、保健局、定点医、感染管理看護師。互いの声を知っている人々。'),
     paper: null,
-    taiwan: T('六區管制中心 × 二十二縣市衛生局電話樹', 'Six regional centres × twenty-two county health bureaus telephone tree', '6つの区管制センター×22県市保健局の電話連絡網') },
+    taiwan: T('六區管制中心 × 二十二縣市衛生局電話樹', 'Six regional centers × twenty-two county health bureaus telephone tree', '6つの区管制センター×22県市保健局の電話連絡網') },
 ];
 export const SYSTEM_BY_ID = Object.fromEntries(SYSTEMS.map((s) => [s.id, s]));
 
@@ -89,7 +89,7 @@ const READS = { intact: 'trusted', degraded: 'degraded', compromised: 'compromis
  */
 export const CHANNELS = [
   { id: 'phone', hours: 3, staff: 2, sens: 0.8, spec: 0.9, inconclusive: 0.15, claims: true, systems: ['nndss', 'syndromic', 'hotline', 'human', 'his', 'ebs'],
-    name: T('電話樹：區管中心→衛生局→院所', 'Telephone tree: regional centre → health bureau → facility', '電話連絡網：区管制センター→保健局→医療機関'),
+    name: T('電話樹：區管中心→衛生局→院所', 'Telephone tree: regional center → health bureau → facility', '電話連絡網：区管制センター→保健局→医療機関'),
     desc: T('打給認得聲音的人，請對方看著紙本唸給你聽。', 'Call someone whose voice you know and have them read it to you off paper.', '声を知っている相手に電話し、紙を見ながら読み上げてもらう。') },
   { id: 'sentinel', hours: 6, staff: 3, sens: 0.85, spec: 0.92, inconclusive: 0.1, claims: true, systems: ['syndromic', 'nndss', 'claims'],
     name: T('定點醫師點名', 'Sentinel clinician roll-call', '定点医への一斉確認'),

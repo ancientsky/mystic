@@ -67,7 +67,7 @@ export default {
     'n.credit': scene(T('下午兩點的新聞稿，要寫誰「查獲」？\n\n台北的草稿寫著：「在中央積極介入下。」美雪看了一眼，沒有說話，把筆蓋蓋上。彰化的那位小聲說：「算了啦，每次都這樣。」',
       'Whose discovery will the two o\'clock press release say it was?\n\nThe draft from Taipei reads: "Thanks to the central government\'s active intervention." Mei-Hsueh glances at it, says nothing, and puts the cap on her pen. "Leave it," murmurs Changhua. "It\'s always like this."',
       '午後二時の発表文には、誰が「突き止めた」と書くのでしょう。\n\n台北の原稿には「中央の積極的な介入により」とあります。美雪さんはちらりと見て、何も言わず、ペンのふたを閉めました。彰化の人が小声で言います。「いいですよ。いつもこうですから」。'), [
-      pick('names', 'n.five', T('退回草稿，改寫成四個衛生局的名字，中央放在最後', 'Send the draft back, name the four bureaus and put the centre last', '原稿を差し戻し、四つの衛生局の名を書き、中央は最後にする'), { add: { trust: 25 }, points: 5 }),
+      pick('names', 'n.five', T('退回草稿，改寫成四個衛生局的名字，中央放在最後', 'Send the draft back, name the four bureaus and put the center last', '原稿を差し戻し、四つの衛生局の名を書き、中央は最後にする'), { add: { trust: 25 }, points: 5 }),
       pick('leave', 'n.five', T('先發，時間來不及了', 'Let it go out; there is no time', '時間がない。そのまま出す'), { add: { trust: -20 } }),
     ], { mood: 'tension', show: ['x.draft'] }),
     'n.five': scene(T('五天。四個承辦人在同一個群組裡，群組名稱是阿桃取的：「稀飯」。', 'Five days. The four officers are in one chat group. A-Tao chose the name: "Porridge."', '五日間。四人の担当者は同じグループにいます。名前をつけたのは阿桃さん、「おかゆ」です。'), [

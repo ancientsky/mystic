@@ -10,7 +10,7 @@ export default {
     '兩位素不相識的客人，在不同醫院的加護病房，肝衰竭、乳酸飆高、器官一個接一個停擺。他們唯一的交集，是上星期在同一家餐廳吃過飯。',
     'Two strangers lie in intensive care in different hospitals, with liver failure, soaring lactate and organs failing one after another. Their only link is that they ate at the same restaurant last week.',
     '互いに面識のない二人が、別々の病院の集中治療室にいます。肝不全、著しい乳酸の上昇、臓器が一つずつ止まっていきます。唯一の接点は、先週同じ店で食事をしたことでした。'),
-  pov: T('地方衛生局食品衛生科與區管制中心的聯合調查人員', 'A joint investigator from a city health bureau\'s food safety division and a regional centre for disease control', '地方衛生局の食品衛生担当と区管制センターの合同調査員'),
+  pov: T('地方衛生局食品衛生科與區管制中心的聯合調查人員', 'A joint investigator from a city health bureau\'s food safety division and a regional center for disease control', '地方衛生局の食品衛生担当と区管制センターの合同調査員'),
   difficulty: 4, minutes: 14, tags: ['foodborne', 'toxin', 'outbreak-investigation', 'taiwan', 'frontline', 'uncertainty'],
   clock: { unit: 'day', budget: 7, label: T('自第一通通報起', 'Days since the first notification', '最初の通報からの日数') },
   vars: { rigor: 0, speed: 0 },

@@ -1,5 +1,5 @@
 // DECISION EVENTS of 「幽靈疫情」 — the Taiwan national-mode subset (中央流行疫情指揮中心 / CECC commander).
-// The hero infrastructure here is the telephone tree of six 疾管署 regional centres and twenty-two county and city
+// The hero infrastructure here is the telephone tree of six 疾管署 regional centers and twenty-two county and city
 // health bureaus, and the people on it. Institutions are real and appear by function; every office-holder is invented.
 // Same shape and notation as events-early.js; every event has mode 'national' and tw: true.
 import { T } from './helpers.js';
@@ -12,7 +12,7 @@ export const EVENTS_TAIWAN = [
   TW('tw-three-am', 1, 'all', N, 'hung', { note: 'Day 0-1, 03:00-06:00. Whom to wake.', day: [0, 1] },
     T('凌晨三點的電話樹', 'The telephone tree at three in the morning', '午前3時の電話連絡網'),
     T('假警報寫的是「中部某醫學中心」。中區管制中心的值班人員是洪郁婷。她手上有一張護貝的卡片：台中、彰化、南投三個衛生局疾管科長的手機。「我現在打，他們會接。但是我只能說：有一則警報，我們不知道是不是真的。這樣叫人起床，可以嗎？」',
-      'The false alert names "a medical centre in central Taiwan". On duty at the Central Regional Centre is Hung Yu-ting. She holds a laminated card: the mobile numbers of the disease-control section chiefs of Taichung, Changhua and Nantou health bureaus. "If I ring now they will answer. All I can say is: there is an alert and we do not know whether it is real. May I wake people for that?"',
+      'The false alert names "a medical centre in central Taiwan". On duty at the Central Regional Center is Hung Yu-ting. She holds a laminated card: the mobile numbers of the disease-control section chiefs of Taichung, Changhua and Nantou health bureaus. "If I ring now they will answer. All I can say is: there is an alert and we do not know whether it is real. May I wake people for that?"',
       '偽警報には「中部のある医療センター」とある。中区管制センターの当直は洪郁婷だ。手元にはラミネート加工のカードがある。台中、彰化、南投の3保健局の疾病管制課長の携帯番号だ。「今かければ、出てくれます。ただ、言えるのはこれだけです。警報が一件あり、本物かどうか分からない。それで人を起こしても、いいでしょうか」'),
     [
       C('wake', T('打。請三個衛生局天亮前各自打給轄內醫學中心的感管師', 'Ring. Ask each bureau to telephone the infection-control nurses of its medical centres before dawn', 'かける。3つの保健局に、夜明けまでに管内の医療センターの感染管理看護師へ電話するよう依頼する'), T('天亮時，你會有三通「我們醫院沒有這種病人」的電話。那是今天最硬的資料。', 'By daybreak you will have three calls saying "we have no such patient". That will be the hardest data of the day.', '夜が明ける頃には、「うちの病院にそういう患者はいない」という電話が3本入る。それが今日いちばん確かなデータになる。'), 'ev:s.04 fog-6 staff-3 hours+3 cred+2 proof+1 flag:tree_first_night', 'oob_verify'),
@@ -35,8 +35,8 @@ export const EVENTS_TAIWAN = [
       'Calls to the 1922 epidemic hotline are at thirty-one times the usual level and the wait exceeds fifty minutes. The carrier cannot separate genuine callers from abnormal traffic. The counties\' 1999 lines are already taking complaints that "1922 cannot be reached".',
       '1922防疫ホットラインへの入電は平常の31倍、待ち時間は50分を超えた。通信事業者は、実際の発信と異常なトラフィックを区別できないという。各県市の1999番には、「1922がつながらない」という苦情がすでに入り始めている。'),
     [
-      C('1999', T('與各縣市協調：1999分流疫情詢問，中央每四小時提供一頁統一答覆', 'Agree with the counties that 1999 takes epidemic enquiries, with one agreed page of answers from the centre every four hours', '各県市と調整し、1999番で流行に関する問い合わせを分担する。中央は4時間ごとに統一回答を1ページ提供する'), T('二十二個話務中心。你得相信他們照著唸。', 'Twenty-two call centres. You must trust them to read from the page.', '22のコールセンター。彼らが紙のとおりに読むと、信じなければならない。'), 'trust+3 panic-3 staff-3 hours+2 flag:hotline_shared sys:hotline:restore', 'hotline_surge'),
-      C('regional', T('調六個區管中心的人力支援接聽', 'Move staff from the six regional centres to answer', '6つの区管制センターの人員を電話応対の支援に回す'), T('他們是你最會查證的人。', 'They are your best verifiers.', '彼らは、最も確認に長けた人々だ。'), 'trust+3 panic-3 staff-10 fog+4', 'hotline_surge'),
+      C('1999', T('與各縣市協調：1999分流疫情詢問，中央每四小時提供一頁統一答覆', 'Agree with the counties that 1999 takes epidemic enquiries, with one agreed page of answers from the center every four hours', '各県市と調整し、1999番で流行に関する問い合わせを分担する。中央は4時間ごとに統一回答を1ページ提供する'), T('二十二個話務中心。你得相信他們照著唸。', 'Twenty-two call centres. You must trust them to read from the page.', '22のコールセンター。彼らが紙のとおりに読むと、信じなければならない。'), 'trust+3 panic-3 staff-3 hours+2 flag:hotline_shared sys:hotline:restore', 'hotline_surge'),
+      C('regional', T('調六個區管中心的人力支援接聽', 'Move staff from the six regional centers to answer', '6つの区管制センターの人員を電話応対の支援に回す'), T('他們是你最會查證的人。', 'They are your best verifiers.', '彼らは、最も確認に長けた人々だ。'), 'trust+3 panic-3 staff-10 fog+4', 'hotline_surge'),
       C('record', T('改播語音公告，請民眾改看電視下午兩點的記者會', 'Play a recorded announcement directing callers to the two o\'clock televised press conference', '録音案内に切り替え、午後2時のテレビ記者会見を見るよう促す'), T('省下人力。打電話的多半是不看記者會的人。', 'Saves staff. Those who telephone are mostly those who do not watch press conferences.', '人手は節約できる。電話をかけてくるのは、たいてい記者会見を見ない人々だ。'), 'trust-3 panic+3 fog-2 flag:hotline_recorded'),
     ]),
   TW('tw-cell-broadcast', 2, 'all', N, 'wei', { note: 'Day 6, with inc.spoofed-alert. A text styled as a national alert carries a registration link.', day: [6, 7] },
@@ -57,15 +57,15 @@ export const EVENTS_TAIWAN = [
     [
       C('later', T('公告「先看診，後補卡」，並啟用紙本TOCC問卷', 'Announce "treat now, read the card later", and bring in the paper TOCC questionnaire', '「診療が先、カード処理は後日」と告知し、紙のTOCC問診票を導入する'), T('病人不會被擋在門外。申報會亂三個月。', 'No patient is turned away. Claims will be in disorder for three months.', '患者が門前払いされることはない。請求事務は3か月混乱する。'), 'harm-4 trust+3 funds-2 flag:paper_mode sys:claims:downtime', 'downtime'),
       C('wait', T('請院所等系統恢復', 'Ask facilities to wait for the system to return', '医療機関に、システムの復旧を待つよう求める'), T('健保署說「搶修中」。沒有時間表。', 'The insurance administration says "under urgent repair". No timetable.', '健保署は「緊急復旧中」と言う。見通しは示されていない。'), 'harm+4 trust-3'),
-      C('offline', T('請院所改用離線讀卡與紙本處方，區管中心逐區電話確認', 'Ask facilities to use offline card reading and paper prescriptions, with regional centres confirming district by district by telephone', '医療機関にオフラインでのカード読み取りと紙の処方箋への切り替えを求め、区管制センターが地区ごとに電話で確認する'), T('做得到，需要有人一區一區打。', 'It can be done. Somebody has to ring round, district by district.', '可能だ。誰かが地区を一つずつ電話で回る必要がある。'), 'harm-3 trust+2 staff-4 hours+4 fog-2 flag:paper_mode', 'oob_verify'),
+      C('offline', T('請院所改用離線讀卡與紙本處方，區管中心逐區電話確認', 'Ask facilities to use offline card reading and paper prescriptions, with regional centers confirming district by district by telephone', '医療機関にオフラインでのカード読み取りと紙の処方箋への切り替えを求め、区管制センターが地区ごとに電話で確認する'), T('做得到，需要有人一區一區打。', 'It can be done. Somebody has to ring round, district by district.', '可能だ。誰かが地区を一つずつ電話で回る必要がある。'), 'harm-3 trust+2 staff-4 hours+4 fog-2 flag:paper_mode', 'oob_verify'),
     ]),
   TW('tw-fax', 2, 'all', N, 'yeh', { note: 'Day 5-8. The health bureau goes back to fax and paper.', day: [5, 8] },
     T('傳真機', 'The fax machine', 'ファクス'),
     T('葉明哲：「我叫同仁把傳真機從倉庫搬出來了。全縣四百多家診所，有一百多家還有傳真。沒有的，衛生所的護理師騎機車去收。」他笑了一下。「你們中央要不要也收一份紙本？還是你們只收系統的？」',
-      'Yeh Ming-che: "I have had the fax machine fetched from the storeroom. Of four hundred clinics in the county, a hundred or so still have one. For the rest, the health-station nurses go round on scooters to collect." He laughs briefly. "Will the centre take a paper copy too? Or do you take only what is in the system?"',
+      'Yeh Ming-che: "I have had the fax machine fetched from the storeroom. Of four hundred clinics in the county, a hundred or so still have one. For the rest, the health-station nurses go round on scooters to collect." He laughs briefly. "Will the center take a paper copy too? Or do you take only what is in the system?"',
       '葉明哲が言う。「職員に、倉庫からファクスを出させました。県内400余りの診療所のうち、100軒ほどにはまだファクスがあります。無いところは、衛生所の看護師がバイクで回収に行きます」。彼は少し笑った。「中央も、紙を一部受け取りますか。それとも、システムのものしか受け付けませんか」'),
     [
-      C('yes', T('收。請區管中心每天下午四點派人到衛生局親取，簽收', 'Take it. A regional-centre officer collects in person from the bureau at four each afternoon, against signature', '受け取る。区管制センターの職員が毎日午後4時に保健局へ出向き、署名のうえ受領する'), T('一份由人送來的資料。慢半天，而且沒有人改得了它。', 'Data delivered by a person. Half a day slower, and nobody can alter it.', '人が運んでくるデータ。半日遅い。だが、誰にも改変できない。'), 'ev:a.01 ev:q.01 ev:d.03 fog-6 staff-3 proof+1 flag:paper_ledger cast:yeh:heard', 'oob_verify'),
+      C('yes', T('收。請區管中心每天下午四點派人到衛生局親取，簽收', 'Take it. A regional-center officer collects in person from the bureau at four each afternoon, against signature', '受け取る。区管制センターの職員が毎日午後4時に保健局へ出向き、署名のうえ受領する'), T('一份由人送來的資料。慢半天，而且沒有人改得了它。', 'Data delivered by a person. Half a day slower, and nobody can alter it.', '人が運んでくるデータ。半日遅い。だが、誰にも改変できない。'), 'ev:a.01 ev:q.01 ev:d.03 fog-6 staff-3 proof+1 flag:paper_ledger cast:yeh:heard', 'oob_verify'),
       C('scan', T('請衛生局掃描上傳', 'Ask the bureau to scan and upload', '保健局に、スキャンしてアップロードするよう依頼する'), T('方便。它又回到網路上了。', 'Convenient. And it is back on a network.', '便利だ。そして、またネットワークの上に戻る。'), 'fog-1 flag:paper_scanned'),
       C('system', T('「還是以系統為準，紙本請自行留存。」', '"The system remains the record. Please keep the paper yourselves."', '「やはりシステムを正とします。紙はそちらで保管してください」'), T('一致性。', 'Consistency.', '一貫性は保たれる。'), 'cast:yeh:unheard morale-2 flag:ledger_refused'),
     ]),
@@ -76,13 +76,13 @@ export const EVENTS_TAIWAN = [
       'ある直轄市の市長が、ライブ配信で述べた。「本市は疑い例3人を把握しました。市は先手を打って対応しています。中央には隠蔽しないよう求めます」。その後、市の保健局長が低い声で電話してきた。「あの3件はシステム上の届出です。まだ見に行っていません。止められませんでした」'),
     [
       C('joint', T('今天就和市府聯合查訪那三名個案，結果由市長與你一起說明', 'Visit the three cases jointly with the city today; the mayor and you announce the findings together', '今日のうちに市と合同でその3例を訪問し、結果は市長とあなたが並んで説明する'), T('給他一個台階，也把查證做完。', 'Gives him a way down and gets the verification done.', '市長に引き下がる足場を与え、確認もやり遂げる。'), 'ev:z.01 ev:r.01 fog-4 staff-4 hours+8 pc-2 trust+2 proof+1 flag:centre_local_joint', 'field'),
-      C('rebut', T('記者會上直接更正：「那三例尚未查證。」', 'Correct it flatly at the press conference: "Those three are unverified."', '記者会見で率直に訂正する。「その3例は未確認です」'), T('事實如此。隔天的新聞是「中央地方不同調」。', 'That is the fact. The next day\'s story is "centre and city at odds".', '事実そのとおりだ。翌日のニュースは「中央と自治体の足並み乱れる」になる。'), 'cred+1 trust-3 pc-4 panic+3 flag:centre_local_clash'),
+      C('rebut', T('記者會上直接更正：「那三例尚未查證。」', 'Correct it flatly at the press conference: "Those three are unverified."', '記者会見で率直に訂正する。「その3例は未確認です」'), T('事實如此。隔天的新聞是「中央地方不同調」。', 'That is the fact. The next day\'s story is "center and city at odds".', '事実そのとおりだ。翌日のニュースは「中央と自治体の足並み乱れる」になる。'), 'cred+1 trust-3 pc-4 panic+3 flag:centre_local_clash'),
       C('silent', T('不回應，私下請市衛生局盡快去看', 'Do not respond; ask the city bureau privately to visit soon', '反応はせず、内々に市の保健局へ早期の訪問を求める'), T('不吵架。那個「三」會在外面跑兩天。', 'No quarrel. The figure "three" runs loose for two days.', '争いにはならない。「3」という数字は2日間、独り歩きする。'), 'say:silent panic+5 fog-2 staff-2'),
     ]),
-  TW('tw-cecc', 2, 'all', N, 'chien', { note: 'Day 4-7. Whether to activate the Central Epidemic Command Centre for a disease that may not exist.', day: [4, 7] },
-    T('要不要開設指揮中心', 'Whether to open the Command Centre', '指揮センターを開設するか'),
+  TW('tw-cecc', 2, 'all', N, 'chien', { note: 'Day 4-7. Whether to activate the Central Epidemic Command Center for a disease that may not exist.', day: [4, 7] },
+    T('要不要開設指揮中心', 'Whether to open the Command Center', '指揮センターを開設するか'),
     T('立法院在問：為什麼還不成立中央流行疫情指揮中心？部長：「開設，就是政府認定有疫情。不開設，就是政府不當一回事。法條上寫的是『傳染病流行』。我們現在流行的，到底算不算傳染病？」',
-      'The legislature asks why the Central Epidemic Command Centre has not been set up. The minister: "Open it and the government has determined that there is an epidemic. Do not and the government is not taking it seriously. The statute says \'an epidemic of a communicable disease\'. Is what we have an epidemic of a communicable disease?"',
+      'The legislature asks why the Central Epidemic Command Center has not been set up. The minister: "Open it and the government has determined that there is an epidemic. Do not and the government is not taking it seriously. The statute says \'an epidemic of a communicable disease\'. Is what we have an epidemic of a communicable disease?"',
       '立法院が問うている。なぜ、まだ中央流行疫情指揮センターを設置しないのか。部長が言う。「開設すれば、政府が流行を認定したことになります。開設しなければ、政府は軽視していることになる。条文には『感染症の流行』とあります。いま流行しているものは、果たして感染症なのでしょうか」'),
     [
       C('hybrid', T('以「複合式事件應變小組」名義開設：衛福部、數位發展部、資安署、NCC、警政署共同進駐', 'Open it as a "compound-incident response group": health ministry, digital ministry, cyber-security administration, communications regulator and police together', '「複合事案対応班」の名で開設する。衛生福利部、数位発展部、資通安全署、通信規制当局、警察が共に詰める'), T('名字不說有疫情，也不說沒有。法制處會皺眉頭。', 'The name says neither that there is an epidemic nor that there is not. The legal office will frown.', '名称は、流行があるともないとも言わない。法制部門は眉をひそめるだろう。'), 'cred+3 fog-3 pc-4 staff+6 flag:hybrid_cell', 'cert'),
@@ -109,10 +109,10 @@ export const EVENTS_TAIWAN = [
       C('ration', T('重啟實名制', 'Restart name-based rationing', '実名制を再稼働する'), T('秩序。以及一個全國都認得的訊號。', 'Order. And a signal the whole country recognises.', '秩序は保たれる。そして、全国が見覚えのある合図にもなる。'), 'say:confirm:0.6 panic+7 harm-2 funds-6 flag:rationing', 'confirm_fast'),
       C('release', T('由儲備釋出口罩與退燒藥，不限購', 'Release masks and antipyretics from the stockpile, with no limit', '備蓄からマスクと解熱剤を放出し、購入制限は設けない'), T('隊伍會消失。儲備也是。', 'The queues will vanish. So will the stockpile.', '行列は消える。備蓄も消える。'), 'panic-5 funds-10 flag:stockpile_spent'),
     ]),
-  TW('tw-fishing-port', 2, 'all', N, 'chung', { note: 'Day 7, with inc.scapegoat. Regional centre × health bureau × labour bureau × police at a fishing-port dormitory.', day: [7, 8] },
+  TW('tw-fishing-port', 2, 'all', N, 'chung', { note: 'Day 7, with inc.scapegoat. Regional center × health bureau × labour bureau × police at a fishing-port dormitory.', day: [7, 8] },
     T('漁港', 'The fishing port', '漁港'),
     T('貼文點名的是一處漁港的移工宿舍。高屏區管制中心、縣衛生局、勞工處、轄區分局四個單位的人在港邊的便利商店前碰頭。鍾雅筑帶了兩位通譯。她問：「你們是來保護他們的，還是來查他們的？他們會從你們先敲哪一扇門看出來。」',
-      'The posts name a migrant workers\' dormitory at a fishing port. Staff of the Kaohsiung-Pingtung Regional Centre, the county health bureau, the labour office and the local police meet outside a convenience store on the quay. Chung Ya-chu has brought two interpreters. She asks: "Are you here to protect them or to check them? They will know from which door you knock on first."',
+      'The posts name a migrant workers\' dormitory at a fishing port. Staff of the Kaohsiung-Pingtung Regional Center, the county health bureau, the labour office and the local police meet outside a convenience store on the quay. Chung Ya-chu has brought two interpreters. She asks: "Are you here to protect them or to check them? They will know from which door you knock on first."',
       '投稿が名指ししたのは、ある漁港の移住労働者の宿舎だ。高屏区管制センター、県保健局、労働部門、所轄警察署の4機関の職員が、岸壁のコンビニ前で落ち合った。鍾雅筑は通訳を2人連れている。彼女が尋ねる。「皆さんは、彼らを守りに来たのですか。調べに来たのですか。最初にどの扉を叩くかで、彼らには分かります」'),
     [
       C('employer', T('先敲雇主與船東的門：要求不得以就醫為由解僱，警方留守', 'Knock first on the employers and boat owners: no dismissal for seeking care; police remain on site', 'まず雇用主と船主の扉を叩く。受診を理由とする解雇の禁止を求め、警察は現地に残る'), T('然後才進宿舍，由通譯說明：看病不問身分，不通報雇主。', 'Only then into the dormitory, where the interpreters explain: care with no questions about status, nothing reported to employers.', 'その後で宿舎に入り、通訳が説明する。受診に在留資格は問わず、雇用主にも通知しない、と。'), 'nar:protect:0.8 harm-6 trust+3 staff-5 hours+6 ev:c.04 flag:protected cast:chung:trusts', 'protect'),
@@ -135,7 +135,7 @@ export const EVENTS_TAIWAN = [
       'Specimens taken in the centre must go to the reference laboratory at Kunyang. Ordinarily they travel by cold-chain courier: dispatched by system, tracked by barcode, receipts uploaded. Head of the laboratory: "The courier\'s tracking system is maintained by that same vendor. I do not say there is anything wrong with it. I say that at present I cannot say there is not."',
       '中部で採取した検体は、昆陽の基準検査室へ送らねばならない。普段はコールドチェーン物流に載る。システムで配車し、バーコードで追跡し、受領記録をアップロードする。検査室長が言う。「物流の追跡システムも、あの業者が保守しています。問題があると言っているのではありません。今の私には、問題がないとは言えない、ということです」'),
     [
-      C('hand', T('區管中心同仁專車專人送，紙本監管鏈，每一手簽名', 'A regional-centre officer drives them up in person; paper chain of custody, a signature at every hand', '区管制センターの職員が専用車で自ら運ぶ。紙の管理連鎖、受け渡しのたびに署名'), T('一個人、一輛車、來回五個小時。', 'One person, one car, five hours there and back.', '一人、一台、往復5時間。'), 'ev:c.02 ev:d.01 ev:g.01 staff-3 hours+5 fog-4 proof+1 sys:lis:verify flag:hand_carried', 'lab_coc'),
+      C('hand', T('區管中心同仁專車專人送，紙本監管鏈，每一手簽名', 'A regional-center officer drives them up in person; paper chain of custody, a signature at every hand', '区管制センターの職員が専用車で自ら運ぶ。紙の管理連鎖、受け渡しのたびに署名'), T('一個人、一輛車、來回五個小時。', 'One person, one car, five hours there and back.', '一人、一台、往復5時間。'), 'ev:c.02 ev:d.01 ev:g.01 staff-3 hours+5 fog-4 proof+1 sys:lis:verify flag:hand_carried', 'lab_coc'),
       C('courier', T('照平常走冷鏈物流', 'Send them by the usual courier', '普段どおりコールドチェーン物流で送る'), T('快、專業、溫度有紀錄。', 'Fast, professional, temperature logged.', '速く、専門的で、温度の記録も残る。'), 'hours+3 flag:courier_used'),
       C('regional', T('不送昆陽；由中部的合約實驗室就近檢驗', 'Do not send them; test at a contract laboratory in the centre', '昆陽には送らない。中部の契約検査機関で検査する'), T('省五個小時。結果會經由檢驗資訊系統回報。', 'Saves five hours. The result returns through the laboratory information system.', '5時間の節約になる。結果は、検査情報システムを通じて返ってくる。'), 'hours+1 sys:lis:assume flag:regional_lab'),
     ]),
@@ -172,7 +172,7 @@ export const EVENTS_TAIWAN = [
   TW('tw-parents', 2, 'all', N, 'mayor', { note: 'Day 5-7. Parents\' chat groups and school closures; national-mode counterpart of cev.schools.', day: [5, 7] },
     T('家長群組', 'The parents\' groups', '保護者のグループチャット'),
     T('一所國小的家長群組在一個晚上內決定集體請假，隔天全校到校率三成。校長問教育局，教育局問衛生局，衛生局問區管中心，區管中心問你：「這樣算不算要停課？標準是什麼？」沒有人生病。',
-      'The parents\' chat group of one primary school resolves in a single evening to keep the children at home, and next day attendance is thirty per cent. The head asks the education bureau, the education bureau asks the health bureau, the health bureau asks the regional centre, and the regional centre asks you: "Does this count as grounds to close? What is the standard?" Nobody is ill.',
+      'The parents\' chat group of one primary school resolves in a single evening to keep the children at home, and next day attendance is thirty per cent. The head asks the education bureau, the education bureau asks the health bureau, the health bureau asks the regional center, and the regional center asks you: "Does this count as grounds to close? What is the standard?" Nobody is ill.',
       'ある小学校の保護者グループチャットが、一晩のうちに集団での欠席を決めた。翌日の出席率は3割。校長は教育局に、教育局は保健局に、保健局は区管制センターに、区管制センターはあなたに尋ねる。「これは休校に当たりますか。基準は何ですか」。病気の者は、一人もいない。'),
     [
       C('nurse', T('請衛生所護理師與校護到校，開一場家長說明會，現場回答', 'Have the health-station nurse and the school nurse hold a meeting for parents at the school and answer questions there', '衛生所の看護師と養護教諭が学校で保護者説明会を開き、その場で質問に答える'), T('一所學校，一個晚上。全國有兩千六百所國小。', 'One school, one evening. There are two thousand six hundred primary schools in the country.', '一校、一晩。全国に小学校は2600校ある。'), 'nar:counter:0.25 trust+3 staff-3 hours+4 flag:criteria_published', 'counter'),
@@ -182,7 +182,7 @@ export const EVENTS_TAIWAN = [
   TW('tw-island', 3, 'all', N, 'hung', { note: 'Day 9-13. A claimed case on an offshore island; verification needs a flight.', day: [9, 13] },
     T('離島', 'The offshore island', '離島'),
     T('貼文說蘭嶼有一名「確診者」被隱匿。島上只有一間衛生所。東區管制中心：「我們打電話問過，主任說沒有這種病人。但是貼文附了一張衛生所門口的照片，是這兩天拍的。要確認只有一個辦法：人過去。明天的班機有位子，後天開始東北季風，可能停飛三天。」',
-      'A post says that a "confirmed case" is being concealed on Orchid Island. The island has one health station. The Eastern Regional Centre: "We telephoned. The director says there is no such patient. But the post carries a photograph of the station door taken in the last two days. There is one way to be sure: somebody goes. There is a seat on tomorrow\'s flight. From the day after, the north-east monsoon may ground flights for three days."',
+      'A post says that a "confirmed case" is being concealed on Orchid Island. The island has one health station. The Eastern Regional Center: "We telephoned. The director says there is no such patient. But the post carries a photograph of the station door taken in the last two days. There is one way to be sure: somebody goes. There is a seat on tomorrow\'s flight. From the day after, the north-east monsoon may ground flights for three days."',
       '投稿によれば、蘭嶼で「確定患者」が隠されているという。島にあるのは衛生所が一つだけだ。東区管制センターが言う。「電話で確認しました。所長は、そういう患者はいないと言っています。ただ投稿には、この2日以内に撮られた衛生所の入口の写真が付いています。確かめる方法は一つ。人が行くことです。明日の便には席があります。明後日からは北東の季節風で、3日間欠航するかもしれません」'),
     [
       C('fly', T('派一人明天飛過去，可能被困三天', 'Send one officer tomorrow, at the risk of three days stranded', '明日、1人を派遣する。3日間足止めされる恐れがある'), T('三天少一個人。回來的時候帶著一個不會被質疑的答案。', 'One person fewer for three days. They return with an answer nobody can dispute.', '3日間、1人減る。戻る時には、誰にも疑えない答えを携えている。'), 'ev:z.01 staff-4 hours+12 fog-3 cred+3 trust+2 proof+1 flag:island_visited', 'field'),
@@ -229,10 +229,10 @@ export const EVENTS_TAIWAN = [
       C('phones', T('請她們只接1922，不外出', 'Ask them to answer 1922 only and not go out', '1922の応対だけを頼み、外には出さない'), T('安全。她們最強的地方用不上。', 'Safe. Their greatest strength goes unused.', '安全だ。ただ、彼女たちの最大の強みは生かされない。'), 'staff+5 trust+1'),
       C('no', T('婉拒：保險與權責問題', 'Decline: insurance and liability', '辞退する。保険と責任の問題がある'), T('人事室的意見。', 'The personnel office\'s view.', '人事部門の見解だ。'), 'morale-3'),
     ]),
-  TW('tw-day56', 5, 'all', N, 'hung', { note: 'Day 56. National-mode framing of cev.day-56: the call comes through the regional centre.', day: [56, 56] },
+  TW('tw-day56', 5, 'all', N, 'hung', { note: 'Day 56. National-mode framing of cev.day-56: the call comes through the regional center.', day: [56, 56] },
     T('桃園的電話', 'The call from Taoyuan', '桃園からの電話'),
     T('清晨六點四十分。北區管制中心值班人員：「機場檢疫站通報，同班機三名旅客發燒合併肺炎。檢疫官說，他覺得這次不一樣。」你聽過這種句子。洪郁婷剛好在台北開會，她說：「我開車過去，四十分鐘。要我去看嗎？」',
-      'Six-forty in the morning. The duty officer of the Northern Regional Centre: "The airport quarantine station reports three travellers from one flight with fever and pneumonia. The quarantine officer says he thinks this one is different." You have heard sentences like that. Hung Yu-ting happens to be in Taipei for a meeting. "I can drive there in forty minutes. Shall I go and look?"',
+      'Six-forty in the morning. The duty officer of the Northern Regional Center: "The airport quarantine station reports three travellers from one flight with fever and pneumonia. The quarantine officer says he thinks this one is different." You have heard sentences like that. Hung Yu-ting happens to be in Taipei for a meeting. "I can drive there in forty minutes. Shall I go and look?"',
       '午前6時40分。北区管制センターの当直が言う。「空港検疫所からの報告です。同じ便の旅行者3人に発熱と肺炎。検疫官は、今回は違う気がする、と言っています」。あなたは、この種の文を聞いたことがある。洪郁婷はちょうど会議で台北に来ている。「車で40分です。見に行きましょうか」'),
     [
       C('go', T('「去。到了用你自己的手機打給我。」同時啟動通報', '"Go. Ring me from your own telephone when you are there." Start notification meanwhile', '「行ってくれ。着いたら自分の携帯から電話を」。同時に通報を開始する'), T('行動與查證同時進行。兩件事都有人負責。', 'Action and verification run together. Somebody answers for each.', '行動と確認を同時に進める。どちらにも、責任を負う者がいる。'), 'cred+5 trust+2 flag:callback_used flag:day56_verified flag:day56_acted', 'field'),

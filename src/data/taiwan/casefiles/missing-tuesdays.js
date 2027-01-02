@@ -9,7 +9,7 @@ export default {
   teaser: T('他很配合，什麼都說，除了星期二下午一點到四點。所有人都猜得到他去了哪裡。所有人都猜錯了。',
     'He is cooperative and tells you everything except where he is on Tuesdays between one and four. Everyone can guess where he goes. Everyone is wrong.',
     '彼は協力的で、何でも話します。ただし、火曜の午後一時から四時だけは別です。どこへ行っているのか、誰もが見当をつけました。そして、全員が外れました。'),
-  pov: T('台北區管制中心疫調人員', 'Field investigator, Taipei Regional Centre', '台北区管制センターの疫学調査員'),
+  pov: T('台北區管制中心疫調人員', 'Field investigator, Taipei Regional Center', '台北区管制センターの疫学調査員'),
   difficulty: 3, minutes: 12, tags: ['interview', 'privacy', 'contact-tracing', 'stigma'],
   clock: { unit: 'hour', budget: 36, label: T('下一個星期二之前', 'Hours until next Tuesday', '次の火曜日まで') },
   vars: { trust: 50, priv: 0, clue: 0 },
