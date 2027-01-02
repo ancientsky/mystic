@@ -88,7 +88,7 @@ test('targetBand brackets the published range and says what it counts', () => {
 });
 
 test('grade refines confidence, and originals are only claimed for hosts that were opened', () => {
-  const opened = /^https:\/\/(www\.cdc\.gov\.tw|www\.who\.int|www\.ecdc\.europa\.eu|pmc\.ncbi\.nlm\.nih\.gov)\//;
+  const opened = /^https:\/\/(spond\.github\.io|www\.cdc\.gov\.tw|www\.who\.int|www\.ecdc\.europa\.eu|pmc\.ncbi\.nlm\.nih\.gov)\//;
   for (const f of FACTCHECK) {
     const at = `${f.caseId}: ${f.claim.slice(0, 50)}`;
     assert.ok(['verified-original', 'verified-extract', 'secondary', 'memory'].includes(f.grade), at);

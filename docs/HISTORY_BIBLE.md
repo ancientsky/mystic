@@ -15,14 +15,14 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (31)
+## 2. Case files (32)
 
 World (13): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
 1976, smallpox in Somalia 1977, Four Corners 1993, SARS metropole 2003, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
-Taiwan (14): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
+Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
-2018, **naval flotilla 2020**, **the Andes virus contact in Taiwan 2026**.
+2018, **naval flotilla 2020**, **the Andes virus contact in Taiwan 2026**, **reading the Urumqi MERS sequences 2026**.
 
 Frontline shelf (4): **Kaohsiung dengue 2014**, **hospital cluster January 2021**, **community wave May 2021**,
 foodborne poisoning 2024. The three 2020–2021 cases keep institutions and individuals generic, because blame is at stake
@@ -34,6 +34,13 @@ the end of 2026: check for newer studies before changing `x.source` or `d.origin
 its scenes carry `at` and the camera follows (docs/CASEFILE_SCHEMA.md). Its choices award no `points`: with this many of them
 the play-test (`explore`) would pass its state cap. There is no engine campaign for this outbreak, because the simulation
 fades out at such small numbers (see the Korean replay below).
+
+**Urumqi MERS cluster, 2026** (`cf.tw-genome-reading-2026`). Everything on the Taiwan side is invented: there was no
+Taiwanese case, and the player, the journalist and the press conference are composites. The three patients in Urumqi are
+real private people, so the case file uses only what WHO published (2026-DON639) and adds nothing they said or did. The
+arithmetic of the case — 99.87% over 30,118 nucleotides, about 39 differences, 13 to 13.7 substitutions a year, 2.85 to
+3.00 years — comes from a public phylogenetic analysis and is an estimate: open the source before quoting it, and check
+whether the three sequences have since been released, because the whole case turns on their still being unpublished.
 
 ### Structure (`casefile.structure`)
 
