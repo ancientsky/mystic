@@ -6,7 +6,7 @@ import { ProgressRing } from '../kit/display.js';
 import { getLang, hasKey } from '../../i18n/index.js';
 import { uiSound } from '../kit/sound.js';
 
-export const CAT_ICON = { surveillance: 'radar', field: 'users', npi: 'shield', health: 'hospital', research: 'flask', vaccine: 'syringe', comms: 'megaphone', governance: 'scales' };
+export const CAT_ICON = { genomics: 'dna', surveillance: 'radar', field: 'users', npi: 'shield', health: 'hospital', research: 'flask', vaccine: 'syringe', comms: 'megaphone', governance: 'scales' };
 const scopeSig = (s) => (s ? `${s.kind}:${s.id ?? ''}` : 'global');
 
 /** Option lists for parameters the sim does not expand itself (second enumerable parameter). */

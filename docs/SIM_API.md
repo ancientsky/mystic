@@ -1413,3 +1413,34 @@ fades linearly instead of dropping to zero.
 
 `config.coreObjectives: false` turns the built-in rolling goals off. It is the default for an investigation pack (a
 board together with `coreEvents: false`); pass `true` to keep them.
+
+---
+
+## 19 Genomic analysis (round 7)
+
+`state.gen` is created for every game (`config.genomics: false` leaves it out). It holds the true lineage tree, the
+sequenced samples, the public-database composition and the interpretation the player has signed; it keeps its own
+PRNG stream, so it shifts no other draw. The model, the clock rates and their sources are in **docs/GENOMICS.md**.
+
+**Actions** (category `genomics`, era-gated from 1995): `gen.run` (`country`, `src`: `case|animal|env`), `gen.match`,
+`gen.clean`, `gen.share`, `gen.call` (`call`: `chain|spill|import|hold`). Extra reasons: `sim.reason.no_cases`,
+`no_sequences`, `needs_programme`.
+
+**View**: `view.genomics = { programme, clock, genomeLength, running: [{ id, ci, src, due, daysLeft, n }],
+samples: [{ id, ci, country, src, day, partial }], pairs: [{ a, b, snp, partial, sameNode, animal }], closest, widest,
+spread: 'tight'|'near'|'wide', divergence: { years, lo, hi, rate, rateLo, rateHi, r2, clean } | null, nearest,
+db: { total, clean, shared, regions: [{ region, n, share }] }, match: { pct, snp, region, records, homeRegion,
+homeRecords, thin, recomb, day } | null, recombinationFlag, call: { call, day, daysLeft } | null, calls, wrongCalls }`.
+It never contains the true tree or the answer.
+
+**Effects of a signed reading** (60 days, while it is right): `chain` → tracing and IPC in affected nodes; `spill` →
+ascertainment around the animal source, sharper animal-surveillance estimates (flag `gen.oneHealth`), progress on
+`oh.source`; `import` → border screening efficacy and entry ascertainment. A wrong reading costs credibility and
+raises the infodemic; naming a country also costs the relationship and solidarity. Flags: `gen.first`, `gen.clean`,
+`gen.shared`, `gen.chain|spill|import`, `gen.named`, `gen.oneHealth`.
+
+**Decision events**: `gen_headline` (the similarity figure reaches the newsroom) and `gen_release` (another
+laboratory asks for the sequences).
+
+**Debrief**: `summary.genomics = { clock, trueRate, sequenced, shared, cleaned, calls, wrongCalls, lastCall, truth,
+lineages, introductions }` — `truth` is the reading that was actually correct.

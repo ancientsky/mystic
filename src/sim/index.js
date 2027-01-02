@@ -52,10 +52,11 @@ const ENV = new WeakMap();
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
 import { hasReservoir, newReservoir, stepReservoir, reservoirView, reservoirSummary, RESERVOIR_ACTIONS, RSV_LEVERS, RSV_HOSTS } from './reservoir.js';
+import { newGenomics, stepGenomics, genomicsSummary, GENOMICS_ACTIONS, GEN_CALLS, GEN_SOURCES, CLOCKS, clockFor } from './genomics.js';
 import { GOVERNANCE, GOVERNANCE_IDS } from './governance.js';
 import { composeFocusWorld, validateFocusDef, validateKeyMap, withCountry, HUB_KINDS } from './focus.js';
 import { exportHandoff as exportHandoffRaw, validateHandoff, planArrivals, seedWorldFrom, initHandoff, stepHandoff, HANDOFF_FORMAT, HANDOFF_VERSION, ROUTE_KINDS, ENTRY_KINDS, UNKNOWNS } from './handoff.js';
-const RESERVED_ACTIONS = [...ACTION_CATALOG, ...NATIONAL_ACTIONS, ...BOARD_ACTIONS, ...RESERVOIR_ACTIONS].map((a) => a.id);
+const RESERVED_ACTIONS = [...ACTION_CATALOG, ...NATIONAL_ACTIONS, ...BOARD_ACTIONS, ...RESERVOIR_ACTIONS, ...GENOMICS_ACTIONS].map((a) => a.id);
 const badConfig = (details) => { const e = new Error('sim.error.bad_config'); e.details = details; return e; };
 /** Per-node flag (1 = the player holds direct authority there); null in global mode. */
 function directNodes(state, world) {
@@ -295,6 +296,7 @@ export function createGame(world, config) {
   }
   if (keyMap && Object.keys(keyMap).length) state.keyMap = keyMap;
   if (ho) initHandoff(state, world, ho, hoPlan);
+  if (cfg.genomics !== false) state.gen = newGenomics(state, world);   // since round 7: sequencing, SNP distances and what they do not prove
   if (hasReservoir(path)) {                               // since round 5: One Health levers over animal reservoirs
     state.rsv = newReservoir(); const set = new Set();
     for (const p of path.processes) if (p.kind === 'reservoir') for (const x of p.nodes || ['origin']) { const i = x === 'origin' || x.id === 'origin' ? originCi : resolveNode(world, typeof x === 'string' ? x : x.id, x.city); if (i >= 0) set.add(i); }
@@ -435,6 +437,7 @@ export function step(state, world) {
   if (state.nat) { const conf = state.meters.conf; stepResources(state, world, env); state.meters.conf = conf; stepNational(state, world, env); stepNationalFlags(state); }
   else stepResources(state, world, env);
   if (state.rsv) stepReservoir(state, world, state.nat ? (id, x) => addMeter(state, id, x) : null);
+  if (state.gen) stepGenomics(state, world);
   if (state.handoff) stepHandoff(state, world);
   if (state.board) stepBoard(state, world);
   stepNews(state, world, env);
@@ -480,6 +483,7 @@ export function resign(state, world) {
 // ------------------------------------------------------------------------------------------------ since round 5
 /** Condense a game into a handoff for the next country (see handoff.js / SIM_API §17.3). */
 export function exportHandoff(state, world, opts) { return exportHandoffRaw(state, world, opts); }
+export { newGenomics, stepGenomics, genomicsSummary, GENOMICS_ACTIONS, GEN_CALLS, GEN_SOURCES, CLOCKS, clockFor };
 export { composeFocusWorld, validateFocusDef, validateKeyMap, withCountry, validateHandoff, GOVERNANCE, GOVERNANCE_IDS, HUB_KINDS, HANDOFF_FORMAT, HANDOFF_VERSION, ROUTE_KINDS, ENTRY_KINDS, UNKNOWNS, RESERVOIR_ACTIONS, RSV_LEVERS, RSV_HOSTS };
 
 // ------------------------------------------------------------------------------------------------ since round 6

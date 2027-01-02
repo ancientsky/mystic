@@ -17,6 +17,7 @@ import { nationalView } from './national.js';
 import { boardView } from './board.js';
 import { contentOf } from './registry.js';
 import { reservoirView } from './reservoir.js';
+import { genomicsView } from './genomics.js';
 import { handoffView } from './handoff.js';
 import { counterfactual } from './cf.js';
 import { deathLimit } from './endings.js';
@@ -194,6 +195,7 @@ export function getView(state, world, opts) {
     national: state.nat ? nationalView(state, world) : null,
     // since round 5 (null when the feature is not in play)
     reservoir: state.rsv ? reservoirView(state, world) : null,
+    genomics: state.gen ? genomicsView(state, world) : null,
     handoff: state.handoff ? handoffView(state, world) : null,
     keyMap: state.keyMap ? { ...state.keyMap } : null,
     counterfactual: cfView(state),

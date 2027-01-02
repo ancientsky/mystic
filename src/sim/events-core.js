@@ -51,6 +51,24 @@ export const CORE_EVENTS = Object.freeze([
       { id: 'reassure', effects: [chance(0.5, [add('trust', 0.01)], [add('credibility', -0.07), add('infodemic', 0.04)])] },
     ],
   }),
+  ev('gen_headline', {
+    weight: 3, once: true, category: 'science', speaker: 'comms', major: true,   // the similarity figure reaches the newsroom before it reaches a conclusion
+    when: { all: [V('detected', '==', 1), { flag: 'gen.first' }, V('daysSinceDetection', '>', 8)] },
+    choices: [
+      { id: 'explain', cost: { pc: 3 }, effects: [add('credibility', 0.05), add('infodemic', -0.03), flag('gen_explained')] },
+      { id: 'name', effects: [add('infodemic', -0.05), add('solidarity', -0.07), add('credibility', -0.04), flag('gen_named_source', 1, true)] },
+      { id: 'wait', effects: [chance(0.5, [add('infodemic', 0.03)], [add('infodemic', 0.07), add('trust', -0.02)]), flag('gen_silent')] },
+    ],
+  }),
+  ev('gen_release', {
+    weight: 3, once: true, category: 'science', speaker: 'diplomat', major: true,   // somebody else's laboratory asks for the sequences
+    when: { all: [{ flag: 'gen.first' }, { not: { flag: 'gen.shared' } }] },
+    choices: [
+      { id: 'release', effects: [add('credibility', 0.06), add('solidarity', 0.05), flag('openData'), flag('gen_released')] },
+      { id: 'after', cost: { pc: 2 }, effects: [add('credibility', -0.01), add('solidarity', -0.02), flag('gen_held_back')] },
+      { id: 'refuse', effects: [add('solidarity', -0.08), add('infodemic', 0.05), add('credibility', -0.05), flag('gen_refused')] },
+    ],
+  }),
   ev('lab_leak_rumor', {
     weight: 2, once: true, category: 'infodemic', speaker: 'comms', major: true,
     when: { all: [V('detected', '==', 1), V('sc.novel', '==', 1), V('infodemic', '>', 0.08), V('daysSinceDetection', '>', 30)] },

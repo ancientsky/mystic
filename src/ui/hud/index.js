@@ -11,6 +11,7 @@ import { Objectives } from './objectives.js';
 import { Dock, DESKS } from './dock.js';
 import { Ticker, AdvisorStrip, Receipt, TargetBanner, HoverLabel } from './feed.js';
 import { LogPanel, IntelPanel, SitrepPanel } from './panels.js';
+import { GenomicsPanel } from './genomics.js';
 import { TechPanel } from './tech.js';
 import { TeamsPanel } from './teams.js';
 import { presentDecision } from './decision.js';
@@ -79,7 +80,7 @@ export function createHud(ctx) {
   let wasCalm = null; let lastEra = '';
 
   // ---- modal panels (one at a time)
-  const MODALS = { tech: TechPanel, teams: TeamsPanel, intel: IntelPanel, log: LogPanel };
+  const MODALS = { tech: TechPanel, teams: TeamsPanel, intel: IntelPanel, log: LogPanel, genomics: GenomicsPanel };
   function closeModalPanel() { const m = modalPanel; modalPanel = null; modalId = null; m?.modal.close(); }
   function openPanel(id, arg) {
     if (destroyed || !id) return false;

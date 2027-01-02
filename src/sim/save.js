@@ -272,6 +272,23 @@ function checkRound5(s, n) {
     if (!(r.nodes === null || (Array.isArray(r.nodes) && r.nodes.length <= 60 && r.nodes.every((i) => isInt(i) && i >= 0 && i < n)))) fail('reservoir nodes invalid');
     if (r.abroad !== undefined && r.abroad !== 0 && r.abroad !== 1) fail('reservoir invalid');
   }
+  if (s.gen !== undefined) {
+    const g = s.gen;
+    if (!isObj(g) || typeof g.clock !== 'string' || !isNum(g.rate) || !isInt(g.len) || !Array.isArray(g.lins) || g.lins.length > 160 || !Array.isArray(g.s) || g.s.length > 120
+      || !Array.isArray(g.runs) || g.runs.length > 8 || !Array.isArray(g.pub) || g.pub.length > 40 || !isObj(g.db) || !isObj(g.node) || !isObj(g.first)) fail('genomics invalid');
+    for (const l of g.lins) if (!isObj(l) || !isInt(l.id) || !isInt(l.par) || !isInt(l.birth) || !isInt(l.mut) || l.mut < 0 || !isInt(l.kind)) fail('genomics lineage invalid');
+    for (const x of g.s) if (!isObj(x) || !isInt(x.id) || !isInt(x.ci) || x.ci < 0 || x.ci >= n || typeof x.src !== 'string' || !isInt(x.day) || !isInt(x.lin) || !isInt(x.pv) || x.pv < 0) fail('genomics sample invalid');
+    for (const r of g.runs) if (!isObj(r) || !isInt(r.id) || !isInt(r.ci) || r.ci < 0 || r.ci >= n || typeof r.src !== 'string' || !isInt(r.due) || !isInt(r.n)) fail('genomics run invalid');
+    for (const p of g.pub) if (!isObj(p) || typeof p.region !== 'string' || !isInt(p.n) || !isInt(p.lin)) fail('genomics reference invalid');
+    if (!isInt(g.db.tot) || !Array.isArray(g.db.share) || g.db.share.length > 40 || ![0, 1].includes(g.db.clean)) fail('genomics database invalid');
+    for (const row of g.db.share) if (!Array.isArray(row) || row.length !== 2 || typeof row[0] !== 'string' || !isInt(row[1])) fail('genomics database invalid');
+    for (const k of Object.keys(g.node)) if (!Array.isArray(g.node[k]) || g.node[k].length > 8 || !g.node[k].every(isInt)) fail('genomics nodes invalid');
+    if (!Object.values(g.first).every(isInt)) fail('genomics nodes invalid');
+    if (!['nextS', 'nextL', 'nextR', 'shared', 'calls', 'wrong', 'spBase', 'spDay'].every((k) => isInt(g[k]))) fail('genomics counters invalid');
+    if (!Array.isArray(g.rng) || g.rng.length !== 4 || !g.rng.every(isInt)) fail('genomics rng invalid');
+    if (!(g.call === null || (isObj(g.call) && typeof g.call.call === 'string' && isInt(g.call.until)))) fail('genomics call invalid');
+    if (!(g.matched === null || isObj(g.matched))) fail('genomics match invalid');
+  }
   if (s.handoff !== undefined) {
     const h = s.handoff;
     if (!isObj(h) || ![h.from, h.origin].every((x) => typeof x === 'string' && TOKEN_RE.test(x)) || !isInt(h.day) || h.day < 0 || typeof h.dateISO !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(h.dateISO) || typeof h.sourceSeed !== 'string' || h.sourceSeed.length > 64) fail('handoff invalid');

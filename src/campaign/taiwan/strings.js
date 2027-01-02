@@ -107,6 +107,8 @@ export const NATIONAL_STRINGS = tables({
   'national.desk.param.bcrew': ['機組員規定', 'Crew rules', '乗務員の規定'],
   'national.desk.param.qdays': ['居家檢疫天數', 'Quarantine days', '自宅検疫の日数'],
   'national.desk.param.toggle': ['開關', 'Switch', '切り替え'],
+  'national.desk.param.gensrc': ['檢體種類', 'Sample type', '検体の種類'],
+  'national.desk.param.gencall': ['判讀', 'Reading', '解釈'],
   'national.desk.param.vsource': ['疫苗來源', 'Vaccine source', 'ワクチンの調達先'],
   'national.desk.param.vpriority': ['接種順序', 'Priority order', '接種の優先順位'],
   'national.desk.param.stance': ['說法', 'Stance', '伝え方'],

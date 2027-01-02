@@ -4,6 +4,7 @@ import { rnd, rndNorm, rndWeighted } from './rng.js';
 import { SURV_PROGRAMS, DIFFICULTIES, NPI_COUNT, NPI_INDEX } from './catalogs.js';
 import { clamp, clamp01, emit, logT, por, countryParam } from './util.js';
 import { distanceKm } from './worldcache.js';
+import { applyGenomicsX } from './genomics.js';
 
 const X_KEYS = ['xAsc', 'xTrace', 'xIpc', 'xBur', 'xVec', 'xRing', 'xCare', 'xBeds', 'xTx', 'xUptake', 'xComms'];
 const GRANT_FX = { asc: ['xAsc', 0.12], ppe: ['xIpc', 0.3], oxy: ['xCare', 0.22], surge: ['xBeds', 0.35], tx: ['xTx', 0.5], uptake: ['xUptake', 0.6], comms: ['xComms', 0.5] };
@@ -46,6 +47,7 @@ export function recomputeEffects(state, world) {
   if (ringUse > 0) m.vax.stock = Math.max(0, m.vax.stock - Math.min(ringUse, m.vax.stock * 0.2));
   g.asc = 0.04 * s.sentinel + 0.05 * s.labnet + 0.015 * s.wastewater + state.gAscTech;
   g.delay = 0.5 * s.labnet + 0.4 * s.sentinel + state.gDelayTech;
+  if (state.gen) applyGenomicsX(state, m, g);
   g.seq = s.genomics; g.ww = s.wastewater; g.border = s.border; g.ebs = s.ebs; g.rumor = s.rumor;
   g.pheic = state.pheic.declared >= 0 && state.pheic.ended < 0 ? 1 : 0;
   g.coop = (0.6 + 0.7 * state.meters.sol) * DIFFICULTIES[state.config.difficulty].coop;

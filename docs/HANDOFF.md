@@ -59,6 +59,7 @@
 | 台灣資料與事件 | `src/data/taiwan/**`、`tests/taiwan/**` |
 | 境外劇本 | `src/data/abroad/**`、`src/campaign/abroad/**`、`src/ui/national/**`、`tests/abroad/**`、`tests/campaign-abroad/**` |
 | 疫調檔案 | `src/casefile/**` |
+| 基因體分析台 | `src/sim/genomics.js`、`src/ui/hud/genomics.js`、`tests/sim/genomics.test.mjs` |
 | AI 展示模式 | `src/demo/**`、`src/ui/demo/**`、`styles/demo.css`、`tests/demo/**` |
 | 歷史、未明、幽靈疫情 | `src/campaign/{history,unknown,phantom}/**` |
 
@@ -113,6 +114,13 @@ https://ancientsky.github.io/mystic/ ，所以紅燈不可推。
 - 院內群聚的大小由玩家的決定左右（脈衝的 `by` 欄位），史實的做法重播後約 154–175 例，紀錄是 186 例。說明見 `docs/HISTORY_BIBLE.md` 的 Korea 2015。
 - 這場戰役一天是 5 秒。所有歷史戰役的章節決定都準時出現（`EventDef.onTime`，v0.3.1），不再因節奏緩衝而晚幾天。
 - 部分出處透過摘要讀取，查核表標為 `secondary`；英日文未經母語者審閱；新文字沒有預錄旁白；**待使用者試玩**。
+
+**基因體分析台**（2027-01-02，v0.6.0）
+- 新的「基因體分析」面板（快捷鍵 N）：送驗定序、兩兩 SNP 距離表、分子時鐘（含區間）、公開資料庫的採樣偏差、最相似公開序列，以及玩家要簽下的判讀。
+- 判讀有四種：單一本地傳播鏈／多次動物溢出／境外移入／來源尚未確認。判對 60 天內會改變應變效果；判錯或證據不足會賠公信力，指名國家還賠關係與團結。
+- 模型、時鐘速率與出處全部寫在 `docs/GENOMICS.md`；靈感來自 Sergei Pond 對 WHO 12/31 烏魯木齊 MERS 報告中「99.87%」的公開技術分析。遊戲裡不出現真實群聚、國家或人物。
+- 引擎自帶亂數流（`state.gen.rng`），不會動到其他模組的抽樣；動作從 1995 年起才開放，沒有定序的年代面板會整個隱藏。
+- **待使用者試玩**；英日文未經母語者審閱；手機上只用 Playwright 量過版面，沒有真機。
 
 **進行中**：無。所有工作皆已提交。
 

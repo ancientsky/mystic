@@ -43,7 +43,8 @@ export function stepReservoir(state, world, homeMeter) {
     truth = Math.max(truth, st.a); spill += st.sp || 0; iat += st.iat || 0;
     const vax = r.vax && p.vaccine ? 1 : 0, passive = r.test === 0;
     if (passive && st.a < 0.12) { if (r.est[k] && day - r.est[k].day > 120) r.est[k] = null; else if (r.est[k] === undefined) r.est[k] = null; return; }   // nobody is looking; only die-offs get noticed
-    const sd = TEST_SD[r.test] * (vax ? 1.8 : 1), u = rnd(state.rng) * 2 - 1;
+    // a correct reading of the sequences tells the animal teams where to look (genomics.js)
+    const sd = TEST_SD[Math.min(3, r.test + (state.flags['gen.oneHealth'] ? 1 : 0))] * (vax ? 1.8 : 1), u = rnd(state.rng) * 2 - 1;
     const est = clamp01(st.a * Math.exp(sd * u) * (vax ? 0.75 : 1));                     // vaccinated animals shed quietly: surveillance reads low
     r.est[k] = { p: Math.round(est * 1e4) / 1e4, lo: Math.round(est * Math.exp(-1.3 * sd) * 1e4) / 1e4, hi: Math.round(Math.min(1, est * Math.exp(1.3 * sd)) * 1e4) / 1e4, day };
     if (!known || r.est[k].p > known.p) known = r.est[k];

@@ -185,6 +185,7 @@ html[data-motion='reduced'] .dec-choice::before { transition: none; }
 /* era-gated instruments (view.terms): what the year does not have is not on the desk */
 .hud.no-717 .mini-tab[data-tab='seven'] { display: none; }
 .hud.no-genomics .mini-tab[data-tab='variants'] { display: none; }
+.hud.no-genomics [data-hud='btn-genomics'] { display: none; }   /* a year without sequencing has no bench to open */
 
 /* era looks for historical replays. gaslight (before 1930): warm lamp light, telegram ticker; typed (1930–1989): paper-white accents */
 html[data-era='gaslight'] { --cyan: #e9c27c; --cyan-dim: rgb(233 194 124 / .16); --skin-accent: #e9c27c; --skin-accent-soft: rgb(233 194 124 / .18); --film-glass: rgb(24 17 10 / .62); --film-glass-strong: rgb(20 14 8 / .82); --film-hair: rgb(233 194 124 / .16); --film-hair-strong: rgb(233 194 124 / .32); }

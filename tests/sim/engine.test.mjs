@@ -116,7 +116,7 @@ test('actions: costs, cooldowns, prerequisites, availability listing', () => {
   assert.ok(sim.applyAction(st, world, { type: 'comms.briefing' }).ok);
   assert.equal(sim.applyAction(st, world, { type: 'comms.briefing' }).reason, 'sim.reason.cooldown');
   const list = sim.listActions(st, world, { kind: 'country', id: world.countries[5].id });
-  assert.equal(list.length, sim.ACTION_CATALOG.length);
+  assert.equal(list.length, sim.ACTION_CATALOG.length + sim.GENOMICS_ACTIONS.length);   // the genomic bench is listed in every game (genomics.js)
   for (const d of list) { assert.equal(typeof d.available, 'boolean'); if (!d.available && !d.needsTarget) assert.match(d.reason, /^sim\.reason\./, d.id); assert.ok(d.cost && Number.isFinite(d.cost.funds)); }
   const rd = list.find((d) => d.id === 'rd.start'); assert.ok(rd.options.length > 5);
   st.res.funds = 0;

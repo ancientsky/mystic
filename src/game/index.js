@@ -781,9 +781,10 @@ export async function startGame(app, { config, save, campaign } = {}) {
     if (hud.dock.layersOpen()) { const id = render.LAYERS[i]; if (id) game.setLayer(id); return; }
     hud.dock.toggle(d.id);
   }));
-  for (const p of plugin?.hud?.panels || []) if (typeof p.key === 'string' && /^[A-Z]$/.test(p.key) && !'LTFIGHC'.includes(p.key)) sc(p.key, p.labelKey, () => hud.openPanel(p.id));
+  for (const p of plugin?.hud?.panels || []) if (typeof p.key === 'string' && /^[A-Z]$/.test(p.key) && !'LTFIGHCN'.includes(p.key)) sc(p.key, p.labelKey, () => hud.openPanel(p.id));
   sc('L', 'hud.panel.layers', () => hud.dock.toggleLayers());
   sc('T', 'hud.panel.tech', () => hud.openPanel('tech'));
+  sc('N', 'hud.panel.genomics', () => hud.openPanel('genomics'));
   sc('F', 'hud.panel.teams', () => hud.openPanel('teams'));
   sc('I', 'hud.panel.intel', () => hud.openPanel('intel'));
   sc('G', 'hud.panel.log', () => hud.openPanel('log'));

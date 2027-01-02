@@ -39,7 +39,7 @@ export function Dock(ctx) {
     const el = h('button', { type: 'button', class: 'dock-util', dataset: { hud: `btn-${id}` }, 'aria-label': T(`hud.panel.${id}`), on: { click: () => { uiSound('ui.click'); if (id === 'layers') toggleLayers(); else game.hud.openPanel(id); } } }, h('span', { class: 'dock-ico' }, icon(ic), badge), h('span', { class: 'dock-util-label' }, T(`hud.panel.${id}`)), key(k));
     return { el, badge };
   };
-  const utils = { tech: util('tech', 'flask', 'T'), teams: util('teams', 'users', 'F'), intel: util('intel', 'eye', 'I'), log: util('log', 'newspaper', 'G'), layers: util('layers', 'layers', 'L') };
+  const utils = { tech: util('tech', 'flask', 'T'), genomics: util('genomics', 'dna', 'N'), teams: util('teams', 'users', 'F'), intel: util('intel', 'eye', 'I'), log: util('log', 'newspaper', 'G'), layers: util('layers', 'layers', 'L') };
   // campaign panels get their own utility buttons, in front of the built-in ones
   const extUtils = (Array.isArray(ext.panels) ? ext.panels : []).filter((p) => p && typeof p.id === 'string' && typeof p.create === 'function').slice(0, 4).map((p) => {
     const badge = h('span', { class: 'dock-badge num', hidden: true });

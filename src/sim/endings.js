@@ -12,6 +12,7 @@ import { settleFixedObjectives } from './objectives.js';
 import { boardSummary } from './board.js';
 import { meter } from './national.js';
 import { reservoirSummary } from './reservoir.js';
+import { genomicsSummary } from './genomics.js';
 import { handoffSummary } from './handoff.js';
 
 const E = (id, tone, outcome, roads) => Object.freeze({ id, tone, outcome, titleKey: `sim.ending.${id}.title`, epilogueKey: `sim.ending.${id}.epilogue`, hintKey: `sim.ending.${id}.hint`, roads: Object.freeze(roads), modes: Object.freeze(['global', 'national']) });
@@ -483,7 +484,7 @@ export function summarize(state, world) {
     ledger: hasLedger ? { ...led, hooks: Object.keys(f).filter((k) => k.startsWith('gl_') && !(k.slice(3) in led)).sort() } : null,
     aftermath: state.after ? { trigger: state.after.trigger, day: state.after.day, days: state.day - state.after.day } : null,
     info: infoSummary(state),
-    reservoir: reservoirSummary(state), handoff: handoffSummary(state, world),          // since round 5 (null when not in play)
+    reservoir: reservoirSummary(state), genomics: state.gen ? genomicsSummary(state, world) : null, handoff: handoffSummary(state, world),          // since round 5 (null when not in play)
     governance: nat ? nat.gov || 'central' : null,
     homeSeries: nat && state.hist.hInf ? { d: state.hist.d, w: state.hist.w, reported: state.hist.hRep, reportedDeaths: state.hist.hRepD, infections: state.hist.hInf, deaths: state.hist.hDth,
       counterfactualInfections: state.hist.hsInf, counterfactualDeaths: state.hist.hsDth } : null,
