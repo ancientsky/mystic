@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "description": "MYSTIC — a 3D pandemic response command simulation (static web game, no build step required)",
   "scripts": {
