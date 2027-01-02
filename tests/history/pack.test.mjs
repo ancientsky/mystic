@@ -169,3 +169,21 @@ test('the 2011 sprout case: one open door at the gate, and no business is named'
   }
   assert.doesNotMatch(JSON.stringify(c), /Bienenb|Gärtnerhof|AGA SAAT|Thompson|Kartoffelkeller/i);
 });
+test('the 1996 raspberry case: three leads of four, one open door at the gate, and no business is named', async () => {
+  const E = await import('../../src/casefile/engine.js');
+  const c = CASES.find((x) => x.id === 'cf.raspberries-northamerica-1996');
+  for (let proof = -6; proof <= 16; proof++) for (let voice = -12; voice <= 14; voice++) for (const cake of [0, 1]) {
+    assert.equal(E.choicesOf(c, { ...E.createRun(c), node: 'n.gate', vars: { proof, voice, cake } }).length, 1, `proof=${proof} voice=${voice} cake=${cake}`);
+  }
+  // the board: each lead once, and the way out only when the time is spent
+  for (const skip of ['doors', 'menus', 'curve', 'paper']) {
+    let s = { ...E.createRun(c), node: 'n.board', phase: 'scene' };
+    const leads = ['doors', 'menus', 'curve', 'paper'].filter((x) => x !== skip);
+    leads.forEach((lead, i) => {
+      assert.deepEqual(E.choicesOf(c, s).map((x) => x.choice.id).sort(), [...leads.slice(i), skip].sort());
+      s = { ...E.choose(c, s, lead), node: 'n.board', phase: 'scene' };
+    });
+    assert.deepEqual(E.choicesOf(c, s).map((x) => x.choice.id), ['pack']);
+  }
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Taco|Taylor|Sysco|Randalls|H-?E-?B\b|Hendricks|Thorne|塔可|泰勒/i);
+});

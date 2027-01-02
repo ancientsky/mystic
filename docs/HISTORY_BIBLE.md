@@ -15,10 +15,10 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (33)
+## 2. Case files (34)
 
-World (14): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
-1976, smallpox in Somalia 1977, Four Corners 1993, SARS metropole 2003, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
+World (15): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+1976, smallpox in Somalia 1977, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
 Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
@@ -49,6 +49,15 @@ Taiwanese trainee; no source mentions anyone from Taiwan on the German team. The
 exporter are never named. The strain was never found on the seeds and Egypt rejected the finding, so the text says "most likely"
 and never "proven". No daily curve is shown, because no day-by-day figures were found to quote. Choices award no `points`.
 
+**North America, Cyclospora on raspberries, 1996** (`cf.raspberries-northamerica-1996`). Written from a compilation the owner
+supplied, checked against the CDC weekly reports and the papers. Where the sprout case is about memory, this one is about the
+comparison group: 95 people next door who ate the same strawberries and were well. The middle act is a hub (`n.board`, flags
+`wa` to `wd`, counter `left`), so a run sees three leads of four. Never say the contamination route is known, or that the
+parasite was found on the fruit in 1996. The cluster without raspberries (Ottawa) and the odd figures of Quebec stay in. Guatemala
+is named because the public record does; the text also gives its growers and its children a voice. The coda in Kaohsiung in 2026
+is invented and the traveller tests negative, because Taiwan CDC reported no cases. The New England Journal paper could not be
+opened: totals come from a CDC journal, and fact-check notes say which details rest on the compilation alone.
+
 ### Structure (`casefile.structure`)
 
 Every case declares how its ending is decided, and a test (`tests/history/pack.test.mjs`) forbids two neighbours on the
@@ -61,7 +70,7 @@ same shelf from sharing one:
 | `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026 |
 | `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011 |
 | `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024 |
-| `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020; SARS metropole 2003 |
+| `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020, raspberries 1996 (a hub: three leads of four); SARS metropole 2003 |
 
 ### Clocks
 

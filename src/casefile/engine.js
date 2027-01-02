@@ -220,10 +220,10 @@ export function explore(cf, { cap = 40000, vars } = {}) {
     if (s.phase === 'ended') { out.endings.add(s.node); out.best = Math.max(out.best, s.score); if (s.timedOut) out.timeouts.add(s.node); } else if (s.phase === 'scene') {
       for (const { choice } of choicesOf(cf, s)) queue.push(choose(cf, s, choice.id));
     } else if (s.phase === 'deduce') {
-      const n = nodeOf(cf, s); queue.push(answer(cf, s, n.answer));
+      const n = nodeOf(cf, s);
       const ids = n.options.map((o) => o.id);
       const bad = n.mode === 'order' ? n.answer.slice().reverse() : [ids.find((i) => !n.answer.includes(i)) ?? ids[0]];
-      queue.push(answer(cf, s, bad));
+      queue.push(answer(cf, s, bad), answer(cf, s, n.answer));   // the right answer is walked first: a later, poorer visit is then pruned
     } else queue.push(proceed(cf, s));
   }
   out.states = best.size;
