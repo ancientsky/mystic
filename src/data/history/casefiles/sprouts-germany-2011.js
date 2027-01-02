@@ -23,7 +23,7 @@ export default {
     'Healthy adults are going into kidney failure, one after another. They live in different cities and ate in different places. Tomatoes, cucumbers and lettuce are all under suspicion, and Europe is throwing its salad away. The real clue is the one thing the patients say they never ate.',
     '健康な大人が、次々と腎不全に陥ります。住む街も、食べた店もばらばら。トマト、キュウリ、レタスが疑われ、ヨーロッパ中でサラダが捨てられています。本当の手がかりは、患者たちが「食べていません」と答えた、ある一品でした。'),
   pov: T('台灣派去德國實習的疫調人員，被編進聯邦調查小組（虛構角色）', 'A Taiwanese field epidemiologist on a training posting, drafted into the German federal team (invented)', '研修でドイツに派遣され、連邦の調査班に加わった台湾の疫学調査員（架空の人物）'),
-  difficulty: 4, minutes: 25, tags: ['stec', 'e-coli', 'foodborne', 'traceback', 'case-control', 'cohort', 'recall-bias', 'risk-communication'],
+  difficulty: 4, minutes: 30, tags: ['stec', 'e-coli', 'foodborne', 'traceback', 'case-control', 'cohort', 'recall-bias', 'risk-communication'],
   vars: { proof: 0, voice: 0 },   // proof: how solid the evidence is; voice: how honestly the uncertainty was told
   start: 'n.mail',
   nodes: {
@@ -69,9 +69,9 @@ export default {
       ['cook', '廚師沒洗手，把病傳給大家', 'The cook did not wash their hands and infected everybody', '料理人が手を洗わず、全員にうつした'],
       ['bar', '問題出在沙拉吧上的某一樣東西，但收據分不出是哪一樣', 'It was something on the salad bar, but a receipt cannot say which item', 'サラダバーの何かが原因。ただしレシートでは、どれかまでは分からない'],
     ], 'bar', T(
-      '收據上寫的是「沙拉」，不是「番茄四片、某種芽一小撮」。證據能回答到哪裡，話就說到哪裡。這裡還有另一個提示：兩座相隔這麼遠的城市同時出事，東西應該是從上游一起送下來的。',
-      'The receipt says "salad". It does not say "four slices of tomato and a pinch of something green". Go as far as the evidence goes and stop there. There is a second hint here: when two cities so far apart are struck together, whatever it is probably came down the supply chain to both.',
-      'レシートには「サラダ」とあるだけで、「トマト四切れと、何かの芽を一つまみ」とは書かれていません。証拠が答えられるところまで話し、そこで止まること。もう一つ手がかりがあります。これほど離れた二つの街で同時に起きたのなら、原因は流通の上流から一緒に届いたのでしょう。'), 'n.advice'),
+      '收據上寫的是「沙拉」，不是「番茄四片、某種芽一小撮」，而沙拉吧上有三十種東西。證據能回答到哪裡，話就說到哪裡。這裡還有另一個提示：兩座相隔這麼遠的城市同時出事，東西應該是從上游一起送下來的。',
+      'The receipt says "salad". It does not say "four slices of tomato and a pinch of something green", and there were thirty items on the bar. Go as far as the evidence goes and stop there. There is a second hint here: when two cities so far apart are struck together, whatever it is probably came down the supply chain to both.',
+      'レシートには「サラダ」とあるだけで、「トマト四切れと、何かの芽を一つまみ」とは書かれていません。しかもサラダバーには三十品が並んでいました。証拠が答えられるところまで話し、そこで止まること。もう一つ手がかりがあります。これほど離れた二つの街で同時に起きたのなら、原因は流通の上流から一緒に届いたのでしょう。'), 'n.advice'),
     'n.advice': scene(T(
       '5 月 25 日。漢堡的第一個病例對照研究出爐：二十五位病人、九十六位健康的人。病人吃生番茄、小黃瓜和萵苣的比例都明顯較高。\n\n加護病房快滿了。今天一定要說些什麼，可是你們還不知道是哪一種、從哪裡來。新聞稿最後一段空著，游標在閃。',
       `25 May. The first case-control study in Hamburg is ready: twenty-five patients and ninety-six healthy people. The patients were clearly more likely to have eaten raw tomatoes, cucumbers and lettuce.\n\nIntensive care is nearly full. Something has to be said today, and you still do not know which food it is or where it came from. The last paragraph of the press release is empty. The cursor blinks.`,
@@ -129,7 +129,42 @@ export default {
     ], 'before', T(
       '22 日減 8 天，是 14 日。事後推算，感染最多的日子是 5 月 12 至 14 日，九成重症病人在 23 日前就已經吃到。數字下降是好消息，卻不能證明小黃瓜有罪，也不代表源頭已經停了。',
       'Take 8 days from the 22nd and you reach the 14th. Later estimates put the heaviest days of infection at 12 to 14 May, and nine in ten of the gravely ill had been exposed before the 23rd. A falling curve is good news. It does not convict the cucumber, and it does not show that the source has stopped.',
-      '22日から8日引くと、14日。後の推計では、感染が最も多かったのは5月12日から14日で、重症者の九割は23日より前に口にしていました。減っているのは良い知らせです。しかしキュウリの有罪を示すものではなく、源が止まった証拠でもありません。'), 'n.table'),
+      '22日から8日引くと、14日。後の推計では、感染が最も多かったのは5月12日から14日で、重症者の九割は23日より前に口にしていました。減っているのは良い知らせです。しかしキュウリの有罪を示すものではなく、源が止まった証拠でもありません。'), 'n.genome'),
+    'n.genome': scene(T(
+      '6 月 2 日。漢堡的大學醫院與深圳一家研究機構，只花幾天就讀出這株菌的基因體，然後做了一件當時很少見的事：直接放上網路，誰都可以下載。\n\n你們手上也有檢驗結果。組長把咖啡推到一旁：「我們的也放上去嗎？拿掉所有能認出病人的資料。」\n\n會議室分成兩派。一派說會被搶先發表，另一派說，病床已經滿了。',
+      `2 June. In only a few days the university hospital in Hamburg and a research institute in Shenzhen have read the genome of the strain. Then they do something rare for the time: they put it on the internet for anyone to download.\n\nYou have laboratory results too. Your team leader pushes the coffee aside. "Do we post ours as well? With everything that could identify a patient taken out."\n\nThe room divides. One side says others will publish first. The other side says the beds are full.`,
+      '6月2日。ハンブルクの大学病院と深圳の研究機関が、わずか数日でこの菌のゲノムを読み取り、当時としては珍しいことをしました。誰でもダウンロードできるよう、そのままネットに公開したのです。\n\nこちらの手元にも検査結果があります。班長がコーヒーを脇へ寄せました。「うちのも載せる？　患者さんを特定できる情報は全部外して」\n\n会議室は二つに割れます。一方は、先に論文を出されてしまうと言い、もう一方は、もうベッドが満床だと言います。'),
+    [
+      pick('open', 'n.crowd', T('放上去，註明檢驗方法，請大家一起看', 'Post them, say how the tests were done, and ask everyone to look', '公開する。検査方法も添えて、みんなに見てもらう'), { add: { voice: 1, proof: 1 } }),
+      pick('ask', 'n.crowd', T('先不放我們的，但派人守著網路上的討論，把有用的帶回來', 'Hold ours back for now, but have somebody follow the discussion and bring back what is useful', '自分たちの分は控えるが、ネット上の議論を追う係を置き、役立つものを持ち帰る')),
+      pick('shut', 'n.recount', T('基因體是實驗室的事，我們專心查食物', 'Genomes are for the laboratory. We look for the food', 'ゲノムは検査室の仕事。こちらは食品に集中する')),
+    ], { mood: 'hope', at: HAMBURG }),
+    'n.crowd': scene(T(
+      '天還沒亮，協作網頁已經長出十幾個段落。\n\n英國有人在拼接序列，澳洲有人剛起床接手，德國這邊的人正要去睡。沒有人是誰的長官。有人更正了別人的錯字，也有人更正了別人的結論，兩者用的是同樣禮貌的語氣。\n\n你在留言區看到一句話：「我只是個研究生，不過你們看這一段。」底下有六個人回：「看到了。」',
+      `Before dawn the shared page has grown a dozen sections.\n\nSomebody in Britain is assembling the sequence. Somebody in Australia has just got up and taken over. In Germany they are about to go to bed. Nobody is anybody's boss. One person corrects another's spelling, another corrects somebody's conclusion, and both use the same polite tone.\n\nIn the comments you read: "I'm only a graduate student, but look at this stretch." Six people have answered: "Seen it."`,
+      '夜明け前、共同作業のページには十いくつもの項目が並んでいました。\n\nイギリスの誰かが配列をつなぎ、起きたばかりのオーストラリアの誰かが引き継ぎ、ドイツの人たちはこれから眠るところです。誰も誰の上司でもありません。誤字を直す人もいれば、結論を直す人もいて、どちらも同じ丁寧な口調です。\n\nコメント欄に一文がありました。「ただの大学院生ですが、この部分を見てください」。その下に、六人が返事をしています。「見ました」'),
+    go('d.hybrid', T('看他們找到了什麼', 'See what they found', '何が見つかったのかを見る')), { mood: 'hope', show: ['x.genome'], at: BERLIN }),
+    'd.hybrid': deduce('single', T('這株菌有志賀毒素基因 stx2，卻沒有典型出血性大腸桿菌常見的 eae。對各地醫院和檢驗室，最要緊的提醒是什麼？', 'The strain has the Shiga toxin gene stx2 but lacks eae, which typical enterohaemorrhagic strains carry. What is the most urgent message for hospitals and laboratories?', 'この株は志賀毒素の遺伝子stx2を持つ一方、典型的な腸管出血性大腸菌によく見られるeaeがありません。病院と検査室に最も急いで伝えるべきことはどれでしょうか。'), [
+      ['lab', '它一定是人工製造的', 'It must have been made on purpose', '人工的に作られたに違いない'],
+      ['miss', '只找 O157 或只看 eae 的檢驗會漏掉它；請直接驗志賀毒素', 'Tests that look only for O157 or for eae will miss it. Test for the Shiga toxin itself', 'O157だけ、あるいはeaeだけを調べる検査では見逃す。志賀毒素そのものを調べてほしい'],
+      ['mild', '少了 eae，病情應該比較輕', 'Without eae the illness ought to be milder', 'eaeがないのだから、症状は軽いはずだ'],
+    ], 'miss', T(
+      '它的骨架是另一類大腸桿菌，原本就擅長黏在腸壁上；後來又從噬菌體得到毒素基因。這種基因交換在自然界常有，不是誰動了手腳。麻煩的是，照舊流程找 O157 的檢驗室會回報「陰性」，而病人就在隔壁病房。',
+      'Its backbone is a different kind of E. coli, one already good at clinging to the gut wall. Later it picked up the toxin gene from a virus that infects bacteria. Genes are traded like this all the time in nature, and nobody had to tamper with it. The trouble is that a laboratory looking for O157 in the usual way will report "negative" while the patient lies in the next ward.',
+      '骨格は別の種類の大腸菌で、もともと腸の壁に張りつくのが得意です。そこへ、細菌に感染するウイルスから毒素の遺伝子が加わりました。こうした遺伝子のやり取りは自然界でよくあることで、誰かの細工ではありません。困るのは、いつもの手順でO157を探す検査室が「陰性」と返してしまうこと。患者は隣の病棟にいるのに、です。'), 'n.recount'),
+    'n.recount': scene(T(
+      '同一週，同事在北部三個城市做第二個病例對照研究：二十六位住院病人，八十一位年齡、性別、住處相近的健康人。這次芽菜在問卷上。\n\n結果出來，會議室裡有人呻吟了一聲。小黃瓜又回來了，還站在第一排。\n\n你們回頭再問一次當初說「沒吃芽菜」或「不確定」的人。八位病人裡，三位改口：「啊，對，上面那個。」三十七位健康人，沒有一位改口。',
+      `That same week colleagues run a second case-control study in three northern cities: twenty-six patients in hospital and eighty-one healthy people of similar age, sex and neighbourhood. This time sprouts are on the form.\n\nWhen the results arrive somebody in the meeting room groans. The cucumber is back, and in the front row.\n\nYou go back to people who had said "no sprouts" or "not sure". Of eight patients, three change their answer: "Oh. Yes. Those things on top." Of thirty-seven healthy people, not one does.`,
+      '同じ週、同僚たちが北部の三つの街で二つ目の症例対照研究を行います。入院患者二十六人と、年齢・性別・居住地の近い健康な人八十一人。今回はスプラウトも調査票に入っています。\n\n結果を見て、会議室でうめき声が上がりました。キュウリが戻ってきたのです。しかも最前列に。\n\n「スプラウトは食べていない」「分からない」と答えた人に、もう一度尋ねます。患者八人のうち三人が答えを変えました。「ああ、そうだ、上に載っていたあれ」。健康な人三十七人では、一人もいません。'),
+    go('d.recount', T('兩欄數字放在一起看', 'Put the two columns side by side', '二つの列を並べて見る')), { mood: 'tension', show: ['x.recount'], at: NORTH }),
+    'd.recount': deduce('single', T('88% 的病人吃過小黃瓜，只有 25% 說吃過芽菜。接下來怎麼做最好？', '88% of patients had eaten cucumber. Only 25% said they had eaten sprouts. What is the best next step?', '患者の88％がキュウリを食べ、スプラウトを食べたと答えたのは25％だけ。次の一手として最もよいのはどれでしょうか。'), [
+      ['cuke', '回頭再抓小黃瓜，88% 比 25% 多得多', 'Go back to the cucumber. 88% is far more than 25%', 'キュウリに戻る。88％は25％よりずっと多い'],
+      ['bigger', '同一份問卷再問五百個人', 'Put the same questionnaire to five hundred more people', '同じ調査票で、あと五百人に聞く'],
+      ['place', '找一個不靠記憶也知道每個人吃了什麼的地方', 'Find a place where what each person ate is known without relying on memory', '記憶に頼らなくても、一人ひとりが何を食べたか分かる場所を探す'],
+    ], 'place', T(
+      '健康的人也有 66% 吃小黃瓜，因為大家本來就愛吃。芽菜的比例低，但病人是健康人的將近三倍，而且一追問就往上跳。問更多人，只會得到更多模糊的回憶。研究還發現，在外面吃生菜的人風險特別高。答案在某個廚房裡，那裡有訂位簿，也有食譜。',
+      'Of the healthy people 66% had eaten cucumber too; people simply like it. The figure for sprouts is low, but among patients it is nearly three times as high, and it climbs as soon as you ask again. More people would only mean more blurred memories. The study also found a much higher risk in those who ate raw vegetables away from home. The answer is in a kitchen somewhere, one with a bookings ledger and recipes.',
+      '健康な人も66％がキュウリを食べていました。単に、みんな好きなのです。スプラウトの割合は低いものの、患者では健康な人の三倍近く、聞き直すとさらに上がります。人数を増やしても、ぼやけた記憶が増えるだけ。この研究では、外食で生野菜を食べた人のリスクが特に高いことも分かりました。答えはどこかの厨房にあります。予約帳と、レシピのある場所に。'), 'n.table'),
     /* ---------- Act III: the chef ---------- */
     'n.table': scene(T(
       '6 月初，德國北部一家餐廳。5 月 12 日到 16 日，十組客人在這裡用餐，之後陸續有人病倒。有的同桌全病了，有的整桌沒事。\n\n桌布換過了，菜單還是同一份。問客人吃了什麼，他們會說：「排餐。」配什麼？「就……配菜啊。」\n\n你想起台灣的喜酒。你也說不出第六道菜旁邊擺了什麼。',
@@ -154,9 +189,9 @@ export default {
       'The answer is in the column of people who did not eat it. If tomatoes did it, somebody must explain the 17 patients who had none. Sprouts leave nobody unexplained: all 31 patients had been served them. Many still said they had never eaten sprouts. They were not lying. Nobody remembers decoration.',
       '鍵は「食べなかった人」の列にあります。トマトが犯人なら、トマトを食べずに発症した17人を説明しなければなりません。スプラウトなら、説明できない人は一人もいません。31人全員に出ていました。最後まで「食べていない」と言った人も大勢います。嘘ではありません。飾りを覚えている人はいないのです。'), 'n.wall'),
     'n.wall': scene(T(
-      '柏林，跨部會的追查小組。牆上貼滿送貨單：員工餐廳、餐廳、丹麥遊客停過的高速公路休息站、旅館、派對。\n\n有些單子是傳真，有些沾著美乃滋，有一張寫在啤酒杯墊背面。負責畫線的同事把紅毛線用完了，改用烤肉棉繩。\n\n線一條一條往上游走，漸漸朝同一個方向彎。',
-      `Berlin, the joint task force. The wall is covered with delivery notes: the canteens, the restaurant, a motorway stop used by Danish tourists, hotels, parties.\n\nSome came by fax, some have mayonnaise on them, one is written on the back of a beer mat. The colleague in charge of the lines has run out of red wool and is using kitchen string.\n\nOne by one the lines run upstream, and they begin to bend the same way.`,
-      'ベルリン、省庁合同の追跡班。壁一面に納品書が貼られています。社員食堂、レストラン、デンマークの旅行者が立ち寄った高速道路の休憩所、ホテル、パーティー。\n\nファクスで届いたもの、マヨネーズの染みがついたもの、ビールのコースターの裏に書かれたもの。線を引く係は赤い毛糸を使い切り、料理用のたこ糸に替えました。\n\n線は一本ずつ上流へ伸び、やがて同じ方向へ曲がり始めます。'),
+      '柏林，跨部會的追查小組。牆上貼滿送貨單：員工餐廳、餐廳、丹麥遊客停過的高速公路休息站、旅館、派對。\n\n有些單子是傳真，有些沾著美乃滋，有一張寫在啤酒杯墊背面。沒有現成的軟體，同事就邊查邊寫：每家業者填同一份試算表，上一手是誰、下一手是誰、批號、數量。公司名稱有五種拼法，程式一一揪出來。\n\n電腦還在跑，負責畫線的人等不及，先用烤肉棉繩拉。螢幕上的箭頭和牆上的棉繩，漸漸朝同一個方向彎。',
+      `Berlin, the joint task force. The wall is covered with delivery notes: the canteens, the restaurant, a motorway stop used by Danish tourists, hotels, parties.\n\nSome came by fax, some have mayonnaise on them, one is written on the back of a beer mat. There is no software for this, so colleagues write it as they go. Every business fills in the same spreadsheet: who supplied you, whom did you supply, lot number, quantity. One company turns up in five spellings, and the program catches them all.\n\nThe computer is still working. Whoever is in charge of the wall cannot wait and has started with kitchen string. On the screen and on the wall, the lines begin to bend the same way.`,
+      'ベルリン、省庁合同の追跡班。壁一面に納品書が貼られています。社員食堂、レストラン、デンマークの旅行者が立ち寄った高速道路の休憩所、ホテル、パーティー。\n\nファクスで届いたもの、マヨネーズの染みがついたもの、ビールのコースターの裏に書かれたもの。使えるソフトがないので、調べながら自分たちで作ります。どの業者にも同じ表に記入してもらいます。仕入れ先、納品先、ロット番号、数量。一つの会社に綴りが五通りあり、プログラムが残らず見つけ出しました。\n\n計算はまだ終わりません。壁の担当者は待ちきれず、料理用のたこ糸で線を引き始めました。画面の矢印も壁の糸も、やがて同じ方向へ曲がり始めます。'),
     go('d.trace', T('決定追查順序', 'Decide the order of the trace', '追跡の順序を決める')), { mood: 'hope', show: ['x.links'], at: BERLIN }),
     'd.trace': deduce('order', T('把追查的步驟排出來，從病人到源頭。', 'Put the steps of the trace in order, from the patients to the source.', '患者から源まで、追跡の手順を順に並べてください。'), [
       ['forward', '從共同的生產者往下游查，確認其他群聚也收過貨', 'Follow the shared producer downstream and check that the other clusters were supplied too', '共通の生産者から下流へたどり、ほかの集団にも納品されていたか確かめる'],
@@ -293,6 +328,19 @@ export default {
         [T('帶有其他產志賀毒素大腸桿菌', 'Carrying another Shiga toxin-producing E. coli', '別の志賀毒素産生性大腸菌を検出'), 2],
         [T('帶有疫情菌株 O104:H4', 'Carrying the outbreak strain O104:H4', '流行株O104:H4を検出'), 0],
       ], T('依聯邦風險評估研究所 2011 年 6 月 1 日新聞稿。', 'From the press release of the Federal Institute for Risk Assessment, 1 June 2011.', 'ドイツ連邦リスク評価研究所、2011年6月1日の発表による。')),
+    'x.genome': table(T('這株菌是誰', 'What this strain is', 'この株の正体'),
+      [T('特徵', 'Feature', '特徴'), T('結果', 'Result', '結果'), T('意思', 'Meaning', '意味')], [
+        [T('志賀毒素基因 stx2', 'Shiga toxin gene stx2', '志賀毒素遺伝子 stx2'), T('有', 'Present', 'あり'), T('能傷害腸道、血球與腎臟', 'Can harm gut, blood cells and kidneys', '腸、血球、腎臓を傷つける')],
+        [T('附著基因 eae', 'Attachment gene eae', '付着遺伝子 eae'), T('無', 'Absent', 'なし'), T('不是典型的出血性大腸桿菌', 'Not a typical enterohaemorrhagic strain', '典型的な腸管出血性大腸菌ではない')],
+        [T('譜系', 'Lineage', '系統'), T('腸道聚集型', 'Enteroaggregative', '腸管凝集性'), T('本來就善於黏附腸壁', 'Already good at clinging to the gut', 'もともと腸壁に付着しやすい')],
+        [T('抗生素', 'Antibiotics', '抗菌薬'), T('帶 ESBL', 'Carries ESBL', 'ESBL産生'), T('多種常用藥無效', 'Several common drugs fail', 'よく使う薬の多くが効かない')],
+      ], T('依國家參考實驗室 5 月 23 日的檢驗，與公開基因體的分析整理。', 'From the national reference laboratory on 23 May and the open genome analyses.', '国の基準検査室の5月23日の検査と、公開ゲノムの解析にもとづく整理。')),
+    'x.recount': table(T('第二個病例對照研究：誰說自己吃過', 'The second case-control study: who said they ate it', '二つ目の症例対照研究：食べたと答えた人'),
+      [T('食材', 'Food', '食品'), T('病人', 'Patients', '患者'), T('健康的人', 'Healthy people', '健康な人')], [
+        [T('小黃瓜', 'Cucumber', 'キュウリ'), T('22／25（88%）', '22 / 25 (88%)', '22／25（88％）'), T('52／79（66%）', '52 / 79 (66%)', '52／79（66％）')],
+        [T('芽菜', 'Sprouts', 'スプラウト'), T('6／24（25%）', '6 / 24 (25%)', '6／24（25％）'), T('7／80（9%）', '7 / 80 (9%)', '7／80（9％）')],
+        [T('追問後改口說吃過芽菜', 'Changed to "yes, sprouts" when asked again', '再質問で「食べた」に変えた人'), T('3／8', '3 / 8', '3／8'), T('0／37', '0 / 37', '0／37')],
+      ], T('依羅伯特・科赫研究所總結報告。', 'From the final report of the Robert Koch Institute.', 'ロベルト・コッホ研究所の最終報告による。')),
     'x.cohort': table(T('以食譜重建的餐廳世代研究', 'The restaurant cohort, rebuilt from recipes', 'レシピから再現したレストランのコホート研究'),
       [T('食材', 'Ingredient', '食材'), T('有供應：病／總', 'Served: ill / all', '提供あり：発症／全体'), T('沒供應：病／總', 'Not served: ill / all', '提供なし：発症／全体'), T('相對風險', 'Relative risk', '相対危険度')], [
         [T('芽菜', 'Sprouts', 'スプラウト'), T('31／115（27%）', '31 / 115 (27%)', '31／115（27％）'), T('0／37（0%）', '0 / 37 (0%)', '0／37（0％）'), '14.2'],
@@ -329,6 +377,7 @@ export default {
       [T('5 月 25 日', '25 May', '5月25日'), T('建議不要生吃番茄、小黃瓜、萵苣', 'Advice against raw tomatoes, cucumbers and lettuce', '生のトマト、キュウリ、レタスを避けるよう助言')],
       [T('5 月 26 日', '26 May', '5月26日'), T('漢堡公布在西班牙小黃瓜上驗出大腸桿菌', 'Hamburg reports E. coli on Spanish cucumbers', 'ハンブルクがスペイン産キュウリからの検出を公表')],
       [T('6 月 1 日', '1 June', '6月1日'), T('菌型不符，歐盟撤銷警示', 'The type does not match; the EU alert is withdrawn', '型が一致せず、EUが警報を取り下げ')],
+      [T('6 月 2 日', '2 June', '6月2日'), T('菌株基因體公開上網', 'The genome of the strain is put online', '株のゲノムがネットに公開')],
       [T('6 月 5 日', '5 June', '6月5日'), T('下薩克森邦建議不要吃芽菜', 'Lower Saxony advises against sprouts', 'ニーダーザクセン州がスプラウトを避けるよう助言')],
       [T('6 月 10 日', '10 June', '6月10日'), T('聯合聲明：不要生吃芽菜，其他蔬菜解除', 'Joint statement: no raw sprouts, other vegetables cleared', '共同声明。スプラウトの生食を避け、ほかの野菜は解除')],
       [T('6 月 24 日', '24 June', '6月24日'), T('波爾多群聚確認為同一血清型', 'The Bordeaux cluster is confirmed as the same type', 'ボルドーの集団が同じ型と確認')],
@@ -343,12 +392,14 @@ export default {
       '2011年5月から7月にかけて、ドイツで腸管出血性大腸菌O104:H4の流行が起きました。ロベルト・コッホ研究所の最終集計では3,842例、うち855例が溶血性尿毒症症候群を併発し、53人が亡くなりました。患者の多くは大人で、同症候群の68％が女性でした。\n\n5月19日、ハンブルクが重症の子ども三人を報告し、翌日には連邦の班が到着します。初期の聞き取りでスプラウトを挙げたのは十二人中三人だけだったため、最初の症例対照研究ではこの仮説は検証されず、結果はトマト、キュウリ、レタスを指しました。5月26日、ハンブルクがスペイン産キュウリからの大腸菌検出を公表します。数日後、患者の型とは一致しないことが分かり、6月1日にEUは警報を取り下げました。スペインなどの生産者はすでに大きな打撃を受けており、EUは後に最大2億1,000万ユーロで野菜生産者を支援しました。\n\n突破口は一軒のレストランでした。客には注文した料理だけを尋ね、材料は料理長から聞き出したのです。スプラウトが出た115人のうち31人が発症し、出なかった37人では一人も発症していませんでした。納品記録をたどると、分析した41の集団すべてが、ニーダーザクセン州の同じスプラウト生産者につながりました。\n\n6月にはフランスのボルドー近郊でも集団が発生します。欧州食品安全機関は両国の記録を照合し、2009年にエジプトから輸入されたフェヌグリークの種子の一ロットを、最も可能性の高い共通の感染源と判断しました。種子から流行株が検出されたことはなく、エジプト当局も否定しています。この結論は、疫学と追跡記録にもとづくものです。'),
     lessons: [
       T('病人不記得，不代表沒吃。菜單、食譜、收據、照片和進貨單，都可以替記憶作證。', 'Not remembered does not mean not eaten. Menus, recipes, receipts, photographs and delivery notes can speak for memory.', '覚えていないことは、食べていないことと同じではありません。メニュー、レシピ、レシート、写真、納品書が、記憶の代わりに証言してくれます。'),
-      T('在食物上找到「同一類」細菌還不夠，要比對到同一株。', 'Finding the same kind of bacterium on a food is not enough. Compare it down to the strain.', '食品から「同じ種類」の細菌が出ただけでは足りません。同じ株かどうかまで照合します。'),
+      T('在食物上找到「同一類」細菌還不夠，要比對到同一株。資料越早去識別後公開，能幫忙看的人越多。', 'Finding the same kind of bacterium on a food is not enough. Compare it down to the strain. The sooner data are shared, with patients\' identities removed, the more people can help look.', '食品から「同じ種類」の細菌が出ただけでは足りません。同じ株かどうかまで照合します。個人を特定できない形でデータを早く公開するほど、一緒に見てくれる人が増えます。'),
       T('驗不到菌時，一致的流行病學證據仍足以採取行動；同時要說清楚還缺什麼。', 'When nothing can be cultured, consistent epidemiology is still enough to act on. Say at the same time what is missing.', '菌が検出されなくても、一貫した疫学の証拠があれば行動できます。同時に、何が足りないかも明らかにします。'),
       T('警告指名的食物和地方，背後都有人。措辭要配得上證據，錯了要用同樣的音量更正。', 'Behind every food and place named in a warning there are people. Match the words to the evidence, and correct mistakes as loudly as they were made.', '警告で名指しする食品や土地の向こうには、人がいます。言葉は証拠に見合うものにし、誤りは同じ音量で訂正します。'),
       T('芽菜在溫暖潮濕中生長，種子上少量的細菌也會跟著增加。煮熟再吃最安心，長者、幼兒、孕婦與免疫力較弱的人尤其要注意。', 'Sprouts grow in warmth and damp, and a few bacteria on the seed will multiply with them. Cooking them through is safest, above all for older people, small children, pregnant women and anyone with weakened immunity.', 'スプラウトは暖かく湿った環境で育つため、種子についた少しの細菌も一緒に増えます。十分に加熱するのが最も安心です。高齢者、幼児、妊婦、免疫の弱い人は特に注意が必要です。'),
     ],
     sources: [
+      'Rohde H, et al. Open-Source Genomic Analysis of Shiga-Toxin-Producing E. coli O104:H4. N Engl J Med, 2011',
+      'Weiser AA, et al. Trace-Back and Trace-Forward Tools Developed Ad Hoc and Used During the STEC O104:H4 Outbreak 2011 in Germany. Foodborne Pathog Dis, 2013',
       'Robert Koch Institute. Final presentation and evaluation of epidemiological findings in the EHEC O104:H4 outbreak, Germany 2011',
       'Buchholz U, et al. German Outbreak of Escherichia coli O104:H4 Associated with Sprouts. N Engl J Med, 2011',
       'BfR and RKI. Preliminary results of the EHEC/HUS study. Joint Opinion No. 014/2011 (25 May 2011)',
@@ -361,8 +412,8 @@ export default {
       'Taiwan CDC. Taiwan Epidemiology Bulletin, 21 June 2011, and a review of the German investigation, 9 June 2015',
     ],
     dramatized: T(
-      '玩家是虛構角色，查無台灣人員加入德國調查小組的紀錄。所有對話、組長、護理師、主廚、便當店老闆、農民咬小黃瓜的鏡頭、啤酒杯墊與棉繩都是創作。「芽菜是裝飾」這句話也是創作；真實報告只記載芽菜是部分菜色的配料。小黃瓜消息實際由漢堡公布，病人的職業與生活細節也是虛構。遊戲讓玩家決定聯邦小組如何回應，不評斷任何個人。公布前多等幾天的路線、地方衛生單位的來電與該結局是假設情境。農場、餐廳、進口商、分裝商與出口商都不寫出名稱；地圖上部分位置為示意，餐廳、農場、進口商、分裝商與埃及的座標不代表實際地點。全國確切的每日發病數未收錄，因為我們沒有讀到可引用的逐日數字。',
-      'The player is invented; we found no record of anybody from Taiwan on the German team. All dialogue, the team leader, the nurse, the chef, the owner of the lunch-box shop, the grower biting a cucumber, the beer mat and the string are invented. So is the remark that sprouts are decoration; the real report records only that they went with certain dishes. The cucumber finding was in fact announced by Hamburg. The patients\' occupations and personal details are invented too. The game lets the player decide how the federal team responds and passes judgement on nobody. The route that waits longer before publishing, the call from a local health office and the ending it leads to are hypothetical. The farm, the restaurant, the importer, the packager and the exporter are not named. Some places on the maps are illustrative: the positions of the restaurant, farm, importer, packager and Egyptian origin are not real addresses. We give no daily case curve, because we found no day-by-day figures that could be quoted.',
-      'プレイヤーは架空の人物で、台湾の職員がドイツの調査班に加わった記録は見つかっていません。会話、班長、看護師、料理長、弁当屋の主人、キュウリをかじる生産者、ビールのコースター、たこ糸はすべて創作です。「スプラウトは飾り」という言葉も創作で、実際の報告には、一部の料理に添えられていたとあるだけです。キュウリの件を実際に公表したのはハンブルクです。患者の職業や私生活の描写も創作です。本作は連邦の班がどう応じるかをプレイヤーに委ねたもので、特定の個人を評価するものではありません。公表をさらに待つ道筋、保健所からの電話、その結末は仮定です。農場、レストラン、輸入業者、小分け業者、輸出業者の名は記していません。地図の一部は目安で、レストラン、農場、輸入業者、小分け業者、エジプトの位置は実際の所在地ではありません。日別の発症数は、引用できる数字を確認できなかったため載せていません。'),
+      '玩家是虛構角色，查無台灣人員加入德國調查小組的紀錄。所有對話、組長、護理師、主廚、便當店老闆、農民咬小黃瓜的鏡頭、啤酒杯墊與棉繩都是創作。是否分享小組檢驗結果的爭論、網頁上的留言也是創作；基因體確實在 6 月 2 日公開，並由多國研究者協作分析。「芽菜是裝飾」這句話也是創作；真實報告只記載芽菜是部分菜色的配料。小黃瓜消息實際由漢堡公布，病人的職業與生活細節也是虛構。遊戲讓玩家決定聯邦小組如何回應，不評斷任何個人。公布前多等幾天的路線、地方衛生單位的來電與該結局是假設情境。農場、餐廳、進口商、分裝商與出口商都不寫出名稱；地圖上部分位置為示意，餐廳、農場、進口商、分裝商與埃及的座標不代表實際地點。全國確切的每日發病數未收錄，因為我們沒有讀到可引用的逐日數字。',
+      'The player is invented; we found no record of anybody from Taiwan on the German team. All dialogue, the team leader, the nurse, the chef, the owner of the lunch-box shop, the grower biting a cucumber, the beer mat and the string are invented. So are the argument over sharing the team\'s results and the comments on the shared page; the genome really was released on 2 June and analysed together by researchers in several countries. The remark that sprouts are decoration is invented too; the real report records only that they went with certain dishes. The cucumber finding was in fact announced by Hamburg. The patients\' occupations and personal details are invented too. The game lets the player decide how the federal team responds and passes judgement on nobody. The route that waits longer before publishing, the call from a local health office and the ending it leads to are hypothetical. The farm, the restaurant, the importer, the packager and the exporter are not named. Some places on the maps are illustrative: the positions of the restaurant, farm, importer, packager and Egyptian origin are not real addresses. We give no daily case curve, because we found no day-by-day figures that could be quoted.',
+      'プレイヤーは架空の人物で、台湾の職員がドイツの調査班に加わった記録は見つかっていません。会話、班長、看護師、料理長、弁当屋の主人、キュウリをかじる生産者、ビールのコースター、たこ糸はすべて創作です。班の結果を公開するかどうかの議論や、ページのコメントも創作です。ゲノムが6月2日に公開され、各国の研究者が共同で解析したことは事実です。「スプラウトは飾り」という言葉も創作で、実際の報告には、一部の料理に添えられていたとあるだけです。キュウリの件を実際に公表したのはハンブルクです。患者の職業や私生活の描写も創作です。本作は連邦の班がどう応じるかをプレイヤーに委ねたもので、特定の個人を評価するものではありません。公表をさらに待つ道筋、保健所からの電話、その結末は仮定です。農場、レストラン、輸入業者、小分け業者、輸出業者の名は記していません。地図の一部は目安で、レストラン、農場、輸入業者、小分け業者、エジプトの位置は実際の所在地ではありません。日別の発症数は、引用できる数字を確認できなかったため載せていません。'),
   },
 };
