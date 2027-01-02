@@ -35,12 +35,13 @@ import raspberries from './casefiles/raspberries-northamerica-1996.js';
 import peanut from './casefiles/peanut-usa-2008.js';
 import tryptophan from './casefiles/tryptophan-usa-1989.js';
 import nipah from './casefiles/nipah-bangladesh-2004.js';
+import milwaukee from './casefiles/milwaukee-water-1993.js';
 import genomeReading from './casefiles/tw-genome-reading-2026.js';
 
 /** Case files in chronological order. */
 export const HISTORY_CASEFILES = [
   broadStreet, plague, typhoid, flu1918, cholera62, malaria, marburg, legionnaires, yambuku, smallpox, polio, hepb,
-  tryptophan, fourCorners, raspberries, ev71, sars, heping, nipah, peanut, h1n1, sprouts, h7n9, rabies, ebola, dengueKh, mers, dengue, measles, diamond, fleet,
+  tryptophan, milwaukee, fourCorners, raspberries, ev71, sars, heping, nipah, peanut, h1n1, sprouts, h7n9, rabies, ebola, dengueKh, mers, dengue, measles, diamond, fleet,
   hospital21, wave21, foodborne, andesVoyage, andesTraveller, genomeReading,
 ];
 export { HISTORY_CAMPAIGNS } from './campaigns.js';

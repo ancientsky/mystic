@@ -63,6 +63,10 @@ Exhibit =
       runs: [{ label: T, pct: { [peakId]: number } }], note?: T }                     // ×zoom its traces, numbered in `peaks` order
   | { type: 'nightcam', title: T, hours: [from, to],                                   // infrared camera on a tapped tree, hours may pass 24 (30 = 06:00);
       runs: [{ label: T, visits: { cut, stream, pot, near }, skirt: boolean }], note?: T } // totals by place; leave out a place nobody counted. Moments are illustrative
+  | { type: 'trend', title: T, start: 'YYYY-MM-DD', unit: string, max: number,             // one measure by day, held against a ruler the player picks;
+      points: [{ day, value, known: boolean }],                                            // known: stated in the literature, drawn solid
+      rulers: [{ label: T, value, line: T } | { label: T, stamp: T }], note?: T }          // a line, or only a stamp when no number was found
+  | { type: 'survey', title: T, homes, people, ill, population, usual, note?: T }          // telephone survey the player dials; usual: background cases to subtract
 ```
 
 Authoring rules

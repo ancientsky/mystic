@@ -52,5 +52,11 @@ export const trace = (title, zoom, main, peaks, runs, note) => ({
 export const nightcam = (title, hours, runs, note) => ({
   type: 'nightcam', title, hours, runs: runs.map(([label, visits, skirt]) => ({ label, visits, skirt: !!skirt })), ...(note ? { note } : {}),
 });
+/** One measure day by day. points: [day, value, stated in the literature?][]; rulers: [T label, { value, line: T } | { stamp: T }][]: what to hold it against */
+export const trend = (title, start, unit, max, points, rulers, note) => ({
+  type: 'trend', title, start, unit, max, points: points.map(([day, value, known]) => ({ day, value, known: !!known })), rulers: rulers.map(([label, r]) => ({ label, ...r })), ...(note ? { note } : {}),
+});
+/** Telephone survey the player dials. totals: { homes, people, ill, population, usual } */
+export const survey = (title, totals, note) => ({ type: 'survey', title, ...totals, ...(note ? { note } : {}) });
 /** items: [T when, T text][] */
 export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });

@@ -221,6 +221,27 @@ test('the 2004 Nipah case: trust opens one door at a time, the record adds up, a
   const sum = (a) => a.reduce((x, y) => x + y, 0); assert.equal(sum(c.exhibits['x.curveF'].counts), 36); assert.equal(sum(c.exhibits['x.curveT'].counts), 12);
   assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Luby|Gurley|Nahar|icddr|Muslim|Hindu|Islam|穆斯林|印度教|伊斯蘭|イスラム|ヒンド/i);
 });
+test('the 1993 Milwaukee case: one open door at the gate, the historical pace beats the clock, and nobody is named', async () => {
+  const E = await import('../../src/casefile/engine.js'); const c = CASES.find((x) => x.id === 'cf.milwaukee-water-1993');
+  for (let proof = -9; proof <= 20; proof++) for (let trust = -60; trust <= 170; trust += 5) for (let care = 0; care <= 8; care++) for (const cow of [0, 1]) {
+    assert.equal(E.choicesOf(c, { ...E.createRun(c), node: 'n.gate', vars: { proof, trust, care, cow } }).length, 1, `${proof} ${trust} ${care} ${cow}`);
+  }
+  const hours = (node, id) => c.nodes[node].choices.find((x) => x.id === id).cost?.time ?? 0;
+  const real = hours('n.monday', 'ring') + hours('n.lab', 'stain') + hours('n.plant', 'ten') + hours('n.seven', 'both') + hours('n.mayor', 'now');
+  assert.equal(real, 60); assert.ok(real < c.clock.budget);
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Norquist|Nannis|Mac ?Kenzie|\bDavis\b|\bMiller\b|Jell-?O|Imodium|Pick 'n/i);
+});
+test('a trend is judged by the ruler, and a telephone survey settles on the published estimate', async () => {
+  const { daysOver } = await import('../../src/ui/casefile/exhibits/trend.js'); const { homesOf, estimate } = await import('../../src/ui/casefile/exhibits/survey.js');
+  const c = CASES.find((x) => x.id === 'cf.milwaukee-water-1993'); const t = c.exhibits['x.turb']; const s = c.exhibits['x.phone'];
+  assert.deepEqual(daysOver(t, t.rulers[0]), []); assert.ok(daysOver(t, t.rulers[1]).includes(14)); assert.ok(!daysOver(t, t.rulers[1]).includes(4));
+  const homes = homesOf(s); assert.equal(homes.length, 613); assert.equal(homes.flat().length, 1663); assert.equal(homes.flat().reduce((a, b) => a + b, 0), 436); assert.ok(homes.every((h) => h.length >= 1));
+  assert.equal(estimate(s, 0, 0), null); const e = estimate(s, 1663, 436); assert.deepEqual([e.pct, e.total, e.net], [26, 419000, 403000]); assert.ok(e.lo < e.total && e.total < e.hi);
+  const few = estimate(s, 27, 7); assert.ok(few.hi - few.lo > 3 * (e.hi - e.lo));
+  for (const spoil of [(x) => { x['x.turb'].points[3].value = 9; }, (x) => { x['x.turb'].rulers = []; }, (x) => { delete x['x.turb'].rulers[1].line; }, (x) => { x['x.phone'].ill = 2000; }, (x) => { x['x.phone'].homes = 0; }]) {
+    const broken = structuredClone(c); spoil(broken.exhibits); assert.notDeepEqual(validateCaseFile(broken), []);
+  }
+});
 test('the night camera starts empty and ends on the published totals', async () => {
   const { visitsOf, tallyAt } = await import('../../src/ui/casefile/exhibits/nightcam.js'); const c = CASES.find((x) => x.id === 'cf.nipah-bangladesh-2004'); const x = c.exhibits['x.night'];
   const [bare, skirt] = x.runs.map((r) => visitsOf(r, x.hours));

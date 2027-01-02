@@ -115,6 +115,18 @@ function checkExhibit(x, w, errors) {
       (x.runs || []).forEach((r, i) => { text(r.label, `runs[${i}].label`); const v = Object.entries(r.visits || {}); if (!v.length || v.some(([k, n]) => !CAM_PLACES.includes(k) || !(Number.isInteger(n) && n >= 0))) errors.push(`${w}.runs[${i}].visits`); });
       if (x.note) text(x.note, 'note');
       break;
+    case 'trend':
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(x.start || '')) errors.push(`${w}.start: not an ISO date`);
+      if (typeof x.unit !== 'string' || !x.unit || !(x.max > 0)) errors.push(`${w}.unit/max`);
+      if (!((x.points || []).length >= 3) || x.points.some((p, i) => !Number.isInteger(p.day) || (i && p.day <= x.points[i - 1].day) || !(p.value >= 0 && p.value <= x.max))) errors.push(`${w}.points`);
+      if (!(x.rulers || []).length) errors.push(`${w}.rulers: empty`);
+      (x.rulers || []).forEach((r, i) => { text(r.label, `rulers[${i}].label`); if (r.stamp) text(r.stamp, `rulers[${i}].stamp`); else { text(r.line, `rulers[${i}].line`); if (!(r.value > 0 && r.value <= x.max)) errors.push(`${w}.rulers[${i}].value`); } });
+      if (x.note) text(x.note, 'note');
+      break;
+    case 'survey':
+      if (['homes', 'people', 'ill', 'population', 'usual'].some((k) => !(Number.isInteger(x[k]) && x[k] >= 0)) || !(x.homes > 0 && x.homes <= x.people && x.ill <= x.people && x.people < x.population)) errors.push(`${w}: totals`);
+      if (x.note) text(x.note, 'note');
+      break;
     default: errors.push(`${w}: unknown exhibit type ${x.type}`);
   }
 }

@@ -75,6 +75,15 @@ html[data-palette='cvd'] .cf .x-screen { --x-mark-2: #f7dc4a; }
 @media (max-width: 900px) { .x-night .x-tools { gap: .4rem .8rem; } .x-night-time { margin-left: 0; flex: 1 1 15rem; } .x-night .slider { flex: 1; width: auto; } .x-night-plot { height: 13rem; } }
 @media (max-width: 600px) { .x-night-view { grid-template-columns: 1fr; gap: .6rem; } .x-night-plot { height: 14rem; } .x-night-tally { grid-template-columns: 1fr 1fr; gap: .2rem 1.2rem; } .x-night-tally dd { font-size: 1.2rem; } }
 
+/* ---------- Trend and telephone survey ---------- */
+.x-trend-plot { height: clamp(13rem, 38vh, 22rem); } .x-trend > .x-note, .x-survey > .x-note { margin-top: .6rem; }
+.x-survey-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem); gap: 1.2rem; } .x-survey-plot { height: clamp(13rem, 40vh, 22rem); } .x-survey .x-tool-btn:disabled { opacity: .45; pointer-events: none; }
+.x-survey-tally { display: grid; align-content: center; gap: .4rem; margin: 0; } .x-survey-tally div { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; padding-bottom: .3rem; border-bottom: 1px solid var(--x-faint); } .x-survey-tally dt { color: var(--x-ink-2); font: 500 var(--fs-sm)/1.4 var(--font-ui); } .x-survey-tally dd { display: grid; justify-items: end; white-space: nowrap; margin: 0; font: 700 1.1rem/1.2 var(--font-ui); font-variant-numeric: tabular-nums; } .x-survey-tally small { min-height: 1.4em; color: var(--x-ink-2); font: 500 var(--fs-xs)/1.4 var(--font-ui); } .x-survey-tally :is(.is-ill, .is-net) dd { color: var(--x-accent); } .x-survey-tally .is-net dd { font-size: 1.45rem; }
+@media (max-width: 900px) { /* on phones the answer comes first: the tally above the dots, the whole line inside the sheet */
+  .x-trend .x-tool-label { display: none; } .x-trend-plot { height: 8rem; } .x-trend .x-tools, .x-survey .x-tools { gap: .3rem; min-height: 0; margin-bottom: .4rem; } .x-survey .x-tool-btn { padding-inline: .5rem; white-space: nowrap; }
+  .x-survey-view { grid-template-columns: 1fr; gap: .6rem; } .x-survey-plot { height: 8rem; } .x-survey-tally { order: -1; grid-template-columns: 1fr 1fr; gap: .15rem 1.2rem; } .x-survey-tally div { padding-bottom: .1rem; } .x-survey-tally dd { font-size: 1rem; } .x-survey-tally .is-net dd { font-size: 1.15rem; }
+}
+
 /* ---------- Link chart ---------- */
 .x-links-stage { position: relative; height: min(var(--x-stage-h, 26rem), 58vh); min-height: 19rem; font-family: var(--font-ui); } .x-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .x-wire, .x-wire-tip { fill: none; stroke: var(--x-ink-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity var(--t-med), stroke var(--t-fast); }
