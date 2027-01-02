@@ -286,6 +286,26 @@ test('patients follow the drain, and a lock of hair remembers what the root has 
     const broken = structuredClone(c); spoil(broken.exhibits); assert.notDeepEqual(validateCaseFile(broken), []);
   }
 });
+test('the 2019 EVALI case: one open door at the gate, the last boy tells only when he is alone, and no brand is named', async () => {
+  const E = await import('../../src/casefile/engine.js'); const c = CASES.find((x) => x.id === 'cf.evali-usa-2019');
+  const open = (node, vars) => E.choicesOf(c, { ...E.createRun(c), node, vars: { ...c.vars, ...vars } }).map(({ choice }) => choice.to);
+  for (let trust = -120; trust <= 160; trust += 5) {
+    assert.deepEqual(open('n.coffee', { trust }), [trust >= 65 ? 'n.sock' : 'n.shrug']);
+    for (let keep = 0; keep <= 4; keep++) for (let say = -6; say <= 7; say++) for (const alone of [0, 1]) {
+      const to = open('n.gate', { trust, keep, say, alone }); assert.equal(to.length, 1, `${trust} ${keep} ${say} ${alone}`); if (!alone) assert.notEqual(to[0], 'e.lungs');
+    }
+  }
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Dank|Juul|Chronic Cart|Flavors|Honey ?Cut|Cuomo|Andrea|Haupt|Meiman|Layden|Blount/i);
+});
+test('dots keep the published totals, whichever question or test is chosen', async () => {
+  const { sortOf, totalOf } = await import('../../src/ui/casefile/exhibits/piles.js'); const { dotsIn } = await import('../../src/ui/casefile/exhibits/assay.js');
+  const c = CASES.find((x) => x.id === 'cf.evali-usa-2019'); const p = c.exhibits['x.piles']; const a = c.exhibits['x.assay'];
+  assert.deepEqual(p.views.map(totalOf), [86, 86, 112, 81]); assert.deepEqual(sortOf(p.views[1]).reduce((n, i) => { n[i] += 1; return n; }, [0, 0, 0]), [25, 50, 11]);
+  for (const t of a.tests) a.groups.forEach((g, i) => { const d = dotsIn(g.n, t.found[i]); const n = (k) => d.filter((x) => x === k).length; assert.equal(d.length, g.n); assert.deepEqual([n('hit'), n('hit') + n('clear'), n('none')], [...t.found[i], g.n - t.found[i][1]]); });
+  for (const spoil of [(x) => { x['x.piles'].views[1].piles[0].n = 26; }, (x) => { x['x.piles'].views.length = 1; }, (x) => { x['x.assay'].tests[0].found[0] = [52, 51]; }, (x) => { x['x.assay'].tests[1].found[0][1] = 60; }, (x) => { delete x['x.assay'].note; }]) {
+    const broken = structuredClone(c); spoil(broken.exhibits); assert.notDeepEqual(validateCaseFile(broken), []);
+  }
+});
 test('a family tree counts its own people, and nobody stands below the line of an age chart', async () => {
   const { kinCounts } = await import('../../src/ui/casefile/exhibits/kin.js'); const { dotsOf, floorAt } = await import('../../src/ui/casefile/exhibits/lexis.js');
   const c = CASES.find((x) => x.id === 'cf.kuru-fore-1957'); const k = c.exhibits['x.kin']; const l = c.exhibits['x.lexis'];

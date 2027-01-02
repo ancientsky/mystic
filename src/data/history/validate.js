@@ -171,6 +171,18 @@ function checkExhibit(x, w, errors) {
       if (x.note) text(x.note, 'note'); else errors.push(`${w}.note: must say what is schematic`);
       break;
     }
+    case 'piles':
+      if (!((x.views || []).length >= 2)) { errors.push(`${w}.views: need at least two questions`); break; }
+      x.views.forEach((v, i) => { text(v.label, `views[${i}].label`); text(v.say, `views[${i}].say`); if (!['people', 'things'].includes(v.unit) || !((v.piles || []).length >= 2)) errors.push(`${w}.views[${i}]`); (v.piles || []).forEach((q, j) => { text(q.label, `views[${i}].piles[${j}]`); if (!(Number.isInteger(q.n) && q.n > 0)) errors.push(`${w}.views[${i}].piles[${j}].n`); }); });
+      if (new Set(x.views.filter((v) => v.unit === 'people').map((v) => v.piles.reduce((s, q) => s + q.n, 0))).size > 1) errors.push(`${w}.views: the same people must add up to the same number`);
+      if (x.note) text(x.note, 'note');
+      break;
+    case 'assay':
+      if (!((x.groups || []).length >= 2) || !(x.tests || []).length) { errors.push(`${w}: groups or tests`); break; }
+      x.groups.forEach((g, i) => { text(g.label, `groups[${i}]`); if (!(Number.isInteger(g.n) && g.n > 0)) errors.push(`${w}.groups[${i}].n`); });
+      x.tests.forEach((t, i) => { text(t.label, `tests[${i}]`); if (t.found.length !== x.groups.length || t.found.some(([a, b], j) => !(a >= 0 && a <= b && b > 0 && b <= x.groups[j].n))) errors.push(`${w}.tests[${i}].found`); });
+      if (x.note) text(x.note, 'note'); else errors.push(`${w}.note: must say that not everybody was tested for everything`);
+      break;
     case 'hair':
       if (!(x.line > 0 && x.half > 0 && x.length >= 3 && x.unit) || !(x.strands || []).length) { errors.push(`${w}: scale or strands`); break; }
       x.strands.forEach((s, i) => { text(s.label, `strands[${i}]`); if (!(s.level > 0) || (s.stopped !== undefined && !(s.stopped > 0 && s.stopped < x.length))) errors.push(`${w}.strands[${i}]`); });

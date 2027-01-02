@@ -82,6 +82,10 @@ Exhibit =
       waves: [{ pace: [first, last, patients][], at: [place, patients][] }], note: T }     // totals of `pace` and `at` must agree; months within a stretch are dealt out evenly
   | { type: 'hair', title: T, unit, line, half (days), length (cm),                        // a lock of hair: the root is now, each cm a month further back;
       strands: [{ label: T, level, stopped?: months }], note: T }                          // computed from `half`, so the note must say that the locks are examples
+  | { type: 'piles', title: T, note?: T, views: [{ label: T, unit: 'people'|'things', say: T,   // the same people sorted again by each question; the dots walk. At least two views;
+      piles: [{ label: T, n, hot?: true }] }] }                                            // views that count people must agree on the total
+  | { type: 'assay', title: T, groups: [{ label: T, n }] (two), note: T,                   // one substance after another in two groups, a dot a person;
+      tests: [{ label: T, found: [[hits, tested], [hits, tested]] }] }                     // whoever was not tested stays an open dotted ring, never a negative
 ```
 
 Authoring rules

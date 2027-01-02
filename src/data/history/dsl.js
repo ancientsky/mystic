@@ -79,5 +79,11 @@ export const outfall = (title, frame, outlets, places, waves, note) => ({
 });
 /** A lock of hair read from the root outwards. scale: { unit, line, half (days), length (cm) }; strands: [T label, level, months since the last meal?][] */
 export const hair = (title, scale, strands, note) => ({ type: 'hair', title, ...scale, strands: strands.map(([label, level, stopped]) => ({ label, level, ...(stopped ? { stopped } : {}) })), ...(note ? { note } : {}) });
+/** One crowd sorted by several questions. views: [T question, 'people'|'things', [T pile, n, hot?][], T what it shows][] */
+export const piles = (title, views, note) => ({
+  type: 'piles', title, views: views.map(([label, unit, list, say]) => ({ label, unit, piles: list.map(([name, n, hot]) => ({ label: name, n, ...(hot ? { hot: true } : {}) })), say })), ...(note ? { note } : {}),
+});
+/** Substances looked for in groups of people. groups: [T label, n][]; tests: [T substance, [found, tested][] in the order of the groups][] */
+export const assay = (title, groups, tests, note) => ({ type: 'assay', title, groups: groups.map(([label, n]) => ({ label, n })), tests: tests.map(([label, found]) => ({ label, found })), ...(note ? { note } : {}) });
 /** items: [T when, T text][] */
 export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });
