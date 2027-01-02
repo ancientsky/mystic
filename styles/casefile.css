@@ -192,6 +192,9 @@ html[data-motion='reduced'] .cf-reticle i { opacity: .7; scale: .8; animation: n
 @media (max-width: 1320px) { .cf-tray:has(> :nth-child(3)) .cf-chip { min-width: 0; flex: none; } .cf-tray:has(> :nth-child(3)) .cf-chip[aria-pressed='false'] .cf-chip-t { display: none; } }
 .cf[data-view='ending'] .cf-card { background: radial-gradient(ellipse 48% 46% at 50% 50%, rgb(var(--cf-shade) / .5), transparent); } .cf-end-text { text-shadow: 0 1px .5rem #000, 0 0 .2rem rgb(0 0 0 / .8); }
 .cf .btn:not(.btn-primary, .btn-ghost) { background: rgb(255 255 255 / .05); border-color: var(--cf-line); }
+/* A fourth reading in the bar: on a narrow phone it takes the place of the exhibit count, which the tray shows anyway. */
+.cf-stat[hidden] { display: none; }
+@media (max-width: 480px) { .cf-gauge:not([hidden]) ~ .cf-stat:nth-last-child(2) { display: none; } }
 /* The line that hands the player from the campaign's desk to the case's own eyes. */
 .cf-title-bridge { text-align: start; margin-top: 1.1rem; max-width: 42rem; padding-left: .9rem; border-left: 2px solid var(--cf-accent); font-size: 1.02rem; line-height: 1.65; color: var(--text); }
 

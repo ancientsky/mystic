@@ -15,10 +15,10 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (38)
+## 2. Case files (39)
 
-World (19): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
-1976, smallpox in Somalia 1977, **L-tryptophan in the United States 1989**, **tap water in Milwaukee 1993**, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **Nipah virus in Bangladesh 2004**, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
+World (20): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+1976, smallpox in Somalia 1977, **L-tryptophan in the United States 1989**, **tap water in Milwaukee 1993**, Four Corners 1993, **raspberries in North America 1996**, **West Nile virus in New York 1999**, SARS metropole 2003, **Nipah virus in Bangladesh 2004**, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
 Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
@@ -51,6 +51,16 @@ say where the oocysts entered the lake, and give no single death toll: sources r
 was not found as a number, so that ruler is only a stamp. A quick telephone survey is reported differently by two sources and is
 left out. Most days of the turbidity line and the order of the calls are illustrative. Taipei in August 2015 is real in its turbidity
 and advice; the caller, the mother and her freezer are fiction, and no Cryptosporidium outbreak there is claimed.
+
+**New York, West Nile virus, 1999** (`cf.west-nile-newyork-1999`). Written from a compilation the owner supplied, checked against the
+GAO review, MMWR, Eidson, Trock and Nasci 2001 and the abstracts of Nash and Mostashari. Two sentences run through it: "that is not
+ours" and "a coincidence"; the last act in Tainan is there to show that a coincidence can be real once somebody has checked. `sle`
+is how much the name St. Louis still holds (the gauge in the bar), a device of the game and not a measurement; `link` counts what
+reached the desk that needed it. Nobody is named, neither the doctor in Queens nor the pathologist at the zoo, and no agency is made
+the villain: each was right about its own sheet. Never say how the virus reached New York or that it was released. Do not claim that
+earlier exchange would have saved a given number of people. The light table shows data that were complete only weeks later, the bars
+of the panel are illustrative, and the first panel's exact list was not found. What happened from 21 to 24 September rests partly on
+the compilation. The Tainan coda is fiction throughout: West Nile has never caused a case in Taiwan.
 
 **Bangladesh, Nipah virus, 2004 to 2010** (`cf.nipah-bangladesh-2004`). A case file, not an engine campaign: the route is a cup of
 raw date palm sap, and what matters is who will tell you about it. Three outbreaks of one virus gave three answers (Rajbari:
@@ -105,7 +115,7 @@ same shelf from sharing one:
 | `gate` | Accumulated variables are read in a final gate | plague 1896, hepatitis B 1984, H1N1 2009, MERS 2015, Andes voyage 2026 |
 | `deduction` | One deduction decides it; a wrong answer branches through a penalty node (`wrongTo`) and closes the best ending | cholera 1962, EV71 1998, rabies 2013, measles 2018, Marburg 1967, Four Corners 1993 |
 | `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026, Nipah in Bangladesh 2004 |
-| `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011, L-tryptophan 1989 |
+| `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011, L-tryptophan 1989, West Nile in New York 1999 |
 | `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024, peanut butter 2008, Milwaukee 1993 |
 | `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020, raspberries 1996 (a hub: three leads of four); SARS metropole 2003 |
 

@@ -34,18 +34,18 @@ function createPlayer(app, cf, opts, finish) {
   const { embedded } = opts; const scope = createScope(); const progress = createProgress(app.profile); const era = eraOf(cf.era.year);
   const saved = opts.resume ?? (embedded ? null : progress.runOf(cf.id)); let state = null; let view = null; let prose = null; let deduce = null; let news = null; let result = null; let closed = false; let busy = false;
   let seconds = 0; let lastLow = false; const tick = setInterval(() => { if (!document.hidden && state) seconds += 1; }, 1000); scope.add(() => clearInterval(tick));
-  const max = Object.keys(cf.exhibits).length; const showTrust = Number(cf.vars?.trust) >= 20;
+  const max = Object.keys(cf.exhibits).length; const showTrust = Number(cf.vars?.trust) >= 20; const dial = cf.gauge;
   const host = hostView(app, cf, embedded); const score = createScore(app, cf, { embedded }); const stage = createStage(app, cf, { embedded, score });
 
   /* ---------- Frame ---------- */
   const clockFill = h('span', { class: 'cf-clock-fill' }); const clockText = h('b', { class: 'num' }); const clockEl = cf.clock && h('div', { class: 'cf-clock', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': cf.clock.budget, 'aria-label': L(cf.clock.label) },
     h('div', { class: 'cf-clock-text' }, icon('clock'), h('span', null, L(cf.clock.label)), clockText), h('div', { class: 'cf-clock-track', style: { '--n': String(Math.min(48, cf.clock.budget)) } }, clockFill));
-  const statEl = (key, node) => h('div', { class: 'cf-stat' }, h('span', null, C(key)), node); const scoreNum = h('b', { class: 'num' }); const foundNum = h('b', { class: 'num' }); const trustNum = h('b', { class: 'num' });
+  const statEl = (key, node) => h('div', { class: 'cf-stat' }, h('span', null, C(key)), node); const scoreNum = h('b', { class: 'num' }); const foundNum = h('b', { class: 'num' }); const trustNum = h('b', { class: 'num' }); const dialNum = h('b', { class: 'num' }); const dialEl = dial && h('div', { class: 'cf-stat cf-gauge', hidden: true }, h('span', null, L(dial.label)), dialNum);
   const tool = (name, label, key, fn, extra = {}) => IconButton({ icon: name, label: T(() => `${tc(label)}${key ? ` (${key})` : ''}`), onClick: fn, ...extra });
   const voice = tool('mic', 'cf.narration', 'V', () => toggleVoice(), { pressed: narrating() });
   const bar = h('header', { class: 'cf-bar', role: 'toolbar', 'aria-label': C('cf.toolbar') },
     h('div', { class: 'cf-bar-id' }, h('span', { class: 'cf-year' }, String(host.year)), h('div', null, h('b', null, L(cf.title)), h('span', null, L(cf.era.place)))), clockEl ?? h('span'),
-    h('div', { class: 'cf-bar-end' }, showTrust && statEl('cf.trust', trustNum), statEl('cf.score', scoreNum), statEl('cf.evidence', foundNum), h('div', { class: 'cf-tools' }, tool('layers', 'cf.board', 'E', () => desk.toggleBoard()), tool('book', 'cf.log', 'L', () => openLog()), voice, IconButton({ icon: 'settings', label: T('ui.menu.settings'), onClick: () => app.ui.openPanel('settings') }), tool('exit', 'cf.leave', '', () => askLeave()))));
+    h('div', { class: 'cf-bar-end' }, dialEl, showTrust && statEl('cf.trust', trustNum), statEl('cf.score', scoreNum), statEl('cf.evidence', foundNum), h('div', { class: 'cf-tools' }, tool('layers', 'cf.board', 'E', () => desk.toggleBoard()), tool('book', 'cf.log', 'L', () => openLog()), voice, IconButton({ icon: 'settings', label: T('ui.menu.settings'), onClick: () => app.ui.openPanel('settings') }), tool('exit', 'cf.leave', '', () => askLeave()))));
   const narr = h('section', { class: 'cf-narr', 'aria-label': C('cf.story') }); const card = h('div', { class: 'cf-card', hidden: true });
   const desk = createDesk(cf, { onBoard: (open) => { root.classList.toggle('has-board', open); narr.inert = open; } });
   const root = h('div', { class: ['cf', `cf-era-${era}`], role: 'dialog', 'aria-modal': 'true', 'aria-label': L(cf.title), dataset: { view: 'card', mood: 'calm' }, tabIndex: -1 }, h('div', { class: 'cf-grade', 'aria-hidden': 'true' }), stage.reticle, narr, desk.el, desk.board, bar, card);
@@ -98,6 +98,7 @@ function createPlayer(app, cf, opts, finish) {
   }
   function gauges() {
     scoreNum.textContent = fmtNum(state.score); foundNum.textContent = `${state.seen.length} / ${max}`; if (showTrust) trustNum.textContent = fmtNum(Math.max(0, E.varOf(state, 'trust')));
+    if (dial) { const been = (id) => state.node === id || state.history.some((s) => s.node === id); dialEl.hidden = !been(dial.from) || been(dial.done); dialNum.textContent = `${fmtNum(Math.min(100, Math.max(0, E.varOf(state, dial.var))))}%`; }
     if (!clockEl) return; clockEl.classList.toggle('is-done', state.visited.includes(cf.clock.done)); const left = E.timeLeft(cf, state); const k = left / cf.clock.budget; clockFill.style.transform = `scaleX(${k})`; clockText.replaceChildren(h('span', null, T(() => tc('cf.left', { n: span(cf, left) }))));
     clockEl.setAttribute('aria-valuenow', left); const low = k <= 0.34; clockEl.classList.toggle('is-low', low); clockEl.classList.toggle('is-critical', k <= 0.15); if (low && !lastLow && E.nodeOf(cf, state).mood !== 'elegy') app.audio.sfx('heartbeat'); lastLow = low;
   }

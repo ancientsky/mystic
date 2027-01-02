@@ -58,5 +58,13 @@ export const trend = (title, start, unit, max, points, rulers, note) => ({
 });
 /** Telephone survey the player dials. totals: { homes, people, ill, population, usual } */
 export const survey = (title, totals, note) => ({ type: 'survey', title, ...totals, ...(note ? { note } : {}) });
+/** Antibody panel the player adds to. cutoff: what counts as positive; wells: [T label, on the original list?][]; runs: [T label, signal per well 0..100][] */
+export const panel = (title, cutoff, wells, runs, note) => ({
+  type: 'panel', title, cutoff, wells: wells.map(([label, listed]) => ({ label, listed })), runs: runs.map(([label, signal]) => ({ label, signal })), ...(note ? { note } : {}),
+});
+/** Transparent sheets on a light table. sheets: [T label, 'person'|'bird'|'mosquito', T who held it, [lat, lon, T place, n?][]][] */
+export const lightbox = (title, sheets, note) => ({
+  type: 'lightbox', title, sheets: sheets.map(([label, kind, holder, points]) => ({ label, kind, holder, points: points.map(([lat, lon, name, n]) => ({ lat, lon, label: name, ...(n ? { n } : {}) })) })), ...(note ? { note } : {}),
+});
 /** items: [T when, T text][] */
 export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });

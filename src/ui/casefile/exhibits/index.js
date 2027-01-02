@@ -10,6 +10,8 @@ import { Trace } from './trace.js';
 import { NightCam } from './nightcam.js';
 import { Trend } from './trend.js';
 import { Survey } from './survey.js';
+import { Panel } from './panel.js';
+import { Lightbox } from './lightbox.js';
 import { tl } from '../../../i18n/index.js';
 import { T } from '../../kit/dom.js';
 
@@ -24,7 +26,7 @@ export function docStyle(x) {
 }
 const RENDER = {
   document: (x) => ({ el: paras(x.text, h('div', { class: ['x-doc', `x-doc-${docStyle(x)}`] })), destroy() {} }),
-  table: DataTable, epicurve: EpiCurve, map: SpotMap, links: LinkChart, chromatogram: Trace, nightcam: NightCam, trend: Trend, survey: Survey,
+  table: DataTable, epicurve: EpiCurve, map: SpotMap, links: LinkChart, chromatogram: Trace, nightcam: NightCam, trend: Trend, survey: Survey, panel: Panel, lightbox: Lightbox,
   timeline: (x) => ({ el: h('ol', { class: 'x-time' }, x.items.map((it) => h('li', null, h('time', null, L(it.when)), h('p', null, L(it.text))))), destroy() {} }),
 };
 const PAPER = new Set(['document', 'table', 'timeline']);

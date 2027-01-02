@@ -7,7 +7,7 @@ import { Plot, Tip, local, fade } from './canvas.js';
 
 const KM_LAT = 110.574; const BORDERS = new URL('../../../../assets/geo/countries-hi.json', import.meta.url).href;
 let borders = null;
-const loadBorders = () => (borders ??= fetch(BORDERS).then((r) => (r.ok ? r.json() : [])).catch(() => []));
+export const loadBorders = () => (borders ??= fetch(BORDERS).then((r) => (r.ok ? r.json() : [])).catch(() => []));
 const COUNTED = ['case', 'death'];
 const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map((k) => k * p).filter((k) => k <= v).pop() ?? p; };
 

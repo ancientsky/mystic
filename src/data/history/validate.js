@@ -14,6 +14,8 @@ const POINT_KINDS = ['case', 'death', 'source', 'site', 'control'];
 const LINK_KINDS = ['case', 'contact', 'place', 'event'];
 /** Where a night camera can see a bat: the shaved trunk, the running sap, the pot, or flying past. */
 export const CAM_PLACES = ['cut', 'stream', 'pot', 'near'];
+/** What a transparent sheet can carry. */
+export const SHEET_KINDS = ['person', 'bird', 'mosquito'];
 const IMPLICIT_VARS = ['score', 'time'];
 const KANA = /[\u3040-\u309f\u30a0-\u30fa\u30fd-\u30ff]/, CJK = /[\u3040-\u30ff\u4e00-\u9fff]/;
 const MARKUP = /<\/?[a-z][^>]*>|&[a-z]+;|\]\(http/i;
@@ -127,6 +129,23 @@ function checkExhibit(x, w, errors) {
       if (['homes', 'people', 'ill', 'population', 'usual'].some((k) => !(Number.isInteger(x[k]) && x[k] >= 0)) || !(x.homes > 0 && x.homes <= x.people && x.ill <= x.people && x.people < x.population)) errors.push(`${w}: totals`);
       if (x.note) text(x.note, 'note');
       break;
+    case 'panel':
+      if (!(x.cutoff > 0 && x.cutoff < 100)) errors.push(`${w}.cutoff`);
+      if (!(x.wells || []).some((v) => v.listed) || x.wells.every((v) => v.listed)) errors.push(`${w}.wells: need some on the list and some off it`);
+      (x.wells || []).forEach((v, i) => text(v.label, `wells[${i}].label`));
+      if (!(x.runs || []).length) errors.push(`${w}.runs: empty`);
+      (x.runs || []).forEach((r, i) => { text(r.label, `runs[${i}].label`); if ((r.signal || []).length !== (x.wells || []).length || r.signal.some((n) => !(n >= 0 && n <= 100))) errors.push(`${w}.runs[${i}].signal`); });
+      if (x.note) text(x.note, 'note');
+      break;
+    case 'lightbox':
+      if (!((x.sheets || []).length >= 2)) errors.push(`${w}.sheets: need at least two`);
+      (x.sheets || []).forEach((s, i) => {
+        text(s.label, `sheets[${i}].label`); text(s.holder, `sheets[${i}].holder`); if (!SHEET_KINDS.includes(s.kind)) errors.push(`${w}.sheets[${i}].kind ${s.kind}`);
+        if (!(s.points || []).length) errors.push(`${w}.sheets[${i}].points: empty`);
+        (s.points || []).forEach((p, j) => { latlon(p.lat, p.lon, `sheets[${i}].points[${j}]`); text(p.label, `sheets[${i}].points[${j}].label`); });
+      });
+      if (x.note) text(x.note, 'note');
+      break;
     default: errors.push(`${w}: unknown exhibit type ${x.type}`);
   }
 }
@@ -229,6 +248,10 @@ export function validateCaseFile(cf, { minNodes = 1, maxNodes = Infinity, minEnd
   const vars = new Set([...IMPLICIT_VARS, ...Object.keys(cf.vars || {})]);
   for (const [k, v] of Object.entries(cf.vars || {})) if (typeof v !== 'number' || IMPLICIT_VARS.includes(k)) errors.push(`vars.${k}: must be a number and not implicit`);
 
+  if (cf.gauge) {
+    checkText(cf.gauge.label, 'gauge.label', errors); if (!has(cf.vars || {}, cf.gauge.var)) errors.push(`gauge: undeclared variable ${cf.gauge.var}`);
+    for (const k of ['from', 'done']) if (!has(cf.nodes || {}, cf.gauge[k])) errors.push(`gauge.${k}: unresolved node ${cf.gauge[k]}`);
+  }
   const nodes = cf.nodes || {}, exhibits = cf.exhibits || {}, ids = Object.keys(nodes);
   if (ids.length < minNodes || ids.length > maxNodes) errors.push(`nodes: ${ids.length} (expected ${minNodes}..${maxNodes})`);
   if (!has(nodes, cf.start)) errors.push(`start: unresolved ${cf.start}`);

@@ -18,7 +18,8 @@ CaseFile = {
   tags: ['cholera','waterborne','epi-curve'],
   clock?: { unit: 'hour'|'day', budget: 72, label: T, done?: nodeId },   // optional time pressure: choices spend time;
                                          // once `done` has been visited the meter leaves the screen
-  vars?: { trust: 50, leads: 0 },        // numeric story variables (besides implicit `score`, `time`)
+  vars?: { trust: 50, leads: 0 },        // numeric story variables (besides implicit `score`, `time`); `trust` from 20 up is shown in the bar
+  gauge?: { var: 'sle', label: T, from: 'node', done: 'node' },  // a second variable in the bar, as a per cent, from one node until another
   start: 'n.intro',
   nodes: { [nodeId]: Node },
   exhibits: { [exhibitId]: Exhibit },
@@ -67,6 +68,10 @@ Exhibit =
       points: [{ day, value, known: boolean }],                                            // known: stated in the literature, drawn solid
       rulers: [{ label: T, value, line: T } | { label: T, stamp: T }], note?: T }          // a line, or only a stamp when no number was found
   | { type: 'survey', title: T, homes, people, ill, population, usual, note?: T }          // telephone survey the player dials; usual: background cases to subtract
+  | { type: 'panel', title: T, cutoff, wells: [{ label: T, listed: boolean }],              // antibody panel; a well that is not `listed` waits in the drawer;
+      runs: [{ label: T, signal: number[] }], note?: T }                                   // signal 0..100 per well, in the order of `wells`; illustrative
+  | { type: 'lightbox', title: T, sheets: [{ label: T, kind: 'person'|'bird'|'mosquito',    // transparent sheets to stack; two sheets meet where a point has
+      holder: T, points: [{ lat, lon, label: T, n?: number }] }], note?: T }               // the very same lat and lon on both
 ```
 
 Authoring rules

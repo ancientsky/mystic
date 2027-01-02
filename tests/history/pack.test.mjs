@@ -242,6 +242,23 @@ test('a trend is judged by the ruler, and a telephone survey settles on the publ
     const broken = structuredClone(c); spoil(broken.exhibits); assert.notDeepEqual(validateCaseFile(broken), []);
   }
 });
+test('New York 1999: one door is open at the last report, the name can fall before the flip, and nobody real is named', async () => {
+  const E = await import('../../src/casefile/engine.js'); const c = CASES.find((x) => x.id === 'cf.west-nile-newyork-1999'); const open = (node, vars) => E.choicesOf(c, { ...E.createRun(c), node, vars }).length;
+  for (let trust = -80; trust <= 160; trust += 5) for (let link = -2; link <= 16; link++) for (const cry of [0, 1]) assert.equal(open('n.glass', { trust, link, cry, sle: 0 }), 1, `${trust} ${link} ${cry}`);
+  for (let sle = 0; sle <= 95; sle += 5) assert.equal(open('n.flip', { trust: 50, link: 0, cry: 0, sle }), 1, `${sle}`);
+  const falls = Object.values(c.nodes).flatMap((n) => (n.choices ? [Math.min(0, ...n.choices.map((x) => x.add?.sle ?? 0))] : [])).reduce((a, b) => a + b, c.vars.sle);
+  assert.ok(falls > 0 && falls < 51, `${falls}`);   // suspicion, never certainty, until the sequences arrive
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Asnis|McNamara|Giuliani|Layton|Lipkin|Annapurna|Mostashari/i);
+});
+test('a panel names only what is on its list, and sheets meet only where every one has a dot', async () => {
+  const { namedBy } = await import('../../src/ui/casefile/exhibits/panel.js'); const { shared } = await import('../../src/ui/casefile/exhibits/lightbox.js');
+  const c = CASES.find((x) => x.id === 'cf.west-nile-newyork-1999'); const p = c.exhibits['x.panel']; const s = c.exhibits['x.light']; const off = p.wells.findIndex((w) => !w.listed); const names = (...on) => shared(s, new Set(on)).map((q) => q.label.en);
+  assert.deepEqual([0, 1, 2].map((r) => namedBy(p, r, new Set())), [0, -1, -1]); assert.deepEqual([0, 1, 2].map((r) => namedBy(p, r, new Set([off]))), [off, off, off]);
+  assert.deepEqual(names(0), []); assert.deepEqual(names(0, 1, 2), ['Queens', 'The Bronx', 'Nassau']); assert.ok(names(0, 1).includes('Westchester')); assert.equal(s.sheets[0].points.reduce((a, q) => a + q.n, 0), 50);
+  for (const spoil of [(x) => { x.exhibits['x.panel'].wells.forEach((w) => { w.listed = true; }); }, (x) => { x.exhibits['x.panel'].runs[0].signal.pop(); }, (x) => { x.exhibits['x.light'].sheets[0].kind = 'cat'; }, (x) => { x.exhibits['x.light'].sheets.length = 1; }, (x) => { x.gauge.var = 'nope'; }, (x) => { x.gauge.done = 'n.nope'; }]) {
+    const broken = structuredClone(c); spoil(broken); assert.notDeepEqual(validateCaseFile(broken), []);
+  }
+});
 test('the night camera starts empty and ends on the published totals', async () => {
   const { visitsOf, tallyAt } = await import('../../src/ui/casefile/exhibits/nightcam.js'); const c = CASES.find((x) => x.id === 'cf.nipah-bangladesh-2004'); const x = c.exhibits['x.night'];
   const [bare, skirt] = x.runs.map((r) => visitsOf(r, x.hours));
