@@ -66,6 +66,15 @@ html[data-palette='cvd'] .cf .x-screen { --x-mark-2: #f7dc4a; }
 .x-readout { margin-top: .5rem; font-weight: 700; font-family: var(--font-ui); } .x-ring-size { display: flex; align-items: center; gap: .6rem; }
 .x-legend { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin-top: .55rem; font: 500 var(--fs-sm)/1.5 var(--font-ui); } .x-legend span { display: inline-flex; align-items: center; gap: .45em; } .x-key { width: .8rem; height: .8rem; } .x-key-case { border-radius: 50%; background: var(--x-mark); } .x-key-death { border-radius: 50%; background: var(--x-mark-2); } :is(.cf-era-ink, .cf-era-type) .x-key-death { border-radius: 0; height: .75rem; background: repeating-linear-gradient(0deg, var(--x-ink) 0 2px, transparent 2px 4px); } .x-key-source { border-radius: 50%; border: 2px solid var(--x-accent); background: radial-gradient(var(--x-accent) 28%, transparent 32%); } .x-key-site { background: var(--x-ink-2); scale: .85; } .x-key-control { rotate: 45deg; scale: .8; border: 2px solid var(--x-good); }
 
+/* ---------- Night camera ---------- */
+.cf .x-nightcam-sheet { --x-paper: #0a0f0c; --x-ink: #e9f2ea; --x-ink-2: #a9bbad; --x-line: #4c5f52; --x-faint: #1b2620; --x-accent: #ffb347; --x-good: #8fbf7a; }
+.x-night-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 13rem); gap: 1.1rem; } .x-night-plot { height: clamp(14rem, 44vh, 25rem); overflow: hidden; border: 1px solid var(--x-line); }
+.x-night-time { display: flex; align-items: center; gap: .9rem; margin-left: auto; } .x-night-mark { display: inline-flex; } .x-night .x-tool-btn { white-space: nowrap; }
+.x-night-tally { display: grid; align-content: center; gap: .55rem; margin: 0; } .x-night-tally div { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; padding-bottom: .35rem; border-bottom: 1px solid var(--x-faint); } .x-night-tally dt { color: var(--x-ink-2); font: 500 var(--fs-sm)/1.4 var(--font-ui); } .x-night-tally dd { margin: 0; color: var(--x-accent); font: 700 1.45rem/1.1 var(--font-ui); font-variant-numeric: tabular-nums; } .x-night-tally .is-near dd { color: var(--x-ink); }
+.x-night > .x-note { margin-top: .7rem; }
+@media (max-width: 900px) { .x-night .x-tools { gap: .4rem .8rem; } .x-night-time { margin-left: 0; flex: 1 1 15rem; } .x-night .slider { flex: 1; width: auto; } .x-night-plot { height: 13rem; } }
+@media (max-width: 600px) { .x-night-view { grid-template-columns: 1fr; gap: .6rem; } .x-night-plot { height: 14rem; } .x-night-tally { grid-template-columns: 1fr 1fr; gap: .2rem 1.2rem; } .x-night-tally dd { font-size: 1.2rem; } }
+
 /* ---------- Link chart ---------- */
 .x-links-stage { position: relative; height: min(var(--x-stage-h, 26rem), 58vh); min-height: 19rem; font-family: var(--font-ui); } .x-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .x-wire, .x-wire-tip { fill: none; stroke: var(--x-ink-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity var(--t-med), stroke var(--t-fast); }

@@ -12,6 +12,8 @@ const MODES = ['single', 'multi', 'order'];
 const OPS = ['>=', '<=', '==', '!=', '>', '<'];
 const POINT_KINDS = ['case', 'death', 'source', 'site', 'control'];
 const LINK_KINDS = ['case', 'contact', 'place', 'event'];
+/** Where a night camera can see a bat: the shaved trunk, the running sap, the pot, or flying past. */
+export const CAM_PLACES = ['cut', 'stream', 'pot', 'near'];
 const IMPLICIT_VARS = ['score', 'time'];
 const KANA = /[\u3040-\u309f\u30a0-\u30fa\u30fd-\u30ff]/, CJK = /[\u3040-\u30ff\u4e00-\u9fff]/;
 const MARKUP = /<\/?[a-z][^>]*>|&[a-z]+;|\]\(http/i;
@@ -107,6 +109,12 @@ function checkExhibit(x, w, errors) {
       if (x.note) text(x.note, 'note');
       break;
     }
+    case 'nightcam':
+      if (!(Array.isArray(x.hours) && x.hours.length === 2 && x.hours[1] > x.hours[0] && x.hours[1] - x.hours[0] <= 24)) errors.push(`${w}.hours`);
+      if (!(x.runs || []).length) errors.push(`${w}.runs: empty`);
+      (x.runs || []).forEach((r, i) => { text(r.label, `runs[${i}].label`); const v = Object.entries(r.visits || {}); if (!v.length || v.some(([k, n]) => !CAM_PLACES.includes(k) || !(Number.isInteger(n) && n >= 0))) errors.push(`${w}.runs[${i}].visits`); });
+      if (x.note) text(x.note, 'note');
+      break;
     default: errors.push(`${w}: unknown exhibit type ${x.type}`);
   }
 }
@@ -217,12 +225,12 @@ export function validateCaseFile(cf, { minNodes = 1, maxNodes = Infinity, minEnd
   let endings = 0;
   for (const [nid, n] of Object.entries(nodes)) {
     const w = `nodes.${nid}`;
+    for (const e of n.show || []) { shown.add(e); if (!has(exhibits, e)) errors.push(`${w}.show: unresolved exhibit ${e}`); }
     if (n.type === 'scene') {
       checkText(n.text, `${w}.text`, errors);
       if (n.speaker) checkText(n.speaker, `${w}.speaker`, errors);
       if (n.mood && !MOODS.includes(n.mood)) errors.push(`${w}.mood ${n.mood}`);
       if (n.at) { checkText(n.at.place, `${w}.at.place`, errors); if (!(Math.abs(n.at.lat) <= 90 && Math.abs(n.at.lon) <= 180)) errors.push(`${w}.at: lat/lon`); }
-      for (const e of n.show || []) { shown.add(e); if (!has(exhibits, e)) errors.push(`${w}.show: unresolved exhibit ${e}`); }
       if (!Array.isArray(n.choices) || !n.choices.length) errors.push(`${w}: no choices`);
       const cids = new Set();
       for (const c of n.choices || []) {

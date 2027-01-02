@@ -42,6 +42,7 @@
 /* a phone on its side: the story on the left, the exhibit beside it, as on a desk */
 @media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
   .cf { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .cf-bar { min-height: 0; row-gap: .15rem; padding-block: .3rem; } .cf-desk { grid-area: 2 / 2; padding: .3rem .8rem .5rem .4rem; } .cf-narr { grid-area: 2 / 1; padding: .6rem 1rem .8rem 1.2rem; background: none; } .cf-hand { padding-bottom: .3rem; }
+  .cf-board { padding: .3rem 1rem .6rem; } .cf-board-head { padding-bottom: .2rem; } .cf-board-head h2 { font-size: 1.1rem; }
 }
 
 /* the flat map's list of places keeps clear of the drawers on a phone held sideways */

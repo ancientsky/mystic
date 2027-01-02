@@ -48,5 +48,9 @@ export const links = (title, nodes, edges) => ({
 export const trace = (title, zoom, main, peaks, runs, note) => ({
   type: 'chromatogram', title, zoom, main, peaks: peaks.map(([id, at]) => ({ id, at })), runs: runs.map(([label, pct]) => ({ label, pct })), ...(note ? { note } : {}),
 });
+/** Night camera. hours: [from, to] (30 = 06:00 next day); runs: [T label, { cut, stream, pot, near }, skirt?][]: visits by place; leave out a place nobody counted */
+export const nightcam = (title, hours, runs, note) => ({
+  type: 'nightcam', title, hours, runs: runs.map(([label, visits, skirt]) => ({ label, visits, skirt: !!skirt })), ...(note ? { note } : {}),
+});
 /** items: [T when, T text][] */
 export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });

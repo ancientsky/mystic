@@ -9,7 +9,7 @@ import { L, C, EXHIBIT_ICON } from './text.js';
 
 export function createDesk(cf, { onBoard } = {}) {
   let ids = []; let inHand = null; let pins = []; let boardOpen = false; let back = null; const fresh = new Set(); const sheets = new Map();
-  const slots = () => (innerWidth >= 1800 ? 3 : 2);
+  const slots = () => (innerWidth >= 1800 ? 3 : innerWidth <= 600 ? 1 : 2);
   const sheet = (id) => {
     if (!sheets.has(id)) {
       const act = (cls, name, label, fn) => IconButton({ icon: name, label: C(label), size: 'sm', class: cls, onClick: fn });

@@ -210,6 +210,23 @@ test('the 1989 tryptophan case: one open door at the gate, five chances to ask, 
   assert.equal(asks.length, 5); for (const x of asks) for (const [l, re] of [['zh', /還有別的嗎/], ['en', /anything else/i], ['ja', /ほかには？/]]) assert.match(x.label[l], re);
   assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Showa|昭和|Denko|電工|Kobayashi|小林|Blevins|Hertzman|Gleich|Stieber/i);
 });
+test('the 2004 Nipah case: trust opens one door at a time, the record adds up, and nobody is named', async () => {
+  const E = await import('../../src/casefile/engine.js'); const c = CASES.find((x) => x.id === 'cf.nipah-bangladesh-2004');
+  const open = (node, vars) => E.choicesOf(c, { ...E.createRun(c), node, vars: { ...c.vars, ...vars } }).map(({ choice }) => choice.to);
+  for (let trust = -60; trust <= 170; trust += 5) {
+    assert.deepEqual(open('n.yard', { trust }), [trust >= 70 ? 'n.gift' : 'n.shut']); assert.equal(open('n.gachhi', { trust }).includes('n.bana'), trust >= 70);
+    for (let proof = -9; proof <= 16; proof++) for (let keep = 0; keep <= 6; keep++) assert.equal(open('n.gate', { trust, proof, keep }).length, 1, `${trust} ${proof} ${keep}`);
+  }
+  for (const cup of [0, 1]) assert.equal(open('n.table', { cup }).length, 1);
+  const sum = (a) => a.reduce((x, y) => x + y, 0); assert.equal(sum(c.exhibits['x.curveF'].counts), 36); assert.equal(sum(c.exhibits['x.curveT'].counts), 12);
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Luby|Gurley|Nahar|icddr|Muslim|Hindu|Islam|穆斯林|印度教|伊斯蘭|イスラム|ヒンド/i);
+});
+test('the night camera starts empty and ends on the published totals', async () => {
+  const { visitsOf, tallyAt } = await import('../../src/ui/casefile/exhibits/nightcam.js'); const c = CASES.find((x) => x.id === 'cf.nipah-bangladesh-2004'); const x = c.exhibits['x.night'];
+  const [bare, skirt] = x.runs.map((r) => visitsOf(r, x.hours));
+  assert.deepEqual(tallyAt(bare, x.hours[0]), { cut: 0, stream: 0, pot: 0, near: 0 }); assert.deepEqual(tallyAt(bare, x.hours[1]), { cut: 91, stream: 4, pot: 0, near: 37 }); assert.equal(bare.length, 132); assert.equal(skirt.length, 0);
+  const broken = structuredClone(c); broken.nodes['d.lick'].show = ['x.nope']; assert.match(validateCaseFile(broken).join(), /x\.nope/);
+});
 test('a chromatogram hides its traces at true scale and shows the suspect once magnified', async () => {
   const { signalAt } = await import('../../src/ui/casefile/exhibits/trace.js');
   const x = CASES.find((c) => c.id === 'cf.tryptophan-usa-1989').exhibits['x.trace']; const [old, bad] = x.runs; const p = x.peaks.find((q) => q.id === 'p4');

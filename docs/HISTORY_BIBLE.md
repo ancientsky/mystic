@@ -15,10 +15,10 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (36)
+## 2. Case files (37)
 
-World (17): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
-1976, smallpox in Somalia 1977, **L-tryptophan in the United States 1989**, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
+World (18): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+1976, smallpox in Somalia 1977, **L-tryptophan in the United States 1989**, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **Nipah virus in Bangladesh 2004**, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
 Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
@@ -41,6 +41,16 @@ real private people, so the case file uses only what WHO published (2026-DON639)
 arithmetic of the case — 99.87% over 30,118 nucleotides, about 39 differences, 13 to 13.7 substitutions a year, 2.85 to
 3.00 years — comes from a public phylogenetic analysis and is an estimate: open the source before quoting it, and check
 whether the three sequences have since been released, because the whole case turns on their still being unpublished.
+
+**Bangladesh, Nipah virus, 2004 to 2010** (`cf.nipah-bangladesh-2004`). A case file, not an engine campaign: the route is a cup of
+raw date palm sap, and what matters is who will tell you about it. Three outbreaks of one virus gave three answers (Rajbari:
+climbing trees and contact; Faridpur: person to person; Tangail: sap). The player is an invented Taiwanese investigator; no source
+mentions anyone from Taiwan. `trust` is on screen and opens the yard and the collector's story at 70 and the best ending at 80.
+That people speak only when trusted is the game's design, not a finding. Patients, families, the religious leader and the
+collectors stay unnamed, and no faith is described: keep it so. Three things must not be overstated: no sap was ever tested in
+Tangail; swabs show genetic material, not living virus; the skirt trial measured bats, not illness. The curves, the
+camera picture and the times of visits are illustrative, the totals are published. Nahar 2013 and 2017 and Blum 2009 could
+not be opened; see `factcheck.js`.
 
 **Germany, E. coli O104:H4, 2011** (`cf.sprouts-germany-2011`). A case file, not an engine campaign: the source is food, and the
 engine spreads disease between people. The case turns on recall bias. Patients did not remember a garnish, so the first study
@@ -84,7 +94,7 @@ same shelf from sharing one:
 |---|---|---|
 | `gate` | Accumulated variables are read in a final gate | plague 1896, hepatitis B 1984, H1N1 2009, MERS 2015, Andes voyage 2026 |
 | `deduction` | One deduction decides it; a wrong answer branches through a penalty node (`wrongTo`) and closes the best ending | cholera 1962, EV71 1998, rabies 2013, measles 2018, Marburg 1967, Four Corners 1993 |
-| `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026 |
+| `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026, Nipah in Bangladesh 2004 |
 | `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011, L-tryptophan 1989 |
 | `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024, peanut butter 2008 |
 | `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020, raspberries 1996 (a hub: three leads of four); SARS metropole 2003 |

@@ -108,7 +108,7 @@ function createPlayer(app, cf, opts, finish) {
     if (n.type === 'scene') stage.mood(n.mood ?? 'calm');
     stage.travel(state.visited.map((id) => cf.nodes[id].at).filter(Boolean));
     if (state.phase !== 'feedback') score.scene(n, state.phase === 'scene' ? state.fresh : []);
-    const added = state.phase === 'scene' ? state.fresh : []; desk.sync(state.seen, added, { keep: n.type === 'deduce' });
+    const added = state.phase === 'feedback' ? [] : state.fresh; desk.sync(state.seen, added, { keep: n.type === 'deduce' });
     if (n.type === 'deduce' && !desk.inHand() && state.phase === 'deduce' && state.seen.length && innerWidth > 1100) desk.sync(state.seen, [state.seen.at(-1)], { keep: true });
     desk.question(n.type === 'deduce' ? L(n.prompt) : null); clear(narr).dataset.kind = state.phase; delete narr.dataset.fit; narr.scrollTop = 0;
     if (n.type === 'scene') scene(n, resumed); else deduction(n);

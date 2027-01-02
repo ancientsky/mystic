@@ -35,7 +35,7 @@ Node =
       show?: exhibitId[],                // exhibits revealed/unlocked here
       choices: Choice[] }                // 1 choice = "continue"
       at?: { lat, lon, place: T },       // the case has travelled: camera, pin and trail move here and stay
-  | { type: 'deduce', prompt: T, mode: 'single'|'multi'|'order',
+  | { type: 'deduce', prompt: T, mode: 'single'|'multi'|'order', show?: exhibitId[],
       options: [{ id, label: T }], answer: id[],            // for 'order' the correct sequence
       explain: T, points: 10, to: nodeId, wrongTo?: nodeId } // feedback always shown, then go on
   | { type: 'ending', id: 'e.x', tone: 'triumphant'|'bittersweet'|'pyrrhic'|'grim'|'catastrophic',
@@ -61,6 +61,8 @@ Exhibit =
   | { type: 'timeline', title: T, items: [{ when: T, text: T }] }
   | { type: 'chromatogram', title: T, zoom: number, main: 0..1, peaks: [{ id, at: 0..1 }],   // chromatogram: ×1 shows the product alone,
       runs: [{ label: T, pct: { [peakId]: number } }], note?: T }                     // ×zoom its traces, numbered in `peaks` order
+  | { type: 'nightcam', title: T, hours: [from, to],                                   // infrared camera on a tapped tree, hours may pass 24 (30 = 06:00);
+      runs: [{ label: T, visits: { cut, stream, pot, near }, skirt: boolean }], note?: T } // totals by place; leave out a place nobody counted. Moments are illustrative
 ```
 
 Authoring rules
