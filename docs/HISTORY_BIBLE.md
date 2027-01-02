@@ -15,10 +15,10 @@ balance is declared per campaign by `campaign.status` (§3).
 * `debrief.dramatized` says what was invented. Every epidemic curve in the pack is an illustrative reconstruction unless
   its note says otherwise (the May 2021 curve is rebuilt from daily announcements).
 
-## 2. Case files (35)
+## 2. Case files (36)
 
-World (16): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
-1976, smallpox in Somalia 1977, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
+World (17): Broad Street 1854, typhoid carrier 1907, Philadelphia parade 1918, Marburg 1967, Legionnaires 1976, Yambuku
+1976, smallpox in Somalia 1977, **L-tryptophan in the United States 1989**, Four Corners 1993, **raspberries in North America 1996**, SARS metropole 2003, **peanut butter in the United States 2008**, **sprouts in Germany 2011**, Ebola 2014, MERS Korea 2015, Diamond Princess 2020, **Andes virus cruise 2026**.
 
 Taiwan (15): plague 1896, **El Tor cholera 1962**, malaria 1965, polio 1982, hepatitis B 1984, enterovirus 71 1998, Heping
 Hospital 2003, H1N1 2009, **first imported H7N9 2013**, ferret-badger rabies 2013, dengue Tainan 2015, airline measles
@@ -66,6 +66,15 @@ defendants are never named, and the charges did not include illness or death: ke
 deaths". The coda in Taichung in 2026 is fiction. The journal paper and the MinnPost article could not be opened; fact-check notes
 say which details rest on the compilation alone.
 
+**United States, L-tryptophan and the eosinophilia-myalgia syndrome, 1989** (`cf.tryptophan-usa-1989`). Written from a compilation the
+owner supplied, checked against the CDC weekly reports and journal abstracts. The theme is one question, "Anything else?", put to a
+patient, a label, a supply chain, a chromatogram and finally the player's own mother; the best ending needs it asked four times of five.
+The reversal is the trace that finds no common importer or tablet maker, because the common source sits one layer higher. Never say
+that genetic engineering caused the outbreak, nor that it did not: two process changes overlapped and the mechanism is unsettled.
+"Cause or marker" is the wording for the peak. The manufacturer, brands, doctors, reporter and psychiatrist are unnamed. The coda in
+Tainan uses the public record of the 2024 red yeast rice recall; the bureau, the mother and her bottles are fiction, and the text says
+that the two events share only an unexpected peak. Newspaper details rest on the compilation alone, as the fact-check notes say.
+
 ### Structure (`casefile.structure`)
 
 Every case declares how its ending is decided, and a test (`tests/history/pack.test.mjs`) forbids two neighbours on the
@@ -76,7 +85,7 @@ same shelf from sharing one:
 | `gate` | Accumulated variables are read in a final gate | plague 1896, hepatitis B 1984, H1N1 2009, MERS 2015, Andes voyage 2026 |
 | `deduction` | One deduction decides it; a wrong answer branches through a penalty node (`wrongTo`) and closes the best ending | cholera 1962, EV71 1998, rabies 2013, measles 2018, Marburg 1967, Four Corners 1993 |
 | `threshold` | A variable crossing a threshold visibly opens or closes a branch mid-case | malaria 1965, Heping 2003, H7N9 2013, Kaohsiung 2014, Broad Street 1854, Yambuku 1976, Ebola 2014, Andes contact in Taiwan 2026 |
-| `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011 |
+| `reversal` | A mid-case node invalidates the player's working hypothesis | polio 1982, wave 2021, Legionnaires 1976, Diamond Princess 2020, sprouts in Germany 2011, L-tryptophan 1989 |
 | `clock` | The clock, with an authored `e.timeout` ending, decides whether the good routes are reachable | 1918, Somalia 1977, dengue Tainan 2015, hospital 2021, foodborne 2024, peanut butter 2008 |
 | `branching` / `nonlinear` / `retrospective` | Divergent paths; a frame set after the events; a reconstruction of a past night | typhoid 1907; fleet 2020, raspberries 1996 (a hub: three leads of four); SARS metropole 2003 |
 

@@ -59,6 +59,8 @@ Exhibit =
       points: [{ lat, lon, kind: 'case'|'death'|'source'|'site'|'control', label?: T, n?: number }] }
   | { type: 'links', title: T, nodes: [{ id, label: T, kind: 'case'|'contact'|'place'|'event' }], edges: [{ from, to, label?: T }] }
   | { type: 'timeline', title: T, items: [{ when: T, text: T }] }
+  | { type: 'chromatogram', title: T, zoom: number, main: 0..1, peaks: [{ id, at: 0..1 }],   // chromatogram: ×1 shows the product alone,
+      runs: [{ label: T, pct: { [peakId]: number } }], note?: T }                     // ×zoom its traces, numbered in `peaks` order
 ```
 
 Authoring rules

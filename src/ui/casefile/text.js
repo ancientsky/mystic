@@ -18,7 +18,7 @@ export function eraOf(year) {
 }
 
 export const span = (cf, n) => tc(cf.clock?.unit === 'day' ? 'cf.days' : 'cf.hours', { n: fmtNum(n, 1) });
-export const EXHIBIT_ICON = { document: 'newspaper', table: 'layers', epicurve: 'bars', map: 'target', links: 'users', timeline: 'clock' };
+export const EXHIBIT_ICON = { document: 'newspaper', table: 'layers', epicurve: 'bars', map: 'target', links: 'users', timeline: 'clock', chromatogram: 'chart' };
 export const isCjk = () => getLangInfo().short !== 'en';
 
 /** Calendar labels for epidemic curves (works for any historical year). */

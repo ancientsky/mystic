@@ -44,5 +44,9 @@ export const links = (title, nodes, edges) => ({
   type: 'links', title, nodes: nodes.map(([id, kind, label]) => ({ id, label, kind })),
   edges: edges.map(([from, to, label]) => ({ from, to, ...(label ? { label } : {}) })),
 });
+/** Chromatogram. peaks: [id, at 0..1][]; runs: [T label, { [peakId]: percent of product }][]; main = where the product itself comes out */
+export const trace = (title, zoom, main, peaks, runs, note) => ({
+  type: 'chromatogram', title, zoom, main, peaks: peaks.map(([id, at]) => ({ id, at })), runs: runs.map(([label, pct]) => ({ label, pct })), ...(note ? { note } : {}),
+});
 /** items: [T when, T text][] */
 export const timeline = (title, items) => ({ type: 'timeline', title, items: items.map(([when, text]) => ({ when, text })) });

@@ -98,6 +98,15 @@ function checkExhibit(x, w, errors) {
       if (!Array.isArray(x.items) || !x.items.length) errors.push(`${w}.items: empty`);
       (x.items || []).forEach((it, i) => { text(it.when, `items[${i}].when`); text(it.text, `items[${i}].text`); });
       break;
+    case 'chromatogram': {
+      const ids = (x.peaks || []).map((p) => p.id);
+      if (!ids.length || new Set(ids).size !== ids.length || x.peaks.some((p) => !(p.at > 0 && p.at < 1)) || !(x.main > 0 && x.main < 1)) errors.push(`${w}.peaks`);
+      if (!(x.zoom > 1)) errors.push(`${w}.zoom`);
+      if (!(x.runs || []).length) errors.push(`${w}.runs: empty`);
+      (x.runs || []).forEach((r, i) => { text(r.label, `runs[${i}].label`); if (Object.entries(r.pct || {}).some(([k, v]) => !ids.includes(k) || !(v >= 0 && v <= 100))) errors.push(`${w}.runs[${i}].pct`); });
+      if (x.note) text(x.note, 'note');
+      break;
+    }
     default: errors.push(`${w}: unknown exhibit type ${x.type}`);
   }
 }

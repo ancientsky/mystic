@@ -200,3 +200,21 @@ test('the 2008 peanut case: one open door at the gate, the historical pace beats
   for (const x of CASES) if (x.clock?.done) assert.ok(x.nodes[x.clock.done], `${x.id}: clock.done`);
   assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /King Nut|Parnell|Peanut Corp|\bPCA\b|Blakely|Austin|Keebler|Kellogg|Sysco|Skippy|Peter Pan|Costco|好市多|乖乖/i);
 });
+test('the 1989 tryptophan case: one open door at the gate, five chances to ask, and no business is named', async () => {
+  const E = await import('../../src/casefile/engine.js');
+  const c = CASES.find((x) => x.id === 'cf.tryptophan-usa-1989');
+  for (let proof = -9; proof <= 17; proof++) for (let voice = -9; voice <= 13; voice++) for (let ask = 0; ask <= 5; ask++) {
+    assert.equal(E.choicesOf(c, { ...E.createRun(c), node: 'n.gate', vars: { proof, voice, ask } }).length, 1, `proof=${proof} voice=${voice} ask=${ask}`);
+  }
+  const asks = Object.values(c.nodes).flatMap((n) => n.choices ?? []).filter((x) => x.add?.ask);
+  assert.equal(asks.length, 5); for (const x of asks) for (const [l, re] of [['zh', /還有別的嗎/], ['en', /anything else/i], ['ja', /ほかには？/]]) assert.match(x.label[l], re);
+  assert.doesNotMatch(JSON.stringify({ ...c, debrief: { ...c.debrief, sources: [] } }), /Showa|昭和|Denko|電工|Kobayashi|小林|Blevins|Hertzman|Gleich|Stieber/i);
+});
+test('a chromatogram hides its traces at true scale and shows the suspect once magnified', async () => {
+  const { signalAt } = await import('../../src/ui/casefile/exhibits/trace.js');
+  const x = CASES.find((c) => c.id === 'cf.tryptophan-usa-1989').exhibits['x.trace']; const [old, bad] = x.runs; const p = x.peaks.find((q) => q.id === 'p4');
+  const s = (run) => signalAt(run, x.peaks, x.main, p.at);
+  assert.ok(Math.abs(s(bad) - 0.01) < 1e-4); assert.ok(s(bad) > 10 * s(old)); assert.ok((s(bad) / 100) < 0.002); assert.ok((s(bad) / 100) * x.zoom > 0.1);
+  for (const q of x.peaks) if (q.id !== 'p4') assert.ok(bad.pct[q.id] / old.pct[q.id] < 2, q.id);   // the newcomer is the only one
+  const broken = structuredClone(CASES.find((c) => c.id === 'cf.tryptophan-usa-1989')); broken.exhibits['x.trace'].runs[0].pct.nope = 1; assert.notDeepEqual(validateCaseFile(broken), []);
+});
